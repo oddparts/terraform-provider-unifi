@@ -163,6 +163,33 @@ func TestUpdateHandsAHookOwnedAttributeThePlannedValue(t *testing.T) {
 	}
 }
 
+func TestCopyHookOwnedPlanValuesLeavesUnsetPlanValuesAlone(t *testing.T) {
+	spec := uncoveredSpec()
+	spec.HookOwned = []func(*uncoveredModel) any{
+		func(m *uncoveredModel) any { return &m.Vlan },
+	}
+	state := uncoveredModel{
+		ID:   types.StringValue("id-1"),
+		Vlan: types.Int64Value(76),
+	}
+	plan := uncoveredModel{
+		ID:   types.StringValue("id-1"),
+		Vlan: types.Int64Null(),
+	}
+	spec.copyHookOwnedPlanValues(&plan, &state)
+	if state.Vlan.ValueInt64() != 76 {
+		t.Errorf("vlan = %v, want the state's 76; a null plan value is an absence, "+
+			"not an instruction", state.Vlan)
+	}
+
+	plan.Vlan = types.Int64Unknown()
+	spec.copyHookOwnedPlanValues(&plan, &state)
+	if state.Vlan.IsUnknown() || state.Vlan.ValueInt64() != 76 {
+		t.Errorf("vlan = %v, want the state's 76; an unknown must never overwrite a "+
+			"known value", state.Vlan)
+	}
+}
+
 func TestCreateKeepsAPlanValueTheResponseOmits(t *testing.T) {
 	r := kitResource(Backend[kitSDK]{
 		Create: func(_ context.Context, _ string, in *kitSDK) (*kitSDK, error) {
