@@ -1,0 +1,53 @@
+# Fails when a version tag never reached the registry. It runs on the forge so
+# it still reports when GitHub's Actions, which publishes releases, is off.
+---
+name: release check
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tags-released:
+    if: github.server_url != 'https://github.com'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Compare tags with registry versions
+        env:
+          REGISTRY_VERSIONS: https://registry.terraform.io/v1/providers/oddparts/unifi/versions
+          # Tagged but never published. Re-releasing a version Tofu already
+          # skipped past is a decision, not a fix; remove a version here
+          # once it is published.
+          KNOWN_UNPUBLISHED: 0.102.0 0.103.0 0.114.1 0.115.0
+          # A release takes under ten minutes once the tag reaches GitHub.
+          GRACE_SECONDS: 7200
+        run: |
+          set -eu
+          published=$(curl -fsS "$REGISTRY_VERSIONS" | grep -o '"version":"[^"]*"' | cut -d'"' -f4)
+          if [ -z "$published" ]; then
+            echo "::error::the registry returned no versions"
+            exit 1
+          fi
+          now=$(date +%s)
+          missing=0
+          for line in $(git for-each-ref 'refs/tags/v*' --format='%(creatordate:unix):%(refname:short)'); do
+            created=${line%%:*}
+            version=${line#*:v}
+            if printf '%s\n' "$published" | grep -qxF "$version"; then
+              continue
+            fi
+            case " $KNOWN_UNPUBLISHED " in *" $version "*) continue ;; esac
+            if [ $((now - created)) -lt "$GRACE_SECONDS" ]; then
+              echo "v$version is under two hours old; not checked yet"
+              continue
+            fi
+            echo "::error::v$version is tagged but the registry has no $version. Check the Release Terraform Provider runs on the GitHub copy, then dispatch it with tag=v$version."
+            missing=1
+          done
+          exit "$missing"
