@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-## [v0.118.1] - 2026-12-18
+## [v0.118.1] - 2026-12-19
 
 ### 🔄 Changed
 
@@ -13,18 +13,17 @@ All notable changes to this project will be documented in this file.
   follows it. This release is the same code as v0.118.0, published under
   both `jamesbraid/unifi` and `oddparts/unifi`, so nothing breaks for a
   configuration that still names `jamesbraid/unifi`. Later releases are
-  published only as `oddparts/unifi`. To move a workspace:
-  1. Set `source = "registry.terraform.io/oddparts/unifi"` with
+  published only as `oddparts/unifi`. Changing `source` alone is not
+  enough: OpenTofu still looks up the address the state names, and init
+  fails. To move a workspace, in this order:
+  1. Back up the state.
+  2. Run `tofu state replace-provider -auto-approve
+     registry.terraform.io/jamesbraid/unifi
+     registry.terraform.io/oddparts/unifi`.
+  3. Set `source = "registry.terraform.io/oddparts/unifi"` with
      `version = ">= 0.118.1"`.
-  2. Run `tofu init -upgrade`.
-  3. `tofu plan` shows no changes. On OpenTofu 1.12 and 1.13 the next
-     apply rewrites the provider address in state; no state command is
-     needed.
-
-  A tool that refuses the changed address can move state first with
-  `tofu state replace-provider -auto-approve
-  registry.terraform.io/jamesbraid/unifi
-  registry.terraform.io/oddparts/unifi`.
+  4. Run `tofu init -upgrade`.
+  5. `tofu plan` shows no changes.
 
 ## [v0.118.0] - 2026-12-18
 

@@ -72,17 +72,20 @@ terraform {
 ```
 
 Releases up to v0.118.1 are also published as `jamesbraid/unifi`. Later
-releases are published only as `oddparts/unifi`. A workspace on
-`jamesbraid/unifi` changes `source`, then runs `tofu init -upgrade`.
-`tofu plan` shows no changes, and on OpenTofu 1.12 and 1.13 the next apply
-rewrites the provider address in state. A tool that refuses the changed
-address can move state first:
+releases are published only as `oddparts/unifi`. Changing `source` alone is
+not enough for a workspace on `jamesbraid/unifi`: OpenTofu still looks up the
+address its state names, and init fails. Back up the state, move it to the
+new address, then change `source` and upgrade:
 
 ```shell
 tofu state replace-provider -auto-approve \
   registry.terraform.io/jamesbraid/unifi \
   registry.terraform.io/oddparts/unifi
+# now set source = "registry.terraform.io/oddparts/unifi"
+tofu init -upgrade
 ```
+
+`tofu plan` then shows no changes.
 
 State that still records the older `paultyng/unifi` or
 `ubiquiti-community/unifi` address migrates the same way, from that address.
