@@ -71,8 +71,8 @@ terraform {
 }
 ```
 
-Releases up to v0.118.1 are also published as `jamesbraid/unifi`. Later
-releases are published only as `oddparts/unifi`. Changing `source` alone is
+Releases up to v0.118.0 are also published as `jamesbraid/unifi`. v0.118.1
+and later are published only as `oddparts/unifi`. Changing `source` alone is
 not enough for a workspace on `jamesbraid/unifi`: OpenTofu still looks up the
 address its state names, and init fails. Back up the state, move it to the
 new address, then change `source` and upgrade:

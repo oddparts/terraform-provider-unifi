@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 🔄 Changed
+
+- **Correction to v0.118.1: it was published only as `oddparts/unifi`.**
+  The v0.118.1 entry says it went out under both addresses, but
+  `jamesbraid/unifi` did not take it and stops at v0.118.0. Move to
+  `oddparts/unifi` as that entry describes to get v0.118.1 or later.
+
 ## [v0.118.1] - 2026-12-19
 
 ### 🔄 Changed
