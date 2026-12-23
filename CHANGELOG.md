@@ -4,11 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v0.118.3] - 2026-12-23
+
 ### 🔒 Fixed
 
 - **Ports whose `port_override` blocks name different members are written
   in one request.** They were written one group at a time, and a later
   write could put an earlier port's old values back, failing the apply.
+- **Declaring `radio_table` on a `unifi_device` whose state holds none,
+  as on an imported device, no longer fails** with "Provider produced
+  inconsistent result after apply". Thanks to Stephen (GitHub
+  `stephenwilley`, #19) for the fix.
 
 ## [v0.118.2] - 2026-12-22
 
