@@ -44,7 +44,7 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		if err := client.DeleteNetwork(ctx, site, network.ID, "tfacc-po-native"); err != nil {
-			t.Logf("delete the network: %v", err)
+			t.Errorf("delete the network: %v", err)
 		}
 	})
 	var profiles []string
@@ -56,7 +56,7 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 		profiles = append(profiles, profile.ID)
 		t.Cleanup(func() {
 			if err := client.DeletePortProfile(ctx, site, profile.ID); err != nil {
-				t.Logf("delete the port profile: %v", err)
+				t.Errorf("delete the port profile: %v", err)
 			}
 		})
 	}
@@ -65,11 +65,13 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 		device, err := client.GetDeviceByMAC(ctx, site, mac)
 		if err == nil {
 			_, err = client.UpdateDeviceFields(ctx, site, &unifi.Device{
-				ID: device.ID, MAC: device.MAC, PortOverrides: []unifi.DevicePortOverrides{},
+				// Network 11 keeps the entries after an empty list; one bare entry replaces them.
+				ID: device.ID, MAC: device.MAC,
+				PortOverrides: []unifi.DevicePortOverrides{{PortIDX: ptrInt64(1)}},
 			}, "port_overrides")
 		}
 		if err != nil {
-			t.Logf("clear the port overrides: %v", err)
+			t.Errorf("clear the port overrides: %v", err)
 		}
 	})
 
