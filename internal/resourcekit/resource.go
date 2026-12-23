@@ -268,6 +268,17 @@ func (s Spec[M, S]) ApplyPlanToState(plan, state *M) {
 	s.copyUncoveredPlanValues(plan, state)
 }
 
+// applyPlanToHookOwned hands an update's AfterReceive hook the planned value
+// to reconcile, as a create does. An unknown one keeps state's.
+func (s Spec[M, S]) applyPlanToHookOwned(plan, state *M) {
+	for _, accessor := range s.HookOwned {
+		planned := reflect.ValueOf(accessor(plan)).Elem()
+		if value, ok := planned.Interface().(attr.Value); ok && !value.IsUnknown() {
+			reflect.ValueOf(accessor(state)).Elem().Set(planned)
+		}
+	}
+}
+
 // applyOwnFieldsToState runs CopyPlanToState for exactly this spec's own
 // Fields, with no catch-all for the rest of M. It is what SpecDocument.Write
 // uses instead of ApplyPlanToState: an Extra's Fields cover only a slice of
@@ -727,6 +738,7 @@ func (r *Resource[M, S]) Update(
 		resp.Diagnostics.AddError("Error Updating "+r.Spec.Subject, DiagErrorText(err))
 		return
 	}
+	r.Spec.applyPlanToHookOwned(&plan, &state)
 	// prior is state (with plan applied) here, not the raw plan: an attribute
 	// the plan doesn't mention is absent there but present in state.
 	prior := state

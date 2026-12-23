@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 🔒 Fixed
+
+- **`unifi_device` updates that add, change or remove a `port_override`
+  block or `radio_table` entry no longer fail** with "Provider produced
+  inconsistent result after apply". The write reached the controller, but
+  the returned state kept the previous blocks.
+
 ### 🔄 Changed
 
 - **Correction to v0.118.1: it was published only as `oddparts/unifi`.**
