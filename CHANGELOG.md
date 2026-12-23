@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 🔒 Fixed
+
+- **Ports whose `port_override` blocks name different members are written
+  in one request.** They were written one group at a time, and a later
+  write could put an earlier port's old values back, failing the apply.
+
 ## [v0.118.2] - 2026-12-22
 
 ### 🔒 Fixed

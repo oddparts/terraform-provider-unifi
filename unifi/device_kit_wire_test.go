@@ -93,7 +93,7 @@ func Test_deviceMask_meshStaVapEnabled(t *testing.T) {
 
 // port_overrides must never be in the general device write mask, on an
 // empty plan or a populated one -- it is written through its own keyed
-// overlay (updateDevicePortOverridesGrouped, driven from
+// overlay (writeDeclaredPortOverrides, driven from
 // deviceKitBeforeSend), never through the masked device PUT that carries
 // this mask. Regressing this would resurrect the whole-array write the
 // port-overrides fix exists to remove: unifi.Device.PortOverrides carries

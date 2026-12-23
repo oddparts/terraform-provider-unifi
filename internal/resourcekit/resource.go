@@ -129,7 +129,7 @@ type Spec[M any, S any] struct {
 	// the general masked write (unifi_device's "port_overrides", through
 	// UpdateDevicePortOverrides rather than UpdateDeviceFields, because the
 	// general masked write's whole-array replace can silently clobber a port
-	// the caller never declared -- see updateDevicePortOverridesGrouped).
+	// the caller never declared -- see writeDeclaredPortOverrides).
 	// It exists only so TestEveryDescriptorAgreesWithItsSources can treat
 	// them as accounted for without checking them against THIS Spec's SDK
 	// struct, which would be the wrong struct to ask for the sibling case;

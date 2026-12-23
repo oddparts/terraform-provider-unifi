@@ -286,16 +286,8 @@ func deviceKitBeforeSend(
 			sdk.Type = current.Type
 		}
 
-		// port_overrides is not a Field and stays off AlwaysWire: it is
-		// written through its own keyed overlay
-		// (updateDevicePortOverridesGrouped), one UpdateDevicePortOverrides
-		// call per distinct declared member set, never through the general
-		// masked device write. Measured against a live controller: a single
-		// call carrying every declared member forces each port's undeclared
-		// members to their Go zero value, so ports with different declared
-		// member sets can never share a call, and an update that declares no
-		// port_override block sends no port-overrides call at all, which is
-		// what leaves an unconfigured port untouched.
+		// port_overrides is not a Field: it is written through its own keyed
+		// overlay, which touches only the members each declared block names.
 		declared, d := devicePortOverridesDeclaredFromConfig(ctx, config.PortOverride)
 		diags.Append(d...)
 		if diags.HasError() {
@@ -306,12 +298,11 @@ func deviceKitBeforeSend(
 		// = 1 }, or one naming only index and the default op_mode -- means
 		// "manage this port, change nothing" under a masked write, so it is
 		// dropped here rather than sent: UpdateDevicePortOverrides refuses an
-		// empty mask outright, and letting that error through would abort
-		// every other declared port's write too, mid-apply, after some of
-		// them had already gone out.
+		// empty mask outright, and that would abort every other declared
+		// port's write too.
 		declared = declaredPortOverridesWithFields(declared)
 		if len(declared) > 0 {
-			if _, err := updateDevicePortOverridesGrouped(ctx, client, site, sdk, declared); err != nil {
+			if _, err := writeDeclaredPortOverrides(ctx, client, site, sdk, declared); err != nil {
 				diags.AddError("Error Updating Port Overrides", resourcekit.DiagErrorText(err))
 				return diags
 			}
@@ -459,7 +450,7 @@ func devicePortOverrideEncode(
 
 // devicePortOverrideDeclaredFields lists the wire names of the members this
 // block's config actually set, for the masked write
-// (updateDevicePortOverridesGrouped, driven from
+// (writeDeclaredPortOverrides, driven from
 // devicePortOverridesDeclaredFromConfig).
 //
 // It reads model's own null-ness and known-ness, not the po struct
@@ -557,9 +548,7 @@ func devicePortOverrideDeclaredFields(model portOverrideModel) []string {
 // last one wins.
 //
 // A set won't catch two blocks that name the same port but differ elsewhere;
-// without this dedup, both would be sent -- as two separate
-// UpdateDevicePortOverrides calls if their declared fields differ, racing
-// each other for the same port_idx.
+// without this dedup, both would be sent for the same port_idx.
 func dedupeDeclaredPortOverrides(declared []declaredPortOverride) []declaredPortOverride {
 	seen := make(map[int64]int, len(declared))
 	out := make([]declaredPortOverride, 0, len(declared))
@@ -583,8 +572,7 @@ func dedupeDeclaredPortOverrides(declared []declaredPortOverride) []declaredPort
 // devicePortOverrideEncode clears Fields for it rather than address a
 // still-unresolved port (see the comment there). Writing nothing is the
 // correct answer for "manage this port, change nothing" under a masked
-// write, and it also has to happen before grouping -- an empty mask is not
-// a valid UpdateDevicePortOverrides call, it is a refused one.
+// write; an empty mask is refused.
 func declaredPortOverridesWithFields(declared []declaredPortOverride) []declaredPortOverride {
 	out := make([]declaredPortOverride, 0, len(declared))
 	for _, d := range declared {
@@ -800,7 +788,7 @@ func deviceReconcilePortOverrides(
 
 // devicePortOverridesDeclaredFromConfig encodes port_override blocks
 // together with the exact members each block's config named, for the
-// masked write updateDevicePortOverridesGrouped performs.
+// masked write writeDeclaredPortOverrides performs.
 //
 // It reads config, not the plan/state effective carries: an Optional+Computed
 // member (autoneg, stp_port_mode, op_mode, ...) can be non-null in state
@@ -1362,7 +1350,7 @@ func deviceKitSpec() resourcekit.Spec[deviceKitModel, ui.Device] {
 		AlwaysWire: []string{"type"},
 
 		// port_overrides and radio_table round-trip (deviceReconcile* on read,
-		// updateDevice*Grouped via deviceKitBeforeSend on write) without ever
+		// written via deviceKitBeforeSend on write) without ever
 		// being a Fields entry or an AlwaysWire name, so they need to be named
 		// here or TestEveryDescriptorAgreesWithItsSources reads them as managed
 		// mapping.json fields this descriptor drops. radio_table left the field

@@ -36,12 +36,8 @@ type radioGroup struct {
 // declared maxsta -- at maxsta's zero value -- and radio_table merges member by
 // member, so the controller would apply that zero and clobber the first radio's
 // stored maxsta. So radios with different declared member sets can never share
-// a call. This is the same grouping groupPortOverridesByFieldSet performs, and
-// for the same reason; the difference between the two writers is the merge
-// (radio_table keeps what a mask omits, port_overrides replaces it), which does
-// not change the need to group. The grouping key is the set of names, not their
-// order and not their union: an update touching N distinct member-sets costs N
-// calls, not one.
+// a call. The grouping key is the set of names, not their order and not their
+// union: an update touching N distinct member-sets costs N calls, not one.
 func groupRadiosByFieldSet(declared []declaredRadio) []radioGroup {
 	order := make([]string, 0, len(declared))
 	byKey := make(map[string]*radioGroup, len(declared))

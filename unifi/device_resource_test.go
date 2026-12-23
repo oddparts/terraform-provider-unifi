@@ -155,10 +155,8 @@ func testAccDeviceSite() string {
 // disjoint-set scenario measured live against a controller and found
 // unsafe under a single union-mask call: a call carrying both fields would
 // force each port's undeclared member to its Go zero value. Two
-// differently-shaped blocks in one config also means this apply issues two
-// UpdateDevicePortOverrides calls rather than one, so the multi-call path
-// (updateDevicePortOverridesGrouped/groupPortOverridesByFieldSet) runs
-// against a real controller here, not only against a fake one.
+// differently-shaped blocks in one config also runs the per-port member
+// lists against a real controller, not only against a fake one.
 func TestAccDeviceFramework_portOverrideLeavesOtherPortsAlone(t *testing.T) {
 	mac := os.Getenv(acctestenv.EnvAccDeviceMAC)
 	if mac == "" {
@@ -1696,7 +1694,7 @@ func Test_deviceUpdate_configuredPortKeepsUnmodelledMember(t *testing.T) {
 // port with no port_override block at all -- port 2 here, while port 1 is
 // declared -- must keep every member exactly as it was, an explicit
 // "false" (autoneg) included. Port 2's raw entry legitimately still
-// travels on the wire under the fix (updateDevicePortOverridesGrouped
+// travels on the wire under the fix (writeDeclaredPortOverrides
 // overlays onto the full stored array so the controller's whole-array
 // replace doesn't drop it), so the invariant this checks is its content,
 // not its absence.
@@ -1856,14 +1854,9 @@ func portOverrideSetWithMany(t *testing.T, many ...map[string]attr.Value) types.
 // Test_deviceUpdate_emptyDeclaredBlockIsANoOpNotAnAbort pins a fix flagged in
 // review: a port_override block whose config sets no writable member --
 // port_override { index = 2 } here, alongside a real change on port 1 --
-// used to produce a group with an empty member mask.
-// UpdateDevicePortOverrides refuses an empty mask outright, and since
-// groupPortOverridesByFieldSet's groups are issued in first-appearance
-// order, port 1's write had already gone out by the time port 2's group
-// errored -- one harmless-looking block both failed the whole apply and
-// left the device half-written. A block that declares nothing means
-// "manage this port, change nothing", so it must be dropped before
-// grouping rather than sent.
+// used to produce an empty member mask, which the SDK refuses, failing
+// the whole apply. A block that declares nothing means "manage this port,
+// change nothing", so it must be dropped rather than sent.
 func Test_deviceUpdate_emptyDeclaredBlockIsANoOpNotAnAbort(t *testing.T) {
 	fake := newDeviceFakePortOverridesController(map[string]map[string]any{
 		"1": {"port_idx": float64(1), "name": "uplink", "poe_mode": "auto"},
@@ -2039,7 +2032,7 @@ func Test_deviceUpdate_computedMemberNullInConfigIsNotDeclared(t *testing.T) {
 	deviceRunUpdateSequence(t, client, prior, plan, planConfig)
 
 	// The overlay carries the whole stored entry forward, autoneg included --
-	// that is how updateDevicePortOverridesGrouped leaves an undeclared
+	// that is how writeDeclaredPortOverrides leaves an undeclared
 	// member alone (Test_deviceUpdate_unconfiguredPortKeepsItsMembers pins
 	// exactly that), so autoneg is expected to appear in the wire entry
 	// regardless of whether it was declared. What distinguishes "declared
