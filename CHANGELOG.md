@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v0.118.2] - 2026-12-22
+
 ### 🔒 Fixed
 
 - **`unifi_device` updates that add, change or remove a `port_override`
