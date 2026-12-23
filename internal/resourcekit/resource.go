@@ -283,7 +283,7 @@ func (s Spec[M, S]) applyOwnFieldsToState(plan, state *M) {
 	}
 }
 
-// copyHookOwnedPlanValues moves the plan's known, non-null value for each
+// copyHookOwnedPlanValues moves the plan's known value for each
 // HookOwned attribute into state. ApplyPlanToState skips these so the plan
 // cannot overwrite what the hook reconciled from the controller's answer --
 // right after the write. Before the write the hook has not run, and its prior
@@ -300,7 +300,7 @@ func (s Spec[M, S]) copyHookOwnedPlanValues(plan, state *M) {
 			continue
 		}
 		value, ok := src.Elem().Interface().(attr.Value)
-		if !ok || value.IsNull() || value.IsUnknown() {
+		if !ok || value.IsUnknown() {
 			continue
 		}
 		dst.Elem().Set(src.Elem())

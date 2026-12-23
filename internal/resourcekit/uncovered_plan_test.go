@@ -163,7 +163,7 @@ func TestUpdateHandsAHookOwnedAttributeThePlannedValue(t *testing.T) {
 	}
 }
 
-func TestCopyHookOwnedPlanValuesLeavesUnsetPlanValuesAlone(t *testing.T) {
+func TestCopyHookOwnedPlanValuesCopiesNullButNotUnknown(t *testing.T) {
 	spec := uncoveredSpec()
 	spec.HookOwned = []func(*uncoveredModel) any{
 		func(m *uncoveredModel) any { return &m.Vlan },
@@ -177,11 +177,11 @@ func TestCopyHookOwnedPlanValuesLeavesUnsetPlanValuesAlone(t *testing.T) {
 		Vlan: types.Int64Null(),
 	}
 	spec.copyHookOwnedPlanValues(&plan, &state)
-	if state.Vlan.ValueInt64() != 76 {
-		t.Errorf("vlan = %v, want the state's 76; a null plan value is an absence, "+
-			"not an instruction", state.Vlan)
+	if !state.Vlan.IsNull() {
+		t.Errorf("vlan = %v, want null; removing every block plans null", state.Vlan)
 	}
 
+	state.Vlan = types.Int64Value(76)
 	plan.Vlan = types.Int64Unknown()
 	spec.copyHookOwnedPlanValues(&plan, &state)
 	if state.Vlan.IsUnknown() || state.Vlan.ValueInt64() != 76 {
