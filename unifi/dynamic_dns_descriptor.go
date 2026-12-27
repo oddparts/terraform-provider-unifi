@@ -6,7 +6,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_dynamic_dns"
 	resource_dynamic_dns "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dynamic_dns"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -40,7 +39,7 @@ func dynamicDNSKitSchema() resourcekit.SchemaSpec {
 
 func dynamicDNSKitList() resourcekit.ListSpec[ui.DynamicDNS] {
 	return resourcekit.ListSpec[ui.DynamicDNS]{
-		ConfigSchema: listresource_dynamic_dns.DynamicDnsListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("dynamic DNS configurations", []string{"host_name", "service"}),
 		DisplayName: func(s *ui.DynamicDNS) string {
 			if s.HostName != "" {
 				return s.HostName

@@ -6,7 +6,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_firewall_group"
 	resource_firewall_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -45,7 +44,7 @@ func firewallGroupKitSchema() resourcekit.SchemaSpec {
 
 func firewallGroupKitList() resourcekit.ListSpec[ui.FirewallGroup] {
 	return resourcekit.ListSpec[ui.FirewallGroup]{
-		ConfigSchema: listresource_firewall_group.FirewallGroupListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("firewall groups", []string{"name", "type"}),
 		DisplayName: func(s *ui.FirewallGroup) string {
 			if s.Name != "" {
 				return s.Name

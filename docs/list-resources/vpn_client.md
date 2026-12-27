@@ -3,12 +3,12 @@
 page_title: "unifi_vpn_client List Resource - unifi"
 subcategory: ""
 description: |-
-  List VPN client connections in a site.
+  List VPN clients in a site.
 ---
 
 # unifi_vpn_client (List Resource)
 
-List VPN client connections in a site.
+List VPN clients in a site.
 
 ## Example Usage
 

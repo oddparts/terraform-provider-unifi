@@ -19992,7 +19992,7 @@
     },
     "unifi_dhcp_option": {
       "version": 0,
-      "description": "List DHCP option definitions in a site.",
+      "description": "List DHCP options in a site.",
       "description_kind": "markdown",
       "attributes": {
         "filter": {
@@ -20487,7 +20487,7 @@
     },
     "unifi_radius_user": {
       "version": 0,
-      "description": "List RADIUS user accounts in a site.",
+      "description": "List RADIUS users in a site.",
       "description_kind": "markdown",
       "attributes": {
         "filter": {
@@ -20624,7 +20624,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the filter to apply. Supported values are: `name`, `type`. The `type` filter matches the static route type (`interface-route`, `nexthop-route`, `blackhole`).",
+          "description": "The name of the filter to apply. Supported values are: `name`, `type`.",
           "description_kind": "markdown"
         },
         "filter.value": {
@@ -20678,7 +20678,7 @@
     },
     "unifi_vpn_client": {
       "version": 0,
-      "description": "List VPN client connections in a site.",
+      "description": "List VPN clients in a site.",
       "description_kind": "markdown",
       "attributes": {
         "filter": {

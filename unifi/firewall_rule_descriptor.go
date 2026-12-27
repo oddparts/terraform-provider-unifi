@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_firewall_rule"
 	resource_firewall_rule "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_rule"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -69,7 +68,7 @@ func firewallRuleKitSchema() resourcekit.SchemaSpec {
 
 func firewallRuleKitList() resourcekit.ListSpec[ui.FirewallRule] {
 	return resourcekit.ListSpec[ui.FirewallRule]{
-		ConfigSchema: listresource_firewall_rule.FirewallRuleListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("firewall rules", []string{"name", "ruleset", "action", "enabled"}),
 		DisplayName: func(s *ui.FirewallRule) string {
 			if s.Name != "" {
 				return s.Name

@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_schedule_task"
 	resource_schedule_task "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_schedule_task"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -76,7 +75,7 @@ func scheduleTaskKitSchema() resourcekit.SchemaSpec {
 
 func scheduleTaskKitList() resourcekit.ListSpec[ui.ScheduleTask] {
 	return resourcekit.ListSpec[ui.ScheduleTask]{
-		ConfigSchema: listresource_schedule_task.ScheduleTaskListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("scheduled tasks", []string{"name"}),
 		DisplayName: func(s *ui.ScheduleTask) string {
 			if s.Name != "" {
 				return s.Name

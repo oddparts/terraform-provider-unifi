@@ -98,7 +98,6 @@ __debug_bin*
 /descriptor-emitter
 /firewall-capability-gen
 /generated-value-strip
-/list-resource-gen
 /metadata-contract-gen
 /nested-custom-type-strip
 /nested-type-dedup

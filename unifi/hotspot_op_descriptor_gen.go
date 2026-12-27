@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_hotspot_op"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_hotspot_op"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -76,7 +75,7 @@ func hotspotOpKitSchema() resourcekit.SchemaSpec {
 
 func hotspotOpKitList() resourcekit.ListSpec[ui.HotspotOp] {
 	return resourcekit.ListSpec[ui.HotspotOp]{
-		ConfigSchema: listresource_hotspot_op.HotspotOpListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("hotspot operators", []string{"name"}),
 		DisplayName: func(s *ui.HotspotOp) string {
 			if s.Name != "" {
 				return s.Name

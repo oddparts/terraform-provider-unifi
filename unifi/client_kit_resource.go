@@ -11,12 +11,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
+	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	listresource_client "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_client"
 	resource_client "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_client"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -48,7 +48,17 @@ func newClientKitResource() *clientKitResource {
 	// read. ConfigSchema is the one member the kit still consults, from
 	// ListResourceConfigSchema.
 	r.ListSurface = resourcekit.ListSpec[ui.Client]{
-		ConfigSchema: listresource_client.ClientListResourceSchema,
+		ConfigSchema: func(ctx context.Context) listschema.Schema {
+			s := resourcekit.ListSchema("clients", []string{
+				"site", "network_id", "network_name", "group", "wired", "blocked", "oui",
+			})(ctx)
+			s.MarkdownDescription = "List clients in a site, optionally filtered by network, group, connection type, or vendor."
+			s.Attributes["group"] = listschema.StringAttribute{
+				MarkdownDescription: "Filter clients by network members group name.",
+				Optional:            true,
+			}
+			return s
+		},
 	}
 	return r
 }

@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_dhcp_option"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dhcp_option"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -90,7 +89,7 @@ func dhcpOptionKitSchema() resourcekit.SchemaSpec {
 
 func dhcpOptionKitList() resourcekit.ListSpec[ui.DHCPOption] {
 	return resourcekit.ListSpec[ui.DHCPOption]{
-		ConfigSchema: listresource_dhcp_option.DhcpOptionListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("DHCP options", []string{"name"}),
 		DisplayName: func(s *ui.DHCPOption) string {
 			if s.Name != "" {
 				return s.Name

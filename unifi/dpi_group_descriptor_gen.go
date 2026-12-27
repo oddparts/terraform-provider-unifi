@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_dpi_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dpi_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -75,7 +74,7 @@ func dpiGroupKitSchema() resourcekit.SchemaSpec {
 
 func dpiGroupKitList() resourcekit.ListSpec[ui.DpiGroup] {
 	return resourcekit.ListSpec[ui.DpiGroup]{
-		ConfigSchema: listresource_dpi_group.DpiGroupListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("DPI groups", []string{"name"}),
 		DisplayName: func(s *ui.DpiGroup) string {
 			if s.Name != "" {
 				return s.Name

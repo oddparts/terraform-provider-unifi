@@ -29,6 +29,28 @@ func kitListSchema(context.Context) listschema.Schema {
 	}}
 }
 
+func TestListSchema(t *testing.T) {
+	got := ListSchema("devices", []string{"name", "mac"})(context.Background())
+	if got.MarkdownDescription != "List devices in a site." {
+		t.Errorf("MarkdownDescription = %q", got.MarkdownDescription)
+	}
+	site, ok := got.Attributes["site"].(listschema.StringAttribute)
+	if !ok || !site.IsOptional() {
+		t.Errorf("site attribute = %#v, want optional StringAttribute", got.Attributes["site"])
+	}
+	filter, ok := got.Blocks["filter"].(listschema.ListNestedBlock)
+	if !ok {
+		t.Fatalf("filter block = %T, want ListNestedBlock", got.Blocks["filter"])
+	}
+	nameAttr, ok := filter.NestedObject.Attributes["name"].(listschema.StringAttribute)
+	if !ok || !nameAttr.IsRequired() {
+		t.Errorf("filter.name = %#v, want required StringAttribute", filter.NestedObject.Attributes["name"])
+	}
+	if !strings.Contains(nameAttr.MarkdownDescription, "`name`, `mac`") {
+		t.Errorf("filter.name description = %q, want supported filter names", nameAttr.MarkdownDescription)
+	}
+}
+
 // kitListResource wires the probe resource up for listing, with the objects the
 // backend will return under the test's control.
 func kitListResource(objects []kitSDK) *Resource[kitModel, kitSDK] {

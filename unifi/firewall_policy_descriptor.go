@@ -13,7 +13,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	listresource_firewall_policy "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_firewall_policy"
 	resource_firewall_policy "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_policy"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -612,7 +611,7 @@ func firewallPolicyKitSchema() resourcekit.SchemaSpec {
 
 func firewallPolicyKitList() resourcekit.ListSpec[ui.FirewallPolicy] {
 	return resourcekit.ListSpec[ui.FirewallPolicy]{
-		ConfigSchema: listresource_firewall_policy.FirewallPolicyListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("firewall policies", []string{"name", "action", "enabled"}),
 		DisplayName: func(s *ui.FirewallPolicy) string {
 			if s.Name != "" {
 				return s.Name

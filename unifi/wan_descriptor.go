@@ -10,7 +10,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_wan"
 	resource_wan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wan"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -362,7 +361,7 @@ func wanKitSchema() resourcekit.SchemaSpec {
 
 func wanKitList() resourcekit.ListSpec[ui.Network] {
 	return resourcekit.ListSpec[ui.Network]{
-		ConfigSchema: listresource_wan.WanListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("WAN networks", []string{"name"}),
 		DisplayName: func(s *ui.Network) string {
 			if s.Name != nil && *s.Name != "" {
 				return *s.Name

@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_wlan_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wlan_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -62,7 +61,7 @@ func wlanGroupKitSchema() resourcekit.SchemaSpec {
 
 func wlanGroupKitList() resourcekit.ListSpec[ui.WLANGroup] {
 	return resourcekit.ListSpec[ui.WLANGroup]{
-		ConfigSchema: listresource_wlan_group.WlanGroupListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("WLAN groups", []string{"name"}),
 		DisplayName: func(s *ui.WLANGroup) string {
 			if s.Name != "" {
 				return s.Name

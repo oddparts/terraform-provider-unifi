@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	listresource_network "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_network"
 	resource_network "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_network"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -98,7 +97,7 @@ func networkKitSchema() resourcekit.SchemaSpec {
 
 func networkKitList() resourcekit.ListSpec[ui.Network] {
 	return resourcekit.ListSpec[ui.Network]{
-		ConfigSchema: listresource_network.NetworkListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("networks", []string{"name"}),
 		DisplayName: func(s *ui.Network) string {
 			if s.Name != nil && *s.Name != "" {
 				return *s.Name

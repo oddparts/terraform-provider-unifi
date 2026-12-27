@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_wireguard_peer"
 	resource_wireguard_peer "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wireguard_peer"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -43,7 +43,19 @@ func wireguardPeerKitSchema() resourcekit.SchemaSpec {
 // Filters and DisplayName would be configured and never read.
 func wireguardPeerKitList() resourcekit.ListSpec[ui.WireGuardPeer] {
 	return resourcekit.ListSpec[ui.WireGuardPeer]{
-		ConfigSchema: listresource_wireguard_peer.WireguardPeerListResourceSchema,
+		ConfigSchema: func(ctx context.Context) listschema.Schema {
+			s := resourcekit.ListSchema("WireGuard peers", []string{"name"})(ctx)
+			s.MarkdownDescription = "List WireGuard peers of a WireGuard server network."
+			s.Attributes["network_id"] = listschema.StringAttribute{
+				MarkdownDescription: "The ID of the WireGuard server network to list peers from.",
+				Required:            true,
+			}
+			s.Attributes["site"] = listschema.StringAttribute{
+				MarkdownDescription: "The name of the site the WireGuard server belongs to.",
+				Optional:            true,
+			}
+			return s
+		},
 	}
 }
 

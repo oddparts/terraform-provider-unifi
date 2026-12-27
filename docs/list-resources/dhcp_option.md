@@ -3,12 +3,12 @@
 page_title: "unifi_dhcp_option List Resource - unifi"
 subcategory: ""
 description: |-
-  List DHCP option definitions in a site.
+  List DHCP options in a site.
 ---
 
 # unifi_dhcp_option (List Resource)
 
-List DHCP option definitions in a site.
+List DHCP options in a site.
 
 
 

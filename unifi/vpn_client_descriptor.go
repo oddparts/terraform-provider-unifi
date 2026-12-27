@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_vpn_client"
 	resource_vpn_client "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_client"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -194,7 +193,7 @@ func vpnClientKitSchema() resourcekit.SchemaSpec {
 
 func vpnClientKitList() resourcekit.ListSpec[ui.Network] {
 	return resourcekit.ListSpec[ui.Network]{
-		ConfigSchema: listresource_vpn_client.VpnClientListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("VPN clients", []string{"name"}),
 		DisplayName: func(s *ui.Network) string {
 			if s.Name != nil && *s.Name != "" {
 				return *s.Name

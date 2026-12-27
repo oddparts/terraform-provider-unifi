@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	listresource_device "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_device"
 	resource_device "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_device"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -136,7 +135,7 @@ func deviceKitSchema() resourcekit.SchemaSpec {
 
 func deviceKitList() resourcekit.ListSpec[ui.Device] {
 	return resourcekit.ListSpec[ui.Device]{
-		ConfigSchema: listresource_device.DeviceListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("devices", []string{"name", "mac", "model", "type"}),
 		DisplayName: func(s *ui.Device) string {
 			if s.Name != "" {
 				return s.Name

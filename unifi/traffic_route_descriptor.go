@@ -14,7 +14,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_traffic_route"
 	resource_traffic_route "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_traffic_route"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -634,7 +633,7 @@ func trafficRouteKitSchema() resourcekit.SchemaSpec {
 
 func trafficRouteKitList() resourcekit.ListSpec[ui.TrafficRoute] {
 	return resourcekit.ListSpec[ui.TrafficRoute]{
-		ConfigSchema: listresource_traffic_route.TrafficRouteListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("traffic routes", []string{"enabled", "matching_target", "network_id", "description"}),
 		DisplayName: func(s *ui.TrafficRoute) string {
 			if s.Description != "" {
 				return s.Description

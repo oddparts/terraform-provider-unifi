@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_firewall_zone"
 	resource_firewall_zone "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_zone"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -83,7 +82,7 @@ func firewallZoneKitSchema() resourcekit.SchemaSpec {
 
 func firewallZoneKitList() resourcekit.ListSpec[ui.FirewallZone] {
 	return resourcekit.ListSpec[ui.FirewallZone]{
-		ConfigSchema: listresource_firewall_zone.FirewallZoneListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("firewall zones", []string{"name"}),
 		DisplayName: func(s *ui.FirewallZone) string {
 			if s.Name != "" {
 				return s.Name

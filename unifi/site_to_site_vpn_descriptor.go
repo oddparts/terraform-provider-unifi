@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_site_to_site_vpn"
 	resource_site_to_site_vpn "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_site_to_site_vpn"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -124,7 +123,7 @@ func siteToSiteVPNKitSchema() resourcekit.SchemaSpec {
 
 func siteToSiteVPNKitList() resourcekit.ListSpec[ui.Network] {
 	return resourcekit.ListSpec[ui.Network]{
-		ConfigSchema: listresource_site_to_site_vpn.SiteToSiteVpnListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("site-to-site VPN networks", []string{"name"}),
 		DisplayName: func(s *ui.Network) string {
 			if s.Name != nil && *s.Name != "" {
 				return *s.Name

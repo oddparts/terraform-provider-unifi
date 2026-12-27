@@ -12,11 +12,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
-// The list-resource surfaces are generated, like every other surface, from a
-// listresources member of the provider code specification
-// (internal/providercompiler adds the member, cmd/list-resource-gen renders
-// it into Go). This test is what catches a generated surface coming out the
-// wrong shape.
+// The list-resource surfaces share resourcekit.ListSchema rather than generated
+// schemas. This test is what catches a surface drifting from that shape.
 //
 // It checks structure only -- the attribute set, each attribute's type and
 // disposition, and the filter block's shape -- not prose.
@@ -81,12 +78,9 @@ func TestListResourceConfigSchemasAreUniform(t *testing.T) {
 		}
 		t.Errorf("%s no longer matches the shape the other list resources share:\n"+
 			"  want %s\n  got  %s\n\n"+
-			"    cmd/list-resource-gen is a straight-line emitter rather than a general\n"+
-			"    templating layer, and this uniformity is the measurement that justified\n"+
-			"    that. A fourth distinct shape means the emitter is now carrying an\n"+
-			"    assumption it was not measured against: either bring this surface back\n"+
-			"    to the shared shape, or record it in listOutliers with its whole shape\n"+
-			"    and say why.",
+			"    Every canonical list resource builds its schema via resourcekit.ListSchema.\n"+
+			"    Either bring this surface back to the shared shape, or record it in\n"+
+			"    listOutliers with its whole shape and say why.",
 			name, canonicalListShape, shape)
 	}
 

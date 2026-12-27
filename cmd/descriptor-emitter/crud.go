@@ -43,7 +43,7 @@ func {{.Stem}}KitSchema() resourcekit.SchemaSpec {
 
 func {{.Stem}}KitList() resourcekit.ListSpec[{{.SDK}}] {
 	return resourcekit.ListSpec[{{.SDK}}]{
-		ConfigSchema: {{.ListPackage}}.{{.Pascal}}ListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("{{.ListSubject}}", []string{"name"}),
 		DisplayName: func(s *{{.SDK}}) string {
 			if s.Name != "" {
 				return s.Name
@@ -105,21 +105,36 @@ func renderCRUD(
 	imports[goUnifiPackage] = "ui"
 	imports["github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"] = "timeouts"
 	schemaPackage := "resource_" + s.name
-	listPackage := "listresource_" + s.name
 	imports["github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/"+schemaPackage] = schemaPackage
-	imports["github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/"+listPackage] = listPackage
 
 	return crudTemplate.Execute(b, struct {
-		Stem, Name, Subject, Model, SDK, Struct, Pascal, SchemaPackage, ListPackage string
+		Stem, Name, Subject, ListSubject, Model, SDK, Struct, Pascal, SchemaPackage string
 	}{
 		Stem:          lowerCamelNaive(s.name),
 		Name:          s.name,
 		Subject:       s.subject,
+		ListSubject:   crudListSubject(s.subject),
 		Model:         model,
 		SDK:           sdkType,
 		Struct:        doc.SDKStruct,
 		Pascal:        pascal,
 		SchemaPackage: schemaPackage,
-		ListPackage:   listPackage,
 	})
+}
+
+func crudListSubject(subject string) string {
+	switch subject {
+	case "DHCP Option":
+		return "DHCP options"
+	case "DPI Application":
+		return "DPI application rules"
+	case "DPI Group":
+		return "DPI groups"
+	case "Hotspot Operator":
+		return "hotspot operators"
+	case "WLAN Group":
+		return "WLAN groups"
+	default:
+		return subject + "s"
+	}
 }

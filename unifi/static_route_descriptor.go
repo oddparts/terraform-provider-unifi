@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_static_route"
 	resource_static_route "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_static_route"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -77,7 +76,7 @@ func staticRouteKitSchema() resourcekit.SchemaSpec {
 
 func staticRouteKitList() resourcekit.ListSpec[ui.Routing] {
 	return resourcekit.ListSpec[ui.Routing]{
-		ConfigSchema: listresource_static_route.StaticRouteListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("static routes", []string{"name", "type"}),
 		DisplayName: func(s *ui.Routing) string {
 			if s.Name != "" {
 				return s.Name

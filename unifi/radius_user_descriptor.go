@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_radius_user"
 	resource_radius_user "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_radius_user"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -63,7 +62,7 @@ func radiusUserKitSchema() resourcekit.SchemaSpec {
 
 func radiusUserKitList() resourcekit.ListSpec[ui.Account] {
 	return resourcekit.ListSpec[ui.Account]{
-		ConfigSchema: listresource_radius_user.RadiusUserListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("RADIUS users", []string{"name"}),
 		DisplayName: func(s *ui.Account) string {
 			if s.Name != "" {
 				return s.Name

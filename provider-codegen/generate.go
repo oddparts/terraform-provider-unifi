@@ -96,8 +96,6 @@ package providercodegen
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-ap-group-ds.json -policy policy/ap_group_ds.json -artifact-prefix ap_group_ds -output-dir generated
 //go:generate go tool tfplugingen-framework generate data-sources --input generated/ap_group_ds.provider-code-spec.json --output ../internal/generated/datasource_ap_group --package datasource_ap_group
 //go:generate gofmt -w ../internal/generated/datasource_ap_group/ap_group_ds_data_source_gen.go
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-firewall-zone.json -policy policy/firewall_zone_list.json -artifact-prefix firewall_zone_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/firewall_zone_list.provider-code-spec.json --output ../internal/generated/listresource_firewall_zone --package listresource_firewall_zone
 //go:generate sdkbootstrap -struct Client -struct ClientGroup -resource unifi_client -output bootstrap/go-unifi-v1.103.0-client.json
 //go:generate sdkbootstrap -struct Client -struct ClientGroup -resource unifi_client -output bootstrap/go-unifi-v1.103.0-client-ds.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-client-ds.json -policy policy/client_ds.json -artifact-prefix client_ds -output-dir generated
@@ -138,58 +136,9 @@ package providercodegen
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-setting.json -policy policy/setting.json -artifact-prefix setting -output-dir generated -emit-grouping-mappings
 //go:generate go tool tfplugingen-framework generate resources --input generated/setting.provider-code-spec.json --output ../internal/generated/resource_setting --package resource_setting
 //go:generate gofmt -w ../internal/generated/resource_setting/setting_resource_gen.go
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-ap-group.json -policy policy/ap_group_list.json -artifact-prefix ap_group_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/ap_group_list.provider-code-spec.json --output ../internal/generated/listresource_ap_group --package listresource_ap_group
-//go:generate sdkbootstrap -struct Client -resource unifi_client -output bootstrap/go-unifi-v1.103.0-client-list.json
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-client-list.json -policy policy/client_list.json -artifact-prefix client_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/client_list.provider-code-spec.json --output ../internal/generated/listresource_client --package listresource_client
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-client-qos-rate.json -policy policy/client_qos_rate_list.json -artifact-prefix client_qos_rate_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/client_qos_rate_list.provider-code-spec.json --output ../internal/generated/listresource_client_qos_rate --package listresource_client_qos_rate
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-device.json -policy policy/device_list.json -artifact-prefix device_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/device_list.provider-code-spec.json --output ../internal/generated/listresource_device --package listresource_device
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-dynamic-dns.json -policy policy/dynamic_dns_list.json -artifact-prefix dynamic_dns_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/dynamic_dns_list.provider-code-spec.json --output ../internal/generated/listresource_dynamic_dns --package listresource_dynamic_dns
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-firewall-group.json -policy policy/firewall_group_list.json -artifact-prefix firewall_group_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/firewall_group_list.provider-code-spec.json --output ../internal/generated/listresource_firewall_group --package listresource_firewall_group
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-firewall-policy.json -policy policy/firewall_policy_list.json -artifact-prefix firewall_policy_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/firewall_policy_list.provider-code-spec.json --output ../internal/generated/listresource_firewall_policy --package listresource_firewall_policy
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-firewall-rule.json -policy policy/firewall_rule_list.json -artifact-prefix firewall_rule_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/firewall_rule_list.provider-code-spec.json --output ../internal/generated/listresource_firewall_rule --package listresource_firewall_rule
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-network.json -policy policy/network_list.json -artifact-prefix network_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/network_list.provider-code-spec.json --output ../internal/generated/listresource_network --package listresource_network
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-port-forward.json -policy policy/port_forward_list.json -artifact-prefix port_forward_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/port_forward_list.provider-code-spec.json --output ../internal/generated/listresource_port_forward --package listresource_port_forward
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-port-profile.json -policy policy/port_profile_list.json -artifact-prefix port_profile_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/port_profile_list.provider-code-spec.json --output ../internal/generated/listresource_port_profile --package listresource_port_profile
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-power-supervisor.json -policy policy/power_supervisor_list.json -artifact-prefix power_supervisor_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/power_supervisor_list.provider-code-spec.json --output ../internal/generated/listresource_power_supervisor --package listresource_power_supervisor
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-radius-profile.json -policy policy/radius_profile_list.json -artifact-prefix radius_profile_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/radius_profile_list.provider-code-spec.json --output ../internal/generated/listresource_radius_profile --package listresource_radius_profile
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-radius-user.json -policy policy/radius_user_list.json -artifact-prefix radius_user_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/radius_user_list.provider-code-spec.json --output ../internal/generated/listresource_radius_user --package listresource_radius_user
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-site.json -policy policy/site_list.json -artifact-prefix site_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/site_list.provider-code-spec.json --output ../internal/generated/listresource_site --package listresource_site
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-site-to-site-vpn.json -policy policy/site_to_site_vpn_list.json -artifact-prefix site_to_site_vpn_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/site_to_site_vpn_list.provider-code-spec.json --output ../internal/generated/listresource_site_to_site_vpn --package listresource_site_to_site_vpn
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-static-route.json -policy policy/static_route_list.json -artifact-prefix static_route_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/static_route_list.provider-code-spec.json --output ../internal/generated/listresource_static_route --package listresource_static_route
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-traffic-route.json -policy policy/traffic_route_list.json -artifact-prefix traffic_route_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/traffic_route_list.provider-code-spec.json --output ../internal/generated/listresource_traffic_route --package listresource_traffic_route
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-vpn-client.json -policy policy/vpn_client_list.json -artifact-prefix vpn_client_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/vpn_client_list.provider-code-spec.json --output ../internal/generated/listresource_vpn_client --package listresource_vpn_client
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-vpn-server.json -policy policy/vpn_server_list.json -artifact-prefix vpn_server_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/vpn_server_list.provider-code-spec.json --output ../internal/generated/listresource_vpn_server --package listresource_vpn_server
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-wan.json -policy policy/wan_list.json -artifact-prefix wan_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/wan_list.provider-code-spec.json --output ../internal/generated/listresource_wan --package listresource_wan
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-wireguard-peer.json -policy policy/wireguard_peer_list.json -artifact-prefix wireguard_peer_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/wireguard_peer_list.provider-code-spec.json --output ../internal/generated/listresource_wireguard_peer --package listresource_wireguard_peer
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-wlan.json -policy policy/wlan_list.json -artifact-prefix wlan_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/wlan_list.provider-code-spec.json --output ../internal/generated/listresource_wlan --package listresource_wlan
 //go:generate sdkbootstrap -struct Device -resource unifi_port -output bootstrap/go-unifi-v1.103.0-port.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-port.json -policy policy/port_action.json -artifact-prefix port_action -output-dir generated
 //go:generate go run ../cmd/action-gen --input generated/port_action.provider-code-spec.json --output ../internal/generated/action_port --package action_port
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-dns-record.json -policy policy/dns_record_list.json -artifact-prefix dns_record_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/dns_record_list.provider-code-spec.json --output ../internal/generated/listresource_dns_record --package listresource_dns_record
 //go:generate sdkbootstrap -struct FirewallZone -resource unifi_firewall_zone -output bootstrap/go-unifi-v1.103.0-firewall-zone-ds.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-firewall-zone-ds.json -policy policy/firewall_zone_ds.json -artifact-prefix firewall_zone_ds -output-dir generated
 //go:generate go tool tfplugingen-framework generate data-sources --input generated/firewall_zone_ds.provider-code-spec.json --output ../internal/generated/datasource_firewall_zone --package datasource_firewall_zone
@@ -231,42 +180,30 @@ package providercodegen
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-wlan-group.json -policy policy/wlan_group.json -artifact-prefix wlan_group -output-dir generated
 //go:generate go tool tfplugingen-framework generate resources --input generated/wlan_group.provider-code-spec.json --output ../internal/generated/resource_wlan_group --package resource_wlan_group
 //go:generate gofmt -w ../internal/generated/resource_wlan_group/wlan_group_resource_gen.go
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-wlan-group.json -policy policy/wlan_group_list.json -artifact-prefix wlan_group_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/wlan_group_list.provider-code-spec.json --output ../internal/generated/listresource_wlan_group --package listresource_wlan_group
 
 //go:generate sdkbootstrap -struct DHCPOption -resource unifi_dhcp_option -output bootstrap/go-unifi-v1.103.0-dhcp-option.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-dhcp-option.json -policy policy/dhcp_option.json -artifact-prefix dhcp_option -output-dir generated
 //go:generate go tool tfplugingen-framework generate resources --input generated/dhcp_option.provider-code-spec.json --output ../internal/generated/resource_dhcp_option --package resource_dhcp_option
 //go:generate gofmt -w ../internal/generated/resource_dhcp_option/dhcp_option_resource_gen.go
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-dhcp-option.json -policy policy/dhcp_option_list.json -artifact-prefix dhcp_option_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/dhcp_option_list.provider-code-spec.json --output ../internal/generated/listresource_dhcp_option --package listresource_dhcp_option
 
 //go:generate sdkbootstrap -struct ScheduleTask -resource unifi_schedule_task -output bootstrap/go-unifi-v1.103.0-schedule-task.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-schedule-task.json -policy policy/schedule_task.json -artifact-prefix schedule_task -output-dir generated
 //go:generate go tool tfplugingen-framework generate resources --input generated/schedule_task.provider-code-spec.json --output ../internal/generated/resource_schedule_task --package resource_schedule_task
 //go:generate gofmt -w ../internal/generated/resource_schedule_task/schedule_task_resource_gen.go
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-schedule-task.json -policy policy/schedule_task_list.json -artifact-prefix schedule_task_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/schedule_task_list.provider-code-spec.json --output ../internal/generated/listresource_schedule_task --package listresource_schedule_task
 //go:generate sdkbootstrap -struct DpiApp -resource unifi_dpi_app -output bootstrap/go-unifi-v1.103.0-dpi-app.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-dpi-app.json -policy policy/dpi_app.json -artifact-prefix dpi_app -output-dir generated
 //go:generate go tool tfplugingen-framework generate resources --input generated/dpi_app.provider-code-spec.json --output ../internal/generated/resource_dpi_app --package resource_dpi_app
 //go:generate gofmt -w ../internal/generated/resource_dpi_app/dpi_app_resource_gen.go
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-dpi-app.json -policy policy/dpi_app_list.json -artifact-prefix dpi_app_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/dpi_app_list.provider-code-spec.json --output ../internal/generated/listresource_dpi_app --package listresource_dpi_app
 
 //go:generate sdkbootstrap -struct DpiGroup -resource unifi_dpi_group -output bootstrap/go-unifi-v1.103.0-dpi-group.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-dpi-group.json -policy policy/dpi_group.json -artifact-prefix dpi_group -output-dir generated
 //go:generate go tool tfplugingen-framework generate resources --input generated/dpi_group.provider-code-spec.json --output ../internal/generated/resource_dpi_group --package resource_dpi_group
 //go:generate gofmt -w ../internal/generated/resource_dpi_group/dpi_group_resource_gen.go
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-dpi-group.json -policy policy/dpi_group_list.json -artifact-prefix dpi_group_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/dpi_group_list.provider-code-spec.json --output ../internal/generated/listresource_dpi_group --package listresource_dpi_group
 
 //go:generate sdkbootstrap -struct HotspotOp -resource unifi_hotspot_op -output bootstrap/go-unifi-v1.103.0-hotspot-op.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-hotspot-op.json -policy policy/hotspot_op.json -artifact-prefix hotspot_op -output-dir generated
 //go:generate go tool tfplugingen-framework generate resources --input generated/hotspot_op.provider-code-spec.json --output ../internal/generated/resource_hotspot_op --package resource_hotspot_op
 //go:generate gofmt -w ../internal/generated/resource_hotspot_op/hotspot_op_resource_gen.go
-//go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-hotspot-op.json -policy policy/hotspot_op_list.json -artifact-prefix hotspot_op_list -output-dir generated
-//go:generate go run ../cmd/list-resource-gen --input generated/hotspot_op_list.provider-code-spec.json --output ../internal/generated/listresource_hotspot_op --package listresource_hotspot_op
 
 //go:generate sdkbootstrap -struct Nat -resource unifi_nat -output bootstrap/go-unifi-v1.103.0-nat.json
 //go:generate speccompile -bootstrap bootstrap/go-unifi-v1.103.0-nat.json -policy policy/nat.json -artifact-prefix nat -output-dir generated

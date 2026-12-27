@@ -13,7 +13,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_power_supervisor"
 	resource_power_supervisor "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_power_supervisor"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -169,7 +168,7 @@ func powerSupervisorKitSchema() resourcekit.SchemaSpec {
 
 func powerSupervisorKitList() resourcekit.ListSpec[ui.PowerSupervisor] {
 	return resourcekit.ListSpec[ui.PowerSupervisor]{
-		ConfigSchema: listresource_power_supervisor.PowerSupervisorListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("power supervisors", []string{"device_mac"}),
 		DisplayName: func(s *ui.PowerSupervisor) string {
 			if s.ClientMAC != "" {
 				return s.ClientMAC

@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_port_profile"
 	resource_port_profile "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_profile"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -118,7 +117,7 @@ func portProfileKitSchema() resourcekit.SchemaSpec {
 
 func portProfileKitList() resourcekit.ListSpec[ppSDK] {
 	return resourcekit.ListSpec[ppSDK]{
-		ConfigSchema: listresource_port_profile.PortProfileListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("port profiles", []string{"name"}),
 		DisplayName: func(s *ppSDK) string {
 			if s.Name != "" {
 				return s.Name

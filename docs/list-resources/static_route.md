@@ -65,5 +65,5 @@ list "unifi_static_route" "nexthop_only" {
 
 Required:
 
-- `name` (String) The name of the filter to apply. Supported values are: `name`, `type`. The `type` filter matches the static route type (`interface-route`, `nexthop-route`, `blackhole`).
+- `name` (String) The name of the filter to apply. Supported values are: `name`, `type`.
 - `value` (String) The value to filter by.

@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_port_forward"
 	resource_port_forward "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_forward"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -251,7 +250,7 @@ func portForwardKitSchema() resourcekit.SchemaSpec {
 
 func portForwardKitList() resourcekit.ListSpec[ui.PortForward] {
 	return resourcekit.ListSpec[ui.PortForward]{
-		ConfigSchema: listresource_port_forward.PortForwardListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("port forwarding rules", []string{"name", "enabled"}),
 		DisplayName: func(s *ui.PortForward) string {
 			if s.Name != "" {
 				return s.Name

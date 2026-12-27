@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_dns_record"
 	resource_dns_record "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dns_record"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -97,7 +96,7 @@ func dnsRecordKitSchema() resourcekit.SchemaSpec {
 // conversion are the kit's.
 func dnsRecordKitList() resourcekit.ListSpec[ui.DNSRecord] {
 	return resourcekit.ListSpec[ui.DNSRecord]{
-		ConfigSchema: listresource_dns_record.DnsRecordListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("DNS records", []string{"name", "record_type", "enabled"}),
 		// Prefer the key, fall back to the id. A record with no key is not a
 		// state the controller should produce, and showing an empty display
 		// name instead of an id would make the result unidentifiable.

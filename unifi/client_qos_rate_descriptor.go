@@ -6,7 +6,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_client_qos_rate"
 	resource_client_qos_rate "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_client_qos_rate"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -43,7 +42,7 @@ func clientQosRateKitSchema() resourcekit.SchemaSpec {
 // clientQosRateKitList is the list surface: one filter and a display name.
 func clientQosRateKitList() resourcekit.ListSpec[ui.ClientGroup] {
 	return resourcekit.ListSpec[ui.ClientGroup]{
-		ConfigSchema: listresource_client_qos_rate.ClientQosRateListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("client QOS rates", []string{"name"}),
 		// Prefer the name, fall back to the id -- a group with no name is not
 		// a state the controller should produce, and an empty display name
 		// would make the row unidentifiable.

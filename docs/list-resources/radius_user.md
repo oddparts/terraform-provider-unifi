@@ -3,12 +3,12 @@
 page_title: "unifi_radius_user List Resource - unifi"
 subcategory: ""
 description: |-
-  List RADIUS user accounts in a site.
+  List RADIUS users in a site.
 ---
 
 # unifi_radius_user (List Resource)
 
-List RADIUS user accounts in a site.
+List RADIUS users in a site.
 
 ## Example Usage
 

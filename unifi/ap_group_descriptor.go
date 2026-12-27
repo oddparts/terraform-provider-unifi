@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_ap_group"
 	resource_ap_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_ap_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/planmodifiers"
@@ -84,7 +83,7 @@ func apGroupKitSchema() resourcekit.SchemaSpec {
 
 func apGroupKitList() resourcekit.ListSpec[ui.APGroup] {
 	return resourcekit.ListSpec[ui.APGroup]{
-		ConfigSchema: listresource_ap_group.ApGroupListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("AP groups", []string{"name"}),
 		DisplayName: func(s *ui.APGroup) string {
 			if s.Name != "" {
 				return s.Name

@@ -2,6 +2,7 @@ package resourcekit
 
 import (
 	"context"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
@@ -28,9 +29,7 @@ type ListFilter struct {
 
 // ListSpec is the part of a list surface that varies.
 type ListSpec[S any] struct {
-	// ConfigSchema is the generated list schema, passed rather than derived --
-	// the tfplugingen output is a function per surface and the kit cannot name
-	// it generically.
+	// ConfigSchema builds the list resource configuration schema.
 	ConfigSchema func(context.Context) listschema.Schema
 
 	// DisplayName is what the practitioner sees for one result. dns_record
@@ -43,6 +42,43 @@ type ListSpec[S any] struct {
 	// not a simplification: a filter block carries name and value as
 	// strings, so a boolean field compares as "true".
 	Filters map[string]func(*S) string
+}
+
+// ListSchema builds the shared list configuration schema for a site-scoped
+// surface: an optional site attribute and a filter block listing filterNames.
+func ListSchema(subject string, filterNames []string) func(context.Context) listschema.Schema {
+	quoted := make([]string, len(filterNames))
+	for i, name := range filterNames {
+		quoted[i] = "`" + name + "`"
+	}
+	return func(context.Context) listschema.Schema {
+		return listschema.Schema{
+			MarkdownDescription: "List " + subject + " in a site.",
+			Attributes: map[string]listschema.Attribute{
+				"site": listschema.StringAttribute{
+					MarkdownDescription: "The name of the site to list " + subject + " from.",
+					Optional:            true,
+				},
+			},
+			Blocks: map[string]listschema.Block{
+				"filter": listschema.ListNestedBlock{
+					NestedObject: listschema.NestedBlockObject{
+						Attributes: map[string]listschema.Attribute{
+							"name": listschema.StringAttribute{
+								MarkdownDescription: "The name of the filter to apply. Supported values are: " +
+									strings.Join(quoted, ", ") + ".",
+								Required: true,
+							},
+							"value": listschema.StringAttribute{
+								MarkdownDescription: "The value to filter by.",
+								Required:            true,
+							},
+						},
+					},
+				},
+			},
+		}
+	}
 }
 
 // ListResourceConfigSchema implements [list.ListResource].

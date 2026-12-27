@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	listresource_wlan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_wlan"
 	resource_wlan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wlan"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -560,7 +559,7 @@ func wlanKitSchema() resourcekit.SchemaSpec {
 
 func wlanKitList() resourcekit.ListSpec[ui.WLAN] {
 	return resourcekit.ListSpec[ui.WLAN]{
-		ConfigSchema: listresource_wlan.WlanListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("WLANs", []string{"name", "enabled"}),
 		DisplayName: func(s *ui.WLAN) string {
 			if s.Name != "" {
 				return s.Name

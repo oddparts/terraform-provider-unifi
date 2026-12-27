@@ -10,7 +10,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_radius_profile"
 	resource_radius_profile "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_radius_profile"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -148,7 +147,7 @@ func radiusProfileKitSchema() resourcekit.SchemaSpec {
 
 func radiusProfileKitList() resourcekit.ListSpec[ui.RADIUSProfile] {
 	return resourcekit.ListSpec[ui.RADIUSProfile]{
-		ConfigSchema: listresource_radius_profile.RadiusProfileListResourceSchema,
+		ConfigSchema: resourcekit.ListSchema("RADIUS profiles", []string{"name"}),
 		DisplayName: func(s *ui.RADIUSProfile) string {
 			if s.Name != "" {
 				return s.Name

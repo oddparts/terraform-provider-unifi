@@ -5,11 +5,11 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
+	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_site"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
 
@@ -34,7 +34,12 @@ func newSiteKitResource() *siteKitResource {
 	// List method below supplies its own, and ConfigSchema is the one member
 	// the kit still consults, from ListResourceConfigSchema.
 	r.ListSurface = resourcekit.ListSpec[ui.Site]{
-		ConfigSchema: listresource_site.SiteListResourceSchema,
+		ConfigSchema: func(ctx context.Context) listschema.Schema {
+			s := resourcekit.ListSchema("sites", []string{"name", "description"})(ctx)
+			s.MarkdownDescription = "List sites in the UniFi controller."
+			delete(s.Attributes, "site")
+			return s
+		},
 	}
 	return r
 }
