@@ -566,12 +566,6 @@ honest:
   take on faith; a third surface joining that list is a decision someone has
   to state. Update needs no such check: every kit surface's `Backend` has only
   `UpdateFields` to set.
-- **The unfailable-test inventory** (`internal/testaudit`) parses every
-  `_test.go` file in the module and flags a test that structurally cannot
-  fail: an empty table-driven case, an unconditional `t.Skip`, or a populated
-  table whose body asserts nothing. A test whose name describes a real
-  behavior but which cannot fail is worse than no test, because a reviewer
-  reads it as coverage that is not there.
 - **The acceptance suite** (`internal/controllertest`, and every
   `_test.go` behind the `acceptance` build tag) runs the real provider against
   a pinned, emulated UniFi controller. It is the only layer that can observe
