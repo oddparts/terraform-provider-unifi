@@ -183,17 +183,6 @@ func (r *deviceKitResource) Schema(
 	)
 }
 
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *deviceKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_device"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
 func (r *deviceKitResource) Configure(
 	_ context.Context,
 	req resource.ConfigureRequest,

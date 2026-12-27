@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -14,7 +13,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/firewallcapability"
-	resource_firewall_policy "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_policy"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
 
@@ -118,31 +116,6 @@ func (m firewallPolicyEndpointModel) AttributeTypes() map[string]attr.Type {
 		"web_group_id":       types.StringType,
 		"web_matching_type":  types.StringType,
 	}
-}
-
-func (r *firewallPolicyKitResource) Metadata(
-	ctx context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_firewall_policy"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
-func (r *firewallPolicyKitResource) Schema(
-	ctx context.Context,
-	req resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_firewall_policy.FirewallPolicyResourceSchema(ctx)
-	// v1: source and destination `port` changed from Int64 to String.
-	// v2: destination.client_macs, destination.match_mac and
-	// source.web_domains removed. See the SchemaSpec's Upgraders.
-	resp.Schema.Version = 2
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx,
-		timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-	)
 }
 
 func (r *firewallPolicyKitResource) Configure(

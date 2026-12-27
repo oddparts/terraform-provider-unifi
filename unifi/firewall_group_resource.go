@@ -44,17 +44,6 @@ func (r *firewallGroupKitResource) Schema(
 		ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true})
 }
 
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *firewallGroupKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_firewall_group"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
 func NewFirewallGroupFrameworkResource() resource.Resource { return newFirewallGroupKitResource() }
 
 func NewFirewallGroupListResource() list.ListResource { return newFirewallGroupKitResource() }

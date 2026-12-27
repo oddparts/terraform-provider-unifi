@@ -3,11 +3,9 @@ package unifi
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	resource_dns_record "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dns_record"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
 
@@ -30,29 +28,6 @@ func newDNSRecordKitResource() *dnsRecordKitResource {
 	r.SchemaSpec = dnsRecordKitSchema()
 	r.ListSurface = dnsRecordKitList()
 	return r
-}
-
-func (r *dnsRecordKitResource) Schema(
-	ctx context.Context,
-	_ resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_dns_record.DnsRecordResourceSchema(ctx)
-	// v1: ttl moved from Int64 seconds to a GoDuration string.
-	resp.Schema.Version = 1
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true})
-}
-
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *dnsRecordKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_dns_record"
-	resp.ResourceBehavior = resourcekit.Behavior()
 }
 
 func NewDNSRecordFrameworkResource() resource.Resource { return newDNSRecordKitResource() }

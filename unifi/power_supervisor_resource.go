@@ -5,11 +5,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	resource_power_supervisor "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_power_supervisor"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
 
@@ -36,30 +34,6 @@ func newPowerSupervisorKitResource() *powerSupervisorKitResource {
 	r.SchemaSpec = powerSupervisorKitSchema()
 	r.ListSurface = powerSupervisorKitList()
 	return r
-}
-
-func (r *powerSupervisorKitResource) Schema(
-	ctx context.Context,
-	_ resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_power_supervisor.PowerSupervisorResourceSchema(ctx)
-	// v1: the three settings durations changed from Int64 seconds to
-	// GoDuration strings. See the SchemaSpec's Upgraders.
-	resp.Schema.Version = 1
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true})
-}
-
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *powerSupervisorKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_power_supervisor"
-	resp.ResourceBehavior = resourcekit.Behavior()
 }
 
 func NewPowerSupervisorResource() resource.Resource { return newPowerSupervisorKitResource() }

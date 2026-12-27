@@ -68,8 +68,8 @@ func main() {
 	fmt.Fprintf(os.Stderr, "metadata-contract-gen: froze %d surface name(s) into %s\n", len(frozen), *out)
 }
 
-// derive finds, for each receiver with a Metadata method, the literal suffix it
-// appends to the provider type name.
+// derive finds, for each receiver with a Metadata method or embedded
+// resourcekit.Resource, the type name it serves.
 func derive(dir string) (map[string]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -77,6 +77,7 @@ func derive(dir string) (map[string]string, error) {
 	}
 	frozen := map[string]string{}
 	fset := token.NewFileSet()
+	var parsed []*ast.File
 	for _, entry := range entries {
 		name := entry.Name()
 		// Test files are skipped: a fixture in a test is not a surface the
@@ -88,8 +89,10 @@ func derive(dir string) (map[string]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", name, err)
 		}
-		// A Metadata inherited from an embedded kit is invisible to this AST walk;
-		// TestEveryConfigurableSurfaceAcceptsProviderData catches its disappearance, not this generator.
+		parsed = append(parsed, file)
+	}
+
+	for _, file := range parsed {
 		for _, decl := range file.Decls {
 			fd, ok := decl.(*ast.FuncDecl)
 			if !ok || fd.Name.Name != "Metadata" || fd.Recv == nil || len(fd.Recv.List) == 0 {
@@ -109,7 +112,165 @@ func derive(dir string) (map[string]string, error) {
 			frozen[recv] = suffix
 		}
 	}
+
+	embeds := resourceEmbeds(parsed)
+	specTypes := specFuncTypeNames(parsed)
+	for recv, suffix := range resourceSpecTypeNames(parsed, embeds, specTypes) {
+		name := "unifi_" + suffix
+		if existing, ok := frozen[recv]; ok {
+			if existing != name {
+				return nil, fmt.Errorf("%s sets two different type names, %q and %q", recv, existing, name)
+			}
+			continue
+		}
+		frozen[recv] = name
+	}
 	return frozen, nil
+}
+
+func resourceEmbeds(parsed []*ast.File) map[string]bool {
+	embeds := map[string]bool{}
+	for _, file := range parsed {
+		ast.Inspect(file, func(n ast.Node) bool {
+			spec, ok := n.(*ast.TypeSpec)
+			if !ok {
+				return true
+			}
+			structure, ok := spec.Type.(*ast.StructType)
+			if !ok {
+				return true
+			}
+			for _, field := range structure.Fields.List {
+				if len(field.Names) != 0 {
+					continue
+				}
+				if isKitSelector(field.Type, "Resource") {
+					embeds[spec.Name.Name] = true
+				}
+			}
+			return true
+		})
+	}
+	return embeds
+}
+
+func specFuncTypeNames(parsed []*ast.File) map[string]string {
+	out := map[string]string{}
+	for _, file := range parsed {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv != nil || fn.Body == nil || !returnsKitSpec(fn.Type.Results) {
+				continue
+			}
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				lit, ok := n.(*ast.CompositeLit)
+				if !ok || !isKitSelector(lit.Type, "Spec") {
+					return true
+				}
+				if name := specLiteralTypeName(lit); name != "" {
+					out[fn.Name.Name] = name
+					return false
+				}
+				return true
+			})
+		}
+	}
+	return out
+}
+
+func resourceSpecTypeNames(
+	parsed []*ast.File, embeds map[string]bool, specTypes map[string]string,
+) map[string]string {
+	out := map[string]string{}
+	for _, file := range parsed {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv != nil || fn.Body == nil {
+				continue
+			}
+			structName := returnedStructPtr(fn.Type.Results)
+			if !embeds[structName] {
+				continue
+			}
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				assign, ok := n.(*ast.AssignStmt)
+				if !ok || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+					return true
+				}
+				sel, ok := assign.Lhs[0].(*ast.SelectorExpr)
+				if !ok || sel.Sel.Name != "Spec" {
+					return true
+				}
+				switch rhs := assign.Rhs[0].(type) {
+				case *ast.CallExpr:
+					if callee, ok := rhs.Fun.(*ast.Ident); ok {
+						if name, found := specTypes[callee.Name]; found {
+							out[structName] = name
+						}
+					}
+				case *ast.CompositeLit:
+					if name := specLiteralTypeName(rhs); name != "" {
+						out[structName] = name
+					}
+				}
+				return true
+			})
+		}
+	}
+	return out
+}
+
+func returnsKitSpec(results *ast.FieldList) bool {
+	return results != nil && len(results.List) == 1 && isKitSelector(results.List[0].Type, "Spec")
+}
+
+func isKitSelector(expr ast.Expr, name string) bool {
+	idx, ok := expr.(*ast.IndexListExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := idx.X.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && pkg.Name == "resourcekit" && sel.Sel.Name == name
+}
+
+func specLiteralTypeName(lit *ast.CompositeLit) string {
+	for _, elt := range lit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		key, ok := kv.Key.(*ast.Ident)
+		if !ok || key.Name != "TypeName" {
+			continue
+		}
+		bl, ok := kv.Value.(*ast.BasicLit)
+		if !ok || bl.Kind != token.STRING {
+			continue
+		}
+		if name, err := strconv.Unquote(bl.Value); err == nil {
+			return name
+		}
+	}
+	return ""
+}
+
+func returnedStructPtr(results *ast.FieldList) string {
+	if results == nil || len(results.List) != 1 {
+		return ""
+	}
+	star, ok := results.List[0].Type.(*ast.StarExpr)
+	if !ok {
+		return ""
+	}
+	id, ok := star.X.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	return id.Name
 }
 
 func receiverName(e ast.Expr) string {

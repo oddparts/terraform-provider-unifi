@@ -3,11 +3,9 @@ package unifi
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	resource_port_forward "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_forward"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
 
@@ -37,29 +35,6 @@ func newPortForwardKitResource() *portForwardResource {
 func NewPortForwardResource() resource.Resource { return newPortForwardKitResource() }
 
 func NewPortForwardListResource() list.ListResource { return newPortForwardKitResource() }
-
-func (r *portForwardResource) Schema(
-	ctx context.Context,
-	_ resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_port_forward.PortForwardResourceSchema(ctx)
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx,
-		timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-	)
-}
-
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *portForwardResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_port_forward"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
 
 func (r *portForwardResource) Configure(
 	_ context.Context,

@@ -3,7 +3,6 @@ package unifi
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -11,7 +10,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/listresource_site"
-	resource_site "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_site"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
 
@@ -39,27 +37,6 @@ func newSiteKitResource() *siteKitResource {
 		ConfigSchema: listresource_site.SiteListResourceSchema,
 	}
 	return r
-}
-
-func (r *siteKitResource) Schema(
-	ctx context.Context,
-	_ resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_site.SiteResourceSchema(ctx)
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true})
-}
-
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *siteKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_site"
-	resp.ResourceBehavior = resourcekit.Behavior()
 }
 
 func NewSiteFrameworkResource() resource.Resource { return newSiteKitResource() }

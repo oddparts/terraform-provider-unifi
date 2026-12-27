@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -46,7 +47,8 @@ func loadDescriptorPolicy(t *testing.T) descriptorPolicy {
 }
 
 // kitServedSurfaces finds every type in this package that embeds
-// resourcekit.Resource, and reads the Terraform type name off its Metadata.
+// resourcekit.Resource, and resolves its Terraform type name from an explicit
+// Metadata method or its Spec.TypeName.
 func kitServedSurfaces(t *testing.T) map[string]string {
 	t.Helper()
 	return kitEmbeddingSurfaces(t, "Resource")
@@ -64,14 +66,9 @@ func kitServedCompositeSurfaces(t *testing.T) map[string]string {
 	return kitEmbeddingSurfaces(t, "Composite")
 }
 
-// kitEmbeddingSurfaces finds every type in this package that embeds
-// resourcekit.<kitType>, and reads the Terraform type name off its Metadata.
-func kitEmbeddingSurfaces(t *testing.T, kitType string) map[string]string {
+func parseNonTestPackageFiles(t *testing.T) []*ast.File {
 	t.Helper()
 	fset := token.NewFileSet()
-	embeds := map[string]bool{}
-	names := map[string]string{}
-
 	files, _ := filepath.Glob("*.go")
 	parsed := make([]*ast.File, 0, len(files))
 	for _, path := range files {
@@ -84,6 +81,17 @@ func kitEmbeddingSurfaces(t *testing.T, kitType string) map[string]string {
 		}
 		parsed = append(parsed, file)
 	}
+	return parsed
+}
+
+// kitEmbeddingSurfaces finds every type in this package that embeds
+// resourcekit.<kitType>, and reads the Terraform type name from an explicit
+// Metadata method or from the Spec.TypeName assigned in its constructor.
+func kitEmbeddingSurfaces(t *testing.T, kitType string) map[string]string {
+	t.Helper()
+	embeds := map[string]bool{}
+	byStruct := map[string]string{}
+	parsed := parseNonTestPackageFiles(t)
 
 	for _, file := range parsed {
 		ast.Inspect(file, func(n ast.Node) bool {
@@ -146,7 +154,7 @@ func kitEmbeddingSurfaces(t *testing.T, kitType string) map[string]string {
 				}
 				if binary, ok := assign.Rhs[0].(*ast.BinaryExpr); ok {
 					if lit, ok := binary.Y.(*ast.BasicLit); ok {
-						names["unifi"+strings.Trim(lit.Value, `"`)] = ident.Name
+						byStruct[ident.Name] = "unifi" + strings.Trim(lit.Value, `"`)
 					}
 				}
 				return true
@@ -154,17 +162,155 @@ func kitEmbeddingSurfaces(t *testing.T, kitType string) map[string]string {
 		}
 	}
 
+	if kitType == "Resource" {
+		specTypes := specFuncTypeNames(parsed)
+		for structName, typeName := range resourceSpecTypeNames(parsed, embeds, specTypes) {
+			if _, ok := byStruct[structName]; !ok {
+				byStruct[structName] = "unifi_" + typeName
+			}
+		}
+	}
+
+	names := make(map[string]string, len(byStruct))
+	for structName, typeName := range byStruct {
+		names[typeName] = structName
+	}
+
 	if len(embeds) == 0 {
 		t.Fatalf("no type in this package embeds resourcekit.%s; the detector is broken, "+
 			"not the tree -- an empty result here would pass both directions below", kitType)
 	}
 	if len(names) != len(embeds) {
-		t.Errorf("%d type(s) embed the kit but %d declare a Metadata TypeName; a kit-served "+
-			"surface with no Metadata in this package cannot be matched against its policy "+
-			"entry here",
+		t.Errorf("%d type(s) embed the kit but %d declare a Metadata TypeName or Spec.TypeName; "+
+			"a kit-served surface with neither cannot be matched against its policy entry here",
 			len(embeds), len(names))
 	}
 	return names
+}
+
+// specFuncTypeNames maps each function returning a resourcekit.Spec to its
+// TypeName literal.
+func specFuncTypeNames(parsed []*ast.File) map[string]string {
+	out := map[string]string{}
+	for _, file := range parsed {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv != nil || fn.Body == nil || !returnsKitSpec(fn.Type.Results) {
+				continue
+			}
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				lit, ok := n.(*ast.CompositeLit)
+				if !ok || !isKitSpecExpr(lit.Type) {
+					return true
+				}
+				if name := specLiteralTypeName(lit); name != "" {
+					out[fn.Name.Name] = name
+					return false
+				}
+				return true
+			})
+		}
+	}
+	return out
+}
+
+func resourceSpecTypeNames(
+	parsed []*ast.File, embeds map[string]bool, specTypes map[string]string,
+) map[string]string {
+	out := map[string]string{}
+	for _, file := range parsed {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv != nil || fn.Body == nil {
+				continue
+			}
+			structName := returnedStructPtr(fn.Type.Results)
+			if !embeds[structName] {
+				continue
+			}
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				assign, ok := n.(*ast.AssignStmt)
+				if !ok || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+					return true
+				}
+				sel, ok := assign.Lhs[0].(*ast.SelectorExpr)
+				if !ok || sel.Sel.Name != "Spec" {
+					return true
+				}
+				switch rhs := assign.Rhs[0].(type) {
+				case *ast.CallExpr:
+					if callee, ok := rhs.Fun.(*ast.Ident); ok {
+						if name, found := specTypes[callee.Name]; found {
+							out[structName] = name
+						}
+					}
+				case *ast.CompositeLit:
+					if name := specLiteralTypeName(rhs); name != "" {
+						out[structName] = name
+					}
+				}
+				return true
+			})
+		}
+	}
+	return out
+}
+
+func returnsKitSpec(results *ast.FieldList) bool {
+	if results == nil || len(results.List) != 1 {
+		return false
+	}
+	return isKitSpecExpr(results.List[0].Type)
+}
+
+func isKitSpecExpr(expr ast.Expr) bool {
+	idx, ok := expr.(*ast.IndexListExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := idx.X.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && pkg.Name == "resourcekit" && sel.Sel.Name == "Spec"
+}
+
+func specLiteralTypeName(lit *ast.CompositeLit) string {
+	for _, elt := range lit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		key, ok := kv.Key.(*ast.Ident)
+		if !ok || key.Name != "TypeName" {
+			continue
+		}
+		bl, ok := kv.Value.(*ast.BasicLit)
+		if !ok || bl.Kind != token.STRING {
+			continue
+		}
+		name, err := strconv.Unquote(bl.Value)
+		if err == nil {
+			return name
+		}
+	}
+	return ""
+}
+
+func returnedStructPtr(results *ast.FieldList) string {
+	if results == nil || len(results.List) != 1 {
+		return ""
+	}
+	star, ok := results.List[0].Type.(*ast.StarExpr)
+	if !ok {
+		return ""
+	}
+	id, ok := star.X.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	return id.Name
 }
 
 // allKitServedSurfaces is every surface the policy cross-check below wants

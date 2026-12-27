@@ -49,6 +49,7 @@ func resourceSurfaces(t *testing.T) map[string]bool {
 	if err != nil {
 		t.Fatal(err)
 	}
+	specTypes := specFuncTypeNames(parseNonTestPackageFiles(t))
 	out := map[string]bool{}
 	for _, path := range files {
 		if strings.HasSuffix(path, "_test.go") {
@@ -64,12 +65,10 @@ func resourceSurfaces(t *testing.T) map[string]bool {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// The surface name comes from what the file serves (via Metadata),
-		// not from the filename: a surface's kit wiring can live in a
-		// differently-named file (device's is in device_kit_resource.go), so
-		// trimming "_resource.go" from the path can both name a surface that
-		// doesn't exist and miss the real one.
-		if served := servedTypeName(source); served != "" {
+		// The surface name comes from what the file serves (via Metadata or
+		// Spec.TypeName), not from the filename: device_kit_resource.go serves
+		// "device", so trimming "_resource.go" would misclassify it.
+		if served := servedTypeName(source, specTypes); served != "" {
 			name = served
 		}
 		// OR, not assign: a surface can span files (device's wiring and its
@@ -147,15 +146,21 @@ func TestEveryRecordedBlockerIsADeclaredKind(t *testing.T) {
 	}
 }
 
-// servedTypeName reads the suffix a file's Metadata method serves, or "" when
-// the file declares none.
-func servedTypeName(source []byte) string {
-	match := servedTypeNamePattern.FindSubmatch(source)
-	if match == nil {
-		return ""
+// servedTypeName reads the suffix a file's Metadata method or Spec constructor
+// serves, or "" when the file declares neither.
+func servedTypeName(source []byte, specTypes map[string]string) string {
+	if match := servedTypeNamePattern.FindSubmatch(source); match != nil {
+		return string(match[1])
 	}
-	return string(match[1])
+	if match := specAssignPattern.FindSubmatch(source); match != nil {
+		return specTypes[string(match[1])]
+	}
+	return ""
 }
 
-var servedTypeNamePattern = regexp.MustCompile(
-	`resp\.TypeName = req\.ProviderTypeName \+ "_([a-z0-9_]+)"`)
+var (
+	servedTypeNamePattern = regexp.MustCompile(
+		`resp\.TypeName = req\.ProviderTypeName \+ "_([a-z0-9_]+)"`)
+	specAssignPattern = regexp.MustCompile(
+		`\.Spec = ([A-Za-z0-9_]+)\(\)`)
+)

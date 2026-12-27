@@ -117,32 +117,6 @@ func networkKitList() resourcekit.ListSpec[ui.Network] {
 	}
 }
 
-func (r *networkKitResource) Schema(
-	ctx context.Context,
-	_ resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_network.NetworkResourceSchema(ctx)
-	// The specification cannot carry a schema version, so it is re-set here as
-	// site_to_site_vpn does.
-	resp.Schema.Version = 1
-	// Grafted rather than generated, as everywhere else: timeouts.Attributes is
-	// a call, not a literal, so the code specification cannot carry it.
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx,
-		timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-	)
-}
-
-func (r *networkKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_network"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
 func (r *networkKitResource) Configure(
 	_ context.Context,
 	req resource.ConfigureRequest,

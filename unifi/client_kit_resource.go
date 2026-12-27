@@ -64,18 +64,6 @@ func clientKitSchema() resourcekit.SchemaSpec {
 	}
 }
 
-func (r *clientKitResource) Schema(
-	ctx context.Context,
-	_ resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_client.ClientResourceSchema(ctx)
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx,
-		timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-	)
-}
-
 // IdentitySchema adds mac to the kit's default id-only schema: List sets
 // identity by mac rather than id (a listed client's mac is the handle the
 // practitioner already recognizes), and writing to an undeclared identity
@@ -224,15 +212,6 @@ func (r *clientKitResource) ImportState(
 	}
 	req.ID = handle
 	r.Resource.ImportState(ctx, req, resp)
-}
-
-func (r *clientKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_client"
-	resp.ResourceBehavior = resourcekit.Behavior()
 }
 
 func (r *clientKitResource) Configure(

@@ -71,17 +71,6 @@ func (r *siteToSiteVPNKitResource) Schema(
 	}
 }
 
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *siteToSiteVPNKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_site_to_site_vpn"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
 func (r *siteToSiteVPNKitResource) Configure(
 	_ context.Context,
 	req resource.ConfigureRequest,

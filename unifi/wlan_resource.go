@@ -62,15 +62,6 @@ type wlanScheduleModel struct {
 	Name        types.String         `tfsdk:"name"`
 }
 
-func (r *wlanFrameworkResource) Metadata(
-	ctx context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_wlan"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
 // IdentitySchema implements [resource.ResourceWithIdentity].
 func (r *wlanFrameworkResource) IdentitySchema(
 	_ context.Context,

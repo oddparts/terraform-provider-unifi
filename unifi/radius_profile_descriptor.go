@@ -140,6 +140,8 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 func radiusProfileKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
 		Resource: resource_radius_profile.RadiusProfileResourceSchema,
+		// v1: interim_update_interval changed from Int64 (seconds) to a GoDuration string.
+		Version:  1,
 		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
 	}
 }

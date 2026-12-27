@@ -216,17 +216,6 @@ func NewWANResource() resource.Resource { return newWANKitResource() }
 
 func NewWANListResource() list.ListResource { return newWANKitResource() }
 
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *wanKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_wan"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
 func (r *wanKitResource) Configure(
 	_ context.Context,
 	req resource.ConfigureRequest,

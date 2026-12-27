@@ -4,14 +4,12 @@ import (
 	"context"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	resource_wireguard_peer "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wireguard_peer"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
 
@@ -50,27 +48,6 @@ func newWireguardPeerKitResource() *wireguardPeerKitResource {
 func NewWireguardPeerResource() resource.Resource { return newWireguardPeerKitResource() }
 
 func NewWireguardPeerListResource() list.ListResource { return newWireguardPeerKitResource() }
-
-func (r *wireguardPeerKitResource) Schema(
-	ctx context.Context,
-	_ resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_wireguard_peer.WireguardPeerResourceSchema(ctx)
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true})
-}
-
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *wireguardPeerKitResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_wireguard_peer"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
 
 func (r *wireguardPeerKitResource) Configure(
 	_ context.Context,

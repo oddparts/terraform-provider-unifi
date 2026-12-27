@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 
-	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
@@ -13,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_server"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
@@ -134,15 +132,6 @@ func (m vpnServerOpenVPNModel) AttributeTypes() map[string]attr.Type {
 	}
 }
 
-func (r *vpnServerResource) Metadata(
-	ctx context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_vpn_server"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
 // IdentitySchema implements [resource.ResourceWithIdentity].
 func (r *vpnServerResource) IdentitySchema(
 	_ context.Context,
@@ -156,20 +145,6 @@ func (r *vpnServerResource) IdentitySchema(
 			},
 		},
 	}
-}
-
-func (r *vpnServerResource) Schema(
-	ctx context.Context,
-	req resource.SchemaRequest,
-	resp *resource.SchemaResponse,
-) {
-	resp.Schema = resource_vpn_server.VpnServerResourceSchema(ctx)
-	// Grafted rather than generated, as everywhere else: timeouts.Attributes
-	// is a call, not a literal, so the code specification cannot carry it.
-	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
-		ctx,
-		timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-	)
 }
 
 func (r *vpnServerResource) Configure(

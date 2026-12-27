@@ -176,17 +176,6 @@ func (r *vpnClientResource) Schema(
 	resp.Schema.Attributes["wireguard"] = wireguard
 }
 
-// Metadata is here, not promoted from an embedded type: descriptor_policy_test.go's
-// kitServedSurfaces resolves each surface's TypeName by parsing this method.
-func (r *vpnClientResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
-	resp *resource.MetadataResponse,
-) {
-	resp.TypeName = req.ProviderTypeName + "_vpn_client"
-	resp.ResourceBehavior = resourcekit.Behavior()
-}
-
 func (r *vpnClientResource) Configure(
 	_ context.Context,
 	req resource.ConfigureRequest,

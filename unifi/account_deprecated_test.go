@@ -16,7 +16,7 @@ func TestNewDeprecatedAccountResource(t *testing.T) {
 }
 
 func Test_deprecatedAccountResource_Schema(t *testing.T) {
-	r := &deprecatedAccountResource{}
+	r := NewDeprecatedAccountResource()
 	resp := &fwresource.SchemaResponse{}
 	r.Schema(context.Background(), fwresource.SchemaRequest{}, resp)
 	if resp.Diagnostics.HasError() {

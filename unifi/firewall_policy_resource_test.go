@@ -428,7 +428,7 @@ func TestNewFirewallPolicyResource(t *testing.T) {
 
 func TestFirewallPolicyImportStateByID(t *testing.T) {
 	ctx := context.Background()
-	r := &firewallPolicyResource{}
+	r := newFirewallPolicyKitResource()
 	resp := newFirewallPolicyImportResponse(ctx, r)
 
 	r.ImportState(ctx, fwresource.ImportStateRequest{
@@ -446,7 +446,7 @@ func TestFirewallPolicyImportStateByID(t *testing.T) {
 
 func TestFirewallPolicyImportStateByIdentity(t *testing.T) {
 	ctx := context.Background()
-	r := &firewallPolicyResource{}
+	r := newFirewallPolicyKitResource()
 	resp := newFirewallPolicyImportResponse(ctx, r)
 	const id = "policy-id"
 
@@ -637,7 +637,7 @@ func Test_firewallPolicyResource_IdentitySchema(t *testing.T) {
 // policy can be scoped to NEW-only / RESPOND_ONLY connections, not just
 // read back.
 func TestFirewallPolicyConnectionStatesSettable(t *testing.T) {
-	r := &firewallPolicyResource{}
+	r := newFirewallPolicyKitResource()
 	resp := &fwresource.SchemaResponse{}
 	r.Schema(context.Background(), fwresource.SchemaRequest{}, resp)
 
@@ -1662,7 +1662,7 @@ func TestFirewallPolicyIPGroupIDRoundTrip(t *testing.T) {
 // instead of churning to "known after apply".
 func TestFirewallPolicyEndpointListsUseStateForUnknown(t *testing.T) {
 	resp := &fwresource.SchemaResponse{}
-	(&firewallPolicyResource{}).Schema(context.Background(), fwresource.SchemaRequest{}, resp)
+	newFirewallPolicyKitResource().Schema(context.Background(), fwresource.SchemaRequest{}, resp)
 
 	for ep, keys := range map[string][]string{
 		"source":      {"network_ids", "client_macs", "ips"},
