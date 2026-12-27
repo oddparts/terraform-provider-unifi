@@ -20,30 +20,31 @@ import (
 // write-only attribute the generated schema does not carry), and the
 // framework requires the model to cover it.
 type siteToSiteVpnKitModel struct {
-	ID             types.String         `tfsdk:"id"`
-	Site           types.String         `tfsdk:"site"`
-	Name           types.String         `tfsdk:"name"`
-	Enabled        types.Bool           `tfsdk:"enabled"`
-	Interface      types.String         `tfsdk:"interface"`
-	PeerIP         iptypes.IPv4Address  `tfsdk:"peer_ip"`
-	LocalIP        iptypes.IPv4Address  `tfsdk:"local_ip"`
-	KeyExchange    types.String         `tfsdk:"key_exchange"`
-	PreSharedKey   types.String         `tfsdk:"pre_shared_key"`
-	PreSharedKeyWO types.String         `tfsdk:"pre_shared_key_wo"`
-	RemoteSubnets  types.List           `tfsdk:"remote_subnets"`
-	Profile        types.String         `tfsdk:"profile"`
-	IKEEncryption  types.String         `tfsdk:"ike_encryption"`
-	IKEHash        types.String         `tfsdk:"ike_hash"`
-	IKEDhGroup     types.Int64          `tfsdk:"ike_dh_group"`
-	IKELifetime    timetypes.GoDuration `tfsdk:"ike_lifetime"`
-	ESPEncryption  types.String         `tfsdk:"esp_encryption"`
-	ESPHash        types.String         `tfsdk:"esp_hash"`
-	ESPDhGroup     types.Int64          `tfsdk:"esp_dh_group"`
-	ESPLifetime    timetypes.GoDuration `tfsdk:"esp_lifetime"`
-	PFS            types.Bool           `tfsdk:"pfs"`
-	DynamicRouting types.Bool           `tfsdk:"dynamic_routing"`
-	RouteDistance  types.Int64          `tfsdk:"route_distance"`
-	Timeouts       timeouts.Value       `tfsdk:"timeouts"`
+	ID                    types.String         `tfsdk:"id"`
+	Site                  types.String         `tfsdk:"site"`
+	Name                  types.String         `tfsdk:"name"`
+	Enabled               types.Bool           `tfsdk:"enabled"`
+	Interface             types.String         `tfsdk:"interface"`
+	PeerIP                iptypes.IPv4Address  `tfsdk:"peer_ip"`
+	LocalIP               iptypes.IPv4Address  `tfsdk:"local_ip"`
+	KeyExchange           types.String         `tfsdk:"key_exchange"`
+	PreSharedKey          types.String         `tfsdk:"pre_shared_key"`
+	PreSharedKeyWO        types.String         `tfsdk:"pre_shared_key_wo"`
+	PreSharedKeyWOVersion types.Int64          `tfsdk:"pre_shared_key_wo_version"`
+	RemoteSubnets         types.List           `tfsdk:"remote_subnets"`
+	Profile               types.String         `tfsdk:"profile"`
+	IKEEncryption         types.String         `tfsdk:"ike_encryption"`
+	IKEHash               types.String         `tfsdk:"ike_hash"`
+	IKEDhGroup            types.Int64          `tfsdk:"ike_dh_group"`
+	IKELifetime           timetypes.GoDuration `tfsdk:"ike_lifetime"`
+	ESPEncryption         types.String         `tfsdk:"esp_encryption"`
+	ESPHash               types.String         `tfsdk:"esp_hash"`
+	ESPDhGroup            types.Int64          `tfsdk:"esp_dh_group"`
+	ESPLifetime           timetypes.GoDuration `tfsdk:"esp_lifetime"`
+	PFS                   types.Bool           `tfsdk:"pfs"`
+	DynamicRouting        types.Bool           `tfsdk:"dynamic_routing"`
+	RouteDistance         types.Int64          `tfsdk:"route_distance"`
+	Timeouts              timeouts.Value       `tfsdk:"timeouts"`
 }
 
 type s2sModel = siteToSiteVpnKitModel

@@ -283,11 +283,5 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			SDK:   func(s *ui.WLAN) *string { return &s.WPAMode },
 			Elide: resourcekit.NullZero,
 		},
-		resourcekit.StringField[wlanKitModel, ui.WLAN]{
-			Wire:  "x_passphrase",
-			Model: func(m *wlanKitModel) *types.String { return &m.Passphrase },
-			SDK:   func(s *ui.WLAN) *string { return &s.Passphrase },
-			Elide: resourcekit.NullZero,
-		},
 	}
 }

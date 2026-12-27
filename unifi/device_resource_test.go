@@ -2189,3 +2189,94 @@ resource "unifi_device" "test" {
 }
 `, mac, radioName)
 }
+
+func TestDeviceXBaresipPasswordOmittedDoesNotChurnToUnknownOnUpdate(t *testing.T) {
+	server, schemas := unconfiguredSchemas(t)
+	typ, ok := schemas["unifi_device"].ValueType().(tftypes.Object)
+	if !ok {
+		t.Fatal("the unifi_device schema is not an object")
+	}
+	str := func(s string) tftypes.Value { return tftypes.NewValue(tftypes.String, s) }
+
+	for _, priorPW := range []string{"", "ctrl-secret"} {
+		prior := objectValue(t, typ, map[string]tftypes.Value{
+			"id":                 str("dev1"),
+			"site":               str("default"),
+			"mac":                str("00:11:22:33:44:55"),
+			"name":               str("ap-1"),
+			"x_baresip_password": str(priorPW),
+		})
+		config := objectValue(t, typ, map[string]tftypes.Value{
+			"mac":  str("00:11:22:33:44:55"),
+			"name": str("ap-1-renamed"),
+		})
+		proposed := objectValue(t, typ, map[string]tftypes.Value{
+			"id":                 str("dev1"),
+			"site":               str("default"),
+			"mac":                str("00:11:22:33:44:55"),
+			"name":               str("ap-1-renamed"),
+			"x_baresip_password": str(priorPW),
+		})
+		resp, err := server.PlanResourceChange(context.Background(), &tfprotov6.PlanResourceChangeRequest{
+			TypeName:         "unifi_device",
+			PriorState:       dynamicValue(t, typ, prior),
+			ProposedNewState: dynamicValue(t, typ, proposed),
+			Config:           dynamicValue(t, typ, config),
+		})
+		if err != nil {
+			t.Fatalf("PlanResourceChange: %v", err)
+		}
+		requireNoProtoErrors(t, "PlanResourceChange", resp.Diagnostics)
+		planned, err := resp.PlannedState.Unmarshal(typ)
+		if err != nil {
+			t.Fatalf("decode the plan: %v", err)
+		}
+		var attrs map[string]tftypes.Value
+		if err := planned.As(&attrs); err != nil {
+			t.Fatalf("plan is not an object: %v", err)
+		}
+		if !attrs["x_baresip_password"].Equal(str(priorPW)) {
+			t.Errorf("prior=%q: planned x_baresip_password = %v, want %v",
+				priorPW, attrs["x_baresip_password"], str(priorPW))
+		}
+	}
+
+	// Null prior stays unknown so controller-filled values remain accepted.
+	priorNull := objectValue(t, typ, map[string]tftypes.Value{
+		"id":   str("dev1"),
+		"site": str("default"),
+		"mac":  str("00:11:22:33:44:55"),
+		"name": str("ap-1"),
+	})
+	config := objectValue(t, typ, map[string]tftypes.Value{
+		"mac":  str("00:11:22:33:44:55"),
+		"name": str("ap-1-renamed"),
+	})
+	proposedNull := objectValue(t, typ, map[string]tftypes.Value{
+		"id":   str("dev1"),
+		"site": str("default"),
+		"mac":  str("00:11:22:33:44:55"),
+		"name": str("ap-1-renamed"),
+	})
+	resp, err := server.PlanResourceChange(context.Background(), &tfprotov6.PlanResourceChangeRequest{
+		TypeName:         "unifi_device",
+		PriorState:       dynamicValue(t, typ, priorNull),
+		ProposedNewState: dynamicValue(t, typ, proposedNull),
+		Config:           dynamicValue(t, typ, config),
+	})
+	if err != nil {
+		t.Fatalf("PlanResourceChange: %v", err)
+	}
+	requireNoProtoErrors(t, "PlanResourceChange", resp.Diagnostics)
+	planned, err := resp.PlannedState.Unmarshal(typ)
+	if err != nil {
+		t.Fatalf("decode the plan: %v", err)
+	}
+	var attrs map[string]tftypes.Value
+	if err := planned.As(&attrs); err != nil {
+		t.Fatalf("plan is not an object: %v", err)
+	}
+	if attrs["x_baresip_password"].IsKnown() {
+		t.Errorf("null prior planned x_baresip_password = %v, want unknown", attrs["x_baresip_password"])
+	}
+}

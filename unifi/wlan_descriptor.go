@@ -364,6 +364,7 @@ type wlanKitModel struct {
 	PMFMode                     types.String `tfsdk:"pmf_mode"`
 	Passphrase                  types.String `tfsdk:"passphrase"`
 	PassphraseWO                types.String `tfsdk:"passphrase_wo"`
+	PassphraseWOVersion         types.Int64  `tfsdk:"passphrase_wo_version"`
 	HideSSID                    types.Bool   `tfsdk:"hide_ssid"`
 	IsGuest                     types.Bool   `tfsdk:"is_guest"`
 	Enabled                     types.Bool   `tfsdk:"enabled"`
@@ -429,8 +430,8 @@ func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 		// The documented import handle is the bare SSID; see Spec.Name.
 		Name:   func(m *wlanKitModel) *types.String { return &m.Name },
 		IDWire: "_id",
-		// Six wires no attribute holds. Each is set by wlanBeforeSend, so the
-		// plan never mentions them and nothing else would add them to the mask.
+		// Six wires no attribute holds, plus x_passphrase for passphrase_wo
+		// (UnwritableWires drops x_passphrase when sdk.Passphrase is empty).
 		AlwaysWire: []string{
 			"name_combine_enabled",
 			"wlan_band",
@@ -438,11 +439,26 @@ func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 			"schedule_with_duration",
 			"minrate_ng_enabled",
 			"minrate_na_enabled",
+			"x_passphrase",
+		},
+		UnwritableWires: func(sdk *ui.WLAN) []string {
+			if sdk.Passphrase == "" {
+				return []string{"x_passphrase"}
+			}
+			return nil
 		},
 		Prefetch:     nil, // bound in Configure, where the client exists
 		BeforeSend:   wlanBeforeSend,
 		AfterReceive: wlanAfterReceive,
 		Fields: resourcekit.Override(wlanGenFields(), []resourcekit.Field[wlanKitModel, ui.WLAN]{
+			// Kept here rather than generated because x_passphrase is also in AlwaysWire
+			// (for passphrase_wo rotations), which causes descriptor-emitter to skip it.
+			resourcekit.StringField[wlanKitModel, ui.WLAN]{
+				Wire:  "x_passphrase",
+				Model: func(m *wlanKitModel) *types.String { return &m.Passphrase },
+				SDK:   func(s *ui.WLAN) *string { return &s.Passphrase },
+				Elide: resourcekit.NullZero,
+			},
 			// OmitZero: NOT caught by the census (internal/resourcekit/
 			// omit_zero_check.go only sees a rejection go-unifi's
 			// FieldConstraints declares as a Pattern, and this wire name has

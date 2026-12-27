@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -61,12 +62,22 @@ func (r *siteToSiteVPNKitResource) Schema(
 		MarkdownDescription: "Write-only equivalent of `pre_shared_key` (Terraform 1.11+). " +
 			"Used at apply time but never written to state, so it can be sourced from " +
 			"an ephemeral resource (e.g. a Vault secret). Mutually exclusive with " +
-			"`pre_shared_key`.",
+			"`pre_shared_key`; pair with `pre_shared_key_wo_version` to rotate it.",
 		Optional:  true,
 		Sensitive: true,
 		WriteOnly: true,
 		Validators: []validator.String{
 			stringvalidator.ConflictsWith(path.MatchRoot("pre_shared_key")),
+		},
+	}
+	resp.Schema.Attributes["pre_shared_key_wo_version"] = schema.Int64Attribute{
+		MarkdownDescription: "Version counter for `pre_shared_key_wo`. Terraform cannot " +
+			"compare a write-only value between applies, so a rotation has nothing " +
+			"else to notice; increment this to trigger one.",
+		Optional: true,
+		Validators: []validator.Int64{
+			int64validator.AtLeast(1),
+			int64validator.AlsoRequires(path.MatchRoot("pre_shared_key_wo")),
 		},
 	}
 }

@@ -3,16 +3,22 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
@@ -575,5 +581,109 @@ func Test_siteToSiteVPNRemoteSubnetsConfigValidator_ValidateResource(t *testing.
 					tt.dynamicRouting, tt.subnets, got, tt.wantError, resp.Diagnostics)
 			}
 		})
+	}
+}
+
+func TestSiteToSiteVPNPreSharedKeyWOVersion(t *testing.T) {
+	ctx := context.Background()
+	schemaResp := &fwresource.SchemaResponse{}
+	r := newSiteToSiteVPNKitResource()
+	r.Schema(ctx, fwresource.SchemaRequest{}, schemaResp)
+	attr, ok := schemaResp.Schema.Attributes["pre_shared_key_wo_version"].(schema.Int64Attribute)
+	if !ok {
+		t.Fatalf("schema missing pre_shared_key_wo_version Int64Attribute")
+	}
+	if !attr.IsOptional() {
+		t.Error("pre_shared_key_wo_version must be Optional")
+	}
+
+	var lastPut map[string]any
+	stored := map[string]any{
+		"_id": "s2s-1", "name": "HQ", "purpose": "site-vpn", "vpn_type": "ipsec-vpn",
+		"enabled": true, "ipsec_peer_ip": "203.0.113.9", "x_ipsec_pre_shared_key": "old-psk",
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(req.URL.Path, "/status"):
+			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
+		case req.Method == http.MethodPut:
+			var body map[string]any
+			if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			lastPut = body
+			for k, v := range body {
+				stored[k] = v
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"meta": map[string]any{"rc": "ok"}, "data": []any{stored}})
+		default:
+			_ = json.NewEncoder(w).Encode(map[string]any{"meta": map[string]any{"rc": "ok"}, "data": []any{stored}})
+		}
+	}))
+	defer server.Close()
+	api, err := unifi.New(ctx, &unifi.Config{BaseURL: server.URL, APIKey: "test-key"})
+	if err != nil {
+		t.Fatalf("api client: %v", err)
+	}
+	r.Configure(ctx, fwresource.ConfigureRequest{ProviderData: &Client{ApiClient: api, Site: "default"}}, &fwresource.ConfigureResponse{})
+
+	identityResp := &fwresource.IdentitySchemaResponse{}
+	r.IdentitySchema(ctx, fwresource.IdentitySchemaRequest{}, identityResp)
+	identity := tfsdk.ResourceIdentity{
+		Schema: identityResp.IdentitySchema,
+		Raw:    tftypes.NewValue(identityResp.IdentitySchema.Type().TerraformType(ctx), nil),
+	}
+
+	makeState := func(wo, ver any) tfsdk.State {
+		s := tfsdk.State{
+			Schema: schemaResp.Schema,
+			Raw:    tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil),
+		}
+		for k, v := range map[string]any{
+			"id":                        types.StringValue("s2s-1"),
+			"site":                      types.StringValue("default"),
+			"name":                      types.StringValue("HQ"),
+			"enabled":                   types.BoolValue(true),
+			"peer_ip":                   iptypes.NewIPv4AddressValue("203.0.113.9"),
+			"pre_shared_key":            types.StringNull(),
+			"pre_shared_key_wo":         wo,
+			"pre_shared_key_wo_version": ver,
+		} {
+			if d := s.SetAttribute(ctx, path.Root(k), v); d.HasError() {
+				t.Fatalf("set %s: %v", k, d)
+			}
+		}
+		return s
+	}
+
+	prior := makeState(types.StringNull(), types.Int64Value(1))
+	planState := makeState(types.StringNull(), types.Int64Value(2))
+	cfgState := makeState(types.StringValue("rotated-psk"), types.Int64Value(2))
+	updResp := &fwresource.UpdateResponse{State: prior, Identity: &identity}
+	r.Update(ctx, fwresource.UpdateRequest{
+		State:  prior,
+		Plan:   tfsdk.Plan{Schema: schemaResp.Schema, Raw: planState.Raw},
+		Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: cfgState.Raw},
+	}, updResp)
+	if updResp.Diagnostics.HasError() {
+		t.Fatalf("Update: %v", updResp.Diagnostics)
+	}
+	if got, _ := lastPut["x_ipsec_pre_shared_key"].(string); got != "rotated-psk" {
+		t.Errorf("PUT x_ipsec_pre_shared_key = %q, want %q", got, "rotated-psk")
+	}
+
+	readResp := &fwresource.ReadResponse{State: updResp.State, Identity: &identity}
+	r.Read(ctx, fwresource.ReadRequest{State: updResp.State}, readResp)
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("Read: %v", readResp.Diagnostics)
+	}
+	var gotPSK, gotWO types.String
+	var gotVer types.Int64
+	_ = readResp.State.GetAttribute(ctx, path.Root("pre_shared_key"), &gotPSK)
+	_ = readResp.State.GetAttribute(ctx, path.Root("pre_shared_key_wo"), &gotWO)
+	_ = readResp.State.GetAttribute(ctx, path.Root("pre_shared_key_wo_version"), &gotVer)
+	if !gotPSK.IsNull() || !gotWO.IsNull() || gotVer.ValueInt64() != 2 {
+		t.Errorf("post-read state psk=%v wo=%v version=%v, want null/null/2", gotPSK, gotWO, gotVer)
 	}
 }

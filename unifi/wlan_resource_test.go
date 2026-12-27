@@ -2,8 +2,12 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -13,7 +17,9 @@ import (
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/ubiquiti-community/go-unifi/unifi"
 )
@@ -1022,5 +1028,156 @@ func TestWLANMacFilterPolicyStaysOffTheWireWhenUnset(t *testing.T) {
 	if !slices.Contains(mask, "mac_filter_policy") {
 		t.Error("mac_filter_policy is missing from the update mask; a configured policy " +
 			"would never be written")
+	}
+}
+
+func TestWLANPassphraseWORotation(t *testing.T) {
+	ctx := context.Background()
+	schemaResp := &fwresource.SchemaResponse{}
+	r := newWLANKitResource()
+	r.Schema(ctx, fwresource.SchemaRequest{}, schemaResp)
+	if _, ok := schemaResp.Schema.Attributes["passphrase_wo_version"].(schema.Int64Attribute); !ok {
+		t.Fatalf("schema missing passphrase_wo_version Int64Attribute")
+	}
+
+	plan := wlanKitModel{
+		Name:                types.StringValue("home"),
+		Passphrase:          types.StringNull(),
+		PassphraseWO:        types.StringNull(),
+		PassphraseWOVersion: types.Int64Value(2),
+		APGroupIDs:          types.SetNull(types.StringType),
+		WLANBands:           types.SetNull(types.StringType),
+		Schedule:            types.ListNull(types.ObjectType{}),
+		BcFilterList:        types.SetNull(types.StringType),
+		MACFilter:           types.ObjectNull(wlanMacFilterModel{}.AttributeTypes()),
+	}
+	mask, err := wlanKitSpec().WireFields(&plan)
+	if err != nil {
+		t.Fatalf("WireFields: %v", err)
+	}
+	if !slices.Contains(mask, "x_passphrase") {
+		t.Fatalf("WireFields = %v, want x_passphrase in update mask when rotating passphrase_wo", mask)
+	}
+
+	// Config-managed passphrase still round-trips both ways through Fields.
+	sdkOut, diags := wlanKitSpec().ToSDK(ctx, &wlanKitModel{
+		Passphrase:   types.StringValue("plain-secret"),
+		APGroupIDs:   types.SetNull(types.StringType),
+		WLANBands:    types.SetNull(types.StringType),
+		Schedule:     types.ListNull(types.ObjectType{}),
+		BcFilterList: types.SetNull(types.StringType),
+		MACFilter:    types.ObjectNull(wlanMacFilterModel{}.AttributeTypes()),
+	})
+	if diags.HasError() || sdkOut.Passphrase != "plain-secret" {
+		t.Fatalf("ToSDK Passphrase = %q, diags = %v", sdkOut.Passphrase, diags)
+	}
+	var back wlanKitModel
+	if d := wlanKitSpec().ToModel(ctx, &unifi.WLAN{ID: "w1", Passphrase: "plain-secret"}, &back, "default"); d.HasError() || back.Passphrase.ValueString() != "plain-secret" {
+		t.Fatalf("ToModel Passphrase = %v, diags = %v", back.Passphrase, d)
+	}
+
+	// End-to-end Update: rotating passphrase_wo via passphrase_wo_version sends
+	// x_passphrase, keeps passphrase/passphrase_wo null in state, and drops
+	// x_passphrase when neither passphrase nor passphrase_wo is configured.
+	var lastPut map[string]any
+	stored := map[string]any{
+		"_id": "w1", "name": "home", "security": "wpapsk", "x_passphrase": "old-secret",
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(req.URL.Path, "/status"):
+			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
+		case strings.Contains(req.URL.Path, "/apgroups"):
+			_, _ = w.Write([]byte(`[]`))
+		case req.Method == http.MethodPut:
+			var body map[string]any
+			if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			lastPut = body
+			for k, v := range body {
+				stored[k] = v
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"meta": map[string]any{"rc": "ok"}, "data": []any{stored}})
+		default:
+			_ = json.NewEncoder(w).Encode(map[string]any{"meta": map[string]any{"rc": "ok"}, "data": []any{stored}})
+		}
+	}))
+	defer server.Close()
+	api, err := unifi.New(ctx, &unifi.Config{BaseURL: server.URL, APIKey: "test-key"})
+	if err != nil {
+		t.Fatalf("api client: %v", err)
+	}
+	r.Configure(ctx, fwresource.ConfigureRequest{ProviderData: &Client{ApiClient: api, Site: "default"}}, &fwresource.ConfigureResponse{})
+
+	identityResp := &fwresource.IdentitySchemaResponse{}
+	r.IdentitySchema(ctx, fwresource.IdentitySchemaRequest{}, identityResp)
+	identity := tfsdk.ResourceIdentity{
+		Schema: identityResp.IdentitySchema,
+		Raw:    tftypes.NewValue(identityResp.IdentitySchema.Type().TerraformType(ctx), nil),
+	}
+
+	makeState := func(security string, wo, ver any) tfsdk.State {
+		s := tfsdk.State{
+			Schema: schemaResp.Schema,
+			Raw:    tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil),
+		}
+		for k, v := range map[string]any{
+			"id":                    types.StringValue("w1"),
+			"site":                  types.StringValue("default"),
+			"name":                  types.StringValue("home"),
+			"security":              types.StringValue(security),
+			"passphrase":            types.StringNull(),
+			"passphrase_wo":         wo,
+			"passphrase_wo_version": ver,
+		} {
+			if d := s.SetAttribute(ctx, path.Root(k), v); d.HasError() {
+				t.Fatalf("set %s: %v", k, d)
+			}
+		}
+		return s
+	}
+
+	prior := makeState("wpapsk", types.StringNull(), types.Int64Value(1))
+	planState := makeState("wpapsk", types.StringNull(), types.Int64Value(2))
+	cfgState := makeState("wpapsk", types.StringValue("rotated-secret"), types.Int64Value(2))
+	updResp := &fwresource.UpdateResponse{State: prior, Identity: &identity}
+	r.Update(ctx, fwresource.UpdateRequest{
+		State:  prior,
+		Plan:   tfsdk.Plan{Schema: schemaResp.Schema, Raw: planState.Raw},
+		Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: cfgState.Raw},
+	}, updResp)
+	if updResp.Diagnostics.HasError() {
+		t.Fatalf("Update(passphrase_wo rotation): %v", updResp.Diagnostics)
+	}
+	if got, _ := lastPut["x_passphrase"].(string); got != "rotated-secret" {
+		t.Errorf("PUT x_passphrase = %q, want %q (body=%v)", got, "rotated-secret", lastPut)
+	}
+	var gotPass, gotWO types.String
+	var gotVer types.Int64
+	_ = updResp.State.GetAttribute(ctx, path.Root("passphrase"), &gotPass)
+	_ = updResp.State.GetAttribute(ctx, path.Root("passphrase_wo"), &gotWO)
+	_ = updResp.State.GetAttribute(ctx, path.Root("passphrase_wo_version"), &gotVer)
+	if !gotPass.IsNull() || !gotWO.IsNull() || gotVer.ValueInt64() != 2 {
+		t.Errorf("post-rotation state passphrase=%v wo=%v version=%v, want null/null/2", gotPass, gotWO, gotVer)
+	}
+
+	// Open WLAN with neither passphrase nor passphrase_wo must not send x_passphrase.
+	lastPut = nil
+	openPrior := makeState("open", types.StringNull(), types.Int64Null())
+	openPlan := makeState("open", types.StringNull(), types.Int64Null())
+	openCfg := makeState("open", types.StringNull(), types.Int64Null())
+	openResp := &fwresource.UpdateResponse{State: openPrior, Identity: &identity}
+	r.Update(ctx, fwresource.UpdateRequest{
+		State:  openPrior,
+		Plan:   tfsdk.Plan{Schema: schemaResp.Schema, Raw: openPlan.Raw},
+		Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: openCfg.Raw},
+	}, openResp)
+	if openResp.Diagnostics.HasError() {
+		t.Fatalf("Update(open WLAN): %v", openResp.Diagnostics)
+	}
+	if _, sent := lastPut["x_passphrase"]; sent {
+		t.Errorf("open WLAN update sent x_passphrase: %v", lastPut)
 	}
 }

@@ -2288,6 +2288,9 @@
           "sensitive": true,
           "description": "Baresip password.",
           "description_kind": "plain",
+          "plan_modifiers": [
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ],
           "validators": [
             "controllerregex.matchesValidator: value must match regular expression '^[a-zA-Z0-9_.\\-!~*'()]*'"
           ]
@@ -12084,10 +12087,21 @@
           "optional": true,
           "sensitive": true,
           "write_only": true,
-          "description": "Write-only equivalent of `pre_shared_key` (Terraform 1.11+). Used at apply time but never written to state, so it can be sourced from an ephemeral resource (e.g. a Vault secret). Mutually exclusive with `pre_shared_key`.",
+          "description": "Write-only equivalent of `pre_shared_key` (Terraform 1.11+). Used at apply time but never written to state, so it can be sourced from an ephemeral resource (e.g. a Vault secret). Mutually exclusive with `pre_shared_key`; pair with `pre_shared_key_wo_version` to rotate it.",
           "description_kind": "markdown",
           "validators": [
             "schemavalidator.ConflictsWithValidator: Ensure that if an attribute is set, these are not set: \"[pre_shared_key]\""
+          ]
+        },
+        "pre_shared_key_wo_version": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "description": "Version counter for `pre_shared_key_wo`. Terraform cannot compare a write-only value between applies, so a rotation has nothing else to notice; increment this to trigger one.",
+          "description_kind": "markdown",
+          "validators": [
+            "int64validator.atLeastValidator: value must be at least 1",
+            "schemavalidator.AlsoRequiresValidator: Ensure that if an attribute is set, also these are set: \"[pre_shared_key_wo]\""
           ]
         },
         "profile": {
@@ -14630,10 +14644,21 @@
           "optional": true,
           "sensitive": true,
           "write_only": true,
-          "description": "Write-only equivalent of `passphrase` (Terraform 1.11+). Used at apply time but never written to state, so it can be sourced from an ephemeral resource (e.g. a Vault secret). Mutually exclusive with `passphrase`.",
+          "description": "Write-only equivalent of `passphrase` (Terraform 1.11+). Used at apply time but never written to state, so it can be sourced from an ephemeral resource (e.g. a Vault secret). Mutually exclusive with `passphrase`; pair with `passphrase_wo_version` to rotate it.",
           "description_kind": "markdown",
           "validators": [
             "schemavalidator.ConflictsWithValidator: Ensure that if an attribute is set, these are not set: \"[passphrase]\""
+          ]
+        },
+        "passphrase_wo_version": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "description": "Version counter for `passphrase_wo`. Terraform cannot compare a write-only value between applies, so a rotation has nothing else to notice; increment this to trigger one.",
+          "description_kind": "markdown",
+          "validators": [
+            "int64validator.atLeastValidator: value must be at least 1",
+            "schemavalidator.AlsoRequiresValidator: Ensure that if an attribute is set, also these are set: \"[passphrase_wo]\""
           ]
         },
         "pmf_mode": {

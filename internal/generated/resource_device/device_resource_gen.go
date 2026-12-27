@@ -569,6 +569,9 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 				Sensitive:           true,
 				Description:         "Baresip password.",
 				MarkdownDescription: "Baresip password.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseNonNullStateForUnknown(),
+				},
 				Validators: []validator.String{
 					controllerregex.Matches(`^[a-zA-Z0-9_.\-!~*'()]*`, ""),
 				},

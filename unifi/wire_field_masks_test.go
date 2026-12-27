@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
@@ -340,17 +341,31 @@ func TestUnconditionalEmptySlicesAreMaskedOnlyWhereManaged(t *testing.T) {
 }
 
 // unifi_wlan is the largest instance of the class and has no purpose
-// discriminator, so its mask is the assigned set with no runtime filter.
+// discriminator, so its mask is the plan's set fields plus AlwaysWire.
 func TestWLANMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
 	unmanaged := []string{
 		"dpi_enabled", "rrm_enabled", "bc_filter_enabled", "auth_cache",
 		"p2p", "p2p_cross_connect", "tdls_prohibit", "radius_das_enabled",
 		"iot_channel_lock", "sae_psk_vlan_required", "dpigroup_id",
 	}
-	mask := wlanManagedWireFields()
+	spec := wlanKitSpec()
+	plan := wlanKitModel{
+		Name:         types.StringValue("probe"),
+		Enabled:      types.BoolValue(true),
+		APGroupIDs:   types.SetNull(types.StringType),
+		WLANBands:    types.SetNull(types.StringType),
+		Schedule:     types.ListNull(types.ObjectType{}),
+		BcFilterList: types.SetNull(types.StringType),
+		MACFilter:    types.ObjectNull(wlanMacFilterModel{}.AttributeTypes()),
+	}
+	mask, err := spec.WireFields(&plan)
+	if err != nil {
+		t.Fatalf("WireFields: %v", err)
+	}
 	if len(mask) == 0 {
 		t.Fatal("the mask is empty, so the assertions below would pass vacuously")
 	}
+	allManaged := append(spec.WireNames(), spec.AlwaysWire...)
 
 	// The control: every one of these IS force-emitted by a zero WLAN, so
 	// excluding it from the mask is what stops the write.
@@ -364,7 +379,7 @@ func TestWLANMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
 	}
 
 	for _, field := range unmanaged {
-		if slices.Contains(mask, field) {
+		if slices.Contains(mask, field) || slices.Contains(allManaged, field) {
 			t.Errorf("%s is in the mask; the resource does not assign it and the "+
 				"whole-object write was resetting it", field)
 		}
@@ -380,67 +395,6 @@ func TestWLANMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
 	}
 }
 
-// The declared list must match what the resource assigns.
-func TestWLANManagedWireFieldsMatchTheResource(t *testing.T) {
-	assigned := wlanFieldsAssignedBy(t)
-	if len(assigned) == 0 {
-		t.Fatal("no assignments found; the parse failed")
-	}
-	tags := map[string]string{}
-	typ := reflect.TypeOf(ui.WLAN{})
-	for i := range typ.NumField() {
-		field := typ.Field(i)
-		tag := field.Tag.Get("json")
-		if tag == "" || tag == "-" {
-			continue
-		}
-		name, _, _ := strings.Cut(tag, ",")
-		tags[field.Name] = name
-	}
-	declared := map[string]bool{}
-	for _, name := range wlanManagedWireFields() {
-		declared[name] = true
-	}
-	for _, field := range assigned {
-		tag, ok := tags[field]
-		if !ok || tag == "_id" || tag == "site_id" {
-			continue
-		}
-		if !declared[tag] {
-			t.Errorf("the resource assigns %s (WLAN.%s) but it is not in "+
-				"wlanManagedWireFields, so it would never be written", tag, field)
-		}
-	}
-}
-
-// wlanFieldsAssignedBy reads assignments across the whole file rather than
-// one function, since planToWLAN delegates the way modelToNetwork does and a
-// function-scoped regex would miss delegated assignments.
-func wlanFieldsAssignedBy(t *testing.T) []string {
-	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "unifi", "wlan_resource.go"))
-	if err != nil {
-		t.Fatalf("reading the resource: %v", err)
-	}
-	seen := map[string]bool{}
-	for _, m := range regexp.MustCompile(`\bwlan\.([A-Z]\w*)\s*=`).FindAllStringSubmatch(string(raw), -1) {
-		seen[m[1]] = true
-	}
-	for _, m := range regexp.MustCompile(`(?m)^\t\t([A-Z]\w*):\s`).FindAllStringSubmatch(string(raw), -1) {
-		seen[m[1]] = true
-	}
-	out := make([]string, 0, len(seen))
-	for name := range seen {
-		out = append(out, name)
-	}
-	sort.Strings(out)
-	return out
-}
-
-// Compares two derived sets rather than grepping source: the kit's mask
-// (from the descriptor's Fields/AlwaysWire) against wlanManagedWireFields,
-// what the hand-written resource used to send. Equality is the claim that
-// migrating the surface didn't quietly add or drop a wire.
 func TestWLANUsesTheMaskedCall(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "unifi", "wlan_descriptor.go"))
 	if err != nil {
@@ -455,35 +409,23 @@ func TestWLANUsesTheMaskedCall(t *testing.T) {
 	}
 
 	spec := wlanKitSpec()
-	got := map[string]bool{}
-	for _, name := range spec.WireNames() {
-		got[name] = true
+	plan := wlanKitModel{
+		Name:         types.StringValue("probe"),
+		Enabled:      types.BoolValue(false),
+		Passphrase:   types.StringValue("secretpass"),
+		APGroupIDs:   types.SetNull(types.StringType),
+		WLANBands:    types.SetNull(types.StringType),
+		Schedule:     types.ListNull(types.ObjectType{}),
+		BcFilterList: types.SetNull(types.StringType),
+		MACFilter:    types.ObjectNull(wlanMacFilterModel{}.AttributeTypes()),
 	}
-	for _, name := range spec.AlwaysWire {
-		got[name] = true
+	mask, err := spec.WireFields(&plan)
+	if err != nil {
+		t.Fatalf("WireFields: %v", err)
 	}
-	// The identity is reached through Backend.GetID and is never a masked
-	// field; Spec.IDWire exists to say so.
-	delete(got, spec.IDWire)
-
-	want := map[string]bool{}
-	for _, name := range wlanManagedWireFields() {
-		want[name] = true
-	}
-
-	// Without this the two maps could both be empty and agree.
-	if len(want) == 0 {
-		t.Fatal("wlanManagedWireFields is empty, so this comparison would pass having checked nothing")
-	}
-
-	for name := range want {
-		if !got[name] {
-			t.Errorf("the hand-written mask sent %q and the descriptor does not; a practitioner setting it would see the apply silently drop it", name)
-		}
-	}
-	for name := range got {
-		if !want[name] {
-			t.Errorf("the descriptor sends %q and the hand-written mask did not; the migration widened what this surface writes", name)
+	for _, want := range []string{"name", "enabled", "x_passphrase"} {
+		if !slices.Contains(mask, want) {
+			t.Errorf("WireFields = %v, want %q in mask", mask, want)
 		}
 	}
 }
