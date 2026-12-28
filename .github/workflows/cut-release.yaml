@@ -1,0 +1,43 @@
+---
+name: cut release
+
+# Tags a commit of main once its checks passed. The tag is what release.yaml
+# publishes from the GitHub mirror, which cannot read this side's results.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to tag (vX.Y.Z)
+        required: true
+        type: string
+      commit:
+        description: Full sha of the commit on main
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cut-release
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    if: github.server_url != 'https://github.com' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+      - name: Check, tag and push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+          GIT_COMMITTER_NAME: release gate
+          GIT_COMMITTER_EMAIL: release@terraform-provider-unifi.invalid
+        run: go run ./cmd/releasegate cut "$VERSION" "$COMMIT"

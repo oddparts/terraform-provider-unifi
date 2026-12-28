@@ -1,0 +1,33 @@
+{
+  "total_count": 4,
+  "workflow_runs": [
+    {
+      "id": 4,
+      "trigger_event": "schedule",
+      "status": "success",
+      "commit_sha": "d2bf70cf45fb25bc132b9a8b005d208e9963432b",
+      "event_payload": "{\"action\":\"schedule\"}"
+    },
+    {
+      "id": 3,
+      "trigger_event": "schedule",
+      "status": "success",
+      "commit_sha": "d2bf70cf45fb25bc132b9a8b005d208e9963432b",
+      "event_payload": "{\"action\":\"schedule\"}"
+    },
+    {
+      "id": 2,
+      "trigger_event": "schedule",
+      "status": "success",
+      "commit_sha": "d2bf70cf45fb25bc132b9a8b005d208e9963432b",
+      "event_payload": "{\"action\":\"schedule\"}"
+    },
+    {
+      "id": 1,
+      "trigger_event": "schedule",
+      "status": "success",
+      "commit_sha": "d2bf70cf45fb25bc132b9a8b005d208e9963432b",
+      "event_payload": "{\"action\":\"schedule\"}"
+    }
+  ]
+}

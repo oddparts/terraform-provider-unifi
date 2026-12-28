@@ -99,6 +99,7 @@ __debug_bin*
 /metadata-contract-gen
 /provider-spec-compiler
 /readme-versions
+/releasegate
 /sdk-bootstrap
 # cmd binaries end
 

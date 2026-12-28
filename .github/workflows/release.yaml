@@ -34,6 +34,10 @@ jobs:
         with:
           go-version-file: "go.mod"
           cache: true
+      - name: Refuse a tag the release gate did not cut
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: go run ./cmd/releasegate verify "$TAG"
       - name: Import GPG key
         uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0
         id: import_gpg
@@ -41,9 +45,9 @@ jobs:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.PASSPHRASE }}
       - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@v7.3.0
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
-          version: latest
+          version: v2.20.7 # renovate: datasource=github-releases depName=goreleaser/goreleaser
           args: release --parallelism 2 --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
