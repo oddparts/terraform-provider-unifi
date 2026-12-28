@@ -728,6 +728,13 @@ func Compile(input CompileInput) (Result, error) {
 	}
 
 	result := Result{ProviderCodeSpec: providerCodeSpec, Notices: notices}
+	// A list resource's schema comes from resourcekit.ListSchema instead.
+	if rules.SurfaceKind != ListResource {
+		result.SchemaPackage, result.SchemaFile, result.Schema, err = emitSchema(rules.SurfaceKind, generatorName, schema)
+		if err != nil {
+			return Result{}, fmt.Errorf("emit schema: %w", err)
+		}
+	}
 	// A list resource's fields are the lead struct's, entirely omitted, plus
 	// invented filter attributes with no structural name at all -- there is
 	// nothing in a mapping report for it a reviewer would look at. main.go

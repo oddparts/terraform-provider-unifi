@@ -2041,12 +2041,16 @@ func blockInput(t *testing.T, declared string) CompileInput {
 	if declared == "list_nested_block" || declared == "set_nested_block" {
 		structural = "settings"
 	}
+	attribute := map[string]any{}
+	if blockNesting(declared) == "" {
+		attribute["computed_optional_required"] = "optional"
+	}
 	rules["fields"] = append(jsonArray(rules["fields"]), map[string]any{
 		"structural_name": structural,
 		"terraform_name":  "settings",
 		"terraform_type":  declared,
 		"disposition":     "managed",
-		"attribute":       map[string]any{},
+		"attribute":       attribute,
 		"fields": []any{
 			map[string]any{
 				"structural_name": "heartbeat_interval", "terraform_name": "heartbeat_interval",

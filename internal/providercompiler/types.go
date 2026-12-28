@@ -42,7 +42,12 @@ type CompileInput struct {
 // Result contains the deterministic artifacts produced by one compiler run.
 type Result struct {
 	ProviderCodeSpec []byte
-	MappingReport    []byte
+	// Schema is the Go source of the surface's schema package SchemaPackage,
+	// file SchemaFile. All three are empty for a list resource.
+	SchemaPackage string
+	SchemaFile    string
+	Schema        []byte
+	MappingReport []byte
 	// GroupingMappingReports holds one mapping report per declared grouping,
 	// keyed by the grouping's terraform_name -- a Composite section's own
 	// mapping.json is one of these, generated instead of hand-written. Nil
