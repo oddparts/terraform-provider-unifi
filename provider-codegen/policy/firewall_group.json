@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "rest/firewallgroup"
+  },
   "description": "`unifi_firewall_group` manages groups of addresses or ports for use in firewall rules (`unifi_firewall_rule`).",
   "fields": [
     {

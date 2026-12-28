@@ -37,6 +37,7 @@ func run(args []string, stderr io.Writer) int {
 	bootstrapPrefix := flags.String("bootstrap-prefix", "", "with -policy-dir: a policy's bootstrap is this, its name with dashes, then .json")
 	outputDir := flags.String("output-dir", "", "directory for generated compiler artifacts")
 	schemaDir := flags.String("schema-dir", "", "directory to write the Go schema packages under (optional)")
+	surfaceFile := flags.String("surface-file", "", "with -policy-dir: file to write the surface package's table to (optional)")
 	behaviorPath := flags.String("behavior", "", "path to the SDK's measured-behaviour artifact wrapper (optional)")
 	// Off by default: a grouping is also how an ordinary nested attribute is
 	// declared, on surfaces with no Composite section at all, and
@@ -121,6 +122,22 @@ func run(args []string, stderr io.Writer) int {
 			return 1
 		}
 		reports = next
+	}
+
+	if *surfaceFile != "" {
+		var resources []providercompiler.SurfaceResource
+		for _, result := range results {
+			resources = append(resources, result.Surface...)
+		}
+		source, err := providercompiler.EmitSurface(resources)
+		if err != nil {
+			fmt.Fprintf(stderr, "emit surface: %v\n", err)
+			return 1
+		}
+		if err := cmdio.WriteAtomic(*surfaceFile, source, cmdio.NoParentDir(), cmdio.Mode(0o644)); err != nil {
+			fmt.Fprintf(stderr, "write %s: %v\n", *surfaceFile, err)
+			return 1
+		}
 	}
 
 	for i, s := range surfaces {

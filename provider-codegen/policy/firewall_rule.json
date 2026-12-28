@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "rest/firewallrule"
+  },
   "description": "Manages an individual firewall rule on the gateway.",
   "fields": [
     {

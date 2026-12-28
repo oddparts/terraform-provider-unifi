@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "rest/usergroup"
+  },
   "description": "Manages a client QOS rate, which can be used to limit bandwidth for groups of clients.",
   "fields": [
     {

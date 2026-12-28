@@ -4,6 +4,9 @@
   "resource": "unifi_dpi_app",
   "generator_name": "dpi_app",
   "source_specification_sha256": "72227a98e90202c441e171c4d699040e7a25e28e198fb3e8555a4cfa5e9b7011",
+  "controller": {
+    "endpoint": "rest/dpiapp"
+  },
   "description": "Manages a DPI application rule: a set of deep-packet-inspection applications or categories the controller blocks or logs, with optional QoS rate caps.",
   "fields": [
     {

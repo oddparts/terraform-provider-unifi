@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "v2/api/site/{site}/ospf/router"
+  },
   "description": "Manages an OSPF router in the UniFi controller. An OSPF router announces the networks assigned to its areas to neighbouring routers and can redistribute BGP, connected and static routes.",
   "fields": [
     {

@@ -4,6 +4,9 @@
   "resource": "unifi_dns_record",
   "generator_name": "dns_record",
   "source_specification_sha256": "1c0ca10203257d172a18adf2279bada0353bfb710292c0d7034a8661514cacf4",
+  "controller": {
+    "endpoint": "v2/api/site/{site}/static-dns"
+  },
   "description": "Manages DNS record settings for different providers.",
   "omitted": [
     "_id",
@@ -255,6 +258,7 @@
   ],
   "provider_owned": [
     {
+      "wire": ["_id"],
       "terraform_name": "id",
       "terraform_type": "string",
       "disposition": "computed",

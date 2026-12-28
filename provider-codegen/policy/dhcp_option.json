@@ -4,6 +4,9 @@
   "resource": "unifi_dhcp_option",
   "generator_name": "dhcp_option",
   "source_specification_sha256": "e601c494c594fdf1bf13c888585dc4c9f0db9de3ee382107ff4a204a1f3b0f08",
+  "controller": {
+    "endpoint": "rest/dhcpoption"
+  },
   "description": "Manages a custom DHCP option definition: an option code paired with a name and the value type DHCP clients receive.",
   "fields": [
     {

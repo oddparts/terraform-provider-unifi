@@ -728,6 +728,11 @@ func Compile(input CompileInput) (Result, error) {
 	}
 
 	result := Result{ProviderCodeSpec: providerCodeSpec, Notices: notices}
+	if rules.Controller != nil && rules.SurfaceKind == ManagedResource {
+		if result.Surface, err = surfaceResources(rules, schema); err != nil {
+			return Result{}, err
+		}
+	}
 	// A list resource's schema comes from resourcekit.ListSchema instead.
 	if rules.SurfaceKind != ListResource {
 		result.SchemaPackage, result.SchemaFile, result.Schema, err = emitSchema(rules.SurfaceKind, generatorName, schema)

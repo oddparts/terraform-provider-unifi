@@ -1,4 +1,13 @@
 {
+  "controller": {
+    "endpoint": "rest/user",
+    "import_id": "{mac}",
+    "sources": {
+      "ClientGroup": {
+        "endpoint": "rest/usergroup"
+      }
+    }
+  },
   "description": "Manages a client of the network, identified by unique MAC addresses.\n\nClients are created in the controller when observed on the network, so the resource defaults to allowing itself to just take over management of a MAC address, but this can be turned off.",
   "fields": [
     {

@@ -4,6 +4,9 @@
   "resource": "unifi_firewall_policy",
   "generator_name": "firewall_policy",
   "source_specification_sha256": "da2d0d8615b7722ec2ca82d6afd8d22546860e68c0acd4d58d27d1f75b78dd86",
+  "controller": {
+    "endpoint": "v2/api/site/{site}/firewall-policies"
+  },
   "description": "Manages a UniFi zone-based firewall policy (UniFi Network 8.x+). Zone-based firewall policies replace the legacy firewall rules and are displayed under Settings \u2192 Security \u2192 Firewall Policies in the UniFi UI.",
   "fields": [
     {
@@ -1283,6 +1286,7 @@
   ],
   "provider_owned": [
     {
+      "wire": ["_id"],
       "terraform_name": "id",
       "terraform_type": "string",
       "disposition": "computed",

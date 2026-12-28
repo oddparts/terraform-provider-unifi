@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "rest/portforward"
+  },
   "description": "Manages a port forwarding rule on the gateway.",
   "fields": [
     {
@@ -263,6 +266,7 @@
       },
       "disposition": "computed",
       "generated": true,
+      "wire": ["_id"],
       "terraform_name": "id",
       "terraform_type": "string"
     },

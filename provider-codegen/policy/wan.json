@@ -1,4 +1,12 @@
 {
+  "controller": {
+    "endpoint": "rest/networkconf",
+    "match": {
+      "purpose": [
+        "wan"
+      ]
+    }
+  },
   "description": "WAN network resource",
   "fields": [
     {

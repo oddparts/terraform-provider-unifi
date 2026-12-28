@@ -4,6 +4,9 @@
   "resource": "unifi_wlan_group",
   "generator_name": "wlan_group",
   "source_specification_sha256": "8a85f1523dc5d7788c8de4caebb85b92742140f64ff7457fc36f8e500066af2e",
+  "controller": {
+    "endpoint": "rest/wlangroup"
+  },
   "description": "Manages a WLAN group. Every wireless network belongs to a group; the controller ships a built-in `Default` one and `unifi_wlan` assigns new networks to a group automatically.",
   "fields": [
     {

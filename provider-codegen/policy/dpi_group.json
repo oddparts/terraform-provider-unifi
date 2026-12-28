@@ -4,6 +4,9 @@
   "resource": "unifi_dpi_group",
   "generator_name": "dpi_group",
   "source_specification_sha256": "15ed7bd00fae199942ff2c2573b3174f559de3f7b4dd8d7b1eef1e5ab18bc47a",
+  "controller": {
+    "endpoint": "rest/dpigroup"
+  },
   "description": "Manages a DPI group: a named collection of DPI application rules the controller applies together.",
   "fields": [
     {

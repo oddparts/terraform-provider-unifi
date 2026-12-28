@@ -4,6 +4,9 @@
   "resource": "unifi_hotspot_op",
   "generator_name": "hotspot_op",
   "source_specification_sha256": "4ab20a050865704b6a5c2a50b7371f4f3a1d05077ed951165c0f9b3d79b23943",
+  "controller": {
+    "endpoint": "rest/hotspotop"
+  },
   "description": "Manages a hotspot operator: a guest-portal login account with a name, an optional note and a password.",
   "fields": [
     {

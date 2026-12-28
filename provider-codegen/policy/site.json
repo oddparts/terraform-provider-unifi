@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "api/self/sites"
+  },
   "description": "Manages Unifi sites",
   "fields": [
     {

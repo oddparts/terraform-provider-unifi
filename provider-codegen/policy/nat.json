@@ -4,6 +4,9 @@
   "resource": "unifi_nat",
   "generator_name": "nat",
   "source_specification_sha256": "f08eb1a0aec3b36fba35a79e0b70c856db579086d295bbdee87e721b31030005",
+  "controller": {
+    "endpoint": "v2/api/site/{site}/nat"
+  },
   "description": "Manages a source NAT rule: the controller rewrites the address of traffic leaving a WAN interface, most commonly masquerading a network behind the WAN's own address.",
   "fields": [
     {

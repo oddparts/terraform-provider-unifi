@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "v2/api/site/{site}/apgroups"
+  },
   "description": "`unifi_ap_group` manages a group of access points, which can be referenced from wireless networks (`unifi_wlan`) to control where an SSID is broadcast. The controller's built-in default group (\"All APs\") is read-only; updating or deleting it through this resource fails with a controller error.",
   "fields": [
     {

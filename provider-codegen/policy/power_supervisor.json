@@ -4,6 +4,9 @@
   "resource": "unifi_power_supervisor",
   "generator_name": "power_supervisor",
   "source_specification_sha256": "42942c5b6d24eb09d7b426c637ce7a09d1cddfcf6710702fc7d60b6b9ffc396e",
+  "controller": {
+    "endpoint": "v2/api/site/{site}/power-supervisors"
+  },
   "description": "Manages a UniFi **Device Supervisor** (UniFi Network 10.2+): heartbeat monitoring of a device plus automatic power-cycling of its upstream PoE source after a silence threshold. The supervised device is referenced by its MAC; the controller resolves the upstream PoE port automatically.",
   "fields": [
     {

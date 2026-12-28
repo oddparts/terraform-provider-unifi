@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "rest/routing"
+  },
   "description": "Manages a static route for the USG.",
   "fields": [
     {

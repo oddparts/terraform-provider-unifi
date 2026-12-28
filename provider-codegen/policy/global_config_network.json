@@ -1,4 +1,8 @@
 {
+  "controller": {
+    "endpoint": "v2/api/site/{site}/global/config/network",
+    "import_id": "{site}"
+  },
   "description": "`unifi_global_config_network` manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only once go-unifi has measured that the controller stores a written value on every release it serves; until then it is read-only.",
   "fields": [
     {

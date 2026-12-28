@@ -10,6 +10,9 @@
   "resource": "unifi_schedule_task",
   "generator_name": "schedule_task",
   "source_specification_sha256": "ba88fff352e02887f0239f3673f484a945c4a4a56cac778ca839205d35ae8104",
+  "controller": {
+    "endpoint": "rest/scheduletask"
+  },
   "description": "Manages a scheduled task in the UniFi controller. A schedule task upgrades the firmware of one or more adopted devices, either once or on a repeating cron schedule.",
   "fields": [
     {

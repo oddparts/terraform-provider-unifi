@@ -1,4 +1,20 @@
 {
+  "controller": {
+    "endpoint": "get/setting",
+    "import_id": "{site}",
+    "sources": {
+      "Rsyslogd": {
+        "section": "rsyslogd"
+      },
+      "IpsSuppression": {
+        "section": "ips_suppression"
+      },
+      "SettingUsgGeoIPFiltering": {
+        "section": "usg_geo",
+        "prefix": "ip_filtering"
+      }
+    }
+  },
   "description": "Manages settings for a UniFi site. Configure only the settings you need by providing the corresponding nested object.",
   "fields": [],
   "omitted": [

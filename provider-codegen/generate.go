@@ -69,7 +69,7 @@ package providercodegen
 
 // Compiles every policy and writes its mapping report and schema package.
 // New sdkbootstrap lines must go above this.
-//go:generate go run ../cmd/provider-spec-compiler -behavior bootstrap/behavior.json -policy-dir policy -bootstrap-prefix bootstrap/go-unifi-v1.103.0- -grouping-mappings-for setting -output-dir generated -schema-dir ../internal/generated
+//go:generate go run ../cmd/provider-spec-compiler -behavior bootstrap/behavior.json -policy-dir policy -bootstrap-prefix bootstrap/go-unifi-v1.103.0- -grouping-mappings-for setting -output-dir generated -schema-dir ../internal/generated -surface-file ../surface/resources_gen.go
 
 // The descriptor emitter writes unifi/*_descriptor_gen.go from the mapping
 // artifacts above, the generated schemas and the SDK structs: the mechanical

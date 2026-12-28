@@ -1,4 +1,8 @@
 {
+  "controller": {
+    "endpoint": "v2/api/site/{site}/wireguard/{network_id}/users",
+    "import_id": "{network_id}:{id}"
+  },
   "description": "Manages a WireGuard peer (client) of a WireGuard VPN server. The server is a `unifi_vpn_server` resource (or a network with `vpn_type = \"wireguard-server\"`); its network ID is referenced via `network_id`.",
   "fields": [
     {

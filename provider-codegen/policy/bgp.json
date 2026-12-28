@@ -9,6 +9,10 @@
       "reason": "The controller refuses a create without uploaded_file_name, but the provider supplies it: policy declares a static schema default of \"frr.conf\" for upload_file_name, which the framework fills whenever a config omits it, so the attribute stays Optional+Computed rather than forced Required."
     }
   ],
+  "controller": {
+    "endpoint": "v2/api/site/{site}/bgp/config",
+    "import_id": "{site}"
+  },
   "description": "Manages BGP configuration for the UniFi Controller. Configuration can be provided either as a raw FRR config string via `config`, or via structured attributes (`asn`, `router_id`, `peers`) which render a config from a template.",
   "fields": [
     {
@@ -180,6 +184,7 @@
       },
       "disposition": "managed",
       "generated": true,
+      "wire": ["frr_bgpd_config"],
       "terraform_name": "asn",
       "terraform_type": "int64"
     },
@@ -237,6 +242,7 @@
       },
       "disposition": "managed",
       "generated": true,
+      "wire": ["frr_bgpd_config"],
       "terraform_name": "peers",
       "terraform_type": "list_nested"
     },
@@ -262,6 +268,7 @@
       },
       "disposition": "managed",
       "generated": true,
+      "wire": ["frr_bgpd_config"],
       "terraform_name": "router_id",
       "terraform_type": "string"
     },

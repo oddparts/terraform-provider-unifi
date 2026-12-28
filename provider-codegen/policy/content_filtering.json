@@ -4,6 +4,9 @@
   "resource": "unifi_content_filtering",
   "generator_name": "content_filtering",
   "source_specification_sha256": "2456b5b5aea547f31bc8494a1553ca44e18036f19a67f2d4a1eebe285e71a744",
+  "controller": {
+    "endpoint": "v2/api/site/{site}/content-filtering"
+  },
   "description": "Manages a content filtering policy: a set of blocked categories, allow/block lists, the clients and networks it applies to, and a schedule for when it is active.",
   "fields": [
     {

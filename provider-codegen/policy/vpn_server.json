@@ -65,6 +65,14 @@
       ]
     }
   ],
+  "controller": {
+    "endpoint": "rest/networkconf",
+    "match": {
+      "purpose": [
+        "remote-user-vpn"
+      ]
+    }
+  },
   "description": "`unifi_vpn_server` manages VPN server configurations (WireGuard, L2TP, or OpenVPN) in the UniFi controller.",
   "fields": [
     {

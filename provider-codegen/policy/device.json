@@ -1,4 +1,8 @@
 {
+  "controller": {
+    "endpoint": "stat/device",
+    "import_id": "{mac}"
+  },
   "description": "`unifi_device` manages a device of the network.\n\nDevices are adopted by the controller, so it is not possible for this resource to be created through Terraform, the create operation instead will simply start managing the device specified by MAC address. It's safer to start this process with an explicit import of the device.",
   "fields": [
     {
@@ -1031,6 +1035,7 @@
           "terraform_name": "unit_id"
         }
       ],
+      "element_key": "index",
       "structural_name": "port_overrides",
       "terraform_name": "port_override",
       "terraform_type": "set_nested_block"
@@ -1213,6 +1218,7 @@
           "terraform_name": "radio_identifiers"
         }
       ],
+      "element_key": "name",
       "structural_name": "radio_table",
       "terraform_name": "radio_table",
       "terraform_type": "list_nested"
@@ -1406,6 +1412,7 @@
       },
       "disposition": "computed",
       "generated": true,
+      "wire": ["_id"],
       "terraform_name": "id",
       "terraform_type": "string"
     },

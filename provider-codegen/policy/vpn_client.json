@@ -37,6 +37,16 @@
       ]
     }
   ],
+  "controller": {
+    "endpoint": "rest/networkconf",
+    "write_only": [
+      {
+        "path": "wireguard.private_key_wo",
+        "version": "wireguard.private_key_wo_version",
+        "for": "wireguard.private_key"
+      }
+    ]
+  },
   "description": "`unifi_vpn_client` manages WireGuard VPN client connections in the UniFi controller.",
   "fields": [
     {

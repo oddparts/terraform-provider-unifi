@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "rest/portconf"
+  },
   "description": "`unifi_port_profile` manages a port profile for use on network switches.",
   "fields": [
     {
@@ -737,6 +740,8 @@
       },
       "disposition": "managed",
       "generated": true,
+      "complement_of": "excluded_networkconf_ids",
+      "wire": ["excluded_networkconf_ids"],
       "terraform_name": "tagged_networkconf_ids",
       "terraform_type": "set"
     },

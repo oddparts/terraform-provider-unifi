@@ -53,6 +53,9 @@ type Result struct {
 	// mapping.json is one of these, generated instead of hand-written. Nil
 	// when the surface declares no groupings.
 	GroupingMappingReports map[string][]byte
+	// Surface is this policy's entries in the surface package, nil where the
+	// policy declares no controller block.
+	Surface []SurfaceResource
 	// Notices are compiler observations worth a human seeing but not worth
 	// refusing the compile over -- e.g. a pattern the compiler could not
 	// derive a validator from because an existing hand validator already
@@ -202,6 +205,8 @@ type policy struct {
 	// its descriptor sets them. It ties a surface over a polymorphic SDK type
 	// to the branches go-unifi publishes facts for; see checkSurfaceBranch.
 	Branch map[string]string `json:"branch,omitempty"`
+	// Controller places the surface on the controller; see controllerPolicy.
+	Controller *controllerPolicy `json:"controller,omitempty"`
 }
 
 type fieldPolicy struct {
@@ -230,6 +235,10 @@ type fieldPolicy struct {
 	// then sets no computed_optional_required, plan_modifiers or default of
 	// its own. See applyDerivedSettability.
 	Settability string `json:"settability,omitempty"`
+	// Wire names the controller fields behind an invented member.
+	Wire []string `json:"wire,omitempty"`
+	// ElementKey names the member that identifies an element of a collection.
+	ElementKey string `json:"element_key,omitempty"`
 }
 
 // groupingPolicy declares a nested Terraform attribute invented over flat
@@ -249,6 +258,8 @@ type groupingPolicy struct {
 	TerraformType string          `json:"terraform_type"`
 	Attribute     json.RawMessage `json:"attribute,omitempty"`
 	Members       []groupedMember `json:"members"`
+	// Wire names the fields a hand-written codec derives from the whole object.
+	Wire []string `json:"wire,omitempty"`
 }
 
 // groupedMember is one member of a declared grouping.
@@ -284,6 +295,8 @@ type groupedMember struct {
 	// the catalog: the member exists, it's the only one not omitted, and its
 	// observed type matches the declared element type.
 	ElementMember string `json:"element_member,omitempty"`
+	// Wire is as on fieldPolicy.
+	Wire []string `json:"wire,omitempty"`
 }
 
 // claimPolicy relates a set of schema members to a set of observed fields
@@ -396,6 +409,10 @@ type providerOwnedPolicy struct {
 	Disposition   string          `json:"disposition"`
 	Generated     bool            `json:"generated"`
 	Attribute     json.RawMessage `json:"attribute,omitempty"`
+	// Wire names the controller fields a hand-written codec stores this in.
+	Wire []string `json:"wire,omitempty"`
+	// ComplementOf names the attribute whose wire holds this set's complement.
+	ComplementOf string `json:"complement_of,omitempty"`
 }
 
 // codeSpecification is the compiler's intermediate form of one surface, laid

@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "rest/radiusprofile"
+  },
   "description": "Manages RADIUS profiles.",
   "fields": [
     {

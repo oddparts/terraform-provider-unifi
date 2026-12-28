@@ -5,6 +5,16 @@
       "reason": "The controller refuses a create without ap_group_ids, but the provider supplies it in the common case: wlan_descriptor.go's wlanBeforeSend fills it (from the prefetched AP group inventory, preferring the \"default\" group) whenever ap_group_mode is \"all\" and create leaves it empty -- UDM SE requires the wire even in \"all\" mode -- so a config using ap_group_mode = \"all\" may omit ap_group_ids and the attribute stays Optional+Computed. A config using ap_group_mode = \"custom\" still has to set it themselves; the fallback only covers \"all\"."
     }
   ],
+  "controller": {
+    "endpoint": "rest/wlanconf",
+    "write_only": [
+      {
+        "path": "passphrase_wo",
+        "version": "passphrase_wo_version",
+        "for": "passphrase"
+      }
+    ]
+  },
   "description": "Manages a WiFi network / SSID in UniFi Controller",
   "fields": [
     {
@@ -685,6 +695,7 @@
           },
           "disposition": "managed",
           "invented": "The controller stores start_days_of_week as an array; the released schema presents a single day, so the provider selects one and no derivation produces it.",
+          "wire": ["schedule_with_duration.start_days_of_week"],
           "terraform_name": "day_of_week",
           "terraform_type": "string"
         },

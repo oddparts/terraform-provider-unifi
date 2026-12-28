@@ -1,4 +1,19 @@
 {
+  "controller": {
+    "endpoint": "rest/networkconf",
+    "match": {
+      "purpose": [
+        "site-vpn"
+      ]
+    },
+    "write_only": [
+      {
+        "path": "pre_shared_key_wo",
+        "version": "pre_shared_key_wo_version",
+        "for": "pre_shared_key"
+      }
+    ]
+  },
   "description": "Manages a manual site-to-site IPsec VPN (the UniFi `Settings \u2192 VPN \u2192 Site-to-Site` network, `purpose = site-vpn`, `vpn_type = ipsec-vpn`). The advanced IKE/ESP attributes only apply when `profile = customized`.",
   "fields": [
     {

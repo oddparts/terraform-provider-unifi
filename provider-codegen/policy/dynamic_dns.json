@@ -1,4 +1,7 @@
 {
+  "controller": {
+    "endpoint": "rest/dynamicdns"
+  },
   "description": "Manages dynamic DNS settings for different providers.",
   "fields": [
     {

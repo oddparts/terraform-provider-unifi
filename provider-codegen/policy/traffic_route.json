@@ -41,6 +41,9 @@
       ]
     }
   ],
+  "controller": {
+    "endpoint": "v2/api/site/{site}/trafficroutes"
+  },
   "description": "Manages a traffic route in the UniFi controller. Traffic routes allow you to steer traffic matching specific destinations through a chosen network or VPN.",
   "fields": [
     {
@@ -395,7 +398,8 @@
         }
       ],
       "terraform_name": "destination",
-      "terraform_type": "single_nested"
+      "terraform_type": "single_nested",
+      "wire": ["matching_target"]
     },
     {
       "attribute": {
