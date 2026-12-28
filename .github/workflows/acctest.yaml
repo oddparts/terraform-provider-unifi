@@ -64,10 +64,6 @@ jobs:
           go-version-file: "go.mod"
           cache: true
 
-      # Some tests in the suite read the code specifications go generate
-      # writes, which .gitignore keeps out of the tree.
-      - run: go generate ./...
-
       # Pre-installs Terraform so tests don't each install their own temporary
       # copy (hashicorp/terraform-plugin-testing#429).
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1

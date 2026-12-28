@@ -13,7 +13,7 @@ import (
 
 func TestRunProducesDeterministicDNSArtifacts(t *testing.T) {
 	outputs := []string{
-		"dns_record.provider-code-spec.json",
+		"resource_dns_record/dns_record_resource_gen.go",
 		"dns_record.mapping.json",
 	}
 	runs := make([]map[string][]byte, 2)
@@ -25,6 +25,7 @@ func TestRunProducesDeterministicDNSArtifacts(t *testing.T) {
 			"-policy", "testdata/dns-record-v1.102.0.policy.json",
 			"-artifact-prefix", "dns_record",
 			"-output-dir", outputDir,
+			"-schema-dir", outputDir,
 		}, &stderr)
 		if exitCode != 0 {
 			t.Fatalf("run %d exit code = %d, stderr = %s", i+1, exitCode, stderr.String())
@@ -97,9 +98,6 @@ func TestRunWritesNoMappingReportForAListResource(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(outputDir, "site_list.mapping.json")); !os.IsNotExist(err) {
 		t.Fatalf("site_list.mapping.json stat = %v, want it not to exist for a list resource", err)
-	}
-	if _, err := os.Stat(filepath.Join(outputDir, "site_list.provider-code-spec.json")); err != nil {
-		t.Fatalf("site_list.provider-code-spec.json: %v", err)
 	}
 }
 
@@ -241,7 +239,7 @@ func TestRunRepinsAStalePolicyDigestAndCompiles(t *testing.T) {
 	if !bytes.Equal(repinned, original) {
 		t.Errorf("policy after re-pin differs from the committed one beyond the digest:\n%s", repinned)
 	}
-	if _, err := os.Stat(filepath.Join(outputDir, "dns_record.provider-code-spec.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(outputDir, "dns_record.mapping.json")); err != nil {
 		t.Errorf("artifact not written after re-pin: %v", err)
 	}
 }
@@ -339,7 +337,7 @@ func TestRunPrintsCompilerNoticesToStderr(t *testing.T) {
 
 // TestRunDerivesRequirednessThroughTheBehaviorFlag proves the -behavior
 // plumbing end to end: the wrapper on disk reaches Compile and flips a
-// measured wire to required in the written specification.
+// measured wire to required in the written schema.
 func TestRunDerivesRequirednessThroughTheBehaviorFlag(t *testing.T) {
 	dir := t.TempDir()
 	bootstrapPath := filepath.Join(dir, "bootstrap.json")
@@ -379,39 +377,18 @@ func TestRunDerivesRequirednessThroughTheBehaviorFlag(t *testing.T) {
 		"-behavior", behaviorPath,
 		"-artifact-prefix", "nat_probe",
 		"-output-dir", outputDir,
+		"-schema-dir", outputDir,
 	}, &stderr)
 	if exitCode != 0 {
 		t.Fatalf("run() exit code = %d, stderr = %s", exitCode, stderr.String())
 	}
-	spec, err := os.ReadFile(filepath.Join(outputDir, "nat_probe.provider-code-spec.json"))
+	source, err := os.ReadFile(filepath.Join(outputDir, "resource_unifi_nat_probe", "unifi_nat_probe_resource_gen.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var document struct {
-		Resources []struct {
-			Schema struct {
-				Attributes []struct {
-					Name   string `json:"name"`
-					String struct {
-						ComputedOptionalRequired string `json:"computed_optional_required"`
-					} `json:"string"`
-				} `json:"attributes"`
-			} `json:"schema"`
-		} `json:"resources"`
+	if !regexp.MustCompile(`"protocol": schema\.StringAttribute\{\s+Required: +true,`).Match(source) {
+		t.Fatalf("protocol is not required, derived from the artifact over the policy's optional:\n%s", source)
 	}
-	if err := json.Unmarshal(spec, &document); err != nil {
-		t.Fatal(err)
-	}
-	for _, attribute := range document.Resources[0].Schema.Attributes {
-		if attribute.Name != "protocol" {
-			continue
-		}
-		if got := attribute.String.ComputedOptionalRequired; got != "required" {
-			t.Fatalf("protocol = %q, want required derived from the artifact over the policy's optional", got)
-		}
-		return
-	}
-	t.Fatal("the specification emitted no protocol attribute")
 }
 
 // The one-writer rule reads the other surfaces' reports from the output
@@ -419,9 +396,9 @@ func TestRunDerivesRequirednessThroughTheBehaviorFlag(t *testing.T) {
 func TestReadMappingReportsReadsEveryReportInTheOutputDirectory(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"network.mapping.json":            `{"resource":"unifi_network"}`,
-		"network.provider-code-spec.json": `{}`,
-		"setting_mdns.mapping.json":       `{"resource":"unifi_setting"}`,
+		"network.mapping.json":      `{"resource":"unifi_network"}`,
+		"network.impact.json":       `{}`,
+		"setting_mdns.mapping.json": `{"resource":"unifi_setting"}`,
 	}
 	for name, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
@@ -443,5 +420,53 @@ func TestReadMappingReportsReadsEveryReportInTheOutputDirectory(t *testing.T) {
 	// A first generation has no output directory yet.
 	if reports, err := readMappingReports(filepath.Join(dir, "absent")); err != nil || len(reports) != 0 {
 		t.Errorf("readMappingReports(absent) = %v, %v, want none", reports, err)
+	}
+}
+
+// Surfaces read each other's mapping reports, so one batch run has to leave
+// nothing for a second to change.
+func TestRunCompilesAPolicyDirectoryIdempotently(t *testing.T) {
+	dir := t.TempDir()
+	for from, to := range map[string]string{
+		"testdata/dns-record-v1.102.0.bootstrap.json": "bootstrap-dns-record.json",
+		"testdata/dns-record-v1.102.0.policy.json":    "policy/dns_record.json",
+	} {
+		data, err := os.ReadFile(from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, to)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(dir, to), string(data))
+	}
+	writeFile(t, filepath.Join(dir, "policy", "surface-blockers.json"), `{}`)
+	args := []string{
+		"-policy-dir", filepath.Join(dir, "policy"),
+		"-bootstrap-prefix", filepath.Join(dir, "bootstrap-"),
+		"-output-dir", filepath.Join(dir, "reports"),
+		"-schema-dir", filepath.Join(dir, "schemas"),
+	}
+	outputs := []string{
+		"reports/dns_record.mapping.json",
+		"schemas/resource_dns_record/dns_record_resource_gen.go",
+	}
+	runs := make([]map[string][]byte, 2)
+	for i := range runs {
+		var stderr bytes.Buffer
+		if exitCode := run(args, &stderr); exitCode != 0 {
+			t.Fatalf("run %d exit code = %d, stderr = %s", i+1, exitCode, stderr.String())
+		}
+		runs[i] = map[string][]byte{}
+		for _, name := range outputs {
+			data, err := os.ReadFile(filepath.Join(dir, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			runs[i][name] = data
+		}
+	}
+	if !reflect.DeepEqual(runs[0], runs[1]) {
+		t.Fatal("a second run changed the output of the first")
 	}
 }

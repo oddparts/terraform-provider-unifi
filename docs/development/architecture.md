@@ -436,30 +436,16 @@ per surface:
    Don't restate a fact the compiler already generates (required-on-create,
    `Sensitive`, constraint validators, empty-write guards); a hand-set
    `Sensitive` is refused outright.
-3. **`cmd/provider-spec-compiler`** merges a surface's bootstrap and policy
-   into a `provider-code-spec.json`, the format
-   `terraform-plugin-codegen-framework`'s `tfplugingen-framework generate`
-   consumes to emit Go under `internal/generated/<kind>_<surface>/`. That
-   tool's own subcommands are only `all`, `provider`, `resources`, and
-   `data-sources` (`tfplugingen-framework generate --help` shows the current
-   set, checked against this worktree's pinned version). It has no `list` or
-   `action` subcommand, even though the code-spec format it reads carries its
-   own `listresources` and `actions` members. The compiler refuses a
-   bootstrap/policy pair whose digests disagree, unless the policy's digest
-   is well-formed and merely stale; then it re-pins the policy file and
-   continues, and the diff is the review signal.
-4. Two of this repo's own tools cover exactly that gap: `cmd/list-resource-gen`
-   and `cmd/action-gen` read a code-spec's `listresources`/`actions` members
-   and emit the Go the upstream generator has no subcommand for. A further
-   handful patch flaws in what the upstream generator does emit.
-   `cmd/nested-type-dedup` resolves a name collision the generator produces
-   when two nested blocks share an attribute name. `cmd/nested-custom-type-strip`
-   and `cmd/generated-value-strip` remove generated bindings and value-layer
-   code nothing in the runtime calls (every nested object here is handled as
-   a plain `types.Object`, never the generator's own `<X>Value` type;
-   `ObjectField`'s doc comment explains why that door is closed).
-   `cmd/metadata-contract-gen` freezes the practitioner-visible type name for
-   each generated surface.
+3. **`cmd/provider-spec-compiler`** merges each surface's bootstrap and policy,
+   writes its mapping report, and emits its schema function as Go under
+   `internal/generated/<kind>_<surface>/`. One run compiles every surface. It
+   refuses a bootstrap/policy pair whose digests disagree, unless the policy's
+   digest is well-formed and merely stale; then it re-pins the policy file and
+   continues, and the diff is the review signal. An attribute key the emitter
+   cannot render is an error. A nested object is always a plain `types.Object`;
+   `ObjectField`'s doc comment explains why.
+4. **`cmd/metadata-contract-gen`** freezes the practitioner-visible type name
+   for each generated surface.
 5. **`cmd/descriptor-emitter`** writes the mechanical half of the descriptor
    itself into `<surface>_descriptor_gen.go`: the Terraform model struct, the
    nested element models and their attr-type maps, and every `Field` entry the
@@ -480,14 +466,11 @@ struct into a `Spec` (see `dns_record_descriptor.go` for the shortest
 complete example). The framework reflects on the model's `tfsdk` tags to move
 data in and out, and `Resource.Schema` serves the schema function.
 
-### Why the front half of the pipeline is ours
+### Why the pipeline is ours
 
-Step 3 hands off to the official generator on purpose: all 45 generated
-surfaces (33 resources and 12 data sources) go through
-`tfplugingen-framework`, consuming the `provider-code-spec.json` our compiler
-produces. This repo replaced only the *front* half, the part that decides
-what the spec says. Nobody should later "simplify" that back into consuming
-someone else's spec, for the reasons below.
+The compiler replaces what a generic schema generator and its input format
+would do. Nobody should later "simplify" that back into consuming someone
+else's spec, for the reasons below.
 
 This provider's correctness model is keyed on wire names and is
 pointer-aware. A masked write names wire keys, not attribute names. The
@@ -497,7 +480,7 @@ table are both keyed by wire name too. And `*int64` versus `int64` is the fact
 that decides `OmitZero`: whether a field that is legitimately zero goes out
 as a zero or stays off the wire entirely.
 
-The provider-code-spec format carries neither. It has a `name` (the Terraform
+HashiCorp's provider-code-spec format carries neither. It has a `name` (the Terraform
 attribute name), no slot for a wire name distinct from it, and nothing
 anywhere that records pointer-ness. The format is built to describe a
 *Terraform schema*, and it describes one well, but it cannot describe a

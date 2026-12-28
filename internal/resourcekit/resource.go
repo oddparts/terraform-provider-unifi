@@ -927,7 +927,7 @@ func (r *Resource[M, S]) afterReceive(
 
 // SchemaSpec is the schema half of a resource, all of it generated or declared.
 type SchemaSpec struct {
-	// Resource is the tfplugingen-framework output for this surface. Passed
+	// Resource is the generated schema for this surface. Passed
 	// rather than derived: the generated function is named per package and the
 	// kit cannot reach it generically.
 	Resource func(context.Context) schema.Schema

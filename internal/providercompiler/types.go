@@ -398,15 +398,8 @@ type providerOwnedPolicy struct {
 	Attribute     json.RawMessage `json:"attribute,omitempty"`
 }
 
-// codeSpecification mirrors the root of the Provider Code Specification that
-// tfplugingen-framework consumes. The member names ("datasources" as one
-// word) are the generator's contract, not ours -- a surface under the wrong
-// member is not rejected, it simply yields no generated code.
-//
-// ListResources and Actions are ours, not the generator's: the format has no
-// sanctioned extension point for them, but tfplugingen-framework ignores
-// members it doesn't know, so one document serves both the generator and
-// our own emitter.
+// codeSpecification is the compiler's intermediate form of one surface, laid
+// out like the Provider Code Specification; emitSchema renders it.
 type codeSpecification struct {
 	Version       string             `json:"version"`
 	Provider      codeProvider       `json:"provider"`

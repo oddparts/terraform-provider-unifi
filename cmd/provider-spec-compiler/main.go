@@ -136,8 +136,7 @@ func run(args []string, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "create output directory: %v\n", err)
 			return 1
 		}
-		artifacts := []generatedArtifact{{s.prefix + ".provider-code-spec.json", result.ProviderCodeSpec}}
-		for _, artifact := range append(artifacts, mappingArtifacts(s, result)...) {
+		for _, artifact := range mappingArtifacts(s, result) {
 			if err := cmdio.WriteAtomic(filepath.Join(*outputDir, artifact.name), artifact.data, cmdio.NoParentDir(), cmdio.Mode(0o644)); err != nil {
 				fmt.Fprintf(stderr, "write %s: %v\n", artifact.name, err)
 				return 1

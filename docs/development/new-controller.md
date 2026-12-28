@@ -70,8 +70,7 @@ With the new go-unifi tag available:
 
    This re-runs the whole pipeline described in
    [architecture.md](architecture.md#the-generated-schema-relationship)
-   (bootstraps, policy compilation, `tfplugingen-framework`, and the small
-   tools that patch its output) and writes the result under
+   (bootstraps, then policy compilation) and writes the result under
    `internal/generated/`. Review the diff as you would any other
    generated-code change: a surface with no policy change should regenerate
    byte-identical.

@@ -129,9 +129,7 @@ jobs:
         flags: unit
 
   # The forge's copy of generate and test, without setup-terraform and the
-  # coverage uploads. tfplugindocs downloads Terraform itself. The unit
-  # tests read the compiled code specifications that go generate writes and
-  # .gitignore keeps out of the tree, so they run after it.
+  # coverage uploads. tfplugindocs downloads Terraform itself.
   forge-test:
     if: github.server_url != 'https://github.com'
     runs-on: ubuntu-24.04

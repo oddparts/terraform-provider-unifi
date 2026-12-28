@@ -56,7 +56,7 @@ func (r *siteToSiteVPNKitResource) Schema(
 		ctx,
 		timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
 	)
-	// Grafted rather than generated: the code specification has no write_only member,
+	// Grafted rather than generated: the policy does not declare it write-only,
 	// so a generated version would drop the property that's its entire reason for existing.
 	resp.Schema.Attributes["pre_shared_key_wo"] = schema.StringAttribute{
 		MarkdownDescription: "Write-only equivalent of `pre_shared_key` (Terraform 1.11+). " +

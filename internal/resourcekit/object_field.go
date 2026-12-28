@@ -23,8 +23,8 @@ import (
 // descriptor author.
 //
 // The constraint is types.Object, not a typed <X>Value, deliberately:
-// cmd/nested-custom-type-strip removes the CustomType binding from every
-// nested attribute after generation, so no served schema ever binds one, and
+// the schema emitter refuses a CustomType on a nested attribute, so no served
+// schema ever binds one, and
 // a field declaring <X>Value would fail an identity check in another package
 // with no way to connect the two.
 type ObjectField[M any, S any, E any] struct {

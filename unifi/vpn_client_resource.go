@@ -118,7 +118,7 @@ func (r *vpnClientResource) Schema(
 	)
 
 	// Grafted rather than generated, same reason site_to_site_vpn's pre_shared_key_wo
-	// is: the code specification has no write_only member. private_key itself changes
+	// is: the policy does not declare it write-only. private_key itself changes
 	// from Required to Optional here, with AtLeastOneOf/ConflictsWith against
 	// private_key_wo (#372) -- stricter than wlan's passphrase_wo or this surface's
 	// own pre_shared_key_wo, since a WireGuard tunnel genuinely needs one of the two.

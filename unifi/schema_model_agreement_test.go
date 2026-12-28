@@ -89,10 +89,8 @@ func TestServedSchemaAgreesWithItsRuntimeModel(t *testing.T) {
 		}
 		sort.Strings(names)
 		t.Errorf("the generated tree declares %d value type(s) again: %v.\n\n"+
-			"cmd/generated-value-strip removes them after generation, so one existing "+
-			"means that step stopped running -- and with it the CustomType bindings "+
-			"they pair with, which the framework refuses at apply time. Restore the "+
-			"go:generate line, and restore the pairing check this replaced.",
+			"The schema emitter writes schema functions only. A value type pairs with a "+
+			"CustomType binding, which needs the pairing check this replaced.",
 			len(generated), names)
 	}
 
