@@ -108,11 +108,13 @@ __debug_bin*
 # already reproduces deterministically -- the real drift gate is each
 # policy file's own source_specification_sha256 pin, checked against a
 # freshly-derived digest every run; a stale checked-in bootstrap sat next to
-# that gate without strengthening it. Three files stay committed anyway:
-# go-unifi-v1.103.0-vpn-server.json, go-unifi-v1.103.0-firewall-zone.json
-# and go-unifi-v1.103.0-global-config-network.json are read directly by
-# secret_candidate_test.go, resourcekit_contract_test.go and
-# global_config_network_settability_test.go, the same reason
+# that gate without strengthening it. Four files stay committed anyway:
+# go-unifi-v1.103.0-vpn-server.json, go-unifi-v1.103.0-firewall-zone.json,
+# go-unifi-v1.103.0-global-config-network.json and
+# go-unifi-v1.103.0-setting.json are read directly by
+# secret_candidate_test.go, resourcekit_contract_test.go,
+# global_config_network_settability_test.go and derived_settability_test.go,
+# the same reason
 # *.mapping.json above stays committed rather than gitignored. dns_record
 # used to have a further exception here (a frozen v1.102.0 snapshot with
 # no go:generate line that reproduced it) -- it now derives like every
@@ -129,3 +131,4 @@ provider-codegen/bootstrap/*.json
 !provider-codegen/bootstrap/go-unifi-v1.103.0-vpn-server.json
 !provider-codegen/bootstrap/go-unifi-v1.103.0-firewall-zone.json
 !provider-codegen/bootstrap/go-unifi-v1.103.0-global-config-network.json
+!provider-codegen/bootstrap/go-unifi-v1.103.0-setting.json
