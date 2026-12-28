@@ -420,12 +420,13 @@ type wlanKitModel struct {
 
 func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 	return resourcekit.Spec[wlanKitModel, ui.WLAN]{
-		TypeName: "wlan",
-		Subject:  "WLAN",
-		New:      func() *ui.WLAN { return &ui.WLAN{} },
-		ID:       func(m *wlanKitModel) *types.String { return &m.ID },
-		Site:     func(m *wlanKitModel) *types.String { return &m.Site },
-		Timeouts: func(m *wlanKitModel) *timeouts.Value { return &m.Timeouts },
+		TypeName:    "wlan",
+		Subject:     "WLAN",
+		New:         func() *ui.WLAN { return &ui.WLAN{} },
+		ID:          func(m *wlanKitModel) *types.String { return &m.ID },
+		Site:        func(m *wlanKitModel) *types.String { return &m.Site },
+		Timeouts:    func(m *wlanKitModel) *timeouts.Value { return &m.Timeouts },
+		ElementKeys: map[string][]string{"private_preshared_keys": {"network_id"}},
 		// The documented import handle is the bare SSID; see Spec.Name.
 		Name:   func(m *wlanKitModel) *types.String { return &m.Name },
 		IDWire: "_id",

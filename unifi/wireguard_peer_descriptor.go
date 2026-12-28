@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "github.com/ubiquiti-community/go-unifi/unifi"
@@ -13,14 +14,16 @@ import (
 
 func wireguardPeerKitSpec() resourcekit.Spec[wireguardPeerKitModel, ui.WireGuardPeer] {
 	return resourcekit.Spec[wireguardPeerKitModel, ui.WireGuardPeer]{
-		TypeName: "wireguard_peer",
-		Subject:  "WireGuard Peer",
-		IDWire:   "_id",
-		New:      func() *ui.WireGuardPeer { return &ui.WireGuardPeer{} },
-		ID:       func(m *wireguardPeerKitModel) *types.String { return &m.ID },
-		Site:     func(m *wireguardPeerKitModel) *types.String { return &m.Site },
-		Timeouts: func(m *wireguardPeerKitModel) *timeouts.Value { return &m.Timeouts },
-		Fields:   wireguardPeerGenFields(),
+		TypeName:         "wireguard_peer",
+		Subject:          "WireGuard Peer",
+		IDWire:           "_id",
+		New:              func() *ui.WireGuardPeer { return &ui.WireGuardPeer{} },
+		ID:               func(m *wireguardPeerKitModel) *types.String { return &m.ID },
+		Site:             func(m *wireguardPeerKitModel) *types.String { return &m.Site },
+		Timeouts:         func(m *wireguardPeerKitModel) *timeouts.Value { return &m.Timeouts },
+		Fields:           wireguardPeerGenFields(),
+		AfterReceive:     wireguardPeerAfterReceive,
+		ClearedWhenEmpty: []string{"preshared_key"},
 		// Seeded here as well as in wireguardPeerKitBackend, so a unit test
 		// calling ToModel on an unconfigured spec does not dereference nil.
 		Backend: resourcekit.Backend[ui.WireGuardPeer]{
@@ -28,6 +31,17 @@ func wireguardPeerKitSpec() resourcekit.Spec[wireguardPeerKitModel, ui.WireGuard
 			SetID: func(s *ui.WireGuardPeer, id string) { s.ID = id },
 		},
 	}
+}
+
+// wireguardPeerAfterReceive tells a cleared pre-shared key from a missing one,
+// which the pointer field reads alike.
+func wireguardPeerAfterReceive(
+	_ context.Context, sdk *ui.WireGuardPeer, model *wireguardPeerKitModel, prior wireguardPeerKitModel, _ any,
+) diag.Diagnostics {
+	if sdk.PresharedKey != nil && *sdk.PresharedKey == "" && prior.PresharedKey.ValueString() != "" {
+		model.PresharedKey = types.StringValue("")
+	}
+	return nil
 }
 
 func wireguardPeerKitSchema() resourcekit.SchemaSpec {

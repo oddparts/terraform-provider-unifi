@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 🔒 Fixed
+
+- **A view-only login no longer plans to set every secret again.** The
+  controller leaves secret fields out of its answers to such a login, and a
+  refresh wrote them to state as empty. A refresh now keeps the value state
+  holds; a secret the controller does return is still compared, and an import
+  holds none. The controller behaviour was measured on Network 10.6 only.
+  A secret removed in the UI may not show as drift, since it can look the
+  same as one the controller withheld.
+
 ## [v0.118.3] - 2026-12-23
 
 ### 🔒 Fixed

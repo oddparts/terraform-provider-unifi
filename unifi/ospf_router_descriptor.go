@@ -226,6 +226,10 @@ func ospfRouterKitSpec() resourcekit.Spec[ospfRouterKitModel, ui.OSPFRouter] {
 		Site:       func(m *ospfRouterKitModel) *types.String { return &m.Site },
 		Timeouts:   func(m *ospfRouterKitModel) *timeouts.Value { return &m.Timeouts },
 		BeforeSend: ospfCarryInterfaceKeys,
+		ElementKeys: map[string][]string{
+			"interfaces":                         {"network_id"},
+			"interfaces.md5_authentication_keys": {"id"},
+		},
 		Fields: resourcekit.Override(ospfRouterGenFields(), []resourcekit.Field[ospfRouterKitModel, ui.OSPFRouter]{
 			resourcekit.ObjectListField[ospfRouterKitModel, ui.OSPFRouter, ui.OSPFRouterAreas]{
 				Wire:      "areas",

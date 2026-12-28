@@ -69,6 +69,10 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 		ID:       func(m *radiusProfileKitModel) *types.String { return &m.ID },
 		Site:     func(m *radiusProfileKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *radiusProfileKitModel) *timeouts.Value { return &m.Timeouts },
+		ElementKeys: map[string][]string{
+			"acct_server": {"ip", "port"},
+			"auth_server": {"ip", "port"},
+		},
 
 		// tls_enabled and the six x_client_* certificate fields are absent
 		// from the field list on purpose: the mask is derived from Spec.Fields,

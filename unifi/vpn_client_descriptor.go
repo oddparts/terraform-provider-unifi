@@ -129,10 +129,11 @@ func vpnClientKitSpec() resourcekit.Spec[vpnClientKitModel, ui.Network] {
 		Timeouts: func(m *vpnClientKitModel) *timeouts.Value { return &m.Timeouts },
 		// AlwaysWire is required: no attribute carries purpose/vpn_type, so
 		// without it an update omits them and the controller picks the wrong encoder.
-		AlwaysWire:      vpnClientBranchWires,
-		BeforeSend:      vpnClientBeforeSend,
-		AfterReceive:    vpnClientAfterReceive,
-		UnwritableWires: vpnClientUnwritableWires,
+		AlwaysWire:       vpnClientBranchWires,
+		BeforeSend:       vpnClientBeforeSend,
+		AfterReceive:     vpnClientAfterReceive,
+		ClearedWhenEmpty: []string{"wireguard.private_key", "wireguard.preshared_key"},
+		UnwritableWires:  vpnClientUnwritableWires,
 		Fields: resourcekit.Override(vpnClientGenFields(), []resourcekit.Field[vpnClientKitModel, ui.Network]{
 			resourcekit.StringLikePtrField[vpnClientKitModel, ui.Network, cidrtypes.IPv4Prefix]{
 				Wire:  "ip_subnet",

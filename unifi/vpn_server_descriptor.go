@@ -438,7 +438,7 @@ func vpnServerBeforeSendBody(ctx context.Context, effective *vpnServerKitModel, 
 // vpnServerAfterReceive restores the two secrets the controller does not
 // echo, then derives the wire the controller never sends. Reads prior, not
 // model: ToModel already overwrote these via their Field's Decode. Restoring
-// only when the fresh read is empty matters -- a controller that does return
+// only when the fresh read has none matters -- a controller that does return
 // the key must win, or a key rotated outside Terraform would be masked by
 // state forever.
 func vpnServerAfterReceive(ctx context.Context, _ *ui.Network, model *vpnServerKitModel, prior vpnServerKitModel, _ any) diag.Diagnostics {
@@ -448,7 +448,7 @@ func vpnServerAfterReceive(ctx context.Context, _ *ui.Network, model *vpnServerK
 			return
 		}
 		fresh, ok := current.Attributes()[member].(types.String)
-		if !ok || knownNonEmptyIn(fresh) {
+		if !ok || !fresh.IsNull() {
 			return
 		}
 		kept, ok := priorObject.Attributes()[member].(types.String)
@@ -525,8 +525,14 @@ func vpnServerKitSpec() resourcekit.Spec[vpnServerKitModel, ui.Network] {
 			// BeforeSend guarantees this whenever the block is set.
 			"x_wireguard_private_key",
 		},
-		BeforeSend:      vpnServerBeforeSend,
-		AfterReceive:    vpnServerAfterReceive,
+		BeforeSend:   vpnServerBeforeSend,
+		AfterReceive: vpnServerAfterReceive,
+		ClearedWhenEmpty: []string{
+			"wireguard.private_key", "l2tp.pre_shared_key",
+			"openvpn.auth_key", "openvpn.ca_crt", "openvpn.ca_key", "openvpn.dh_key",
+			"openvpn.server_crt", "openvpn.server_key",
+			"openvpn.shared_client_crt", "openvpn.shared_client_key",
+		},
 		UnwritableWires: vpnServerUnwritableWires,
 		Fields: resourcekit.Override(vpnServerGenFields(), []resourcekit.Field[vpnServerKitModel, ui.Network]{
 			resourcekit.StringLikePtrField[vpnServerKitModel, ui.Network, cidrtypes.IPv4Prefix]{

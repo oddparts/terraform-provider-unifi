@@ -167,6 +167,12 @@ type Spec[M any, S any] struct {
 	// identified by the site itself: its Backend stamps the site as the id on
 	// every object it returns, and an import handle is the site name.
 	IDIsSite bool
+	// ElementKeys names, per list path, the members that identify an element,
+	// so a secret a read did not get follows its element. Unlisted lists keep none.
+	ElementKeys map[string][]string
+	// ClearedWhenEmpty lists secret paths whose SDK field is a pointer, so an
+	// empty answer is a cleared secret and not a withheld one.
+	ClearedWhenEmpty []string
 }
 
 // maskFields is the field-mask computation WireFields and specSection both
@@ -629,6 +635,11 @@ func (r *Resource[M, S]) Read(
 			resp.Identity.SetAttribute(ctx, path.Root("id"), (*r.Spec.ID(&data)))...)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(keepWithheldSecrets(
+		ctx, req.State, &resp.State, r.Spec.ElementKeys, r.Spec.ClearedWhenEmpty)...)
 }
 
 // HasStoredIdentity reports whether Read was handed an identity it must return
