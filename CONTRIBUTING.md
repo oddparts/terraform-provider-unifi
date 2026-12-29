@@ -58,6 +58,17 @@ containers; CI pins the version in `.github/workflows/acctest.yaml`.
 To test against your own controller, set `UNIFI_SKIP_CONTAINER=1` plus `UNIFI_USERNAME`,
 `UNIFI_PASSWORD`, and `UNIFI_API`.
 
+`UNIFI_TEST_LANE=uos` runs the tests against a UniFi OS console, which starts as
+an empty site. `UNIFI_TEST_UOS_FIXTURE=migrated` starts it from a site upgraded
+from the standalone release with an adopted access point, switch and gateway,
+and `UNIFI_TEST_UOS_FIXTURE=migrated-zbf` from the same site switched to the
+zone-based firewall before the upgrade. The device tests need one of these two
+fixtures. The migrated devices are offline, so device tests there check what
+the controller stores, not what a device applies.
+
+To change the SDK version, run `go get oddparts.dev/go-unifi@<version or commit>`
+and `go mod tidy`.
+
 ## Lint
 
 CI runs `golangci-lint`; run it locally before opening a pull request.
