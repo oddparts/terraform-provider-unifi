@@ -1,0 +1,50 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/dynamicdns",
+        "body": {
+          "host_name": "lab.example.com",
+          "interface": "wan",
+          "server": "",
+          "service": "dyndns"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dynamicdns/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "host_name": "branch.example.com",
+          "interface": "wan",
+          "service": "dyndns"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every mutable optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dynamicdns/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "host_name": "lab.example.com",
+          "interface": "wan",
+          "login": "lab",
+          "server": "members.example.net",
+          "service": "dyndns",
+          "x_password": "correct-horse"
+        }
+      }
+    ]
+  }
+]
