@@ -113,7 +113,7 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 	}
 	index := -1
 	for i, doc := range col.docs {
-		if doc["_id"] == id || (doc["mac"] == id && id != "") {
+		if id != "" && (doc["_id"] == id || doc["mac"] == id || doc["key"] == id) {
 			index = i
 		}
 	}

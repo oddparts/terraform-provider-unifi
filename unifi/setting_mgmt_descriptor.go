@@ -90,8 +90,15 @@ func mgmtSSHKeyDecode(
 // only a hash); ssh_keys additionally nulls a configured-but-empty read,
 // matching mgmtSettingToModel's own nested else-branch.
 func mgmtAfterReceive(
-	_ context.Context, _ *settings.Mgmt, model *settingMgmtModel, prior settingMgmtModel,
+	_ context.Context, sdk *settings.Mgmt, model *settingMgmtModel, prior settingMgmtModel,
 ) diag.Diagnostics {
+	// A view-only login is shown none of the SSH members, and the SDK decodes
+	// that as false and "". An administrator's answer carries x_mgmt_key.
+	if sdk.MgmtKey == "" && !sdk.SSHEnabled && !sdk.SSHAuthPasswordEnabled && sdk.SSHUsername == "" {
+		model.SSHEnabled = prior.SSHEnabled
+		model.SSHAuthPasswordEnabled = prior.SSHAuthPasswordEnabled
+		model.SSHUsername = prior.SSHUsername
+	}
 	boolOrNull := func(priorValue, modelValue types.Bool) types.Bool {
 		if priorValue.IsNull() || priorValue.IsUnknown() {
 			return types.BoolNull()

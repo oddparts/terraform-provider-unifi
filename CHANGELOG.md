@@ -59,6 +59,10 @@ All notable changes to this project will be documented in this file.
   holds none. The controller behaviour was measured on Network 10.6 only.
   A secret removed in the UI may not show as drift, since it can look the
   same as one the controller withheld.
+- **A view-only login no longer plans to change `ssh_enabled`,
+  `ssh_auth_password_enabled` and `ssh_username` in the `mgmt` settings.**
+  Network 11 leaves these out of its answers to such a login too, and they
+  read as off and empty.
 - **An error page or empty body from the controller or a proxy in front of
   it now reports the HTTP status**, instead of only a JSON parse error or a
   retry count.

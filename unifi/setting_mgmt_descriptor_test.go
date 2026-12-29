@@ -22,7 +22,7 @@ import (
 // rather than the controller's live value, so an unmanaged mgmt attribute
 // never drifts. See setting_resource_test.go for what did NOT port.
 func TestMgmtAfterReceive(t *testing.T) {
-	sdk := &settings.Mgmt{}
+	sdk := &settings.Mgmt{MgmtKey: "shown to an administrator"}
 	model := &settingMgmtModel{
 		AutoUpgrade: types.BoolValue(true), // read off the wire below
 		SSHUsername: types.StringValue("controller-reported"),
@@ -82,7 +82,7 @@ func TestMgmtAfterReceive(t *testing.T) {
 func TestMgmtSSHUsernameEmptyReadIsNulledEvenWhenConfigured(t *testing.T) {
 	ctx := context.Background()
 	spec := mgmtKitSpec()
-	sdk := &settings.Mgmt{SSHUsername: ""}
+	sdk := &settings.Mgmt{MgmtKey: "shown to an administrator", SSHUsername: ""}
 
 	var model settingMgmtModel
 	if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
