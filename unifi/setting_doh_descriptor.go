@@ -52,7 +52,7 @@ func dohKitSpec() resourcekit.Spec[settingDohModel, settings.Doh] {
 		Subject:  "DoH Setting",
 		New:      func() *settings.Doh { return &settings.Doh{} },
 		Fields: resourcekit.Override(settingDohGenFields(), []resourcekit.Field[settingDohModel, settings.Doh]{
-			resourcekit.ObjectListField[settingDohModel, settings.Doh, settings.SettingDohCustomServers]{
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[settingDohModel, settings.Doh, settings.SettingDohCustomServers]{
 				Wire:      "custom_servers",
 				Model:     func(m *settingDohModel) *types.List { return &m.CustomServers },
 				SDK:       func(s *settings.Doh) *[]settings.SettingDohCustomServers { return &s.CustomServers },
@@ -60,8 +60,9 @@ func dohKitSpec() resourcekit.Spec[settingDohModel, settings.Doh] {
 				Encode:    dohCustomServerEncode,
 				Decode:    dohCustomServerDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.DohPatch) *ui.OptSlice[settings.SettingDohCustomServers] { return &p.CustomServers }),
 		}),
+		Patch: settingPatcher[settingDohModel, settings.Doh, settings.DohPatch](nil),
 	}
 }
 
@@ -119,10 +120,7 @@ func dohAfterReceive(
 	return nil
 }
 
-// dohKitBackend binds dohKitSpec to a client: Read is GetSetting[*Doh],
-// UpdateFields is the masked UpdateSettingFields -- naming only the fields
-// the plan set instead of the read-modify-write whole-document PUT
-// writeDohSection used.
+// dohKitBackend reads the section; the Spec's Patch writes it.
 func dohKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Doh] {
 	return resourcekit.Backend[settings.Doh]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Doh, error) {
@@ -132,14 +130,6 @@ func dohKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Doh] {
 			}
 			return doh, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Doh, fields ...string,
-		) (*settings.Doh, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -148,6 +138,7 @@ func dohKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Doh] {
 func dohKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := dohKitSpec()
 	spec.Backend = dohKitBackend(client)
+	spec.Patch = settingPatcher[settingDohModel, settings.Doh, settings.DohPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingDohModel, settings.Doh]{
 		SectionName:  "doh",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.Doh },

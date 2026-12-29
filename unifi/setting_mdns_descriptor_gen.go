@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -57,11 +58,12 @@ func mdnsNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingMdnsGenFields() []resourcekit.Field[settingMdnsModel, settings.Mdns] {
 	return []resourcekit.Field[settingMdnsModel, settings.Mdns]{
-		resourcekit.StringField[settingMdnsModel, settings.Mdns]{
-			Wire:  "mode",
-			Model: func(m *settingMdnsModel) *types.String { return &m.Mode },
-			SDK:   func(s *settings.Mdns) *string { return &s.Mode },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[settingMdnsModel, settings.Mdns]{
+				Wire:  "mode",
+				Model: func(m *settingMdnsModel) *types.String { return &m.Mode },
+				SDK:   func(s *settings.Mdns) *string { return &s.Mode },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.MdnsPatch) *ui.Opt[string] { return &p.Mode }),
 	}
 }

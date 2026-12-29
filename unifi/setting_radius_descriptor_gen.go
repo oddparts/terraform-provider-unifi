@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -46,21 +47,24 @@ func radiusNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingRadiusGenFields() []resourcekit.Field[settingRadiusModel, settings.Radius] {
 	return []resourcekit.Field[settingRadiusModel, settings.Radius]{
-		resourcekit.BoolField[settingRadiusModel, settings.Radius]{
-			Wire:  "accounting_enabled",
-			Model: func(m *settingRadiusModel) *types.Bool { return &m.AccountingEnabled },
-			SDK:   func(s *settings.Radius) *bool { return &s.AccountingEnabled },
-		},
-		resourcekit.BoolField[settingRadiusModel, settings.Radius]{
-			Wire:  "enabled",
-			Model: func(m *settingRadiusModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.Radius) *bool { return &s.Enabled },
-		},
-		resourcekit.StringField[settingRadiusModel, settings.Radius]{
-			Wire:  "x_secret",
-			Model: func(m *settingRadiusModel) *types.String { return &m.Secret },
-			SDK:   func(s *settings.Radius) *string { return &s.Secret },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingRadiusModel, settings.Radius]{
+				Wire:  "accounting_enabled",
+				Model: func(m *settingRadiusModel) *types.Bool { return &m.AccountingEnabled },
+				SDK:   func(s *settings.Radius) *bool { return &s.AccountingEnabled },
+			}, func(p *settings.RadiusPatch) *ui.Opt[bool] { return &p.AccountingEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingRadiusModel, settings.Radius]{
+				Wire:  "enabled",
+				Model: func(m *settingRadiusModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.Radius) *bool { return &s.Enabled },
+			}, func(p *settings.RadiusPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingRadiusModel, settings.Radius]{
+				Wire:  "x_secret",
+				Model: func(m *settingRadiusModel) *types.String { return &m.Secret },
+				SDK:   func(s *settings.Radius) *string { return &s.Secret },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.RadiusPatch) *ui.Opt[string] { return &p.Secret }),
 	}
 }

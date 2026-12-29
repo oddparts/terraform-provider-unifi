@@ -76,7 +76,7 @@ func ipsKitSpec() resourcekit.Spec[settingIpsModel, settings.Ips] {
 		// that actually carries and verifies them.
 		MappedElsewhere: []string{"alerts", "whitelist"},
 		Fields: resourcekit.Override(settingIpsGenFields(), []resourcekit.Field[settingIpsModel, settings.Ips]{
-			resourcekit.ObjectListField[settingIpsModel, settings.Ips, settings.SettingIpsHoneypot]{
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[settingIpsModel, settings.Ips, settings.SettingIpsHoneypot]{
 				Wire:      "honeypot",
 				Model:     func(m *settingIpsModel) *types.List { return &m.Honeypot },
 				SDK:       func(s *settings.Ips) *[]settings.SettingIpsHoneypot { return &s.Honeypot },
@@ -84,8 +84,9 @@ func ipsKitSpec() resourcekit.Spec[settingIpsModel, settings.Ips] {
 				Encode:    ipsHoneypotEncode,
 				Decode:    ipsHoneypotDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.IpsPatch) *ui.OptSlice[settings.SettingIpsHoneypot] { return &p.Honeypot }),
 		}),
+		Patch: settingPatcher[settingIpsModel, settings.Ips, settings.IpsPatch](nil),
 	}
 }
 
@@ -307,15 +308,7 @@ func ipsSuppressionNestedSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{Attributes: attrs}
 }
 
-// ipsKitBackend binds ipsKitSpec to a client: Read is GetSetting[*Ips],
-// UpdateFields is the masked UpdateSettingFields -- naming only the fields
-// the plan set instead of the read-modify-write whole-document PUT
-// writeIpsSection used. This is also what retires the deleted
-// ipsModelToSetting's own read-then-merge: settings.Ips force-emits four
-// fields (content_filtering_blocking_page_enabled, honeypot_enabled,
-// memory_optimized, restrict_torrents; no omitempty), which never enter a
-// masked write's body unless the plan actually named them --
-// TestIpsSpecMasksOnlyTheFieldsThePlanSet pins this directly.
+// ipsKitBackend reads the section; the Spec's Patch writes it.
 func ipsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ips] {
 	return resourcekit.Backend[settings.Ips]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Ips, error) {
@@ -324,14 +317,6 @@ func ipsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ips] {
 				return nil, err
 			}
 			return ips, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Ips, fields ...string,
-		) (*settings.Ips, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
 		},
 	}
 }
@@ -349,8 +334,9 @@ func ipsSuppressionKitSpec() resourcekit.Spec[settingIpsModel, settings.IpsSuppr
 	return resourcekit.Spec[settingIpsModel, settings.IpsSuppression]{
 		Subject: "IPS Suppression Setting",
 		New:     func() *settings.IpsSuppression { return &settings.IpsSuppression{} },
+		Patch:   settingPatcher[settingIpsModel, settings.IpsSuppression, settings.IpsSuppressionPatch](nil),
 		Fields: []resourcekit.Field[settingIpsModel, settings.IpsSuppression]{
-			resourcekit.ObjectListField[settingIpsModel, settings.IpsSuppression, settings.SettingIpsSuppressionAlerts]{
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[settingIpsModel, settings.IpsSuppression, settings.SettingIpsSuppressionAlerts]{
 				Wire:      "alerts",
 				Model:     func(m *settingIpsModel) *types.List { return &m.SuppressionAlerts },
 				SDK:       func(s *settings.IpsSuppression) *[]settings.SettingIpsSuppressionAlerts { return &s.Alerts },
@@ -358,8 +344,10 @@ func ipsSuppressionKitSpec() resourcekit.Spec[settingIpsModel, settings.IpsSuppr
 				Encode:    ipsAlertEncode,
 				Decode:    ipsAlertDecode,
 				Elide:     resourcekit.KeepZero,
-			},
-			resourcekit.ObjectListField[settingIpsModel, settings.IpsSuppression, settings.SettingIpsSuppressionWhitelist]{
+			}, func(p *settings.IpsSuppressionPatch) *ui.OptSlice[settings.SettingIpsSuppressionAlerts] {
+				return &p.Alerts
+			}),
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[settingIpsModel, settings.IpsSuppression, settings.SettingIpsSuppressionWhitelist]{
 				Wire:  "whitelist",
 				Model: func(m *settingIpsModel) *types.List { return &m.SuppressionWhitelist },
 				SDK: func(s *settings.IpsSuppression) *[]settings.SettingIpsSuppressionWhitelist {
@@ -369,18 +357,15 @@ func ipsSuppressionKitSpec() resourcekit.Spec[settingIpsModel, settings.IpsSuppr
 				Encode:    ipsWhitelistEncode,
 				Decode:    ipsWhitelistDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.IpsSuppressionPatch) *ui.OptSlice[settings.SettingIpsSuppressionWhitelist] {
+				return &p.Whitelist
+			}),
 		},
 	}
 }
 
-// ipsSuppressionKitBackend binds ipsSuppressionKitSpec to a client. Read
-// absorbs a not-found the same tolerance readIpsSection gave it -- see this
-// file's own top comment for why that has to happen here rather than
-// through OnReadNotFound. UpdateFields is the same masked
-// UpdateSettingFields every other section's backend uses; no
-// read-modify-write is needed since alerts/whitelist are IpsSuppression's
-// own top-level wires.
+// ipsSuppressionKitBackend reads ips_suppression. An absent document reads as
+// empty here rather than through OnReadNotFound.
 func ipsSuppressionKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.IpsSuppression] {
 	return resourcekit.Backend[settings.IpsSuppression]{
 		Read: func(ctx context.Context, site, _ string) (*settings.IpsSuppression, error) {
@@ -393,14 +378,6 @@ func ipsSuppressionKitBackend(client *ui.ApiClient) resourcekit.Backend[settings
 				return nil, err
 			}
 			return suppression, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.IpsSuppression, fields ...string,
-		) (*settings.IpsSuppression, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
 		},
 	}
 }
@@ -420,10 +397,8 @@ func ipsSuppressionNotSupportedDiagnostic(error) diag.Diagnostics {
 }
 
 // ipsSuppressionKitDocument builds ips's Extra: written only when the plan
-// sets at least one suppression list -- an empty mask is a no-op that
-// SpecDocument's own Write skips before Backend.UpdateFields ever runs,
-// exactly the predicate the deleted ipsSuppressionConfigured checked by
-// hand (either list non-null). Read unconditionally, the same as every
+// sets at least one suppression list -- an empty patch writes
+// nothing. Read unconditionally, the same as every
 // other Extra. OnWriteNotFound reproduces writeIpsSuppression's own
 // diagnostic; OnReadNotFound stays nil, since ipsSuppressionKitBackend's own
 // Read never returns a not-found error for Document.Read to see -- it
@@ -431,6 +406,7 @@ func ipsSuppressionNotSupportedDiagnostic(error) diag.Diagnostics {
 func ipsSuppressionKitDocument(client *ui.ApiClient) resourcekit.Document[settingIpsModel] {
 	spec := ipsSuppressionKitSpec()
 	spec.Backend = ipsSuppressionKitBackend(client)
+	spec.Patch = settingPatcher[settingIpsModel, settings.IpsSuppression, settings.IpsSuppressionPatch](client)
 	return resourcekit.SpecDocument[settingIpsModel, settings.IpsSuppression]{
 		Spec:            spec,
 		OnWriteNotFound: ipsSuppressionNotSupportedDiagnostic,
@@ -442,6 +418,7 @@ func ipsSuppressionKitDocument(client *ui.ApiClient) resourcekit.Document[settin
 func ipsKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := ipsKitSpec()
 	spec.Backend = ipsKitBackend(client)
+	spec.Patch = settingPatcher[settingIpsModel, settings.Ips, settings.IpsPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingIpsModel, settings.Ips]{
 		SectionName:  "ips",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.Ips },

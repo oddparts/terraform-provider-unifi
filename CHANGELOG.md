@@ -30,8 +30,16 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
-- **`netflow.engine_id = 0` in `unifi_setting` no longer fails the apply**
-  with "Provider produced inconsistent result".
+- **Zero and empty values that failed the apply in `unifi_setting` now
+  work**: `netflow.engine_id = 0`, `guest_access.expire_number = 0`, a
+  `radio_ai` blacklist channel of 0 and `mgmt.ssh_keys = []`.
+- **Applying `radius`, `snmp` or `guest_access` secrets no longer fails when
+  the controller's answer leaves them out.** State keeps the configured
+  value, as a refresh already did.
+- **Updating `mgmt.ssh_keys` keeps each key's stored date and fingerprint**,
+  which were overwritten with empty strings.
+- **Settings the provider does not manage inside `usg.dns_verification`, geo
+  IP filtering and SSH key entries are no longer dropped** on write.
 - **Importing a `unifi_device` now reads its `port_override` blocks.** They
   came back empty and stayed so, and a port edited in the UniFi UI never
   showed as drift. An imported device now follows every override the

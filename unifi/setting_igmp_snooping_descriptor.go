@@ -7,10 +7,10 @@ package unifi
 //
 // Every attribute is Optional+Computed without UseStateForUnknown. That is
 // what keeps an omitted attribute off the wire: UseStateForUnknown would
-// copy the prior state into the plan, the mask is built from what the plan
-// carries, and the masked write would then re-send every stored querier and
-// flood option on each update. Left unknown, an omitted attribute never
-// joins the mask, and the read that follows every write fills it from the
+// copy the prior state into the plan, the patch is built from what the plan
+// carries, and every update would then re-send each stored querier and flood
+// option. Left unknown, an omitted attribute never joins the patch, and the
+// read that follows every write fills it from the
 // controller. TestIgmpSnoopingOmittedQuerierFieldsStayOffTheWire pins this.
 //
 // Controller fact, not a provider behaviour (measured on 10.4.57): enabled only
@@ -90,9 +90,7 @@ func igmpSnoopingQuerierAddressesDecode(
 	})
 }
 
-// igmpSnoopingKitBackend binds igmpSnoopingKitSpec to a client: Read is
-// GetSetting[*settings.IgmpSnooping], UpdateFields is the masked
-// UpdateSettingFields -- naming only the fields the plan set.
+// igmpSnoopingKitBackend reads the section; the Spec's Patch writes it.
 func igmpSnoopingKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.IgmpSnooping] {
 	return resourcekit.Backend[settings.IgmpSnooping]{
 		Read: func(ctx context.Context, site, _ string) (*settings.IgmpSnooping, error) {

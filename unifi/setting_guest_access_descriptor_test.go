@@ -300,65 +300,6 @@ func TestGuestAccessPortalAppearanceOmitsAZeroTheControllerRejects(t *testing.T)
 	})
 }
 
-// TestGuestAccessBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey is the
-// unit half of guest_access's masked-write gate, shaped exactly like
-// TestMgmtBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey
-// (setting_mgmt_descriptor_test.go): it runs guestAccessKitBackend's
-// UpdateFields closure -- the same one Configure wires into the live
-// resource -- against an httptest server that keeps the raw, undecoded PUT
-// body, and asserts it carries exactly the field the mask named plus "key".
-// gateway is guest_access's other field on the wire test double below --
-// omitempty on settings.GuestAccess, so an unmasked encode would leave it
-// out regardless; portal_enabled instead (no omitempty, forced onto every
-// unmasked encode) is what makes this a masked write and not a
-// whole-document one.
-func TestGuestAccessBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey(t *testing.T) {
-	var body map[string]json.RawMessage
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.URL.Path == "/proxy/network/status" {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
-			return
-		}
-		raw, _ := io.ReadAll(req.Body)
-		if err := json.Unmarshal(raw, &body); err != nil {
-			t.Errorf("the provider sent a body that is not an object: %v", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(append(append([]byte(`{"data":[`), raw...), []byte(`]}`)...))
-	}))
-	t.Cleanup(server.Close)
-
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
-	}
-
-	backend := guestAccessKitBackend(api)
-	sdk := &settings.GuestAccess{Gateway: "stripe"}
-	if _, err := backend.UpdateFields(context.Background(), "default", sdk, "gateway"); err != nil {
-		t.Fatalf("UpdateFields: %v", err)
-	}
-
-	want := map[string]bool{"key": true, "gateway": true}
-	if len(body) != len(want) {
-		t.Fatalf("PUT body has %d key(s) %v, want exactly %v", len(body), keysOf(body), want)
-	}
-	for name := range want {
-		if _, ok := body[name]; !ok {
-			t.Errorf("PUT body is missing %q; got %v", name, keysOf(body))
-		}
-	}
-	// portal_enabled is guest_access's other field -- present on
-	// settings.GuestAccess with no omitempty, so an unmasked encode would
-	// always carry it. Its absence here is what makes this a masked write
-	// and not a whole-document one.
-	if _, ok := body["portal_enabled"]; ok {
-		t.Error(`PUT body carries "portal_enabled", which the mask never named; ` +
-			"the masked write is supposed to leave it out")
-	}
-}
-
 // TestGuestAccessNestedSchemaHasExactlyItsAttributes guards
 // guestAccessNestedSchema's type assertion against a generator regression:
 // "guest_access" moving off SingleNestedAttribute would panic every
@@ -717,6 +658,11 @@ func guestAccessSecretFieldAccessors(
 ) []guestAccessSecretAccessor {
 	var out []guestAccessSecretAccessor
 	for _, field := range spec.Fields {
+		if wrapped, ok := field.(interface {
+			Inner() resourcekit.Field[settingGuestAccessModel, settings.GuestAccess]
+		}); ok {
+			field = wrapped.Inner()
+		}
 		sf, ok := field.(resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess])
 		if !ok || !strings.HasPrefix(sf.Wire, "x_") {
 			continue
@@ -899,6 +845,7 @@ func TestGuestAccessWriteLeavesTheControllersOtherFieldsAlone(t *testing.T) {
 	}
 	spec := guestAccessKitSpec()
 	spec.Backend = guestAccessKitBackend(api)
+	spec.Patch = settingPatcher[settingGuestAccessModel, settings.GuestAccess, settings.GuestAccessPatch](api)
 	document := resourcekit.SpecDocument[settingGuestAccessModel, settings.GuestAccess]{Spec: spec}
 
 	plan := &settingGuestAccessModel{PortalEnabled: types.BoolValue(true)}

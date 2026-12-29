@@ -10,7 +10,6 @@ func TestSettingNestedUnmodelledKeySurvives(t *testing.T) {
 		stored             map[string]any
 		config, changed    map[string]any
 		at                 func(doc map[string]any) map[string]any
-		known              string
 	}{
 		{
 			name: "usg dns_verification", section: "usg", key: "usg",
@@ -18,7 +17,6 @@ func TestSettingNestedUnmodelledKeySurvives(t *testing.T) {
 			changed: map[string]any{"dns_verification": map[string]any{"domain": "other.example"}},
 			stored:  map[string]any{"dns_verification": map[string]any{"future_key": "kept"}},
 			at:      func(doc map[string]any) map[string]any { return settingObject(doc["dns_verification"]) },
-			known:   "dns_verification is written whole, without the stored keys this provider does not model",
 		},
 		{
 			name: "usg_geo ip_filtering", section: "usg", key: "usg_geo",
@@ -26,7 +24,6 @@ func TestSettingNestedUnmodelledKeySurvives(t *testing.T) {
 			changed: map[string]any{"geo_ip_filtering_countries": "NZ"},
 			stored:  map[string]any{"ip_filtering": map[string]any{"future_key": "kept"}},
 			at:      func(doc map[string]any) map[string]any { return settingObject(doc["ip_filtering"]) },
-			known:   "ip_filtering is read into a struct and written back without the stored keys it does not model",
 		},
 		{
 			name: "mgmt ssh_keys", section: "mgmt", key: "mgmt",
@@ -42,14 +39,10 @@ func TestSettingNestedUnmodelledKeySurvives(t *testing.T) {
 				}
 				return settingObject(keys[0])
 			},
-			known: "x_ssh_keys is written whole, with empty date and fingerprint and no unmodelled keys",
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.known != "" {
-				t.Skip("known: " + tc.known)
-			}
 			doc := settingDoc(tc.key, tc.stored)
 			col := settingCollection(doc)
 			if tc.key != tc.section {
@@ -81,31 +74,24 @@ func TestSettingZeroValueIsKept(t *testing.T) {
 	cases := []struct {
 		section, member string
 		value           any
-		known           string
 	}{
 		{
 			section: "netflow", member: "engine_id", value: 0,
 		},
 		{
 			section: "mgmt", member: "ssh_keys", value: []any{},
-			known: "an empty ssh_keys reads back as null, and the apply fails as an inconsistent result",
 		},
 		{
 			section: "guest_access", member: "expire_number", value: 0,
-			known: "a zero expire_number is not sent, and the apply fails as an inconsistent result",
 		},
 		{
 			section: "radio_ai", member: "channels_blacklist",
 			value: []any{map[string]any{"radio": "na", "channel": 0}},
-			known: "a zero blacklist channel is not sent, and the apply fails as an inconsistent result",
 		},
 		{section: "usg", member: "geo_ip_filtering_countries", value: ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.section+" "+tc.member, func(t *testing.T) {
-			if tc.known != "" {
-				t.Skip("known: " + tc.known)
-			}
 			col := settingCollection(settingDoc(tc.section, map[string]any{
 				"x_mgmt_key": "0123456789abcdef0123456789abcdef",
 			}))
@@ -117,5 +103,27 @@ func TestSettingZeroValueIsKept(t *testing.T) {
 			r.apply(t, config)
 			r.requireNoChanges(t, config)
 		})
+	}
+}
+
+// The controller dates and fingerprints a key it stores; neither is in the
+// schema, and a later write must send both back.
+func TestSettingMgmtSSHKeyKeepsItsDateAndFingerprint(t *testing.T) {
+	doc := settingDoc("mgmt", map[string]any{"x_mgmt_key": "0123456789abcdef0123456789abcdef"})
+	r := newWireResource(t, newWireController(t, settingCollection(doc)).url, "unifi_setting")
+	config := func(comment string) map[string]any {
+		return map[string]any{"mgmt": map[string]any{"ssh_keys": []any{
+			map[string]any{"name": "alice", "type": "ssh-rsa", "comment": comment},
+		}}}
+	}
+	stored := func() map[string]any {
+		keys, _ := doc["x_ssh_keys"].([]any)
+		return settingObject(keys[0])
+	}
+	r.apply(t, config("first"))
+	stored()["date"], stored()["fingerprint"] = "2026-01-02T03:04:05Z", "aa:bb"
+	r.apply(t, config("second"))
+	if got := stored(); got["date"] != "2026-01-02T03:04:05Z" || got["fingerprint"] != "aa:bb" {
+		t.Errorf("stored key = %v, want its date and fingerprint kept", got)
 	}
 }

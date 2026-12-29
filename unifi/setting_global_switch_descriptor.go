@@ -106,9 +106,7 @@ func globalSwitchAclL3IsolationDecode(
 	return object, diags
 }
 
-// globalSwitchKitBackend binds globalSwitchKitSpec to a client: Read is
-// GetSetting[*GlobalSwitch], UpdateFields is the masked UpdateSettingFields
-// -- naming only the fields the plan set.
+// globalSwitchKitBackend reads the section; the Spec's Patch writes it.
 func globalSwitchKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GlobalSwitch] {
 	return resourcekit.Backend[settings.GlobalSwitch]{
 		Read: func(ctx context.Context, site, _ string) (*settings.GlobalSwitch, error) {

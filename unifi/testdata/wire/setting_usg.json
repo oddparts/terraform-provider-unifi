@@ -32,7 +32,6 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/usg_geo",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "ip_filtering": {
             "action": "block",
             "countries": "AQ",
@@ -96,7 +95,6 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/usg_geo",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "ip_filtering": {
             "action": "allow",
             "countries": "NZ,AU",
@@ -160,7 +158,6 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/usg_geo",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "ip_filtering": {
             "action": "allow",
             "countries": "NZ,AU",
@@ -221,7 +218,6 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/usg_geo",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "ip_filtering": {
             "action": "allow",
             "countries": "NZ,AU",
@@ -282,7 +278,6 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/usg_geo",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "ip_filtering": {
             "action": "allow",
             "countries": "NZ,AU",
@@ -338,7 +333,6 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/usg_geo",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "ip_filtering": {
             "action": "allow",
             "enabled": false,

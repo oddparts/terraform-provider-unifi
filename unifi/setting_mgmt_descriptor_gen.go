@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -71,63 +72,74 @@ func mgmtNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingMgmtGenFields() []resourcekit.Field[settingMgmtModel, settings.Mgmt] {
 	return []resourcekit.Field[settingMgmtModel, settings.Mgmt]{
-		resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "advanced_feature_enabled",
-			Model: func(m *settingMgmtModel) *types.Bool { return &m.AdvancedFeatureEnabled },
-			SDK:   func(s *settings.Mgmt) *bool { return &s.AdvancedFeatureEnabled },
-		},
-		resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "auto_upgrade",
-			Model: func(m *settingMgmtModel) *types.Bool { return &m.AutoUpgrade },
-			SDK:   func(s *settings.Mgmt) *bool { return &s.AutoUpgrade },
-		},
-		resourcekit.Int64PtrField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "auto_upgrade_hour",
-			Model: func(m *settingMgmtModel) *types.Int64 { return &m.AutoUpgradeHour },
-			SDK:   func(s *settings.Mgmt) **int64 { return &s.AutoUpgradeHour },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "debug_tools_enabled",
-			Model: func(m *settingMgmtModel) *types.Bool { return &m.DebugToolsEnabled },
-			SDK:   func(s *settings.Mgmt) *bool { return &s.DebugToolsEnabled },
-		},
-		resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "direct_connect_enabled",
-			Model: func(m *settingMgmtModel) *types.Bool { return &m.DirectConnectEnabled },
-			SDK:   func(s *settings.Mgmt) *bool { return &s.DirectConnectEnabled },
-		},
-		resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "x_ssh_auth_password_enabled",
-			Model: func(m *settingMgmtModel) *types.Bool { return &m.SSHAuthPasswordEnabled },
-			SDK:   func(s *settings.Mgmt) *bool { return &s.SSHAuthPasswordEnabled },
-		},
-		resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "x_ssh_enabled",
-			Model: func(m *settingMgmtModel) *types.Bool { return &m.SSHEnabled },
-			SDK:   func(s *settings.Mgmt) *bool { return &s.SSHEnabled },
-		},
-		resourcekit.StringField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "x_ssh_password",
-			Model: func(m *settingMgmtModel) *types.String { return &m.SSHPassword },
-			SDK:   func(s *settings.Mgmt) *string { return &s.SSHPassword },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "x_ssh_username",
-			Model: func(m *settingMgmtModel) *types.String { return &m.SSHUsername },
-			SDK:   func(s *settings.Mgmt) *string { return &s.SSHUsername },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "unifi_idp_enabled",
-			Model: func(m *settingMgmtModel) *types.Bool { return &m.UnifiIdpEnabled },
-			SDK:   func(s *settings.Mgmt) *bool { return &s.UniFiIdentityProviderEnabled },
-		},
-		resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
-			Wire:  "wifiman_enabled",
-			Model: func(m *settingMgmtModel) *types.Bool { return &m.WifimanEnabled },
-			SDK:   func(s *settings.Mgmt) *bool { return &s.WifimanEnabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "advanced_feature_enabled",
+				Model: func(m *settingMgmtModel) *types.Bool { return &m.AdvancedFeatureEnabled },
+				SDK:   func(s *settings.Mgmt) *bool { return &s.AdvancedFeatureEnabled },
+			}, func(p *settings.MgmtPatch) *ui.Opt[bool] { return &p.AdvancedFeatureEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "auto_upgrade",
+				Model: func(m *settingMgmtModel) *types.Bool { return &m.AutoUpgrade },
+				SDK:   func(s *settings.Mgmt) *bool { return &s.AutoUpgrade },
+			}, func(p *settings.MgmtPatch) *ui.Opt[bool] { return &p.AutoUpgrade }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "auto_upgrade_hour",
+				Model: func(m *settingMgmtModel) *types.Int64 { return &m.AutoUpgradeHour },
+				SDK:   func(s *settings.Mgmt) **int64 { return &s.AutoUpgradeHour },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.MgmtPatch) *ui.Opt[int64] { return &p.AutoUpgradeHour }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "debug_tools_enabled",
+				Model: func(m *settingMgmtModel) *types.Bool { return &m.DebugToolsEnabled },
+				SDK:   func(s *settings.Mgmt) *bool { return &s.DebugToolsEnabled },
+			}, func(p *settings.MgmtPatch) *ui.Opt[bool] { return &p.DebugToolsEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "direct_connect_enabled",
+				Model: func(m *settingMgmtModel) *types.Bool { return &m.DirectConnectEnabled },
+				SDK:   func(s *settings.Mgmt) *bool { return &s.DirectConnectEnabled },
+			}, func(p *settings.MgmtPatch) *ui.Opt[bool] { return &p.DirectConnectEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "x_ssh_auth_password_enabled",
+				Model: func(m *settingMgmtModel) *types.Bool { return &m.SSHAuthPasswordEnabled },
+				SDK:   func(s *settings.Mgmt) *bool { return &s.SSHAuthPasswordEnabled },
+			}, func(p *settings.MgmtPatch) *ui.Opt[bool] { return &p.SSHAuthPasswordEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "x_ssh_enabled",
+				Model: func(m *settingMgmtModel) *types.Bool { return &m.SSHEnabled },
+				SDK:   func(s *settings.Mgmt) *bool { return &s.SSHEnabled },
+			}, func(p *settings.MgmtPatch) *ui.Opt[bool] { return &p.SSHEnabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "x_ssh_password",
+				Model: func(m *settingMgmtModel) *types.String { return &m.SSHPassword },
+				SDK:   func(s *settings.Mgmt) *string { return &s.SSHPassword },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.MgmtPatch) *ui.Opt[string] { return &p.SSHPassword }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "x_ssh_username",
+				Model: func(m *settingMgmtModel) *types.String { return &m.SSHUsername },
+				SDK:   func(s *settings.Mgmt) *string { return &s.SSHUsername },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.MgmtPatch) *ui.Opt[string] { return &p.SSHUsername }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "unifi_idp_enabled",
+				Model: func(m *settingMgmtModel) *types.Bool { return &m.UnifiIdpEnabled },
+				SDK:   func(s *settings.Mgmt) *bool { return &s.UniFiIdentityProviderEnabled },
+			}, func(p *settings.MgmtPatch) *ui.Opt[bool] { return &p.UniFiIdentityProviderEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMgmtModel, settings.Mgmt]{
+				Wire:  "wifiman_enabled",
+				Model: func(m *settingMgmtModel) *types.Bool { return &m.WifimanEnabled },
+				SDK:   func(s *settings.Mgmt) *bool { return &s.WifimanEnabled },
+			}, func(p *settings.MgmtPatch) *ui.Opt[bool] { return &p.WifimanEnabled }),
 	}
 }

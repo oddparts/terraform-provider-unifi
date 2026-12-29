@@ -258,7 +258,7 @@ func TestUsgGeoRenamesBlockToActionOnTheWire(t *testing.T) {
 // TestUsgGeoIsWrittenOnlyWhenConfigured pins the deleted usgGeoConfigured's
 // own predicate, now falling out of SpecDocument's own empty-mask skip: a
 // plan that names none of the four geo_ip_filtering_* attributes produces
-// an empty mask, and specDocumentWrite returns before Backend.UpdateFields
+// an empty patch, and specDocumentWrite returns before writing
 // (and so before any HTTP call) ever runs.
 func TestUsgGeoIsWrittenOnlyWhenConfigured(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -492,64 +492,15 @@ func TestUsgGeoDocumentReadNotFoundLeavesModelUntouched(t *testing.T) {
 	}
 }
 
-// TestUsgSpecMasksOnlyTheFieldsThePlanSet ports Test_usgForceEmittedFieldCountIsPinned's
-// worry into what actually matters under a masked write: settings.Usg
-// force-emits 23 fields (no omitempty), which the deleted usgModelToSetting
-// had to protect with a read-modify-write base. UpdateSettingFields' own
-// mask makes that unnecessary -- a plan naming one field produces a PUT
-// body with exactly that field plus "key", none of the 23 included.
-func TestUsgSpecMasksOnlyTheFieldsThePlanSet(t *testing.T) {
-	var body map[string]json.RawMessage
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.URL.Path == "/proxy/network/status" {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
-			return
-		}
-		raw, _ := io.ReadAll(req.Body)
-		if err := json.Unmarshal(raw, &body); err != nil {
-			t.Errorf("the provider sent a body that is not an object: %v", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(append(append([]byte(`{"data":[`), raw...), []byte(`]}`)...))
-	}))
-	t.Cleanup(server.Close)
-
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
+// A plan naming one attribute patches that one alone.
+func TestUsgSpecPatchesOnlyTheFieldsThePlanSet(t *testing.T) {
+	body, diags := usgKitSpec().PatchBody(t.Context(),
+		&settingUsgModel{FtpModule: types.BoolValue(true)}, &settingUsgModel{})
+	if diags.HasError() {
+		t.Fatal(diags)
 	}
-
-	backend := usgKitBackend(api)
-	sdk := &settings.Usg{FtpModule: true}
-	if _, err := backend.UpdateFields(context.Background(), "default", sdk, "ftp_module"); err != nil {
-		t.Fatalf("UpdateFields: %v", err)
-	}
-
-	want := map[string]bool{"key": true, "ftp_module": true}
-	if len(body) != len(want) {
-		t.Fatalf("PUT body has %d key(s) %v, want exactly %v", len(body), keysOf(body), want)
-	}
-	for name := range want {
-		if _, ok := body[name]; !ok {
-			t.Errorf("PUT body is missing %q; got %v", name, keysOf(body))
-		}
-	}
-	// The 23 fields settings.Usg force-emits without omitempty -- a census
-	// re-run by hand from usg.generated.go's own json tags. None of them was
-	// named by the mask, so none should appear.
-	for _, forceEmitted := range []string{
-		"broadcast_ping", "dhcpd_hostfile_update", "dhcpd_use_dnsmasq",
-		"dhcp_relay_agents_packets", "dnsmasq_all_servers", "gre_module",
-		"h323_module", "lldp_enable_all", "mdns_enabled", "offload_accounting",
-		"offload_l2_blocking", "offload_sch", "pptp_module", "receive_redirects",
-		"send_redirects", "sip_module", "syn_cookies", "tftp_module",
-		"upnp_enabled", "upnp_nat_pmp_enabled", "upnp_secure_mode", "unbind_wan_monitors",
-	} {
-		if _, ok := body[forceEmitted]; ok {
-			t.Errorf("PUT body carries %q, a force-emitted field the mask never named; "+
-				"the masked write is supposed to leave it out", forceEmitted)
-		}
+	if len(body) != 1 || body["ftp_module"] != true {
+		t.Errorf("patch = %v, want ftp_module alone", body)
 	}
 }
 

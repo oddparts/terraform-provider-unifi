@@ -98,7 +98,7 @@ package unifi
 // case still writes a literal 0 into the SDK struct (Int64PtrField's own
 // ToSDK behaviour absent OmitZero) without that ever reaching the
 // controller: SetInPlan reports false for both null and unknown, so the
-// masked write's field list leaves portal_customized_box_radius out
+// patch leaves portal_customized_box_radius out
 // regardless of what sits in the struct.
 //
 // Task 4's own notes: allowed_subnet_ and restricted_subnet_'s withdrawal is
@@ -270,6 +270,7 @@ func guestAccessKitSpec() resourcekit.Spec[settingGuestAccessModel, settings.Gue
 		Subject:  "Guest Access Setting",
 		New:      func() *settings.GuestAccess { return &settings.GuestAccess{} },
 		Fields:   settingGuestAccessGenFields(),
+		Patch:    settingPatcher[settingGuestAccessModel, settings.GuestAccess, settings.GuestAccessPatch](nil),
 	}
 }
 
@@ -344,10 +345,7 @@ func guestAccessAfterReceive(
 	return nil
 }
 
-// guestAccessKitBackend binds guestAccessKitSpec to a client: Read is
-// GetSetting[*GuestAccess], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set instead of a read-modify-write
-// whole-document PUT.
+// guestAccessKitBackend reads the section; the Spec's Patch writes it.
 func guestAccessKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GuestAccess] {
 	return resourcekit.Backend[settings.GuestAccess]{
 		Read: func(ctx context.Context, site, _ string) (*settings.GuestAccess, error) {
@@ -356,14 +354,6 @@ func guestAccessKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Gu
 				return nil, err
 			}
 			return guestAccess, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.GuestAccess, fields ...string,
-		) (*settings.GuestAccess, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
 		},
 	}
 }
@@ -374,6 +364,7 @@ func guestAccessKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Gu
 func guestAccessKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := guestAccessKitSpec()
 	spec.Backend = guestAccessKitBackend(client)
+	spec.Patch = settingPatcher[settingGuestAccessModel, settings.GuestAccess, settings.GuestAccessPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingGuestAccessModel, settings.GuestAccess]{
 		SectionName:  "guest_access",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.GuestAccess },

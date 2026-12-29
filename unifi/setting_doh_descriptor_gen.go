@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -51,17 +52,19 @@ func dohNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingDohGenFields() []resourcekit.Field[settingDohModel, settings.Doh] {
 	return []resourcekit.Field[settingDohModel, settings.Doh]{
-		resourcekit.StringListField[settingDohModel, settings.Doh]{
-			Wire:  "server_names",
-			Model: func(m *settingDohModel) *types.List { return &m.ServerNames },
-			SDK:   func(s *settings.Doh) *[]string { return &s.ServerNames },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingDohModel, settings.Doh]{
-			Wire:  "state",
-			Model: func(m *settingDohModel) *types.String { return &m.State },
-			SDK:   func(s *settings.Doh) *string { return &s.State },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[settingDohModel, settings.Doh]{
+				Wire:  "server_names",
+				Model: func(m *settingDohModel) *types.List { return &m.ServerNames },
+				SDK:   func(s *settings.Doh) *[]string { return &s.ServerNames },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.DohPatch) *ui.OptSlice[string] { return &p.ServerNames }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingDohModel, settings.Doh]{
+				Wire:  "state",
+				Model: func(m *settingDohModel) *types.String { return &m.State },
+				SDK:   func(s *settings.Doh) *string { return &s.State },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.DohPatch) *ui.Opt[string] { return &p.State }),
 	}
 }

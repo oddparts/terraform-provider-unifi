@@ -53,7 +53,7 @@ func mdnsKitSpec() resourcekit.Spec[settingMdnsModel, settings.Mdns] {
 		Subject:  "mDNS Setting",
 		New:      func() *settings.Mdns { return &settings.Mdns{} },
 		Fields: resourcekit.Override(settingMdnsGenFields(), []resourcekit.Field[settingMdnsModel, settings.Mdns]{
-			resourcekit.ObjectListField[settingMdnsModel, settings.Mdns, settings.SettingMdnsCustomServices]{
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[settingMdnsModel, settings.Mdns, settings.SettingMdnsCustomServices]{
 				Wire:      "custom_services",
 				Model:     func(m *settingMdnsModel) *types.List { return &m.CustomServices },
 				SDK:       func(s *settings.Mdns) *[]settings.SettingMdnsCustomServices { return &s.CustomServices },
@@ -61,8 +61,8 @@ func mdnsKitSpec() resourcekit.Spec[settingMdnsModel, settings.Mdns] {
 				Encode:    mdnsCustomServiceEncode,
 				Decode:    mdnsCustomServiceDecode,
 				Elide:     resourcekit.KeepZero,
-			},
-			resourcekit.ObjectListField[settingMdnsModel, settings.Mdns, settings.SettingMdnsPredefinedServices]{
+			}, func(p *settings.MdnsPatch) *ui.OptSlice[settings.SettingMdnsCustomServices] { return &p.CustomServices }),
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[settingMdnsModel, settings.Mdns, settings.SettingMdnsPredefinedServices]{
 				Wire:  "predefined_services",
 				Model: func(m *settingMdnsModel) *types.List { return &m.PredefinedServices },
 				SDK: func(s *settings.Mdns) *[]settings.SettingMdnsPredefinedServices {
@@ -72,8 +72,11 @@ func mdnsKitSpec() resourcekit.Spec[settingMdnsModel, settings.Mdns] {
 				Encode:    mdnsPredefinedServiceEncode,
 				Decode:    mdnsPredefinedServiceDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.MdnsPatch) *ui.OptSlice[settings.SettingMdnsPredefinedServices] {
+				return &p.PredefinedServices
+			}),
 		}),
+		Patch: settingPatcher[settingMdnsModel, settings.Mdns, settings.MdnsPatch](nil),
 	}
 }
 
@@ -133,7 +136,7 @@ func mdnsPredefinedServiceDecode(
 // than only the one that showed the problem: sending the controller's own
 // synthesized content back as if it were the practitioner's config is the
 // class of bug, not a fact specific to predefined_services, and the
-// symmetry costs nothing since resourcekit's masked write never sends a
+// symmetry costs nothing since a write never sends a
 // list the plan didn't set regardless of what this hook decodes.
 func mdnsAfterReceive(
 	_ context.Context, _ *settings.Mdns, model *settingMdnsModel, _ settingMdnsModel,
@@ -151,9 +154,7 @@ func mdnsAfterReceive(
 	return diags
 }
 
-// mdnsKitBackend binds mdnsKitSpec to a client: Read is GetSetting[*Mdns],
-// UpdateFields is the masked UpdateSettingFields -- naming only the fields
-// the plan set.
+// mdnsKitBackend reads the section; the Spec's Patch writes it.
 func mdnsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Mdns] {
 	return resourcekit.Backend[settings.Mdns]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Mdns, error) {
@@ -162,14 +163,6 @@ func mdnsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Mdns] {
 				return nil, err
 			}
 			return mdns, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Mdns, fields ...string,
-		) (*settings.Mdns, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
 		},
 	}
 }
@@ -180,6 +173,7 @@ func mdnsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Mdns] {
 func mdnsKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := mdnsKitSpec()
 	spec.Backend = mdnsKitBackend(client)
+	spec.Patch = settingPatcher[settingMdnsModel, settings.Mdns, settings.MdnsPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingMdnsModel, settings.Mdns]{
 		SectionName:  "mdns",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.Mdns },

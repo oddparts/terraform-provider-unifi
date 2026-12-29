@@ -27,9 +27,7 @@ func localeKitSpec() resourcekit.Spec[settingLocaleModel, settings.Locale] {
 	}
 }
 
-// localeKitBackend binds localeKitSpec to a client: Read is
-// GetSetting[*settings.Locale], UpdateFields is the masked
-// UpdateSettingFields -- naming only the fields the plan set.
+// localeKitBackend reads the section; the Spec's Patch writes it.
 func localeKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Locale] {
 	return resourcekit.Backend[settings.Locale]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Locale, error) {

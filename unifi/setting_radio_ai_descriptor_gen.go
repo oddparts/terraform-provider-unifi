@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -89,87 +90,101 @@ func radioAiNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingRadioAiGenFields() []resourcekit.Field[settingRadioAiModel, settings.RadioAi] {
 	return []resourcekit.Field[settingRadioAiModel, settings.RadioAi]{
-		resourcekit.BoolField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "auto_adjust_channels_to_country",
-			Model: func(m *settingRadioAiModel) *types.Bool { return &m.AutoAdjustChannelsToCountry },
-			SDK:   func(s *settings.RadioAi) *bool { return &s.AutoAdjustChannelsToCountry },
-		},
-		resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "auto_channel_presets_type",
-			Model: func(m *settingRadioAiModel) *types.String { return &m.AutoChannelPresetsType },
-			SDK:   func(s *settings.RadioAi) *string { return &s.AutoChannelPresetsType },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "channels_6e",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.Channels6E },
-			SDK:   func(s *settings.RadioAi) *[]int64 { return &s.Channels6E },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "channels_na",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.ChannelsNa },
-			SDK:   func(s *settings.RadioAi) *[]int64 { return &s.ChannelsNa },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "channels_ng",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.ChannelsNg },
-			SDK:   func(s *settings.RadioAi) *[]int64 { return &s.ChannelsNg },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "cron_expr",
-			Model: func(m *settingRadioAiModel) *types.String { return &m.CronExpr },
-			SDK:   func(s *settings.RadioAi) *string { return &s.CronExpr },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "enabled",
-			Model: func(m *settingRadioAiModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.RadioAi) *bool { return &s.Enabled },
-		},
-		resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "exclude_devices",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.ExcludeDevices },
-			SDK:   func(s *settings.RadioAi) *[]string { return &s.ExcludeDevices },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "high_priority_devices",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.HighPriorityDevices },
-			SDK:   func(s *settings.RadioAi) *[]string { return &s.HighPriorityDevices },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "ht_modes_na",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.HtModesNa },
-			SDK:   func(s *settings.RadioAi) *[]int64 { return &s.HtModesNa },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "ht_modes_ng",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.HtModesNg },
-			SDK:   func(s *settings.RadioAi) *[]int64 { return &s.HtModesNg },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "optimize",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.Optimize },
-			SDK:   func(s *settings.RadioAi) *[]string { return &s.Optimize },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "radios",
-			Model: func(m *settingRadioAiModel) *types.List { return &m.Radios },
-			SDK:   func(s *settings.RadioAi) *[]string { return &s.Radios },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
-			Wire:  "setting_preference",
-			Model: func(m *settingRadioAiModel) *types.String { return &m.SettingPreference },
-			SDK:   func(s *settings.RadioAi) *string { return &s.SettingPreference },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "auto_adjust_channels_to_country",
+				Model: func(m *settingRadioAiModel) *types.Bool { return &m.AutoAdjustChannelsToCountry },
+				SDK:   func(s *settings.RadioAi) *bool { return &s.AutoAdjustChannelsToCountry },
+			}, func(p *settings.RadioAiPatch) *ui.Opt[bool] { return &p.AutoAdjustChannelsToCountry }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "auto_channel_presets_type",
+				Model: func(m *settingRadioAiModel) *types.String { return &m.AutoChannelPresetsType },
+				SDK:   func(s *settings.RadioAi) *string { return &s.AutoChannelPresetsType },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.RadioAiPatch) *ui.Opt[string] { return &p.AutoChannelPresetsType }),
+		resourcekit.PatchedSlice(
+			resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "channels_6e",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.Channels6E },
+				SDK:   func(s *settings.RadioAi) *[]int64 { return &s.Channels6E },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[int64] { return &p.Channels6E }),
+		resourcekit.PatchedSlice(
+			resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "channels_na",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.ChannelsNa },
+				SDK:   func(s *settings.RadioAi) *[]int64 { return &s.ChannelsNa },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[int64] { return &p.ChannelsNa }),
+		resourcekit.PatchedSlice(
+			resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "channels_ng",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.ChannelsNg },
+				SDK:   func(s *settings.RadioAi) *[]int64 { return &s.ChannelsNg },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[int64] { return &p.ChannelsNg }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "cron_expr",
+				Model: func(m *settingRadioAiModel) *types.String { return &m.CronExpr },
+				SDK:   func(s *settings.RadioAi) *string { return &s.CronExpr },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.Opt[string] { return &p.CronExpr }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "enabled",
+				Model: func(m *settingRadioAiModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.RadioAi) *bool { return &s.Enabled },
+			}, func(p *settings.RadioAiPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "exclude_devices",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.ExcludeDevices },
+				SDK:   func(s *settings.RadioAi) *[]string { return &s.ExcludeDevices },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[string] { return &p.ExcludeDevices }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "high_priority_devices",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.HighPriorityDevices },
+				SDK:   func(s *settings.RadioAi) *[]string { return &s.HighPriorityDevices },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[string] { return &p.HighPriorityDevices }),
+		resourcekit.PatchedSlice(
+			resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "ht_modes_na",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.HtModesNa },
+				SDK:   func(s *settings.RadioAi) *[]int64 { return &s.HtModesNa },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[int64] { return &p.HtModesNa }),
+		resourcekit.PatchedSlice(
+			resourcekit.Int64ListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "ht_modes_ng",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.HtModesNg },
+				SDK:   func(s *settings.RadioAi) *[]int64 { return &s.HtModesNg },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[int64] { return &p.HtModesNg }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "optimize",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.Optimize },
+				SDK:   func(s *settings.RadioAi) *[]string { return &s.Optimize },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[string] { return &p.Optimize }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "radios",
+				Model: func(m *settingRadioAiModel) *types.List { return &m.Radios },
+				SDK:   func(s *settings.RadioAi) *[]string { return &s.Radios },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[string] { return &p.Radios }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
+				Wire:  "setting_preference",
+				Model: func(m *settingRadioAiModel) *types.String { return &m.SettingPreference },
+				SDK:   func(s *settings.RadioAi) *string { return &s.SettingPreference },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.RadioAiPatch) *ui.Opt[string] { return &p.SettingPreference }),
 	}
 }

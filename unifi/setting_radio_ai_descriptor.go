@@ -96,7 +96,7 @@ func radioAiKitSpec() resourcekit.Spec[settingRadioAiModel, settings.RadioAi] {
 		Subject:  "Radio AI Setting",
 		New:      func() *settings.RadioAi { return &settings.RadioAi{} },
 		Fields: resourcekit.Override(settingRadioAiGenFields(), []resourcekit.Field[settingRadioAiModel, settings.RadioAi]{
-			resourcekit.ObjectListField[
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[
 				settingRadioAiModel, settings.RadioAi, settings.SettingRadioAiChannelsBlacklist,
 			]{
 				Wire:  "channels_blacklist",
@@ -108,8 +108,10 @@ func radioAiKitSpec() resourcekit.Spec[settingRadioAiModel, settings.RadioAi] {
 				Encode:    radioAiChannelsBlacklistEncode,
 				Decode:    radioAiChannelsBlacklistDecode,
 				Elide:     resourcekit.KeepZero,
-			},
-			resourcekit.ObjectListField[
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[settings.SettingRadioAiChannelsBlacklist] {
+				return &p.ChannelsBlacklist
+			}),
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[
 				settingRadioAiModel, settings.RadioAi, settings.SettingRadioAiRadiosConfiguration,
 			]{
 				Wire:  "radios_configuration",
@@ -121,8 +123,11 @@ func radioAiKitSpec() resourcekit.Spec[settingRadioAiModel, settings.RadioAi] {
 				Encode:    radioAiRadiosConfigurationEncode,
 				Decode:    radioAiRadiosConfigurationDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.RadioAiPatch) *ui.OptSlice[settings.SettingRadioAiRadiosConfiguration] {
+				return &p.RadiosConfiguration
+			}),
 		}),
+		Patch: settingPatcher[settingRadioAiModel, settings.RadioAi, settings.RadioAiPatch](nil),
 	}
 }
 
@@ -237,9 +242,7 @@ func radioAiAfterReceive(
 	return nil
 }
 
-// radioAiKitBackend binds radioAiKitSpec to a client: Read is
-// GetSetting[*RadioAi], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// radioAiKitBackend reads the section; the Spec's Patch writes it.
 func radioAiKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.RadioAi] {
 	return resourcekit.Backend[settings.RadioAi]{
 		Read: func(ctx context.Context, site, _ string) (*settings.RadioAi, error) {
@@ -248,14 +251,6 @@ func radioAiKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.RadioA
 				return nil, err
 			}
 			return radioAi, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.RadioAi, fields ...string,
-		) (*settings.RadioAi, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
 		},
 	}
 }
@@ -266,6 +261,7 @@ func radioAiKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.RadioA
 func radioAiKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := radioAiKitSpec()
 	spec.Backend = radioAiKitBackend(client)
+	spec.Patch = settingPatcher[settingRadioAiModel, settings.RadioAi, settings.RadioAiPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingRadioAiModel, settings.RadioAi]{
 		SectionName:  "radio_ai",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.RadioAi },

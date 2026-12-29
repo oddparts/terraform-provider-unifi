@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -43,33 +44,38 @@ func snmpNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingSnmpGenFields() []resourcekit.Field[settingSnmpModel, settings.Snmp] {
 	return []resourcekit.Field[settingSnmpModel, settings.Snmp]{
-		resourcekit.StringField[settingSnmpModel, settings.Snmp]{
-			Wire:  "community",
-			Model: func(m *settingSnmpModel) *types.String { return &m.Community },
-			SDK:   func(s *settings.Snmp) *string { return &s.Community },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[settingSnmpModel, settings.Snmp]{
-			Wire:  "enabled",
-			Model: func(m *settingSnmpModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.Snmp) *bool { return &s.Enabled },
-		},
-		resourcekit.BoolField[settingSnmpModel, settings.Snmp]{
-			Wire:  "enabledV3",
-			Model: func(m *settingSnmpModel) *types.Bool { return &m.EnabledV3 },
-			SDK:   func(s *settings.Snmp) *bool { return &s.EnabledV3 },
-		},
-		resourcekit.StringField[settingSnmpModel, settings.Snmp]{
-			Wire:  "username",
-			Model: func(m *settingSnmpModel) *types.String { return &m.Username },
-			SDK:   func(s *settings.Snmp) *string { return &s.Username },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[settingSnmpModel, settings.Snmp]{
-			Wire:  "x_password",
-			Model: func(m *settingSnmpModel) *types.String { return &m.Password },
-			SDK:   func(s *settings.Snmp) *string { return &s.Password },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[settingSnmpModel, settings.Snmp]{
+				Wire:  "community",
+				Model: func(m *settingSnmpModel) *types.String { return &m.Community },
+				SDK:   func(s *settings.Snmp) *string { return &s.Community },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.SnmpPatch) *ui.Opt[string] { return &p.Community }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingSnmpModel, settings.Snmp]{
+				Wire:  "enabled",
+				Model: func(m *settingSnmpModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.Snmp) *bool { return &s.Enabled },
+			}, func(p *settings.SnmpPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingSnmpModel, settings.Snmp]{
+				Wire:  "enabledV3",
+				Model: func(m *settingSnmpModel) *types.Bool { return &m.EnabledV3 },
+				SDK:   func(s *settings.Snmp) *bool { return &s.EnabledV3 },
+			}, func(p *settings.SnmpPatch) *ui.Opt[bool] { return &p.EnabledV3 }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingSnmpModel, settings.Snmp]{
+				Wire:  "username",
+				Model: func(m *settingSnmpModel) *types.String { return &m.Username },
+				SDK:   func(s *settings.Snmp) *string { return &s.Username },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.SnmpPatch) *ui.Opt[string] { return &p.Username }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingSnmpModel, settings.Snmp]{
+				Wire:  "x_password",
+				Model: func(m *settingSnmpModel) *types.String { return &m.Password },
+				SDK:   func(s *settings.Snmp) *string { return &s.Password },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.SnmpPatch) *ui.Opt[string] { return &p.Password }),
 	}
 }

@@ -10,7 +10,7 @@ package unifi
 // (bool), and nothing else -- confirmed by reading the generated struct
 // directly, not by inference. There is therefore no generated-value
 // preservation to model here beyond what every other section already gets for
-// free: resourcekit's masked write only ever sends the fields the plan names,
+// free: a write only ever sends the fields the plan names,
 // so a future SDK regeneration that adds a real field to this struct would
 // surface as a new, unmapped member (caught by go generate's own
 // unaccounted-field check) rather than being silently overwritten.

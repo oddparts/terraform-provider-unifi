@@ -82,9 +82,7 @@ func dashboardWidgetDecode(
 	})
 }
 
-// dashboardKitBackend binds dashboardKitSpec to a client: Read is
-// GetSetting[*Dashboard], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// dashboardKitBackend reads the section; the Spec's Patch writes it.
 func dashboardKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Dashboard] {
 	return resourcekit.Backend[settings.Dashboard]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Dashboard, error) {

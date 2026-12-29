@@ -15,7 +15,7 @@ package unifi
 // handling of the same shape (unifi/radius_profile_descriptor.go).
 // configure_whole_network and tunneled_reply are settings.Radius members
 // with no schema attribute at all -- Unmodelled, same as mgmt's ssh key
-// date/fingerprint: a masked write never names them, so they carry no
+// date/fingerprint: a write never names them, so they carry no
 // Field entry.
 //
 // secret is Optional+Computed+Sensitive; only its read side is special,
@@ -58,28 +58,29 @@ func radiusKitSpec() resourcekit.Spec[settingRadiusModel, settings.Radius] {
 			// create -- ValueInt64Pointer() would force-emit the zero the
 			// controller refuses. Same shape as radius_user.vlan and wlan's
 			// dtim fields. Gated by TestRadiusOmitsAZeroTheControllerRejects.
-			resourcekit.Int64PtrField[settingRadiusModel, settings.Radius]{
+			resourcekit.Patched(resourcekit.Int64PtrField[settingRadiusModel, settings.Radius]{
 				Wire:     "acct_port",
 				Model:    func(m *settingRadiusModel) *types.Int64 { return &m.AcctPort },
 				SDK:      func(s *settings.Radius) **int64 { return &s.AcctPort },
 				Elide:    resourcekit.KeepZero,
 				OmitZero: true,
-			},
-			resourcekit.Int64PtrField[settingRadiusModel, settings.Radius]{
+			}, func(p *settings.RadiusPatch) *ui.Opt[int64] { return &p.AcctPort }),
+			resourcekit.Patched(resourcekit.Int64PtrField[settingRadiusModel, settings.Radius]{
 				Wire:     "auth_port",
 				Model:    func(m *settingRadiusModel) *types.Int64 { return &m.AuthPort },
 				SDK:      func(s *settings.Radius) **int64 { return &s.AuthPort },
 				Elide:    resourcekit.KeepZero,
 				OmitZero: true,
-			},
-			resourcekit.DurationPtrField[settingRadiusModel, settings.Radius]{
+			}, func(p *settings.RadiusPatch) *ui.Opt[int64] { return &p.AuthPort }),
+			resourcekit.Patched(resourcekit.DurationPtrField[settingRadiusModel, settings.Radius]{
 				Wire:  "interim_update_interval",
 				Model: func(m *settingRadiusModel) *timetypes.GoDuration { return &m.InterimUpdateInterval },
 				SDK:   func(s *settings.Radius) **int64 { return &s.InterimUpdateInterval },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
+			}, func(p *settings.RadiusPatch) *ui.Opt[int64] { return &p.InterimUpdateInterval }),
 		}),
+		Patch: settingPatcher[settingRadiusModel, settings.Radius, settings.RadiusPatch](nil),
 	}
 }
 
@@ -118,10 +119,7 @@ func radiusAfterReceive(
 	return nil
 }
 
-// radiusKitBackend binds radiusKitSpec to a client: Read is
-// GetSetting[*Radius], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set instead of the read-modify-write
-// whole-document PUT writeRadiusSection used.
+// radiusKitBackend reads the section; the Spec's Patch writes it.
 func radiusKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Radius] {
 	return resourcekit.Backend[settings.Radius]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Radius, error) {
@@ -130,14 +128,6 @@ func radiusKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Radius]
 				return nil, err
 			}
 			return radius, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Radius, fields ...string,
-		) (*settings.Radius, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
 		},
 	}
 }
@@ -148,6 +138,7 @@ func radiusKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Radius]
 func radiusKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := radiusKitSpec()
 	spec.Backend = radiusKitBackend(client)
+	spec.Patch = settingPatcher[settingRadiusModel, settings.Radius, settings.RadiusPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingRadiusModel, settings.Radius]{
 		SectionName:  "radius",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.Radius },

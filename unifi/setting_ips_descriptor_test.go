@@ -2,8 +2,6 @@ package unifi
 
 import (
 	"context"
-	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -249,149 +247,15 @@ func TestIpsSuppressionAttributesMapToNamedSDKMembers(t *testing.T) {
 	}
 }
 
-// TestIpsHoneypotListReplacesNotAppends ports the deleted
-// TestIpsHoneypotReplacesTheControllersList for the masked-write design: a
-// prior write that landed two honeypots on the controller must not leak
-// into a later write that configures one -- the second PUT carries exactly
-// the plan's own single entry, not a union of both. Under the old
-// read-modify-write writeIpsSection, a mapper had to nil the base's own
-// Honeypot slice by hand before appending (setting_resource.go's own
-// comment on the deleted ipsModelToSetting said so verbatim); under the kit
-// design this falls out for free -- ipsKitSpec.ToSDK builds a fresh
-// settings.Ips from spec.New() and ObjectListField.ToSDK builds its slice
-// from the model alone, with no read of the controller's current value at
-// all.
-func TestIpsHoneypotListReplacesNotAppends(t *testing.T) {
-	var lastBody map[string]json.RawMessage
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if req.URL.Path == "/proxy/network/status" {
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
-			return
-		}
-		raw, _ := io.ReadAll(req.Body)
-		if err := json.Unmarshal(raw, &lastBody); err != nil {
-			t.Errorf("the provider sent a body that is not an object: %v", err)
-		}
-		_, _ = w.Write(append(append([]byte(`{"data":[`), raw...), []byte(`]}`)...))
-	}))
-	t.Cleanup(server.Close)
-
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
-	}
-
-	ctx := context.Background()
-	spec := ipsKitSpec()
-	spec.Backend = ipsKitBackend(api)
-	honeypotType := types.ObjectType{AttrTypes: ipsHoneypotAttrTypes}
-
-	twoHoneypots, diags := types.ListValueFrom(ctx, honeypotType, []ipsHoneypotModel{
-		{IPAddress: types.StringValue("10.0.0.1"), NetworkID: types.StringValue("net-a"), Version: types.StringValue("v4")},
-		{IPAddress: types.StringValue("10.0.0.2"), NetworkID: types.StringValue("net-b"), Version: types.StringValue("v4")},
-	})
+// A plan naming one attribute patches that one alone.
+func TestIpsSpecPatchesOnlyTheFieldsThePlanSet(t *testing.T) {
+	body, diags := ipsKitSpec().PatchBody(t.Context(),
+		&settingIpsModel{RestrictTorrents: types.BoolValue(true)}, &settingIpsModel{})
 	if diags.HasError() {
-		t.Fatalf("building the prior honeypot list: %v", diags)
+		t.Fatal(diags)
 	}
-	priorSDK, diags := spec.ToSDK(ctx, &settingIpsModel{Honeypot: twoHoneypots})
-	if diags.HasError() {
-		t.Fatalf("ToSDK (prior): %v", diags)
-	}
-	// The "prior write": the controller now holds two honeypots.
-	if _, err := spec.Backend.UpdateFields(ctx, "default", priorSDK, "honeypot"); err != nil {
-		t.Fatalf("UpdateFields (prior): %v", err)
-	}
-	var priorSent []map[string]any
-	if err := json.Unmarshal(lastBody["honeypot"], &priorSent); err != nil {
-		t.Fatalf("decoding the prior honeypot body: %v", err)
-	}
-	if len(priorSent) != 2 {
-		t.Fatalf("the prior write sent %d honeypot(s), want 2 -- the control for what follows", len(priorSent))
-	}
-
-	oneHoneypot, diags := types.ListValueFrom(ctx, honeypotType, []ipsHoneypotModel{
-		{IPAddress: types.StringValue("10.1.10.254"), NetworkID: types.StringValue("net-configured"), Version: types.StringValue("v4")},
-	})
-	if diags.HasError() {
-		t.Fatalf("building the configured honeypot list: %v", diags)
-	}
-	sdk, diags := spec.ToSDK(ctx, &settingIpsModel{Honeypot: oneHoneypot})
-	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
-	}
-	if _, err := spec.Backend.UpdateFields(ctx, "default", sdk, "honeypot"); err != nil {
-		t.Fatalf("UpdateFields: %v", err)
-	}
-
-	var honeypots []map[string]any
-	if err := json.Unmarshal(lastBody["honeypot"], &honeypots); err != nil {
-		t.Fatalf("decoding honeypot: %v", err)
-	}
-	if len(honeypots) != 1 {
-		t.Fatalf("after a prior write of two honeypots, a plan naming one sent %d honeypot(s), "+
-			"want exactly 1 -- the list must replace, not append to, what the controller "+
-			"already held: %v", len(honeypots), honeypots)
-	}
-	if honeypots[0]["network_id"] != "net-configured" {
-		t.Errorf("honeypot.0.network_id = %v, want net-configured", honeypots[0]["network_id"])
-	}
-}
-
-// TestIpsSpecMasksOnlyTheFieldsThePlanSet ports
-// TestIpsPartialBlockKeepsWhatTheControllerHolds' worry into what actually
-// matters under a masked write: settings.Ips force-emits four fields (no
-// omitempty), which the deleted ipsModelToSetting had to protect with a
-// read-modify-write base. UpdateSettingFields' own mask makes that
-// unnecessary -- a plan naming one field produces a PUT body with exactly
-// that field plus "key", none of the four force-emitted bools included.
-func TestIpsSpecMasksOnlyTheFieldsThePlanSet(t *testing.T) {
-	var body map[string]json.RawMessage
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.URL.Path == "/proxy/network/status" {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
-			return
-		}
-		raw, _ := io.ReadAll(req.Body)
-		if err := json.Unmarshal(raw, &body); err != nil {
-			t.Errorf("the provider sent a body that is not an object: %v", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(append(append([]byte(`{"data":[`), raw...), []byte(`]}`)...))
-	}))
-	t.Cleanup(server.Close)
-
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
-	}
-
-	backend := ipsKitBackend(api)
-	sdk := &settings.Ips{RestrictTorrents: true}
-	if _, err := backend.UpdateFields(context.Background(), "default", sdk, "restrict_torrents"); err != nil {
-		t.Fatalf("UpdateFields: %v", err)
-	}
-
-	want := map[string]bool{"key": true, "restrict_torrents": true}
-	if len(body) != len(want) {
-		t.Fatalf("PUT body has %d key(s) %v, want exactly %v", len(body), keysOf(body), want)
-	}
-	for name := range want {
-		if _, ok := body[name]; !ok {
-			t.Errorf("PUT body is missing %q; got %v", name, keysOf(body))
-		}
-	}
-	// The four fields settings.Ips force-emits without omitempty -- a census
-	// re-run by hand from ips.generated.go's own json tags. None of them was
-	// named by the mask, so none should appear.
-	for _, forceEmitted := range []string{
-		"content_filtering_blocking_page_enabled", "honeypot_enabled", "memory_optimized",
-	} {
-		if _, ok := body[forceEmitted]; ok {
-			t.Errorf("PUT body carries %q, a force-emitted field the mask never named; "+
-				"the masked write is supposed to leave it out", forceEmitted)
-		}
+	if len(body) != 1 || body["restrict_torrents"] != true {
+		t.Errorf("patch = %v, want restrict_torrents alone", body)
 	}
 }
 
@@ -399,7 +263,7 @@ func TestIpsSpecMasksOnlyTheFieldsThePlanSet(t *testing.T) {
 // ipsSuppressionConfigured's own predicate, now falling out of
 // SpecDocument's own empty-mask skip: a plan that names neither
 // suppression_alerts nor suppression_whitelist produces an empty mask, and
-// specDocumentWrite returns before Backend.UpdateFields (and so before any
+// specDocumentWrite returns before writing (and so before any
 // HTTP call) ever runs.
 func TestIpsSuppressionIsWrittenOnlyWhenConfigured(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -444,10 +308,11 @@ func TestIpsSuppressionNotFoundIsTheControllerTooOldDiagnostic(t *testing.T) {
 		switch {
 		case req.URL.Path == "/proxy/network/status":
 			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
+		case req.Method == http.MethodGet:
+			_, _ = w.Write([]byte(`{"meta":{},"data":[]}`))
 		case req.Method == http.MethodPut:
-			// The controller does not recognise ips_suppression:
-			// UpdateSetting synthesizes a NotFoundError from a reply with
-			// no data.
+			// The controller does not recognise ips_suppression: it answers
+			// with no data, and the SDK's reread finds no section.
 			_, _ = w.Write([]byte(`{"meta":{},"data":[]}`))
 		default:
 			t.Errorf("unexpected request %s %s", req.Method, req.URL.Path)

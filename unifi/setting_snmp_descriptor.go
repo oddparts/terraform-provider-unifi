@@ -43,6 +43,7 @@ func snmpKitSpec() resourcekit.Spec[settingSnmpModel, settings.Snmp] {
 		Subject:  "Snmp Setting",
 		New:      func() *settings.Snmp { return &settings.Snmp{} },
 		Fields:   settingSnmpGenFields(),
+		Patch:    settingPatcher[settingSnmpModel, settings.Snmp, settings.SnmpPatch](nil),
 	}
 }
 
@@ -66,9 +67,7 @@ func snmpAfterReceive(
 	return nil
 }
 
-// snmpKitBackend binds snmpKitSpec to a client: Read is GetSetting[*Snmp],
-// UpdateFields is the masked UpdateSettingFields -- naming only the fields
-// the plan set.
+// snmpKitBackend reads the section; the Spec's Patch writes it.
 func snmpKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Snmp] {
 	return resourcekit.Backend[settings.Snmp]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Snmp, error) {
@@ -77,14 +76,6 @@ func snmpKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Snmp] {
 				return nil, err
 			}
 			return snmp, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Snmp, fields ...string,
-		) (*settings.Snmp, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
 		},
 	}
 }
@@ -95,6 +86,7 @@ func snmpKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Snmp] {
 func snmpKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := snmpKitSpec()
 	spec.Backend = snmpKitBackend(client)
+	spec.Patch = settingPatcher[settingSnmpModel, settings.Snmp, settings.SnmpPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingSnmpModel, settings.Snmp]{
 		SectionName:  "snmp",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.Snmp },

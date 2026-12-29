@@ -21,13 +21,9 @@ package unifi
 // `ip_filtering` -- its own four members aren't reachable that way. They
 // aren't an ObjectField either: that kind needs one types.Object on the
 // model, and the schema has four flat sibling attributes
-// (geo_ip_filtering_block etc), not one nested object. usgGeoKitBackend
-// bridges the two: it reads and writes through settings.UsgGeo (the type
-// that actually satisfies settings.Setting), overlaying only the masked
-// sub-fields onto whatever the controller already holds before writing the
-// whole ip_filtering object back -- the same read-modify-write shape the
-// deleted usgGeoModelToSetting/writeUsgGeo used, now scoped to exactly what
-// the mask named instead of every field the model declared.
+// (geo_ip_filtering_block etc), not one nested object. usgGeoPatcher bridges
+// the two: it overlays the configured members onto the stored object and
+// writes the whole of it, keys this provider does not model included.
 //
 // setting_usg.mapping.json declares geo_ip_filtering_block etc managed
 // under the same "unifi_setting.usg" surface as usgKitSpec's other 33
@@ -47,6 +43,7 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -88,7 +85,7 @@ func usgKitSpec() resourcekit.Spec[settingUsgModel, settings.Usg] {
 		// that actually carries and verifies them.
 		MappedElsewhere: []string{"action", "countries", "enabled", "traffic_direction"},
 		Fields: resourcekit.Override(settingUsgGenFields(), []resourcekit.Field[settingUsgModel, settings.Usg]{
-			resourcekit.ObjectField[settingUsgModel, settings.Usg, settings.SettingUsgDNSVerification]{
+			resourcekit.Patched(resourcekit.ObjectField[settingUsgModel, settings.Usg, settings.SettingUsgDNSVerification]{
 				Wire:      "dns_verification",
 				Model:     func(m *settingUsgModel) *types.Object { return &m.DNSVerification },
 				SDK:       func(s *settings.Usg) **settings.SettingUsgDNSVerification { return &s.DNSVerification },
@@ -96,92 +93,93 @@ func usgKitSpec() resourcekit.Spec[settingUsgModel, settings.Usg] {
 				Encode:    dnsVerificationEncode,
 				Decode:    dnsVerificationDecode,
 				Elide:     resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[settings.SettingUsgDNSVerification] { return &p.DNSVerification }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "icmp_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.ICMPTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.ICMPTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.ICMPTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "other_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.OtherTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.OtherTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.OtherTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_close_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPCloseTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.TCPCloseTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPCloseTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_close_wait_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPCloseWaitTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.TCPCloseWaitTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPCloseWaitTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_established_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPEstablishedTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.TCPEstablishedTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPEstablishedTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_fin_wait_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPFinWaitTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.TCPFinWaitTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPFinWaitTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_last_ack_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPLastAckTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.TCPLastAckTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPLastAckTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_syn_recv_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPSynRecvTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.TCPSynRecvTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPSynRecvTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_syn_sent_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPSynSentTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.TCPSynSentTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPSynSentTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_time_wait_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPTimeWaitTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.TCPTimeWaitTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPTimeWaitTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "udp_other_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.UDPOtherTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.UDPOtherTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationField[settingUsgModel, settings.Usg]{
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.UDPOtherTimeout }),
+			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "udp_stream_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.UDPStreamTimeout },
 				SDK:   func(s *settings.Usg) *int64 { return &s.UDPStreamTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
+			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.UDPStreamTimeout }),
 		}),
+		Patch: usgPatcher(nil),
 	}
 }
 
@@ -311,15 +309,15 @@ func usgGeoNestedSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{Attributes: attrs}
 }
 
-// usgKitBackend binds usgKitSpec to a client: Read is GetSetting[*Usg],
-// UpdateFields is the masked UpdateSettingFields -- naming only the fields
-// the plan set instead of the read-modify-write whole-document PUT
-// writeUSGSection used. This is also what retires
-// Test_usgForceEmittedFieldCountIsPinned's own worry: the 23 fields
-// settings.Usg force-emits (no omitempty) never enter a masked write's body
-// unless the plan actually named them, so unlike the deleted
-// usgModelToSetting, no base object is needed to protect them --
-// TestUsgSpecMasksOnlyTheFieldsThePlanSet pins this directly.
+// usgPatcher keeps the stored keys of dns_verification, which is written whole.
+func usgPatcher(client *ui.ApiClient) resourcekit.Patcher[settingUsgModel, settings.Usg] {
+	return keepingPatcher[settingUsgModel, settings.Usg, settings.UsgPatch](client, "dns_verification",
+		func(sent, stored any) {
+			keepStored(sent, stored, "domain", "primary_dns_server", "secondary_dns_server", "setting_preference")
+		})
+}
+
+// usgKitBackend reads the section; the Spec's Patch writes it.
 func usgKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Usg] {
 	return resourcekit.Backend[settings.Usg]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Usg, error) {
@@ -328,14 +326,6 @@ func usgKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Usg] {
 				return nil, err
 			}
 			return usg, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Usg, fields ...string,
-		) (*settings.Usg, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
 		},
 	}
 }
@@ -353,45 +343,100 @@ func usgGeoKitSpec() resourcekit.Spec[settingUsgModel, settings.SettingUsgGeoIPF
 	return resourcekit.Spec[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 		Subject: "USG Geo Setting",
 		New:     func() *settings.SettingUsgGeoIPFiltering { return &settings.SettingUsgGeoIPFiltering{} },
+		Patch:   usgGeoPatcher(nil),
 		Fields: []resourcekit.Field[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
-			resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
+			resourcekit.Patched(resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 				Wire:  "action",
 				Model: func(m *settingUsgModel) *types.String { return &m.GeoIPFilteringBlock },
 				SDK:   func(s *settings.SettingUsgGeoIPFiltering) *string { return &s.Action },
 				Elide: resourcekit.NullZero,
-			},
-			resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
+			}, func(p *usgGeoPatch) *ui.Opt[string] { return &p.Action }),
+			resourcekit.Patched(resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 				Wire:  "countries",
 				Model: func(m *settingUsgModel) *types.String { return &m.GeoIPFilteringCountries },
 				SDK:   func(s *settings.SettingUsgGeoIPFiltering) *string { return &s.Countries },
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.BoolField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
+			}, func(p *usgGeoPatch) *ui.Opt[string] { return &p.Countries }),
+			resourcekit.Patched(resourcekit.BoolField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 				Wire:  "enabled",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.GeoIPFilteringEnabled },
 				SDK:   func(s *settings.SettingUsgGeoIPFiltering) *bool { return &s.Enabled },
-			},
-			resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
+			}, func(p *usgGeoPatch) *ui.Opt[bool] { return &p.Enabled }),
+			resourcekit.Patched(resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 				Wire:  "traffic_direction",
 				Model: func(m *settingUsgModel) *types.String { return &m.GeoIPFilteringTrafficDirection },
 				SDK:   func(s *settings.SettingUsgGeoIPFiltering) *string { return &s.TrafficDirection },
 				Elide: resourcekit.NullZero,
-			},
+			}, func(p *usgGeoPatch) *ui.Opt[string] { return &p.TrafficDirection }),
 		},
 	}
 }
 
-// usgGeoKitBackend bridges settings.SettingUsgGeoIPFiltering (what
-// usgGeoKitSpec's Fields address) to settings.UsgGeo (the type that
-// actually satisfies settings.Setting, so it's the one GetSetting and
-// UpdateSetting can read and write). UpdateFields reads the controller's
-// current usg_geo first -- absent is normal pre-configuration, not an
-// error, the same tolerance the deleted writeUsgGeo gave it -- and overlays
-// only the masked sub-fields onto it before writing the whole ip_filtering
-// object back: ip_filtering has no wire of its own below the whole object
-// (UpdateSettingFields' mask only reaches UsgGeo's own top-level json tag,
-// ip_filtering, not its four members), so a field the mask didn't name must
-// survive by being carried forward from what the controller already held.
+// usgGeoPatch addresses the members of the one object usg_geo stores.
+type usgGeoPatch struct {
+	Action           ui.Opt[string] `json:"action,omitzero"`
+	Countries        ui.Opt[string] `json:"countries,omitzero"`
+	Enabled          ui.Opt[bool]   `json:"enabled,omitzero"`
+	TrafficDirection ui.Opt[string] `json:"traffic_direction,omitzero"`
+}
+
+func (p usgGeoPatch) apply(to *settings.SettingUsgGeoIPFiltering) {
+	if v, ok := p.Action.Get(); ok {
+		to.Action = v
+	}
+	if v, ok := p.Countries.Get(); ok {
+		to.Countries = v
+	}
+	if v, ok := p.Enabled.Get(); ok {
+		to.Enabled = v
+	}
+	if v, ok := p.TrafficDirection.Get(); ok {
+		to.TrafficDirection = v
+	}
+}
+
+// usgGeoPatcher reads the object, overlays the patch and writes it back whole,
+// as a write of part of it would drop the rest.
+func usgGeoPatcher(
+	client *ui.ApiClient,
+) resourcekit.Patcher[settingUsgModel, settings.SettingUsgGeoIPFiltering] {
+	return resourcekit.PatchBackend[settingUsgModel, settings.SettingUsgGeoIPFiltering, usgGeoPatch]{
+		Patch: func(
+			ctx context.Context, site, _ string, p *usgGeoPatch,
+		) (*settings.SettingUsgGeoIPFiltering, error) {
+			stored, err := storedSetting(ctx, client, site, "usg_geo")
+			var notFound *ui.NotFoundError
+			if err != nil && !errors.As(err, &notFound) {
+				return nil, err
+			}
+			var current settings.SettingUsgGeoIPFiltering
+			held, err := json.Marshal(stored["ip_filtering"])
+			if err != nil {
+				return nil, err
+			}
+			if err := json.Unmarshal(held, &current); err != nil {
+				return nil, err
+			}
+			p.apply(&current)
+			sent, err := wireMembers(current)
+			if err != nil {
+				return nil, err
+			}
+			keepStored(sent, stored["ip_filtering"], "action", "countries", "enabled", "traffic_direction")
+			var out settings.UsgGeo
+			if err := client.PatchSetting(ctx, site,
+				encodedPatch{"usg_geo", map[string]any{"ip_filtering": sent}}, &out); err != nil {
+				return nil, err
+			}
+			if out.IPFiltering == nil {
+				return &settings.SettingUsgGeoIPFiltering{}, nil
+			}
+			return out.IPFiltering, nil
+		},
+	}
+}
+
+// usgGeoKitBackend reads usg_geo's ip_filtering object; usgGeoPatcher writes it.
 func usgGeoKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.SettingUsgGeoIPFiltering] {
 	return resourcekit.Backend[settings.SettingUsgGeoIPFiltering]{
 		Read: func(ctx context.Context, site, _ string) (*settings.SettingUsgGeoIPFiltering, error) {
@@ -403,37 +448,6 @@ func usgGeoKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Setting
 				return &settings.SettingUsgGeoIPFiltering{}, nil
 			}
 			return geo.IPFiltering, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.SettingUsgGeoIPFiltering, fields ...string,
-		) (*settings.SettingUsgGeoIPFiltering, error) {
-			_, current, err := ui.GetSetting[*settings.UsgGeo](client, ctx, site)
-			if err != nil {
-				var notFound *ui.NotFoundError
-				if !errors.As(err, &notFound) {
-					return nil, err
-				}
-				current = &settings.UsgGeo{}
-			}
-			if current.IPFiltering == nil {
-				current.IPFiltering = &settings.SettingUsgGeoIPFiltering{}
-			}
-			for _, field := range fields {
-				switch field {
-				case "action":
-					current.IPFiltering.Action = in.Action
-				case "countries":
-					current.IPFiltering.Countries = in.Countries
-				case "enabled":
-					current.IPFiltering.Enabled = in.Enabled
-				case "traffic_direction":
-					current.IPFiltering.TrafficDirection = in.TrafficDirection
-				}
-			}
-			if err := client.UpdateSetting(ctx, site, current); err != nil {
-				return nil, err
-			}
-			return current.IPFiltering, nil
 		},
 	}
 }
@@ -452,10 +466,8 @@ func usgGeoNotSupportedDiagnostic(error) diag.Diagnostics {
 }
 
 // usgGeoKitDocument builds usg's Extra: written only when the plan sets at
-// least one geo_ip_filtering_* attribute -- an empty mask is a no-op that
-// SpecDocument's own Write skips before Backend.UpdateFields ever runs,
-// which is exactly the predicate the deleted usgGeoConfigured checked by
-// hand (any of the four non-null). Read unconditionally, the same as every
+// least one geo_ip_filtering_* attribute -- an empty patch writes
+// nothing. Read unconditionally, the same as every
 // other Extra. OnWriteNotFound reproduces writeUsgGeo's own diagnostic;
 // OnReadNotFound is nil, since a read-time absence -- a controller that
 // predates the split, or a site that never touched geo filtering -- is
@@ -463,6 +475,7 @@ func usgGeoNotSupportedDiagnostic(error) diag.Diagnostics {
 func usgGeoKitDocument(client *ui.ApiClient) resourcekit.Document[settingUsgModel] {
 	spec := usgGeoKitSpec()
 	spec.Backend = usgGeoKitBackend(client)
+	spec.Patch = usgGeoPatcher(client)
 	return resourcekit.SpecDocument[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 		Spec:            spec,
 		OnWriteNotFound: usgGeoNotSupportedDiagnostic,
@@ -474,6 +487,7 @@ func usgGeoKitDocument(client *ui.ApiClient) resourcekit.Document[settingUsgMode
 func usgKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := usgKitSpec()
 	spec.Backend = usgKitBackend(client)
+	spec.Patch = usgPatcher(client)
 	return resourcekit.SpecSection[settingResourceModel, settingUsgModel, settings.Usg]{
 		SectionName:  "usg",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.USG },

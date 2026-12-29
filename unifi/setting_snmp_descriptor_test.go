@@ -2,15 +2,10 @@ package unifi
 
 import (
 	"context"
-	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
-	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -152,59 +147,6 @@ func TestSnmpSettingRoundTrip(t *testing.T) {
 	}
 	if out.Username.ValueString() != "my-user" {
 		t.Errorf("ToModel: Username = %q, want my-user", out.Username.ValueString())
-	}
-}
-
-// TestSnmpBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey is the unit half
-// of snmp's masked-write gate, shaped exactly like
-// TestRadiusBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey: it runs
-// snmpKitBackend's UpdateFields closure -- the same one Configure wires into
-// the live resource -- against an httptest server that keeps the raw,
-// undecoded PUT body, and asserts it carries exactly the field the mask
-// named plus "key", with no force-emitted sibling.
-func TestSnmpBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey(t *testing.T) {
-	var body map[string]json.RawMessage
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.URL.Path == "/proxy/network/status" {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
-			return
-		}
-		raw, _ := io.ReadAll(req.Body)
-		if err := json.Unmarshal(raw, &body); err != nil {
-			t.Errorf("the provider sent a body that is not an object: %v", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(append(append([]byte(`{"data":[`), raw...), []byte(`]}`)...))
-	}))
-	t.Cleanup(server.Close)
-
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
-	}
-
-	backend := snmpKitBackend(api)
-	sdk := &settings.Snmp{Community: "my-community", Enabled: true}
-	if _, err := backend.UpdateFields(context.Background(), "default", sdk, "community"); err != nil {
-		t.Fatalf("UpdateFields: %v", err)
-	}
-
-	want := map[string]bool{"key": true, "community": true}
-	if len(body) != len(want) {
-		t.Fatalf("PUT body has %d key(s) %v, want exactly %v", len(body), keysOf(body), want)
-	}
-	for name := range want {
-		if _, ok := body[name]; !ok {
-			t.Errorf("PUT body is missing %q; got %v", name, keysOf(body))
-		}
-	}
-	// enabled has no omitempty on settings.Snmp -- an unmasked encode would
-	// always carry it. Its absence here is the assertion this test exists
-	// for.
-	if _, ok := body["enabled"]; ok {
-		t.Error(`PUT body carries "enabled", which the mask never named; ` +
-			"the masked write is supposed to leave it out")
 	}
 }
 

@@ -105,9 +105,7 @@ func etherLightingSpeedOverrideDecode(
 	})
 }
 
-// etherLightingKitBackend binds etherLightingKitSpec to a client: Read is
-// GetSetting[*EtherLighting], UpdateFields is the masked
-// UpdateSettingFields -- naming only the fields the plan set.
+// etherLightingKitBackend reads the section; the Spec's Patch writes it.
 func etherLightingKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.EtherLighting] {
 	return resourcekit.Backend[settings.EtherLighting]{
 		Read: func(ctx context.Context, site, _ string) (*settings.EtherLighting, error) {
