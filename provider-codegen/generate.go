@@ -45,6 +45,11 @@ package providercodegen
 //go:generate sdkbootstrap -struct DNSRecord -resource unifi_dns_record -output bootstrap/go-unifi-v1.103.0-dns-record-ds.json
 //go:generate sdkbootstrap -struct PortProfile -resource unifi_port_profile -output bootstrap/go-unifi-v1.103.0-port-profile-ds.json
 //go:generate sdkbootstrap -struct RADIUSProfile -resource unifi_radius_profile -output bootstrap/go-unifi-v1.103.0-radius-profile-ds.json
+//go:generate sdkbootstrap -struct Device -resource unifi_device -output bootstrap/go-unifi-v1.103.0-device-ds.json
+//go:generate sdkbootstrap -struct WLAN -resource unifi_wlan -output bootstrap/go-unifi-v1.103.0-wlan-ds.json
+//go:generate sdkbootstrap -struct FirewallGroup -resource unifi_firewall_group -output bootstrap/go-unifi-v1.103.0-firewall-group-ds.json
+//go:generate sdkbootstrap -struct Network -resource unifi_wan -output bootstrap/go-unifi-v1.103.0-wan-ds.json
+//go:generate sdkbootstrap -struct Network -resource unifi_vpn_server -output bootstrap/go-unifi-v1.103.0-vpn-server-ds.json
 //go:generate sdkbootstrap -struct ClientInfo -resource unifi_client_info -output bootstrap/go-unifi-v1.103.0-client-info-ds.json
 //go:generate sdkbootstrap -struct ClientInfo -resource unifi_client_info_list -output bootstrap/go-unifi-v1.103.0-client-info-list-ds.json
 //go:generate sdkbootstrap -struct Client -struct ClientInfo -resource unifi_client_list -output bootstrap/go-unifi-v1.103.0-client-list-ds.json

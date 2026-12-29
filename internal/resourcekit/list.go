@@ -200,6 +200,22 @@ func (r *Resource[M, S]) List(
 	}
 }
 
+// Project turns one listed object into the model List would report for it, for
+// a data source that picks its object out of the list.
+func (r *Resource[M, S]) Project(ctx context.Context, site string, object *S) (M, diag.Diagnostics) {
+	var model M
+	if detail := r.removed(); detail != "" {
+		var diags diag.Diagnostics
+		diags.AddError(NotServedSummary, detail)
+		return model, diags
+	}
+	prefetched, diags := r.prefetch(ctx, site)
+	if !diags.HasError() {
+		diags.Append(r.receive(ctx, object, &model, site, Received[M]{Prefetched: prefetched})...)
+	}
+	return model, diags
+}
+
 // matches is safe on its own, deliberately redundant with the refusal in
 // List: an earlier version indexed Filters and called the result directly,
 // which panicked on a nil func for an unknown name instead of failing safely.

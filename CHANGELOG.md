@@ -14,6 +14,10 @@ All notable changes to this project will be documented in this file.
   group**: `macs` in `source`, `regions` and `web_group_id` in
   `destination`. They could only be read. A policy that already matches one
   of these and does not name it plans no change.
+- **Data sources `unifi_device`, `unifi_wlan`, `unifi_firewall_group`,
+  `unifi_wan` and `unifi_vpn_server`** look up an existing object by ID or
+  name (also by `mac` for a device and `networkgroup` for a WAN). Passphrases,
+  keys and passwords are not returned.
 
 ### 🔄 Changed
 

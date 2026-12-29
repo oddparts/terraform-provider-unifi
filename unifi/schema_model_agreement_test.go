@@ -124,6 +124,7 @@ func TestServedSchemaAgreesWithItsRuntimeModel(t *testing.T) {
 		"unifi_vpn_server.dns":                "dhcpGuardingModel dhcpRelayModel vpnServerDNSModel",
 		"data.unifi_network.dhcp_guarding":    "dhcpGuardingModel dhcpRelayModel vpnServerDNSModel",
 		"data.unifi_network.dhcp_relay":       "dhcpGuardingModel dhcpRelayModel vpnServerDNSModel",
+		"data.unifi_vpn_server.dns":           "dhcpGuardingModel dhcpRelayModel vpnServerDNSModel",
 		// go-unifi gives every templated type the same cloud_template members,
 		// and the emitter writes one model per surface.
 		"unifi_content_filtering.cloud_template":  cloudTemplateModels,

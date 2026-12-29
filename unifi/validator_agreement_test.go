@@ -197,6 +197,10 @@ var claimConsumedConstrainedWires = map[string][]string{
 		"dhcpd_dns_3", "dhcpd_dns_4", "l2tp_interface", "l2tp_local_wan_ip",
 		"local_port", "openvpn_interface", "openvpn_local_wan_ip", "wireguard_interface",
 	},
+	"vpn_server_ds": {
+		"dhcpd_dns_3", "dhcpd_dns_4", "l2tp_interface", "l2tp_local_wan_ip",
+		"local_port", "openvpn_interface", "openvpn_local_wan_ip", "wireguard_interface",
+	},
 }
 
 // vaPolicyMember is the slice of a policy field, grouping member or

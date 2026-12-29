@@ -83,10 +83,10 @@ func TestEverySurfaceServesItsFrozenTypeName(t *testing.T) {
 			len(orphaned), strings.Join(orphaned, "\n    "))
 	}
 
-	// The provider is not a surface: the count is 54 surfaces plus the
+	// The provider is not a surface: the count is 59 surfaces plus the
 	// provider row (which serves "unifi" and satisfies the same shape as a
 	// resource), not 43 surfaces.
-	const wantSurfaces = 54
+	const wantSurfaces = 59
 	providerRows := 0
 	for receiver, name := range metadatacontract.FrozenTypeNames {
 		if name == "unifi" {

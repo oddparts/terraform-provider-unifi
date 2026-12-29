@@ -18741,6 +18741,118 @@
         }
       }
     },
+    "unifi_device": {
+      "version": 0,
+      "description": "Looks up a UniFi network device (gateway, switch or access point) the site's controller knows, by MAC address, name or ID.",
+      "description_kind": "markdown",
+      "attributes": {
+        "adopted": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Whether the device is adopted.",
+          "description_kind": "markdown"
+        },
+        "disabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Whether the device is disabled.",
+          "description_kind": "markdown"
+        },
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The ID of the object to look up.",
+          "description_kind": "markdown"
+        },
+        "ip": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The IP address the controller reports for the device.",
+          "description_kind": "markdown"
+        },
+        "mac": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The MAC address of the device to look up.",
+          "description_kind": "markdown",
+          "custom_type": "hwtypes.MACAddressType: \u003ccarries no description\u003e"
+        },
+        "mgmt_network_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The ID of the device's management network.",
+          "description_kind": "markdown",
+          "validators": [
+            "controllerregex.matchesValidator: value must match regular expression '[\\d\\w-]+'"
+          ]
+        },
+        "model": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The model code of the device.",
+          "description_kind": "markdown"
+        },
+        "name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the device to look up.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.lengthBetweenValidator: string length must be between 0 and 128"
+          ]
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the site.",
+          "description_kind": "markdown"
+        },
+        "state": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "computed": true,
+          "description": "Device state.",
+          "description_kind": "markdown"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The type of the device, such as `usw` (switch) or `uap` (access point).",
+          "description_kind": "markdown"
+        }
+      }
+    },
     "unifi_dns_record": {
       "version": 0,
       "description": "Data source for DNS records.",
@@ -18879,6 +18991,74 @@
           "computed": true,
           "description": "The value of the DNS record.",
           "description_kind": "markdown"
+        }
+      }
+    },
+    "unifi_firewall_group": {
+      "version": 0,
+      "description": "Looks up a firewall group (an IP address or port list) by name or ID.",
+      "description_kind": "markdown",
+      "attributes": {
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The ID of the object to look up.",
+          "description_kind": "markdown"
+        },
+        "members": {
+          "kind": "attribute",
+          "type": "[\"set\",\"string\"]",
+          "computed": true,
+          "description": "The members of the firewall group.",
+          "description_kind": "markdown"
+        },
+        "name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the firewall group to look up.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.lengthBetweenValidator: string length must be between 1 and 64"
+          ]
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the site.",
+          "description_kind": "markdown"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The type of the firewall group: `address-group`, `port-group` or `ipv6-address-group`.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"address-group\" \"port-group\" \"ipv6-address-group\" \"domain-group\"]"
+          ]
         }
       }
     },
@@ -19955,6 +20135,621 @@
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 13"
+          ]
+        }
+      }
+    },
+    "unifi_vpn_server": {
+      "version": 0,
+      "description": "Looks up a VPN server (Settings \u003e VPN \u003e VPN Server) by name or ID. The block of the server's type is set and the others are null. Private keys, pre-shared keys and certificates are not returned.",
+      "description_kind": "markdown",
+      "attributes": {
+        "dns": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "computed": true,
+          "description": "DNS configuration pushed to VPN clients.",
+          "description_kind": "markdown"
+        },
+        "dns.enabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Whether custom DNS servers are pushed to VPN clients.",
+          "description_kind": "markdown"
+        },
+        "dns.servers": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "computed": true,
+          "description": "DNS servers pushed to VPN clients.",
+          "description_kind": "markdown"
+        },
+        "enabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Specifies whether the VPN server is enabled.",
+          "description_kind": "markdown"
+        },
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The ID of the object to look up.",
+          "description_kind": "markdown"
+        },
+        "l2tp": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "computed": true,
+          "description": "Set when this is an L2TP server.",
+          "description_kind": "markdown"
+        },
+        "l2tp.allow_weak_ciphers": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Allow weak ciphers for L2TP connections.",
+          "description_kind": "markdown"
+        },
+        "name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the VPN server to look up.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
+          ]
+        },
+        "openvpn": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "computed": true,
+          "description": "Set when this is an OpenVPN server.",
+          "description_kind": "markdown"
+        },
+        "openvpn.encryption_cipher": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Encryption cipher for OpenVPN. One of `AES_256_CBC` or `BF_CBC`.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"AES_256_CBC\" \"AES_192_CBC\" \"AES_128_CBC\" \"BF_CBC\"]"
+          ]
+        },
+        "openvpn.mode": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "OpenVPN mode.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"site-to-site\" \"client\" \"server\"]"
+          ]
+        },
+        "openvpn.port": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "computed": true,
+          "description": "Port for the OpenVPN server to listen on. From 1 to 65535.",
+          "description_kind": "markdown"
+        },
+        "radiusprofile_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The ID of the RADIUS profile to use for authentication. Applicable to L2TP and OpenVPN server types.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the site.",
+          "description_kind": "markdown"
+        },
+        "subnet": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The VPN server subnet in CIDR notation; the address is the server's tunnel IP.",
+          "description_kind": "markdown",
+          "validators": [
+            "controllerregex.matchesValidator: value must match regular expression '^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\/([1-9]|[1-2][0-9]|3[0-2])$'"
+          ],
+          "custom_type": "cidrtypes.IPv4PrefixType: \u003ccarries no description\u003e"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "wan": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "computed": true,
+          "description": "WAN binding configuration for the VPN server.",
+          "description_kind": "markdown"
+        },
+        "wan.interface": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "WAN interface the server uses.",
+          "description_kind": "markdown"
+        },
+        "wan.ip": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Local WAN IP the server is bound to; `any` means all addresses.",
+          "description_kind": "markdown"
+        },
+        "wireguard": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "computed": true,
+          "description": "Set when this is a WireGuard server.",
+          "description_kind": "markdown"
+        },
+        "wireguard.port": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "computed": true,
+          "description": "UDP port for the WireGuard server to listen on. From 1 to 65535.",
+          "description_kind": "markdown"
+        },
+        "wireguard.public_key": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "WireGuard public key for this server. Computed from the private key.",
+          "description_kind": "markdown"
+        }
+      }
+    },
+    "unifi_wan": {
+      "version": 0,
+      "description": "Looks up a WAN network (Settings \u003e Internet) by name, network group or ID. The PPPoE password is not returned.",
+      "description_kind": "markdown",
+      "attributes": {
+        "dns": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "computed": true,
+          "description": "DNS configuration",
+          "description_kind": "markdown"
+        },
+        "dns.ipv6_preference": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "IPv6 DNS preference (auto, manual)",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"auto\" \"manual\"]"
+          ]
+        },
+        "dns.ipv6_primary": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Primary IPv6 DNS server",
+          "description_kind": "markdown",
+          "validators": [
+            "controllerregex.matchesValidator: value must match regular expression '^(([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(ffff(:0{1,4}){0,1}:){0,1}((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9]))$|^$'"
+          ]
+        },
+        "dns.ipv6_secondary": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Secondary IPv6 DNS server",
+          "description_kind": "markdown",
+          "validators": [
+            "controllerregex.matchesValidator: value must match regular expression '^(([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(ffff(:0{1,4}){0,1}:){0,1}((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9]))$|^$'"
+          ]
+        },
+        "dns.preference": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "DNS preference (auto, manual)",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"auto\" \"manual\"]"
+          ]
+        },
+        "dns.primary": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Primary DNS server",
+          "description_kind": "markdown",
+          "validators": [
+            "controllerregex.matchesValidator: value must match regular expression '^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$'"
+          ]
+        },
+        "dns.secondary": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Secondary DNS server",
+          "description_kind": "markdown",
+          "validators": [
+            "controllerregex.matchesValidator: value must match regular expression '^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$'"
+          ]
+        },
+        "enabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Whether the WAN network is enabled",
+          "description_kind": "markdown"
+        },
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The ID of the object to look up.",
+          "description_kind": "markdown"
+        },
+        "ip_aliases": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "computed": true,
+          "description": "IP aliases",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.valueStringsAreValidator: element value must satisfy all validations: value must match regular expression '^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\/([8-9]|[1-2][0-9]|3[0-2])$|^$'"
+          ]
+        },
+        "load_balance": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "computed": true,
+          "description": "Load balance configuration",
+          "description_kind": "markdown"
+        },
+        "load_balance.failover_priority": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "computed": true,
+          "description": "Failover priority.",
+          "description_kind": "markdown",
+          "validators": [
+            "int64validator.betweenValidator: value must be between 1 and 9"
+          ]
+        },
+        "load_balance.type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Load balance type (`failover-only` or `weighted`).",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"failover-only\" \"weighted\"]"
+          ]
+        },
+        "load_balance.weight": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "computed": true,
+          "description": "Load balance weight.",
+          "description_kind": "markdown",
+          "validators": [
+            "int64validator.betweenValidator: value must be between 1 and 99"
+          ]
+        },
+        "name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the WAN network to look up.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
+          ]
+        },
+        "networkgroup": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The WAN network group to look up, such as `WAN` (the primary uplink) or `WAN2`.",
+          "description_kind": "markdown",
+          "validators": [
+            "controllerregex.matchesValidator: value must match regular expression 'WAN[2-9]?|WAN_LTE_FAILOVER'"
+          ]
+        },
+        "setting_preference": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Whether WAN settings are managed automatically by the controller or manually. Can be one of `auto` or `manual`.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"auto\" \"manual\"]"
+          ]
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the site.",
+          "description_kind": "markdown"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The WAN type (`dhcp`, `static` or `pppoe`).",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"disabled\" \"dhcp\" \"static\" \"pppoe\" \"dslite\" \"map-e,hubspoke\" \"map-e,jpix\" \"map-e,ntt\" \"dslite-over-pppoe\" \"ipip,asahi\" \"ipip,jpix\" \"ipip,multifeed\" \"ipip,ntt\"]"
+          ]
+        },
+        "type_v6": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The IPv6 WAN type.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"disabled\" \"slaac\" \"dhcpv6\" \"static\"]"
+          ]
+        },
+        "vlan": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "computed": true,
+          "description": "VLAN configuration",
+          "description_kind": "markdown"
+        },
+        "vlan.enabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Whether VLAN is enabled",
+          "description_kind": "markdown"
+        },
+        "vlan.id": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "computed": true,
+          "description": "The VLAN ID. From 0 to 4094.",
+          "description_kind": "markdown",
+          "validators": [
+            "int64validator.betweenValidator: value must be between 0 and 4094"
+          ]
+        }
+      }
+    },
+    "unifi_wlan": {
+      "version": 0,
+      "description": "Looks up a WLAN (Settings \u003e WiFi) by name or ID. Passphrases are not returned.",
+      "description_kind": "markdown",
+      "attributes": {
+        "ap_group_ids": {
+          "kind": "attribute",
+          "type": "[\"set\",\"string\"]",
+          "computed": true,
+          "description": "IDs of the AP groups the WLAN is applied to.",
+          "description_kind": "markdown"
+        },
+        "ap_group_mode": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Access point group mode.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"all\" \"groups\" \"devices\"]"
+          ]
+        },
+        "enabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Enable or disable the WLAN.",
+          "description_kind": "markdown"
+        },
+        "hide_ssid": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Indicates whether or not to hide the SSID from broadcast.",
+          "description_kind": "markdown"
+        },
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The ID of the object to look up.",
+          "description_kind": "markdown"
+        },
+        "is_guest": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Indicates that this is a guest WLAN and should use guest behaviors.",
+          "description_kind": "markdown"
+        },
+        "l2_isolation": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Isolates stations on layer 2 (ethernet) level.",
+          "description_kind": "markdown"
+        },
+        "name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The SSID to look up.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.lengthBetweenValidator: string length must be between 1 and 32"
+          ]
+        },
+        "network_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "ID of the network for this WLAN.",
+          "description_kind": "markdown"
+        },
+        "pmf_mode": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "Enable Protected Management Frames. This cannot be disabled if using WPA 3.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"disabled\" \"optional\" \"required\"]"
+          ]
+        },
+        "radius_profile_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "ID of the RADIUS profile to use when security `wpaeap`. The controller may assign a default profile, so this is computed when unset.",
+          "description_kind": "markdown"
+        },
+        "security": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The type of WiFi security for this network.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"open\" \"wpapsk\" \"wep\" \"wpaeap\" \"osen\"]"
+          ]
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the site.",
+          "description_kind": "markdown"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "user_group_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "ID of the user group to use for this network.",
+          "description_kind": "markdown"
+        },
+        "wlan_band": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "WLAN band.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"2g\" \"5g\" \"both\"]"
+          ]
+        },
+        "wlan_bands": {
+          "kind": "attribute",
+          "type": "[\"set\",\"string\"]",
+          "computed": true,
+          "description": "List of WLAN bands.",
+          "description_kind": "markdown",
+          "validators": [
+            "setvalidator.valueStringsAreValidator: element value must satisfy all validations: value must be one of: [\"2g\" \"5g\" \"6g\"]"
+          ]
+        },
+        "wpa3_support": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Enable WPA 3 support (security must be `wpapsk` and PMF must be turned on).",
+          "description_kind": "markdown"
+        },
+        "wpa3_transition": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "computed": true,
+          "description": "Enable WPA 3 and WPA 2 support (security must be `wpapsk` and `wpa3_support` must be true).",
+          "description_kind": "markdown"
+        },
+        "wpa_enc": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "WPA encryption. Can be one of `auto`, `ccmp`, `gcmp`, `ccmp-256`, or `gcmp-256`.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"auto\" \"ccmp\" \"gcmp\" \"ccmp-256\" \"gcmp-256\"]"
+          ]
+        },
+        "wpa_mode": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "WPA mode. Can be one of `auto`, `wpa1`, or `wpa2`.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"auto\" \"wpa1\" \"wpa2\"]"
           ]
         }
       }
