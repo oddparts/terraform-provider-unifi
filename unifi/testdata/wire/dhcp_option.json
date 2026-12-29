@@ -1,0 +1,67 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/dhcpoption",
+        "body": {
+          "code": "150",
+          "name": "boot-server",
+          "signed": false,
+          "type": "ipaddress"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "code": "152",
+          "name": "boot-server",
+          "signed": false,
+          "type": "ipaddress"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "code": "151",
+          "name": "lease-hint",
+          "signed": true,
+          "type": "integer",
+          "width": 16
+        }
+      }
+    ]
+  },
+  {
+    "step": "false",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "code": "151",
+          "name": "lease-hint",
+          "signed": false,
+          "type": "integer",
+          "width": 32
+        }
+      }
+    ]
+  }
+]

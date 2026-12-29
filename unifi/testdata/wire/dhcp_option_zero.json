@@ -1,0 +1,17 @@
+[
+  {
+    "step": "create with false",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/dhcpoption",
+        "body": {
+          "code": "150",
+          "name": "boot-server",
+          "signed": false,
+          "type": "ipaddress"
+        }
+      }
+    ]
+  }
+]

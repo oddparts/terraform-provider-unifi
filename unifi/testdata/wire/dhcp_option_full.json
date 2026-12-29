@@ -1,0 +1,35 @@
+[
+  {
+    "step": "create with every optional attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/dhcpoption",
+        "body": {
+          "code": "151",
+          "name": "lease-hint",
+          "signed": true,
+          "type": "integer",
+          "width": 16
+        }
+      }
+    ]
+  },
+  {
+    "step": "change in another site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/dhcpoption/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "code": "151",
+          "name": "lease-hint",
+          "signed": true,
+          "type": "integer",
+          "width": 8
+        }
+      }
+    ]
+  }
+]
