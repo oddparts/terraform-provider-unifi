@@ -306,7 +306,7 @@ func withoutDeletes(body json.RawMessage) (json.RawMessage, error) {
 // member other than the wire it names.
 func (s Spec[M, S]) PatchProblems() []string {
 	if s.Patch == nil {
-		return nil
+		return []string{s.TypeName + ": has no Patch, so nothing it maps is written"}
 	}
 	return s.Patch.problems(s.TypeName, s.Fields)
 }
@@ -361,4 +361,17 @@ func checked[M, S any](field Field[M, S]) (inner Field[M, S], kind string) {
 	}
 	kind, _, _ = strings.Cut(reflect.TypeOf(field).Name(), "[")
 	return field, kind
+}
+
+// multiWireField is a field that maps onto more than one SDK attribute.
+type multiWireField interface {
+	wireNames() []string
+}
+
+// fieldWireNames is every SDK attribute a field maps.
+func fieldWireNames[M any, S any](field Field[M, S]) []string {
+	if multi, ok := any(field).(multiWireField); ok {
+		return multi.wireNames()
+	}
+	return []string{field.WireName()}
 }

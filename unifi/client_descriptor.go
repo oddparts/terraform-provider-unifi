@@ -38,7 +38,6 @@ func clientKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Client] {
 			return client.ListClient(ctx, site)
 		},
 		GetID: func(s *ui.Client) string { return s.ID },
-		SetID: func(s *ui.Client, id string) { s.ID = id },
 	}
 }
 
@@ -598,7 +597,6 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 			// Seeded so ToModel does not nil-dereference in a test binary that
 			// never calls Configure.
 			GetID: func(s *ui.Client) string { return s.ID },
-			SetID: func(s *ui.Client, id string) { s.ID = id },
 		},
 
 		// A client is a record on the controller, and forgetting it is the

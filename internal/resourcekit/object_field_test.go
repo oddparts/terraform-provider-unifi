@@ -195,7 +195,7 @@ func TestNestedProblemsReachesFieldsThroughTheSpecAndThroughReadOnly(t *testing.
 		if got := len(NestedProblems(spec)); got != 6 {
 			t.Fatalf("NestedProblems reported %d through ReadOnly, want 6; ReadOnly "+
 				"only stops the field being written from the model, the SDK struct "+
-				"still goes out whole when its key is masked", got)
+				"still goes out whole", got)
 		}
 	})
 
@@ -331,111 +331,5 @@ func TestObjectListFieldChecksItsElementType(t *testing.T) {
 	if problems := hazardous.nestedProblems(); len(problems) != 6 {
 		t.Errorf("an element type with six force-emitted members reported %d problem(s): %s",
 			len(problems), strings.Join(problems, "\n"))
-	}
-}
-
-func TestObjectFieldKeepsAComputedMemberOutOfState(t *testing.T) {
-	attrTypes := map[string]attr.Type{
-		"zone_id":              types.StringType,
-		"matching_target_type": types.StringType,
-	}
-	field := ObjectField[kitModel, kitSDK, ui.FirewallPolicySource]{
-		Wire:      "source",
-		AttrTypes: attrTypes,
-		Model:     func(m *kitModel) *types.Object { return &m.Nested },
-	}
-
-	planned, d := types.ObjectValue(attrTypes, map[string]attr.Value{
-		"zone_id":              types.StringValue("zone-new"),
-		"matching_target_type": types.StringUnknown(),
-	})
-	if d.HasError() {
-		t.Fatal(d)
-	}
-	current, d := types.ObjectValue(attrTypes, map[string]attr.Value{
-		"zone_id":              types.StringValue("zone-old"),
-		"matching_target_type": types.StringValue("SPECIFIC"),
-	})
-	if d.HasError() {
-		t.Fatal(d)
-	}
-
-	plan := kitModel{Nested: planned}
-	state := kitModel{Nested: current}
-	field.CopyPlanToState(&plan, &state)
-
-	got := state.Nested.Attributes()
-	if value, _ := got["matching_target_type"].(types.String); value.IsUnknown() {
-		t.Error("matching_target_type is unknown in state; Terraform rejects an unknown " +
-			"after apply, and a wholesale object copy is how it got there")
-	} else if value.ValueString() != "SPECIFIC" {
-		t.Errorf("matching_target_type = %q, want the value the read produced", value.ValueString())
-	}
-	// The control: a member the plan sets must still win, or the merge would
-	// be preserving everything and the assertion above would prove nothing.
-	if value, _ := got["zone_id"].(types.String); value.ValueString() != "zone-new" {
-		t.Errorf("zone_id = %q, want the plan's; a set member must win",
-			value.ValueString())
-	}
-}
-
-// A planned list whose elements hold an unknown Computed member reaches state
-// with the response's value for it, element by element, while every member
-// the plan set still wins. A wholesale copy would put the unknown in state,
-// which Terraform rejects after apply.
-func TestObjectListFieldKeepsAComputedMemberOutOfState(t *testing.T) {
-	field := serverListField()
-	attrTypes := field.AttrTypes
-	element := func(ip, secret attr.Value) attr.Value {
-		object, d := types.ObjectValue(attrTypes, map[string]attr.Value{"ip": ip, "x_secret": secret})
-		if d.HasError() {
-			t.Fatal(d)
-		}
-		return object
-	}
-	list := func(elements ...attr.Value) types.List {
-		value, d := types.ListValue(types.ObjectType{AttrTypes: attrTypes}, elements)
-		if d.HasError() {
-			t.Fatal(d)
-		}
-		return value
-	}
-
-	plan := listModel{Servers: list(
-		element(types.StringValue("10.0.0.1"), types.StringUnknown()),
-		element(types.StringValue("10.0.0.2"), types.StringValue("planned")),
-	)}
-	state := listModel{Servers: list(
-		element(types.StringValue("10.0.0.1"), types.StringValue("answered-1")),
-		element(types.StringValue("10.0.0.2"), types.StringValue("answered-2")),
-	)}
-	field.CopyPlanToState(&plan, &state)
-	got := state.Servers.Elements()
-	firstObject, ok1 := got[0].(types.Object)
-	secondObject, ok2 := got[1].(types.Object)
-	if !ok1 || !ok2 {
-		t.Fatalf("state elements are %T and %T, not objects", got[0], got[1])
-	}
-	first, second := firstObject.Attributes(), secondObject.Attributes()
-	if first["x_secret"] != types.StringValue("answered-1") {
-		t.Errorf("unknown member = %v, want the response's answered-1", first["x_secret"])
-	}
-	if second["x_secret"] != types.StringValue("planned") {
-		t.Errorf("planned member = %v, want the plan's value", second["x_secret"])
-	}
-
-	// A response of another length cannot be paired, so it stands as state
-	// rather than an unknown reaching it.
-	short := listModel{Servers: list(element(types.StringValue("10.0.0.1"), types.StringValue("only")))}
-	field.CopyPlanToState(&plan, &short)
-	if n := len(short.Servers.Elements()); n != 1 {
-		t.Errorf("state carries %d element(s), want the response's 1", n)
-	}
-
-	// The control: a fully known plan is still copied whole.
-	known := listModel{Servers: list(element(types.StringValue("10.0.0.9"), types.StringValue("k")))}
-	field.CopyPlanToState(&known, &state)
-	if n := len(state.Servers.Elements()); n != 1 {
-		t.Errorf("a fully known plan was not copied whole: state carries %d element(s)", n)
 	}
 }

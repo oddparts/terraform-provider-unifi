@@ -102,8 +102,7 @@ func OmitZeroProblems[M any, S any](
 // nestedOmitZeroProblems reports every pointer-to-integer member of a nested
 // block's element type whose wire name resolves to a controller constraint that
 // rejects a literal "0". A nested block is encoded one element at a time by the
-// descriptor's Encode closure, and a field mask names top-level keys only, so
-// masking the block sends the whole nested object; a member the closure
+// descriptor's Encode closure and sent as a whole; a member the closure
 // force-emits as its Go zero -- an unset Optional+Computed number reaches Encode
 // as Unknown, and types.Int64.ValueInt64Pointer() turns Unknown into a non-nil
 // pointer to zero -- then reaches the controller as the zero its pattern
@@ -115,8 +114,7 @@ func OmitZeroProblems[M any, S any](
 // fix -- make Encode omit the zero/unknown, or pin it as already guarded.
 //
 // Only pointer-to-integer members are walked, matching the top-level scope: a
-// non-pointer int is the MaskedZeroProblems question, its zero being
-// indistinguishable from unset.
+// non-pointer int's zero is indistinguishable from unset.
 func nestedOmitZeroProblems(
 	typeName, outerWire string,
 	element reflect.Type,
@@ -167,9 +165,8 @@ func nestedOmitZeroProblems(
 		problems = append(problems, fmt.Sprintf(
 			"%s.%s.%s: the controller's pattern %q rejects a literal zero but this nested member "+
 				"is encoded element by element with no OmitZero, so an Unknown or unset plan value "+
-				"is force-emitted as the zero the controller refuses (a field mask names top-level "+
-				"keys only, so masking %s sends the whole nested object)",
-			typeName, outerWire, wire, constraint.Pattern, outerWire))
+				"is force-emitted as the zero the controller refuses",
+			typeName, outerWire, wire, constraint.Pattern))
 	}
 	return problems
 }

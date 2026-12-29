@@ -23,9 +23,7 @@ func apGroupKitSpec() resourcekit.Spec[apGroupKitModel, ui.APGroup] {
 		Site:     func(m *apGroupKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *apGroupKitModel) *timeouts.Value { return &m.Timeouts },
 
-		// Nothing declares for_wlanconf, and that is the whole of the fix: the
-		// mask is derived from the list below, so a field absent from it has
-		// no wire name and cannot be sent.
+		// Nothing declares for_wlanconf, which is what keeps it from being sent.
 		Fields: resourcekit.Override(apGroupGenFields(), []resourcekit.Field[apGroupKitModel, ui.APGroup]{
 			resourcekit.Extend(resourcekit.PatchedSlice(resourcekit.StringSetField[apGroupKitModel, ui.APGroup]{
 				Wire:  "device_macs",
@@ -53,7 +51,6 @@ func apGroupKitSpec() resourcekit.Spec[apGroupKitModel, ui.APGroup] {
 		// spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.APGroup]{
 			GetID: func(s *ui.APGroup) string { return s.ID },
-			SetID: func(s *ui.APGroup, id string) { s.ID = id },
 		},
 		Patch: apGroupPatchBackend(nil),
 	}
@@ -107,7 +104,6 @@ func apGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.APGroup] {
 			return client.ListAPGroup(ctx, site)
 		},
 		GetID: func(s *ui.APGroup) string { return s.ID },
-		SetID: func(s *ui.APGroup, id string) { s.ID = id },
 	}
 }
 

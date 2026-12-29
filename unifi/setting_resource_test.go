@@ -55,16 +55,16 @@ func TestAccSettingResource_mgmt(t *testing.T) {
 	})
 }
 
-// TestAccSettingResource_mgmtMaskedWriteLeavesSiblingsAlone is R2-B part 1's
+// TestAccSettingResource_mgmtWriteLeavesSiblingsAlone is R2-B part 1's
 // spike gate: mgmt is served through resourcekit.SpecSection, whose Write
-// sends UpdateSettingFields with a mask naming only the fields the plan
+// sends only the fields the plan
 // set. led_enabled is never named -- the config here never mentions it --
 // so setting it out of band, then applying a config change to a DIFFERENT
 // mgmt attribute, must leave it alone. Before the spike, writeMgmtSection's
 // read-modify-write would have carried whatever it fetched (a fetch that
 // races the out-of-band write): either way this pins the new mechanism, not
 // a coincidence of timing.
-func TestAccSettingResource_mgmtMaskedWriteLeavesSiblingsAlone(t *testing.T) {
+func TestAccSettingResource_mgmtWriteLeavesSiblingsAlone(t *testing.T) {
 	const ledOutOfBand = true
 
 	setLedEnabledOutOfBand := func() {
@@ -3868,10 +3868,8 @@ func TestSettingNtpServersUseStateForUnknown(t *testing.T) {
 // igmpSnoopingSettingToModel) pinned the Go-level read-modify-write that
 // preserved advanced querier/flood fields across an update. That merge is
 // retired, not ported: setting_igmp_snooping_descriptor_test.go's
-// TestIgmpSnoopingSpecMasksOnlyEnabled and
-// TestIgmpSnoopingBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey pin its
-// replacement -- UpdateSettingFields' field mask, which needs no base read
-// at all to leave the other thirteen fields untouched.
+// tests pin its replacement -- a patch, which needs no base read at
+// all to leave the other thirteen fields untouched.
 
 // TestAutoSpeedtestSettingRoundTrip moved to
 // setting_auto_speedtest_descriptor_test.go: it now drives
@@ -3893,9 +3891,9 @@ func TestSettingNtpServersUseStateForUnknown(t *testing.T) {
 // TestMgmtAfterReceive (setting_mgmt_descriptor_test.go) against
 // mgmtAfterReceive directly. The one assertion with no equivalent there is
 // "read-base field WifimanEnabled was clobbered": that pinned the old
-// read-modify-write overlay, which the masked write retires outright --
-// UpdateSettingFields' field mask is what now keeps an unmanaged field from
-// being clobbered, not a Go-level struct merge, so there is nothing left in
+// read-modify-write overlay, which a patch retires outright --
+// leaving a member out is what now keeps an unmanaged field from being
+// clobbered, not a Go-level struct merge, so there is nothing left in
 // this package for that assertion to pin.
 
 // TestSyslogOmitsUnsetPorts moved to setting_syslog_descriptor_test.go's

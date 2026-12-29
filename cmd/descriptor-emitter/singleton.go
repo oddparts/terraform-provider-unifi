@@ -10,11 +10,10 @@ import (
 
 // singletonTemplate is the whole descriptor of a resource over an object the
 // controller holds exactly one of per site: the SDK reads it by site alone
-// and writes it with a masked update, and offers no create or delete. Create
-// therefore adopts the stored object through the masked update, and delete
-// leaves it as it is. The object's identity is its site: the v2 GET carries
-// no _id, so the backend stamps the site as the id on everything it returns,
-// and never sends that id back.
+// and patches it, and offers no create or delete. Create therefore patches the
+// stored object, and delete leaves it as it is. The object's identity is its
+// site: the v2 GET carries no _id, so the backend stamps the site as the id on
+// everything it returns, and never sends that id back.
 var singletonTemplate = template.Must(template.New("singleton").Parse(`
 func {{.Stem}}KitSpec() resourcekit.Spec[{{.Model}}, {{.SDK}}] {
 	return resourcekit.Spec[{{.Model}}, {{.SDK}}]{
@@ -32,11 +31,8 @@ func {{.Stem}}KitSpec() resourcekit.Spec[{{.Model}}, {{.SDK}}] {
 		// unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[{{.SDK}}]{
 			GetID: func(s *{{.SDK}}) string { return s.ID },
-			SetID: func(*{{.SDK}}, string) {},
 		},
-{{- if .Patch}}
 		Patch: {{.Stem}}PatchBackend(nil),
-{{- end}}
 	}
 }
 
@@ -49,8 +45,7 @@ func {{.Stem}}KitSchema() resourcekit.SchemaSpec {
 
 // {{.Stem}}KitBackend binds the site's one {{.Struct}}. The SDK addresses it
 // by site, so the id the kit hands over goes unused, and the site becomes the
-// id of every object read or written. SetID does nothing: a masked write
-// always carries _id, and the site is not the controller's to store.
+// id of every object read or written.
 func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 	bySite := func(site string, s *{{.SDK}}, err error) (*{{.SDK}}, error) {
 		if err != nil {
@@ -60,33 +55,15 @@ func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 		return s, nil
 	}
 	return resourcekit.Backend[{{.SDK}}]{
-{{- if not .Patch}}
-		CreateFields: func(
-			ctx context.Context, site string, in *{{.SDK}}, fields ...string,
-		) (*{{.SDK}}, error) {
-			out, err := client.Update{{.Struct}}Fields(ctx, site, in, fields...)
-			return bySite(site, out, err)
-		},
-{{- end}}
 		Read: func(ctx context.Context, site, _ string) (*{{.SDK}}, error) {
 			out, err := client.Get{{.Struct}}(ctx, site)
 			return bySite(site, out, err)
 		},
-{{- if not .Patch}}
-		UpdateFields: func(
-			ctx context.Context, site string, in *{{.SDK}}, fields ...string,
-		) (*{{.SDK}}, error) {
-			out, err := client.Update{{.Struct}}Fields(ctx, site, in, fields...)
-			return bySite(site, out, err)
-		},
-{{- end}}
 		// The controller offers no delete; the configuration stays.
 		Delete: func(context.Context, string, string) error { return nil },
 		GetID:  func(s *{{.SDK}}) string { return s.ID },
-		SetID:  func(*{{.SDK}}, string) {},
 	}
 }
-{{- if .Patch}}
 
 // {{.Stem}}PatchBackend creates by adopting the site's stored object.
 func {{.Stem}}PatchBackend(client *ui.ApiClient) resourcekit.Patcher[{{.Model}}, {{.SDK}}] {
@@ -109,19 +86,18 @@ func {{.Stem}}PatchBackend(client *ui.ApiClient) resourcekit.Patcher[{{.Model}},
 		},
 	}
 }
-{{- end}}
 `))
 
 // renderSingleton writes the Spec/Schema/Backend trio for a site singleton.
-// The shape is the SDK's, checked rather than assumed: Get and the masked
-// Update exist and operate on the struct, and Create, Delete and List do not.
+// The shape is the SDK's, checked rather than assumed: Get and Patch
+// exist and operate on the struct, and Create, Delete and List do not.
 // An SDK that grows any of those makes the type an ordinary collection, and
 // the emitter refuses until the registry says so.
 func renderSingleton(
 	b *bytes.Buffer, s surface, doc *mapping, sdk *sdkshape.Package, model, sdkType string,
 	imports map[string]string,
 ) error {
-	for _, verb := range []string{"Get%s", "Update%sFields"} {
+	for _, verb := range []string{"Get%s", "Patch%s"} {
 		method := fmt.Sprintf(verb, doc.SDKStruct)
 		if root, ok := sdk.RootFor([]string{method}); !ok || root != doc.SDKStruct {
 			return fmt.Errorf("the SDK has no %s operating on %s", method, doc.SDKStruct)
@@ -145,7 +121,6 @@ func renderSingleton(
 
 	return singletonTemplate.Execute(b, struct {
 		Stem, Name, Subject, Model, SDK, Struct, Pascal, SchemaPackage string
-		Patch                                                          bool
 	}{
 		Stem:          lowerCamelNaive(s.name),
 		Name:          s.name,
@@ -155,6 +130,5 @@ func renderSingleton(
 		Struct:        doc.SDKStruct,
 		Pascal:        camelNaive(s.name),
 		SchemaPackage: schemaPackage,
-		Patch:         s.patch,
 	})
 }

@@ -63,7 +63,7 @@ func TestRenderBranchSetsEachWireFromThePolicy(t *testing.T) {
 	}
 }
 
-// The patch flag moves a generated surface off every masked write.
+// Every generated surface writes through a typed patch.
 func TestEmitWritesThePatch(t *testing.T) {
 	sdk, err := sdkshape.Load(goUnifiPackage, goUnifiSettingsPackage)
 	if err != nil {
@@ -90,7 +90,7 @@ func TestEmitWritesThePatch(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			at := slices.IndexFunc(surfaces, func(s surface) bool { return s.name == name })
 			s := surfaces[at]
-			s.patch, s.replaces = true, s.section == ""
+			s.replaces = s.section == ""
 			dir := t.TempDir()
 			if err := emit(t.Context(), s, sdk, filepath.Join("..", "..", "provider-codegen", "generated"), dir); err != nil {
 				t.Fatal(err)
@@ -104,9 +104,6 @@ func TestEmitWritesThePatch(t *testing.T) {
 				if !strings.Contains(source, line) {
 					t.Errorf("the generated file lacks %q:\n%s", line, source)
 				}
-			}
-			if strings.Contains(source, "UpdateFields") || strings.Contains(source, "UpdateDHCPOptionFields") {
-				t.Error("the generated file still makes a masked write")
 			}
 		})
 	}

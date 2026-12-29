@@ -237,8 +237,8 @@ func TestGuestAccessPortalAppearanceOmitsAZeroTheControllerRejects(t *testing.T)
 	// same as an explicit zero -- Int64PtrField has no way to tell "the plan
 	// left this alone" from "the plan set this to 0" once OmitZero is off.
 	// That collapse is harmless here specifically because it is legal:
-	// SetInPlan still reports false for both null and unknown, so the masked
-	// write's own field list leaves portal_customized_box_radius out
+	// SetInPlan still reports false for both null and unknown, so the
+	// patch leaves portal_customized_box_radius out
 	// regardless of what value sits in the SDK struct -- the point this
 	// subtest actually pins is the explicit-zero case, which SetInPlan does
 	// report true, and which must reach the wire as 0 rather than being
@@ -266,11 +266,11 @@ func TestGuestAccessPortalAppearanceOmitsAZeroTheControllerRejects(t *testing.T)
 				}
 				// Int64PtrField.SetInPlan (field.go) is exactly this: a value
 				// counts as "in plan" only when neither null nor unknown. The
-				// masked write includes portal_customized_box_radius only when
+				// patch includes portal_customized_box_radius only when
 				// this is true, which is what keeps the unknown case's harmless
 				// wire zero (above) from ever reaching the controller.
 				if got, want := !tc.value.IsNull() && !tc.value.IsUnknown(), tc.name == "explicit zero"; got != want {
-					t.Errorf("SetInPlan for a %s plan value = %v, want %v -- the masked write includes "+
+					t.Errorf("SetInPlan for a %s plan value = %v, want %v -- the patch includes "+
 						"portal_customized_box_radius only when SetInPlan is true", tc.name, got, want)
 				}
 			})

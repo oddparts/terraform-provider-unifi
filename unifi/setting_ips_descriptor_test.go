@@ -262,8 +262,8 @@ func TestIpsSpecPatchesOnlyTheFieldsThePlanSet(t *testing.T) {
 
 // TestIpsSuppressionIsWrittenOnlyWhenConfigured pins the deleted
 // ipsSuppressionConfigured's own predicate, now falling out of
-// SpecDocument's own empty-mask skip: a plan that names neither
-// suppression_alerts nor suppression_whitelist produces an empty mask, and
+// SpecDocument's own empty-patch skip: a plan that names neither
+// suppression_alerts nor suppression_whitelist produces an empty patch, and
 // specDocumentWrite returns before writing (and so before any
 // HTTP call) ever runs.
 func TestIpsSuppressionIsWrittenOnlyWhenConfigured(t *testing.T) {

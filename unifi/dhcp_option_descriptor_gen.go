@@ -82,7 +82,6 @@ func dhcpOptionKitSpec() resourcekit.Spec[dhcpOptionKitModel, ui.DHCPOption] {
 		// unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.DHCPOption]{
 			GetID: func(s *ui.DHCPOption) string { return s.ID },
-			SetID: func(s *ui.DHCPOption, id string) { s.ID = id },
 		},
 		Patch: dhcpOptionPatchBackend(nil),
 	}
@@ -119,7 +118,6 @@ func dhcpOptionKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DHCPOptio
 			return client.ListDHCPOption(ctx, site)
 		},
 		GetID: func(s *ui.DHCPOption) string { return s.ID },
-		SetID: func(s *ui.DHCPOption, id string) { s.ID = id },
 	}
 }
 

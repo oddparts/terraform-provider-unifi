@@ -56,7 +56,6 @@ func firewallRuleKitSpec() resourcekit.Spec[firewallRuleKitModel, ui.FirewallRul
 		// spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.FirewallRule]{
 			GetID: func(s *ui.FirewallRule) string { return s.ID },
-			SetID: func(s *ui.FirewallRule, id string) { s.ID = id },
 		},
 	}
 }
@@ -101,7 +100,6 @@ func firewallRuleKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewal
 			return client.ListFirewallRule(ctx, site)
 		},
 		GetID: func(s *ui.FirewallRule) string { return s.ID },
-		SetID: func(s *ui.FirewallRule, id string) { s.ID = id },
 	}
 }
 

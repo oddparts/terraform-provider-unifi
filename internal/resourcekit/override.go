@@ -2,7 +2,7 @@ package resourcekit
 
 // Override composes a generated field list with the hand-written entries
 // that outrank it. Every generated entry naming a wire some override also
-// names -- through any of its wires, so a scattered override displaces each
+// names -- through any of its wires, so an override of several displaces each
 // flat entry it absorbs -- is dropped, and the overrides are appended in
 // their own order. The result is what a descriptor's judgment says the
 // surface does, laid over what the generator says it has.

@@ -181,12 +181,12 @@ func render(
 	fmt.Fprintf(&b, "\treturn []resourcekit.Field[%s, %s]{\n", modelName, sdkType)
 	patchType := cmp.Or(s.patchType, sdkType+"Patch")
 	for _, f := range fields {
-		f.ReadOnly = f.ReadOnly || s.patch && f.Computed
+		f.ReadOnly = f.ReadOnly || f.Computed
 		if f.ReadOnly {
 			fmt.Fprintf(&b, "\t\tresourcekit.ReadOnly[%s, %s](\n", modelName, sdkType)
 		}
 		slice := strings.HasPrefix(optType(f.Kind), "OptSlice")
-		if patched := s.patch && !f.ReadOnly; patched && slice {
+		if patched := !f.ReadOnly; patched && slice {
 			fmt.Fprintf(&b, "\t\tresourcekit.PatchedSlice(\n")
 		} else if patched {
 			fmt.Fprintf(&b, "\t\tresourcekit.Patched(\n")
@@ -234,19 +234,15 @@ func render(
 			fmt.Fprintf(&b, "\t\t}),\n")
 			continue
 		}
-		if s.patch {
-			imports[goUnifiPackage] = "ui"
-			fmt.Fprintf(&b, "\t\t}, func(p *%s) *ui.%s { return &p.%s }", patchType, optType(f.Kind), f.SDK)
-			if s.replaces && (f.Clears || f.SuppressEmpty) {
-				fmt.Fprintf(&b, ", resourcekit.ClearDelete")
-			}
-			if slices.Contains(s.clearZero, f.Wire) {
-				fmt.Fprintf(&b, ", resourcekit.ClearZero")
-			}
-			fmt.Fprintf(&b, "),\n")
-			continue
+		imports[goUnifiPackage] = "ui"
+		fmt.Fprintf(&b, "\t\t}, func(p *%s) *ui.%s { return &p.%s }", patchType, optType(f.Kind), f.SDK)
+		if s.replaces && (f.Clears || f.SuppressEmpty) {
+			fmt.Fprintf(&b, ", resourcekit.ClearDelete")
 		}
-		fmt.Fprintf(&b, "\t\t},\n")
+		if slices.Contains(s.clearZero, f.Wire) {
+			fmt.Fprintf(&b, ", resourcekit.ClearZero")
+		}
+		fmt.Fprintf(&b, "),\n")
 	}
 	fmt.Fprintf(&b, "\t}\n}\n")
 

@@ -105,7 +105,6 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 		// spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.Network]{
 			GetID: func(s *ui.Network) string { return s.ID },
-			SetID: func(s *ui.Network, id string) { s.ID = id },
 		},
 		Patch: siteToSiteVPNPatchBackend(nil),
 	}
@@ -184,7 +183,6 @@ func siteToSiteVPNKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Networ
 			return out, nil
 		},
 		GetID: func(s *ui.Network) string { return s.ID },
-		SetID: func(s *ui.Network, id string) { s.ID = id },
 	}
 }
 

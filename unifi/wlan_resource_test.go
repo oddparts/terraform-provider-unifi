@@ -862,10 +862,10 @@ func TestApplyEnhancedIotOverrides(t *testing.T) {
 // TestWLANMacFilterPolicyStaysOffTheWireWhenUnset covers a WLAN created with
 // no mac_filter block. The controller stores "" for its policy, the read
 // keeps that as a null member, and the next update plans the block from
-// state. Masking mac_filter_policy then sends "", which the controller's
+// state. Sending mac_filter_policy as "" is what the controller's
 // allow|deny validator refuses (api.err.InvalidValue), so an unset policy --
 // null from state, or unknown when the block is configured without one --
-// must stay off the mask while a configured policy is still written.
+// must stay off the wire while a configured policy is still written.
 func TestWLANMacFilterPolicyStaysOffTheWireWhenUnset(t *testing.T) {
 	ctx := context.Background()
 	spec := wlanKitSpec()

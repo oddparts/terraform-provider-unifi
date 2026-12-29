@@ -250,7 +250,6 @@ func portForwardKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.PortForw
 			return client.ListPortForward(ctx, site)
 		},
 		GetID: func(s *ui.PortForward) string { return s.ID },
-		SetID: func(s *ui.PortForward, id string) { s.ID = id },
 	}
 }
 

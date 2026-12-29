@@ -26,10 +26,9 @@
 //
 // A wire the artifacts cannot fully determine is skipped, not guessed at:
 // the hand descriptor supplies it. A wire the hand Spec routes around the
-// field list -- AlwaysWire or MappedElsewhere -- is skipped too, read off
-// the hand file so a hook-carried secret can never surface as a plain
-// generated field. A surface with no hand file claims no such wire, which is
-// what a whole-emitted surface means.
+// field list with MappedElsewhere is skipped too, read off the hand file. A
+// surface with no hand file claims no such wire, which is what a whole-emitted
+// surface means.
 package main
 
 import (

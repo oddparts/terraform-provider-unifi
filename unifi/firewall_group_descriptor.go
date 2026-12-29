@@ -17,11 +17,6 @@ import (
 // case that matters: `members = []` is legal configuration, so a Required
 // attribute whose state goes null on an empty API response is an
 // inconsistent-result-after-apply waiting to happen, not a hypothetical.
-//
-// The masked update also closes a race the old read-modify-write style had:
-// naming only the fields the plan set preserves server-managed fields by
-// never sending them, rather than reading, overlaying and PUTting the whole
-// object back (which could write a stale concurrent change).
 func firewallGroupKitSpec() resourcekit.Spec[firewallGroupKitModel, ui.FirewallGroup] {
 	return resourcekit.Spec[firewallGroupKitModel, ui.FirewallGroup]{
 		Patch:    firewallGroupPatchBackend(nil),
@@ -73,7 +68,6 @@ func firewallGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewa
 			return client.ListFirewallGroup(ctx, site)
 		},
 		GetID: func(s *ui.FirewallGroup) string { return s.ID },
-		SetID: func(s *ui.FirewallGroup, id string) { s.ID = id },
 	}
 }
 

@@ -828,50 +828,6 @@ func Test_firewallRuleResource_Schema(t *testing.T) {
 	}
 }
 
-func Test_firewallRule_specApplyPlanToState(t *testing.T) {
-	type args struct {
-		in0   context.Context
-		plan  *firewallRuleKitModel
-		state *firewallRuleKitModel
-	}
-	tests := []struct {
-		name string
-		r    *firewallRuleKitResource
-		args args
-	}{
-		{
-			name: "non-null plan fields overwrite state, null fields preserve state",
-			r:    newFirewallRuleKitResource(),
-			args: args{
-				in0: context.Background(),
-				plan: &firewallRuleKitModel{
-					Name:     types.StringValue("new"),
-					Protocol: types.StringNull(),
-				},
-				state: &firewallRuleKitModel{
-					Name:     types.StringValue("old"),
-					Protocol: types.StringValue("tcp"),
-				},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			firewallRuleKitSpec().ApplyPlanToState(tt.args.plan, tt.args.state)
-			if tt.args.state.Name.ValueString() != "new" {
-				t.Errorf("Name = %q, want %q", tt.args.state.Name.ValueString(), "new")
-			}
-			if tt.args.state.Protocol.ValueString() != "tcp" {
-				t.Errorf(
-					"Protocol = %q, want %q (should be preserved)",
-					tt.args.state.Protocol.ValueString(),
-					"tcp",
-				)
-			}
-		})
-	}
-}
-
 func Test_firewallRule_specToSDK(t *testing.T) {
 	type args struct {
 		ctx   context.Context

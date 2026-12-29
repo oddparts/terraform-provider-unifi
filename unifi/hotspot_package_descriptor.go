@@ -22,13 +22,13 @@ import (
 // required_on_create); that requiredness is not declared here but forced by
 // the compiler from the behaviour artifact, the same way nat's protocol is.
 // It is also what satisfies the controller's other measured constraint,
-// which the compiler has no field for: a masked update to hotspotpackage
+// which the compiler has no field for: an update to hotspotpackage
 // that names any field but neither trial_duration_minutes nor hours is
 // refused with api.err.InvalidHotspotPackageDuration, even when the stored
 // package already carries a duration. Nothing here has to reach for that
 // specially -- a Required attribute is never null in a plan, so
-// trial_duration_minutes's own Field is always in the update's wire mask
-// alongside whatever else changed, on every update this resource makes.
+// trial_duration_minutes goes out alongside whatever else changed, on every
+// update this resource makes.
 //
 // The controller's sanitizer is in fact an exclusive-or keyed on amount: zero
 // wants trial_duration_minutes and refuses hours, non-zero wants hours and
@@ -45,7 +45,7 @@ import (
 // needed for in_interface/ip_address does not apply here, since currency's
 // own empty-family entry is EMPTY-REJECTED paired with OMIT-KEEPS, not
 // OMIT-CLEARS: omitting it changes nothing, it does not clear a stored value.
-// charged_as clears normally through the masked path (EMPTY-CLEARS), so it
+// charged_as clears normally (EMPTY-CLEARS), so it
 // carries no such caveat either. The four attr_* controller internals stay
 // unmapped.
 func hotspotPackageKitSpec() resourcekit.Spec[hotspotPackageKitModel, ui.HotspotPackage] {
@@ -80,7 +80,6 @@ func hotspotPackageKitSpec() resourcekit.Spec[hotspotPackageKitModel, ui.Hotspot
 		// an unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.HotspotPackage]{
 			GetID: func(s *ui.HotspotPackage) string { return s.ID },
-			SetID: func(s *ui.HotspotPackage, id string) { s.ID = id },
 		},
 	}
 }
@@ -104,7 +103,6 @@ func hotspotPackageKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Hotsp
 			return client.ListHotspotPackage(ctx, site)
 		},
 		GetID: func(s *ui.HotspotPackage) string { return s.ID },
-		SetID: func(s *ui.HotspotPackage, id string) { s.ID = id },
 	}
 }
 

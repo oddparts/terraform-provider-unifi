@@ -60,9 +60,8 @@ func (f StringLikeField[M, S, T]) ToModel(_ context.Context, sdk *S, model *M) d
 	return nil
 }
 
-// SetInPlan also honours the predicate: the mask is built from this, so a
-// suppressed field still reporting true would be named on the wire carrying
-// whatever the SDK struct held -- worse than not suppressing at all.
+// SetInPlan also honours the predicate, so a suppressed value counts as one
+// the plan does not set.
 func (f StringLikeField[M, S, T]) SetInPlan(plan *M) bool {
 	if f.WriteWhen != nil && !f.WriteWhen(plan) {
 		return false
@@ -72,12 +71,6 @@ func (f StringLikeField[M, S, T]) SetInPlan(plan *M) bool {
 		return false
 	}
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f StringLikeField[M, S, T]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }
 
 // StringLikePtrField maps any string-backed value to a *string, sending
@@ -129,10 +122,4 @@ func (f StringLikePtrField[M, S, T]) SetInPlan(plan *M) bool {
 		return false
 	}
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f StringLikePtrField[M, S, T]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }

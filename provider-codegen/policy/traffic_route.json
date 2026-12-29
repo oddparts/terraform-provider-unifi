@@ -6,7 +6,7 @@
     },
     {
       "structural_name": "target_devices",
-      "reason": "The controller refuses a create without target_devices, but the provider supplies it: New seeds a single ALL_CLIENTS entry and traffic_route_descriptor.go lists target_devices in AlwaysWire, so an unset source still travels that default. The source claim partitions the one wire into source.clients and source.networks, so no single attribute is user-required."
+      "reason": "The controller refuses a create without target_devices, but the provider supplies it: trafficRouteWriteSource in traffic_route_descriptor.go writes a single ALL_CLIENTS entry for an unset source. The source claim partitions the one wire into source.clients and source.networks, so no single attribute is user-required."
     }
   ],
   "claims": [

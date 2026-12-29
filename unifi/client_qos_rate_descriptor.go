@@ -78,7 +78,6 @@ func clientQosRateKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Client
 			return client.ListClientGroup(ctx, site)
 		},
 		GetID: func(s *ui.ClientGroup) string { return s.ID },
-		SetID: func(s *ui.ClientGroup, id string) { s.ID = id },
 	}
 }
 

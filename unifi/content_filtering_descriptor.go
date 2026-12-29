@@ -141,7 +141,6 @@ func contentFilteringKitSpec() resourcekit.Spec[contentFilteringKitModel, ui.Con
 		// an unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.ContentFiltering]{
 			GetID: func(s *ui.ContentFiltering) string { return s.ID },
-			SetID: func(s *ui.ContentFiltering, id string) { s.ID = id },
 		},
 		Patch: contentFilteringPatchBackend(nil),
 	}
@@ -166,7 +165,6 @@ func contentFilteringKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Con
 			return client.ListContentFiltering(ctx, site)
 		},
 		GetID: func(s *ui.ContentFiltering) string { return s.ID },
-		SetID: func(s *ui.ContentFiltering, id string) { s.ID = id },
 	}
 }
 

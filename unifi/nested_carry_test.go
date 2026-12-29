@@ -17,8 +17,8 @@ import (
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
-// The encoders for nested objects write the whole object, because a mask
-// names top-level keys only. A member the configuration leaves out is
+// The encoders for nested objects write the whole object, because a patch
+// member carries it whole. A member the configuration leaves out is
 // unknown in the plan unless its schema carries it over from state, and an
 // encoder reading an unknown sends a zero, clearing whatever the controller
 // held. These tests plan each Computed-only member through the served

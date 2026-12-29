@@ -131,7 +131,6 @@ func dnsRecordKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DNSRecord]
 			return client.ListDNSRecord(ctx, site)
 		},
 		GetID: func(s *ui.DNSRecord) string { return s.ID },
-		SetID: func(s *ui.DNSRecord, id string) { s.ID = id },
 	}
 }
 

@@ -19,7 +19,7 @@ import (
 //
 // Not ported: TestBuildMinimalUpdateDevice_UsesProvidedPortOverrides. The
 // hand-written buildMinimalUpdateDevice doesn't exist in the kit -- device
-// writes go through a masked UpdateDeviceFields instead of a whole-object
+// writes go through a patch instead of a whole-object
 // PUT -- and its intent (an update with no declared port_override blocks
 // must never touch port_overrides at all) is held by
 // Test_deviceUpdate_noDeclaredPorts_sendsNoPortArray in device_resource_test.go.

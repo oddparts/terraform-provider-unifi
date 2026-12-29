@@ -192,7 +192,7 @@ Counted on main at the time of writing. Each item is debt to remove.
   fields, through its own pair of mapping functions.
 - Descriptions (1,660). Attribute documentation text.
 - Descriptor entries. 62 hand descriptor files lay entries over the
-  generated ones; 16 carry `BeforeSend`, `AfterRead` or `Prefetch` hooks.
+  generated ones; 16 carry a custom field or a `Prefetch` hook.
 
 ## Rules
 

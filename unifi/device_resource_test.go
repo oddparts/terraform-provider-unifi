@@ -1767,10 +1767,7 @@ func Test_deviceUpdate_explicitFalseReachesTheWire(t *testing.T) {
 
 // Test_deviceUpdate_noDeclaredPorts_sendsNoPortArray pins a fixed defect: an
 // update that declares no port_override block at all must never put
-// port_overrides on the wire, in any call. Against today's whole-array
-// encode this is RED: port_overrides is unconditionally in AlwaysWire, so
-// the general masked write carries the whole current port array on every
-// update regardless of what config says.
+// port_overrides on the wire, in any call.
 func Test_deviceUpdate_noDeclaredPorts_sendsNoPortArray(t *testing.T) {
 	fake := newDeviceFakePortOverridesController(map[string]map[string]any{
 		"1": {"port_idx": float64(1), "name": "uplink", "poe_mode": "auto"},
@@ -1854,8 +1851,8 @@ func Test_deviceUpdate_emptyDeclaredBlockIsANoOpNotAnAbort(t *testing.T) {
 	planConfig := prior
 	planConfig.PortOverride = config
 
-	// deviceRunUpdateSequence itself t.Fatalf's on any error from BeforeSend
-	// or Backend.UpdateFields, so reaching the assertions below already
+	// deviceRunUpdateSequence itself t.Fatalf's on any write
+	// error, so reaching the assertions below already
 	// proves the empty block did not abort the apply.
 	deviceRunUpdateSequence(t, client, prior, plan, planConfig)
 
@@ -1878,10 +1875,8 @@ func Test_deviceUpdate_emptyDeclaredBlockIsANoOpNotAnAbort(t *testing.T) {
 // declare() used to key off IsNull() alone, so an unknown config value --
 // one Terraform has not resolved yet -- counted as declared.
 // model.Name.ValueString() on an unknown value returns "", the same as on
-// null, so the member joined the mask and the masked write forced the
-// empty string over whatever the controller held -- the exact
-// silent-overwrite shape a declared-fields mask exists to prevent, reached
-// through an unknown instead of a whole-array resend. Since name is the only thing
+// null, so the write forced the empty string over whatever the controller
+// held. Since name is the only thing
 // this block would have declared, the fixed behaviour is that nothing
 // about the block reaches the wire at all.
 func Test_deviceUpdate_unknownNameIsNotDeclared(t *testing.T) {

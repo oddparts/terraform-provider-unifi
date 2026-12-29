@@ -38,7 +38,6 @@ func wireguardPeerKitSpec() resourcekit.Spec[wireguardPeerKitModel, ui.WireGuard
 		// calling ToModel on an unconfigured spec does not dereference nil.
 		Backend: resourcekit.Backend[ui.WireGuardPeer]{
 			GetID: func(s *ui.WireGuardPeer) string { return s.ID },
-			SetID: func(s *ui.WireGuardPeer, id string) { s.ID = id },
 		},
 		Patch: wireguardPeerPatchBackend(nil),
 	}
@@ -104,7 +103,6 @@ func wireguardPeerKitBackend(
 			return client.ListWireGuardPeers(ctx, site, networkID)
 		},
 		GetID: func(s *ui.WireGuardPeer) string { return s.ID },
-		SetID: func(s *ui.WireGuardPeer, id string) { s.ID = id },
 	}
 }
 

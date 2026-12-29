@@ -66,7 +66,6 @@ func hotspotOpKitSpec() resourcekit.Spec[hotspotOpKitModel, ui.HotspotOp] {
 		// unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.HotspotOp]{
 			GetID: func(s *ui.HotspotOp) string { return s.ID },
-			SetID: func(s *ui.HotspotOp, id string) { s.ID = id },
 		},
 		Patch: hotspotOpPatchBackend(nil),
 	}
@@ -103,7 +102,6 @@ func hotspotOpKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.HotspotOp]
 			return client.ListHotspotOp(ctx, site)
 		},
 		GetID: func(s *ui.HotspotOp) string { return s.ID },
-		SetID: func(s *ui.HotspotOp, id string) { s.ID = id },
 	}
 }
 

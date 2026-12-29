@@ -158,44 +158,30 @@ func TestListYieldsOneResultPerMatchingObject(t *testing.T) {
 	}
 }
 
-func TestListPrefetchesOnceAndRunsAfterReceivePerObject(t *testing.T) {
-	r := kitListResource([]kitSDK{{ID: "1", Name: new("a")}, {ID: "2", Name: new("b")}, {ID: "3", Name: new("c")}})
-	hooks, seen := hookSpy(t)
-	r.Spec.Prefetch, r.Spec.AfterReceive = hooks.Prefetch, hooks.AfterReceive
+// One prefetch serves the whole list, and an object the filter drops is not read.
+func TestListPrefetchesOnceAndReadsEachMatch(t *testing.T) {
+	r := kitListResource([]kitSDK{{ID: "1", Name: new("keep")}, {ID: "2", Name: new("drop")}, {ID: "3", Name: new("keep")}})
+	prefetches, reads := 0, 0
+	r.Spec.Prefetch = func(context.Context, string) (any, diag.Diagnostics) {
+		prefetches++
+		return "inventory", nil
+	}
+	r.Spec.Fields = append(r.Spec.Fields, countedReads(&reads))
 
-	if results := drain(t, r); len(results) != 3 {
-		t.Fatalf("want 3 results, got %d", len(results))
+	if results := drainFiltered(t, r, "name", "keep"); len(results) != 2 {
+		t.Fatalf("the filter yielded %d objects, want 2", len(results))
 	}
-	if got := (*seen)["prefetch"]; got != 1 {
-		t.Errorf("Prefetch ran %d time(s) for 3 objects, want exactly 1; "+
-			"per-object prefetching is one request per result", got)
-	}
-	if got := (*seen)["afterReceive"]; got != 3 {
-		t.Errorf("AfterReceive ran %d time(s) for 3 objects, want 3; "+
-			"a listed object must reach state through the same steps as a read one", got)
-	}
-	if got := (*seen)["beforeSend"]; got != 0 {
-		t.Errorf("BeforeSend ran %d time(s) during a list, which sends nothing", got)
+	if prefetches != 1 || reads != 2 {
+		t.Errorf("prefetched %d time(s) and read %d object(s), want 1 and 2", prefetches, reads)
 	}
 }
 
-func TestListDoesNotRunAfterReceiveForFilteredOutObjects(t *testing.T) {
-	r := kitListResource([]kitSDK{{ID: "1", Name: new("keep")}, {ID: "2", Name: new("drop")}})
-	hooks, seen := hookSpy(t)
-	r.Spec.Prefetch, r.Spec.AfterReceive = hooks.Prefetch, hooks.AfterReceive
-
-	results := drainFiltered(t, r, "name", "keep")
-	if len(results) != 1 {
-		t.Fatalf("the filter yielded %d of 2 objects, want 1; if it matched both, "+
-			"the count below proves nothing", len(results))
-	}
-	if got := (*seen)["afterReceive"]; got != 1 {
-		t.Errorf("AfterReceive ran %d time(s) for 1 yielded object of 2 listed, "+
-			"want 1; running it on a discarded object is wasted work a "+
-			"surface's hook could still fail on", got)
-	}
-	if got := (*seen)["prefetch"]; got != 1 {
-		t.Errorf("Prefetch ran %d time(s), want 1", got)
+func countedReads(reads *int) Field[kitModel, kitSDK] {
+	return CustomField[kitModel, kitSDK, kitPatch]{
+		Read: func(context.Context, *kitSDK, Received[kitModel], *kitModel) diag.Diagnostics {
+			*reads++
+			return nil
+		},
 	}
 }
 
@@ -206,15 +192,12 @@ func TestListStopsWhenPrefetchFails(t *testing.T) {
 		diags.AddError("Inventory unavailable", "the site network list could not be read")
 		return nil, diags
 	}
-	afterReceiveRan := false
-	r.Spec.AfterReceive = func(context.Context, *kitSDK, *kitModel, kitModel, any) diag.Diagnostics {
-		afterReceiveRan = true
-		return nil
-	}
+	reads := 0
+	r.Spec.Fields = append(r.Spec.Fields, countedReads(&reads))
 
 	results := drain(t, r)
-	if afterReceiveRan {
-		t.Error("AfterReceive ran after the prefetch it depends on had failed; " +
+	if reads != 0 {
+		t.Error("an object was read after the prefetch it depends on had failed; " +
 			"a half-built result looks like the site's real contents, which is worse than none")
 	}
 	var reported bool

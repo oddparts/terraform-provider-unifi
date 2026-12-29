@@ -32,13 +32,30 @@ type kitModel struct {
 type kitSDK struct {
 	ID   string
 	Name *string
-	// Unmanaged is deliberately NOT a Field in the spec: it stands for a
-	// controller-owned value the provider does not model, useful for proving
-	// a hook's mutation survives to what's actually sent.
-	Unmanaged *string
 	// Nested carries a real SDK nested type, so the object field's tests run
 	// against the same struct firewall_policy sends rather than a stand-in.
 	Nested *ui.FirewallPolicySource
+}
+
+type kitPatch struct {
+	Name ui.Opt[string] `json:"name,omitzero"`
+}
+
+// kitWrites answers a create and an update with what write makes of the members
+// sent. An update carries the id it was addressed to.
+func kitWrites(write func(in *kitSDK) (*kitSDK, error)) Patcher[kitModel, kitSDK] {
+	from := CreateFrom[kitModel, kitSDK, kitPatch](
+		func(_ context.Context, _ string, in *kitSDK) (*kitSDK, error) { return write(in) })
+	return PatchBackend[kitModel, kitSDK, kitPatch]{
+		Create: from,
+		Patch: func(ctx context.Context, site, id string, p *kitPatch) (*kitSDK, error) {
+			out, err := from(ctx, site, Change[kitModel]{}, p)
+			if out != nil {
+				out.ID = id
+			}
+			return out, err
+		},
+	}
 }
 
 func kitSchema(ctx context.Context) schema.Schema {
@@ -73,17 +90,16 @@ func kitResource(backend Backend[kitSDK]) *Resource[kitModel, kitSDK] {
 		Site:     func(m *kitModel) *types.String { return &m.Site },
 		Timeouts: func(m *kitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: []Field[kitModel, kitSDK]{
-			StringField[kitModel, kitSDK]{
+			Patched(StringField[kitModel, kitSDK]{
 				Wire:  "name",
 				Model: func(m *kitModel) *types.String { return &m.Name },
 				SDK:   func(s *kitSDK) **string { return &s.Name },
 				Elide: KeepZero,
-			},
+			}, func(p *kitPatch) *ui.Opt[string] { return &p.Name }),
 		},
 		Backend: backend,
 	}
 	r.Spec.Backend.GetID = func(s *kitSDK) string { return s.ID }
-	r.Spec.Backend.SetID = func(s *kitSDK, id string) { s.ID = id }
 	r.DefaultSite = "default"
 	return r
 }
@@ -195,17 +211,13 @@ func TestReadKeepsStateWhenTheControllerIsUnreachable(t *testing.T) {
 
 func TestCreateSendsTheModelAndKeepsTheReturnedID(t *testing.T) {
 	var sent *kitSDK
-	r := kitResource(Backend[kitSDK]{
-		Create: func(_ context.Context, site string, in *kitSDK) (*kitSDK, error) {
-			if site != "default" {
-				t.Errorf("site = %q, want default", site)
-			}
-			sent = in
-			return &kitSDK{ID: "assigned-by-controller", Name: in.Name}, nil
-		},
+	r := kitResource(Backend[kitSDK]{})
+	r.Spec.Patch = kitWrites(func(in *kitSDK) (*kitSDK, error) {
+		sent = in
+		return &kitSDK{ID: "assigned-by-controller", Name: in.Name}, nil
 	})
 	plan := kitStateWith(t, kitModel{
-		ID: types.StringNull(), Site: types.StringValue("default"),
+		ID: types.StringUnknown(), Site: types.StringValue("default"),
 		Name: types.StringValue("probe"),
 	})
 	resp := &resource.CreateResponse{
@@ -213,13 +225,13 @@ func TestCreateSendsTheModelAndKeepsTheReturnedID(t *testing.T) {
 		Identity: func() *tfsdk.ResourceIdentity { id := kitIdentity(t); return &id }(),
 	}
 	r.Create(context.Background(),
-		resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+		resource.CreateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("Create: %v", resp.Diagnostics)
 	}
 	if sent == nil {
-		t.Fatal("the backend Create was never reached")
+		t.Fatal("the create was never sent")
 	}
 	if util.OrZero(sent.Name) != "probe" {
 		t.Errorf("the name did not reach the controller: %q", util.OrZero(sent.Name))
@@ -233,587 +245,78 @@ func TestCreateSendsTheModelAndKeepsTheReturnedID(t *testing.T) {
 	}
 }
 
-func TestUpdateSendsOnlyTheFieldsThePlanSet(t *testing.T) {
-	var mask []string
-	r := kitResource(Backend[kitSDK]{
-		UpdateFields: func(_ context.Context, _ string, in *kitSDK, fields ...string) (*kitSDK, error) {
-			mask = fields
-			return in, nil
-		},
-	})
+// A field reads an answer against the plan after a write and against the state
+// on a refresh, and every operation hands it the prefetch.
+func TestFieldsSeeWhatIsKnownAndThePrefetch(t *testing.T) {
 	ctx := context.Background()
-	state := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("before"),
+	var seen *Received[kitModel]
+	newResource := func() *Resource[kitModel, kitSDK] {
+		seen = nil
+		r := kitResource(Backend[kitSDK]{
+			Read: func(context.Context, string, string) (*kitSDK, error) {
+				return &kitSDK{ID: "id-1", Name: new("reported")}, nil
+			},
+		})
+		r.Spec.Patch = kitWrites(func(in *kitSDK) (*kitSDK, error) {
+			return &kitSDK{ID: "id-1", Name: in.Name}, nil
+		})
+		r.Spec.Prefetch = func(context.Context, string) (any, diag.Diagnostics) { return "inventory", nil }
+		r.Spec.Fields = append(r.Spec.Fields, CustomField[kitModel, kitSDK, kitPatch]{
+			Read: func(_ context.Context, _ *kitSDK, in Received[kitModel], _ *kitModel) diag.Diagnostics {
+				seen = &in
+				return nil
+			},
+		})
+		return r
+	}
+	stored := kitStateWith(t, kitModel{
+		ID: types.StringValue("id-1"), Site: types.StringValue("default"), Name: types.StringValue("stored"),
 	})
-	plan := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("after"),
+	planned := kitStateWith(t, kitModel{
+		ID: types.StringUnknown(), Site: types.StringValue("default"), Name: types.StringValue("planned"),
 	})
-	resp := &resource.UpdateResponse{
-		State:    state,
-		Identity: func() *tfsdk.ResourceIdentity { id := kitIdentity(t); return &id }(),
-	}
-	r.Update(ctx, resource.UpdateRequest{
-		State: state,
-		Plan:  tfsdk.Plan(plan),
-	}, resp)
-
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Update: %v", resp.Diagnostics)
-	}
-	if len(mask) == 0 {
-		t.Fatal("the wire mask was empty, so this test asserts nothing about what was sent")
-	}
-	for _, name := range mask {
-		if name != "name" {
-			t.Errorf("the mask names %q; only fields the plan set may be sent", name)
-		}
-	}
-}
-
-func hookSpy(t *testing.T) (Spec[kitModel, kitSDK], *map[string]int) {
-	t.Helper()
-	seen := map[string]int{}
-	spec := Spec[kitModel, kitSDK]{
-		Prefetch: func(context.Context, string) (any, diag.Diagnostics) {
-			seen["prefetch"]++
-			return "inventory", nil
-		},
-		BeforeSend: func(_ context.Context, _, _ *kitModel, _ kitModel, _ *kitSDK, prefetched any) diag.Diagnostics {
-			seen["beforeSend"]++
-			if prefetched != "inventory" {
-				t.Errorf(
-					"BeforeSend got prefetched = %v; the hooks are wired but not connected",
-					prefetched,
-				)
+	for _, test := range []struct {
+		operation, name string
+		written         bool
+		run             func() diag.Diagnostics
+	}{
+		{"create", "planned", true, func() diag.Diagnostics {
+			identity := kitIdentity(t)
+			resp := &resource.CreateResponse{State: tfsdk.State{Schema: kitSchema(ctx)}, Identity: &identity}
+			newResource().Create(ctx, resource.CreateRequest{
+				Plan: tfsdk.Plan(planned), Config: tfsdk.Config(planned),
+			}, resp)
+			return resp.Diagnostics
+		}},
+		{"update", "planned", true, func() diag.Diagnostics {
+			identity := kitIdentity(t)
+			resp := &resource.UpdateResponse{State: stored, Identity: &identity}
+			newResource().Update(ctx, resource.UpdateRequest{
+				State: stored, Plan: tfsdk.Plan(planned), Config: tfsdk.Config(planned),
+			}, resp)
+			return resp.Diagnostics
+		}},
+		{"read", "stored", false, func() diag.Diagnostics {
+			identity := kitIdentity(t)
+			resp := &resource.ReadResponse{State: stored, Identity: &identity}
+			newResource().Read(ctx, resource.ReadRequest{State: stored}, resp)
+			return resp.Diagnostics
+		}},
+	} {
+		t.Run(test.operation, func(t *testing.T) {
+			if diags := test.run(); diags.HasError() {
+				t.Fatal(diags)
 			}
-			return nil
-		},
-		AfterReceive: func(_ context.Context, _ *kitSDK, _ *kitModel, _ kitModel, prefetched any) diag.Diagnostics {
-			seen["afterReceive"]++
-			if prefetched != "inventory" {
-				t.Errorf("AfterReceive got prefetched = %v", prefetched)
+			if seen == nil {
+				t.Fatal("the field was not asked to read the answer")
 			}
-			return nil
-		},
-	}
-	return spec, &seen
-}
-
-func withHooks(
-	t *testing.T,
-	backend Backend[kitSDK],
-) (*Resource[kitModel, kitSDK], *map[string]int) {
-	t.Helper()
-	r := kitResource(backend)
-	hooks, seen := hookSpy(t)
-	r.Spec.Prefetch, r.Spec.BeforeSend, r.Spec.AfterReceive = hooks.Prefetch, hooks.BeforeSend, hooks.AfterReceive
-	return r, seen
-}
-
-func TestUpdateRunsAllThreeHooks(t *testing.T) {
-	ctx := context.Background()
-	r, seen := withHooks(t, Backend[kitSDK]{
-		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
-			return in, nil
-		},
-	})
-	state := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("before"),
-	})
-	plan := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("after"),
-	})
-	resp := &resource.UpdateResponse{
-		State:    state,
-		Identity: func() *tfsdk.ResourceIdentity { id := kitIdentity(t); return &id }(),
-	}
-	r.Update(ctx, resource.UpdateRequest{
-		State:  state,
-		Plan:   tfsdk.Plan(plan),
-		Config: tfsdk.Config(plan),
-	}, resp)
-
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Update: %v", resp.Diagnostics)
-	}
-	for _, hook := range []string{"prefetch", "beforeSend", "afterReceive"} {
-		if (*seen)[hook] == 0 {
-			t.Errorf("Update never called %s; a surface deriving part of its wire form "+
-				"would create correctly and then silently stop", hook)
-		}
-	}
-}
-
-func TestReadRunsPrefetchAndAfterReceive(t *testing.T) {
-	ctx := context.Background()
-	r, seen := withHooks(t, Backend[kitSDK]{
-		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: "id-1", Name: new("probe")}, nil
-		},
-	})
-	state := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("probe"),
-	})
-	resp := &resource.ReadResponse{
-		State:    state,
-		Identity: func() *tfsdk.ResourceIdentity { id := kitIdentity(t); return &id }(),
-	}
-	r.Read(ctx, resource.ReadRequest{State: state}, resp)
-
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Read: %v", resp.Diagnostics)
-	}
-	if (*seen)["prefetch"] == 0 || (*seen)["afterReceive"] == 0 {
-		t.Errorf("Read called prefetch=%d afterReceive=%d; a model attribute the field "+
-			"list cannot express would be populated on create and blank on refresh",
-			(*seen)["prefetch"], (*seen)["afterReceive"])
-	}
-	// BeforeSend must NOT run on Read: there is nothing being sent.
-	if (*seen)["beforeSend"] != 0 {
-		t.Error("Read called BeforeSend, which sends nothing")
-	}
-}
-
-func TestWireFieldsCarriesTheFieldsAHookDerives(t *testing.T) {
-	spec := kitResource(Backend[kitSDK]{}).Spec
-	planWithNothingSet := &kitModel{Name: types.StringNull()}
-
-	if _, err := spec.WireFields(planWithNothingSet); err == nil {
-		t.Fatal("an empty plan produced a mask, so the assertion below proves nothing")
-	}
-
-	spec.AlwaysWire = []string{"name"}
-	fields, err := spec.WireFields(planWithNothingSet)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	if len(fields) != 1 || fields[0] != "name" {
-		t.Fatalf("mask = %v, want [name] from AlwaysWire alone", fields)
-	}
-
-	// And it must not duplicate a field the plan already set, because
-	// WireFields refuses a mask naming anything twice.
-	planWithNameSet := &kitModel{Name: types.StringValue("x")}
-	fields, err = spec.WireFields(planWithNameSet)
-	if err != nil {
-		t.Fatalf("a field both planned and declared produced an error: %v", err)
-	}
-	if len(fields) != 1 {
-		t.Errorf("mask = %v, want the field named once", fields)
-	}
-}
-
-func TestBeforeSendGetsTheModelTheObjectWasBuiltFrom(t *testing.T) {
-	ctx := context.Background()
-
-	var sawConfig, sawEffective string
-	r := kitResource(Backend[kitSDK]{
-		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: "id-1", Name: new("from-state")}, nil
-		},
-		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
-			return in, nil
-		},
-	})
-	// The plan sets nothing, so the mask would be empty and Update would fail
-	// before reaching the hook. AlwaysWire keeps the write legal without
-	// putting a value in the plan, which is exactly the case under test.
-	r.Spec.AlwaysWire = []string{"name"}
-	r.Spec.BeforeSend = func(_ context.Context, config, effective *kitModel, _ kitModel, sdk *kitSDK, _ any) diag.Diagnostics {
-		sawConfig = config.Name.ValueString()
-		sawEffective = effective.Name.ValueString()
-		return nil
-	}
-
-	// The plan leaves name alone; state carries it. ApplyPlanToState therefore
-	// keeps the state value, and that is what ToSDK sends.
-	state := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("from-state"),
-	})
-	plan := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringNull(),
-	})
-	identity := kitIdentity(t)
-	resp := &resource.UpdateResponse{
-		State:    tfsdk.State{Schema: kitSchema(ctx)},
-		Identity: &identity,
-	}
-	r.Update(ctx, resource.UpdateRequest{
-		State:  state,
-		Plan:   tfsdk.Plan(plan),
-		Config: tfsdk.Config(plan),
-	}, resp)
-
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("update failed, so the hook may never have run: %v", resp.Diagnostics)
-	}
-	if sawEffective == "" && sawConfig == "" {
-		t.Fatal(
-			"BeforeSend did not run at all; the assertions below would pass for the wrong reason",
-		)
-	}
-	if sawEffective != "from-state" {
-		t.Errorf("effective.Name = %q, want %q -- the hook must see what ToSDK sent, "+
-			"or a derived value is recomputed from an attribute the plan left alone",
-			sawEffective, "from-state")
-	}
-	// The control: config still reports the absence, or the two arguments
-	// would be the same thing and the distinction would be untested.
-	if sawConfig != "" {
-		t.Errorf("config.Name = %q, want empty -- config is what the practitioner wrote", sawConfig)
-	}
-}
-
-func TestUpdateRefusesABackendThatCannotWrite(t *testing.T) {
-	r := kitResource(Backend[kitSDK]{})
-	ctx := context.Background()
-	state := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("before"),
-	})
-	plan := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("after"),
-	})
-	resp := &resource.UpdateResponse{
-		State:    state,
-		Identity: func() *tfsdk.ResourceIdentity { id := kitIdentity(t); return &id }(),
-	}
-	r.Update(ctx, resource.UpdateRequest{State: state, Plan: tfsdk.Plan(plan)}, resp)
-
-	if !resp.Diagnostics.HasError() {
-		t.Fatal("a backend with no UpdateFields was accepted")
-	}
-}
-
-func TestBeforeSendRunsOnTheObjectThatIsActuallySent(t *testing.T) {
-	var sent *kitSDK
-	r := kitResource(Backend[kitSDK]{
-		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
-			sent = in
-			return in, nil
-		},
-	})
-	r.Spec.BeforeSend = func(
-		_ context.Context, _, _ *kitModel, _ kitModel, sdk *kitSDK, _ any,
-	) diag.Diagnostics {
-		sdk.Unmanaged = new("derived-by-hook")
-		return nil
-	}
-
-	ctx := context.Background()
-	state := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("before"),
-	})
-	plan := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("after"),
-	})
-	resp := &resource.UpdateResponse{
-		State:    state,
-		Identity: func() *tfsdk.ResourceIdentity { id := kitIdentity(t); return &id }(),
-	}
-	r.Update(ctx, resource.UpdateRequest{
-		State: state, Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan),
-	}, resp)
-
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Update: %v", resp.Diagnostics)
-	}
-	if sent == nil {
-		t.Fatal("UpdateFields was never called, so this asserts nothing")
-	}
-	if util.OrZero(sent.Unmanaged) != "derived-by-hook" {
-		t.Errorf("Unmanaged = %q, want the hook's value. BeforeSend must run on the "+
-			"object ToSDK produced and before it is sent, or everything it derives "+
-			"is discarded", util.OrZero(sent.Unmanaged))
-	}
-}
-
-// BeforeSend has one signature for both writes; the only way a hook tells
-// them apart is the effective model's ID: empty on create (a Computed id
-// reads as unknown), the controller's real id on update. firewall_policy's
-// schedule hook depends on exactly this, and getting it backwards silently
-// resets a practitioner's schedule with no diff to show for it.
-func TestBeforeSendSeesAnEmptyIDOnCreateAndTheRealOneOnUpdate(t *testing.T) {
-	ctx := context.Background()
-
-	newHook := func(seen *[]string) func(context.Context, *kitModel, *kitModel, kitModel, *kitSDK, any) diag.Diagnostics {
-		return func(_ context.Context, _, effective *kitModel, _ kitModel, _ *kitSDK, _ any) diag.Diagnostics {
-			*seen = append(*seen, effective.ID.ValueString())
-			return nil
-		}
-	}
-
-	var onCreate []string
-	create := kitResource(Backend[kitSDK]{
-		Create: func(_ context.Context, _ string, in *kitSDK) (*kitSDK, error) {
-			return &kitSDK{ID: "assigned-by-controller", Name: in.Name}, nil
-		},
-	})
-	create.Spec.BeforeSend = newHook(&onCreate)
-	plan := kitStateWith(t, kitModel{
-		ID: types.StringNull(), Site: types.StringValue("default"),
-		Name: types.StringValue("probe"),
-	})
-	createIdentity := kitIdentity(t)
-	createResp := &resource.CreateResponse{
-		State: tfsdk.State{Schema: kitSchema(ctx)}, Identity: &createIdentity,
-	}
-	create.Create(ctx, resource.CreateRequest{
-		Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan),
-	}, createResp)
-	if createResp.Diagnostics.HasError() {
-		t.Fatalf("Create: %v", createResp.Diagnostics)
-	}
-
-	var onUpdate []string
-	update := kitResource(Backend[kitSDK]{
-		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: "id-1", Name: new("from-state")}, nil
-		},
-		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
-			return in, nil
-		},
-	})
-	update.Spec.BeforeSend = newHook(&onUpdate)
-	updateState := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("from-state"),
-	})
-	updatePlan := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("renamed"),
-	})
-	updateIdentity := kitIdentity(t)
-	updateResp := &resource.UpdateResponse{
-		State: tfsdk.State{Schema: kitSchema(ctx)}, Identity: &updateIdentity,
-	}
-	update.Update(ctx, resource.UpdateRequest{
-		State: updateState, Plan: tfsdk.Plan(updatePlan), Config: tfsdk.Config(updatePlan),
-	}, updateResp)
-	if updateResp.Diagnostics.HasError() {
-		t.Fatalf("Update: %v", updateResp.Diagnostics)
-	}
-
-	if len(onCreate) != 1 || len(onUpdate) != 1 {
-		t.Fatalf("BeforeSend ran %d time(s) on create and %d on update, want 1 each; "+
-			"the assertions below would otherwise pass vacuously", len(onCreate), len(onUpdate))
-	}
-	if onCreate[0] != "" {
-		t.Errorf("BeforeSend saw id %q on create, want empty. A hook that reads the id "+
-			"to mean \"this is an update\" would fetch an object that does not exist yet",
-			onCreate[0])
-	}
-	if onUpdate[0] != "id-1" {
-		t.Errorf("BeforeSend saw id %q on update, want id-1. A hook that carries a "+
-			"controller-owned field forward could not find the object to carry it from",
-			onUpdate[0])
-	}
-}
-
-// TestBeforeSendSeesThePriorOnUpdateAndTheZeroValueOnCreate pins prior the
-// same way TestBeforeSendSeesAnEmptyIDOnCreateAndTheRealOneOnUpdate pins
-// effective's id: on update, prior is state as it stood BEFORE the plan was
-// applied, not effective (which already has the plan merged in) -- a mapper
-// that needs to know what the controller held before this write, to clear
-// something the new plan dropped, has nowhere else to read it. On create
-// there is no prior state, so prior is the zero model, matching
-// AfterReceive's own zero-prior case.
-func TestBeforeSendSeesThePriorOnUpdateAndTheZeroValueOnCreate(t *testing.T) {
-	ctx := context.Background()
-
-	newHook := func(seen *[]kitModel) func(context.Context, *kitModel, *kitModel, kitModel, *kitSDK, any) diag.Diagnostics {
-		return func(_ context.Context, _, _ *kitModel, prior kitModel, _ *kitSDK, _ any) diag.Diagnostics {
-			*seen = append(*seen, prior)
-			return nil
-		}
-	}
-
-	var onCreate []kitModel
-	create := kitResource(Backend[kitSDK]{
-		Create: func(_ context.Context, _ string, in *kitSDK) (*kitSDK, error) {
-			return &kitSDK{ID: "assigned-by-controller", Name: in.Name}, nil
-		},
-	})
-	create.Spec.BeforeSend = newHook(&onCreate)
-	createPlan := kitStateWith(t, kitModel{
-		ID: types.StringNull(), Site: types.StringValue("default"),
-		Name: types.StringValue("what-the-plan-said"),
-	})
-	createIdentity := kitIdentity(t)
-	createResp := &resource.CreateResponse{
-		State: tfsdk.State{Schema: kitSchema(ctx)}, Identity: &createIdentity,
-	}
-	create.Create(ctx, resource.CreateRequest{
-		Plan: tfsdk.Plan(createPlan), Config: tfsdk.Config(createPlan),
-	}, createResp)
-	if createResp.Diagnostics.HasError() {
-		t.Fatalf("Create: %v", createResp.Diagnostics)
-	}
-
-	var onUpdate []kitModel
-	update := kitResource(Backend[kitSDK]{
-		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
-			return in, nil
-		},
-	})
-	update.Spec.BeforeSend = newHook(&onUpdate)
-	updateState := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("what-state-held-before"),
-	})
-	updatePlan := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("what-the-plan-changed-it-to"),
-	})
-	updateIdentity := kitIdentity(t)
-	updateResp := &resource.UpdateResponse{
-		State: tfsdk.State{Schema: kitSchema(ctx)}, Identity: &updateIdentity,
-	}
-	update.Update(ctx, resource.UpdateRequest{
-		State: updateState, Plan: tfsdk.Plan(updatePlan), Config: tfsdk.Config(updatePlan),
-	}, updateResp)
-	if updateResp.Diagnostics.HasError() {
-		t.Fatalf("Update: %v", updateResp.Diagnostics)
-	}
-
-	if len(onCreate) != 1 || len(onUpdate) != 1 {
-		t.Fatalf("BeforeSend ran %d time(s) on create and %d on update, want 1 each; "+
-			"the assertions below would otherwise pass vacuously", len(onCreate), len(onUpdate))
-	}
-	if !onCreate[0].Name.IsNull() {
-		t.Errorf("prior.name on create = %q, want null (the zero model) -- there is no "+
-			"prior state to report before the object exists", onCreate[0].Name.ValueString())
-	}
-	if got := onUpdate[0].Name.ValueString(); got != "what-state-held-before" {
-		t.Errorf("prior.name on update = %q, want %q -- prior must be state as it stood "+
-			"before ApplyPlanToState merged the plan in, or a mapper reading it to see "+
-			"what the controller held before this write sees the new value instead",
-			got, "what-state-held-before")
-	}
-}
-
-func captureAfterReceivePrior(r *Resource[kitModel, kitSDK]) *kitModel {
-	var captured kitModel
-	r.Spec.AfterReceive = func(
-		_ context.Context, _ *kitSDK, _ *kitModel, prior kitModel, _ any,
-	) diag.Diagnostics {
-		captured = prior
-		return nil
-	}
-	return &captured
-}
-
-func TestCreateHandsAfterReceiveThePlan(t *testing.T) {
-	ctx := context.Background()
-	r := kitResource(Backend[kitSDK]{
-		Create: func(_ context.Context, _ string, in *kitSDK) (*kitSDK, error) {
-			out := *in
-			out.ID = "id-1"
-			out.Name = new("what-the-controller-chose")
-			return &out, nil
-		},
-	})
-	captured := captureAfterReceivePrior(r)
-
-	plan := kitStateWith(t, kitModel{
-		Site: types.StringValue("default"), Name: types.StringValue("what-the-plan-said"),
-	})
-	identity := kitIdentity(t)
-	resp := &resource.CreateResponse{
-		State: tfsdk.State{Schema: kitSchema(ctx)}, Identity: &identity,
-	}
-	r.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Create: %v", resp.Diagnostics)
-	}
-	if got := captured.Name.ValueString(); got != "what-the-plan-said" {
-		t.Errorf("prior.name = %q, want the planned value; a hook carrying a value "+
-			"forward from the configuration has nowhere else to read it", got)
-	}
-}
-
-func TestReadHandsAfterReceiveThePriorState(t *testing.T) {
-	ctx := context.Background()
-	r := kitResource(Backend[kitSDK]{
-		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: "id-1", Name: new("what-the-controller-reports")}, nil
-		},
-	})
-	captured := captureAfterReceivePrior(r)
-
-	state := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("what-state-recorded"),
-	})
-	identity := kitIdentity(t)
-	resp := &resource.ReadResponse{State: state, Identity: &identity}
-	r.Read(ctx, resource.ReadRequest{State: state}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Read: %v", resp.Diagnostics)
-	}
-	if got := captured.Name.ValueString(); got != "what-state-recorded" {
-		t.Errorf("prior.name = %q, want what state held before the refresh", got)
-	}
-}
-
-func TestUpdateHandsAfterReceiveTheEffectiveModelNotTheRawPlan(t *testing.T) {
-	ctx := context.Background()
-	r := kitResource(Backend[kitSDK]{
-		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
-			out := *in
-			out.Name = new("what-the-controller-reports")
-			return &out, nil
-		},
-	})
-	// A second field, so the mask is not empty: the kit refuses a patch that
-	// names nothing, and this test needs an apply that changes something
-	// while leaving name alone. site carries it.
-	r.Spec.Fields = append(r.Spec.Fields, StringField[kitModel, kitSDK]{
-		Wire:  "unmanaged",
-		Model: func(m *kitModel) *types.String { return &m.Site },
-		SDK:   func(s *kitSDK) **string { return &s.Unmanaged },
-		Elide: KeepZero,
-	})
-	captured := captureAfterReceivePrior(r)
-
-	state := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringValue("what-state-recorded"),
-	})
-	// The plan leaves name unknown, which is what the framework produces for
-	// an attribute an apply does not change and the provider may recompute.
-	plan := kitStateWith(t, kitModel{
-		ID: types.StringValue("id-1"), Site: types.StringValue("default"),
-		Name: types.StringUnknown(),
-	})
-	identity := kitIdentity(t)
-	resp := &resource.UpdateResponse{
-		State: tfsdk.State{Schema: kitSchema(ctx)}, Identity: &identity,
-	}
-	r.Update(ctx, resource.UpdateRequest{
-		Plan: tfsdk.Plan(plan), State: state,
-	}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Update: %v", resp.Diagnostics)
-	}
-	switch got := captured.Name; {
-	case got.IsUnknown():
-		t.Error("prior.name is unknown, so Update handed the RAW PLAN; an attribute " +
-			"the apply did not mention reads as cleared and a hook carrying it " +
-			"forward drops it")
-	case got.ValueString() != "what-state-recorded":
-		t.Errorf("prior.name = %q, want what the object was actually built from",
-			got.ValueString())
+			if got := seen.Known.Name.ValueString(); got != test.name || seen.Written != test.written {
+				t.Errorf("known name = %q, written = %t, want %q and %t", got, seen.Written, test.name, test.written)
+			}
+			if seen.Prefetched != "inventory" {
+				t.Errorf("prefetched = %v, want the site's inventory", seen.Prefetched)
+			}
+		})
 	}
 }
 
@@ -833,38 +336,6 @@ func sectionSpec() Spec[kitModel, kitSDK] {
 				Elide: KeepZero,
 			},
 		},
-	}
-}
-
-func TestSpecWithNoIDSiteOrTimeoutsRoundTripsWithoutPanicking(t *testing.T) {
-	spec := sectionSpec()
-	ctx := context.Background()
-
-	plan := &kitModel{Name: types.StringValue("configured")}
-	sdk, diags := spec.ToSDK(ctx, plan)
-	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
-	}
-	fields, err := spec.WireFields(plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	if len(fields) != 1 || fields[0] != "name" {
-		t.Fatalf("WireFields = %v, want [name]", fields)
-	}
-
-	state := &kitModel{}
-	diags = spec.ToModel(ctx, sdk, state, "unused-site")
-	if diags.HasError() {
-		t.Fatalf("ToModel: %v", diags)
-	}
-	if state.Name.ValueString() != "configured" {
-		t.Errorf("name = %v, want configured; a section Spec's Fields must still decode", state.Name)
-	}
-
-	spec.ApplyPlanToState(plan, state)
-	if state.Name.ValueString() != "configured" {
-		t.Errorf("name = %v after ApplyPlanToState, want configured", state.Name)
 	}
 }
 
@@ -920,7 +391,6 @@ func TestToModelWritesIDAndSiteWhenTheSpecOwnsBoth(t *testing.T) {
 // same change: a section Spec may omit these, but Resource (the
 // whole-resource server) dereferences all three directly, so a nil one is a
 // descriptor defect that must fail with a clear message rather than panic.
-// Mirrors TestCreateRefusesADescriptorThatDeclaresNoWriter's style.
 func TestResourceRefusesASpecMissingIDSiteOrTimeouts(t *testing.T) {
 	for _, testCase := range []struct {
 		name   string
@@ -931,11 +401,7 @@ func TestResourceRefusesASpecMissingIDSiteOrTimeouts(t *testing.T) {
 		{"Timeouts", func(r *Resource[kitModel, kitSDK]) { r.Spec.Timeouts = nil }},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			r := kitResource(Backend[kitSDK]{
-				Create: func(_ context.Context, _ string, in *kitSDK) (*kitSDK, error) {
-					return in, nil
-				},
-			})
+			r := kitResource(Backend[kitSDK]{})
 			testCase.nilOut(r)
 			plan := kitStateWith(t, kitModel{
 				ID: types.StringNull(), Site: types.StringValue("default"),
@@ -986,11 +452,7 @@ func TestReadUpdateDeleteRefuseASpecMissingTimeouts(t *testing.T) {
 	})
 
 	t.Run("Update", func(t *testing.T) {
-		r := kitResource(Backend[kitSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
-				return in, nil
-			},
-		})
+		r := kitResource(Backend[kitSDK]{})
 		r.Spec.Timeouts = nil
 		identity := kitIdentity(t)
 		resp := &resource.UpdateResponse{State: state, Identity: &identity}

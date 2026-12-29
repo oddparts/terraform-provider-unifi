@@ -13,10 +13,10 @@ import (
 
 // Document is one controller document a section reads and writes. A
 // SpecSection's primary Spec is one; Extra holds the rest, over the same
-// section model, each masking only the fields it maps.
+// section model, each writing only the fields it maps.
 type Document[SM any] interface {
 	// Write sends the fields of plan that this document maps and that the
-	// plan set; an empty mask is a no-op, not an error (the document is
+	// plan set; an empty patch is a no-op, not an error (the document is
 	// unconfigured). prior accumulates the fields this document's own
 	// response covers -- the same model Extra shares with the primary and
 	// with each other, since they map disjoint fields of it. verb
@@ -54,61 +54,29 @@ type SpecDocument[SM any, S any] struct {
 	OnWriteNotFound func(err error) diag.Diagnostics
 }
 
-// specDocumentWrite is the mask/send/merge machinery a document's write
-// needs, shared by SpecDocument.Write and SpecSection.Write's own primary
-// step: build the SDK struct from plan, mask it down to what the plan
-// actually set, send it, and merge the response's fields onto model. The
-// returned *S is nil when the mask was empty, or when the send failed --
-// neither is treated as a reason to run the primary's own AfterReceive
-// hook. UpdateFields' own not-found routes through onNotFound only when
-// it's set; nil falls through to the same errSummary diagnostic every
-// other write error produces, which is both the primary's permanent
-// behaviour (it has no hook of its own) and an Extra's default until it
-// opts into something else.
+// specDocumentWrite patches one document with what plan sets and merges the
+// answer onto model, for SpecDocument.Write and SpecSection.Write's primary
+// step. The returned *S is nil when there was nothing to send or the send
+// failed. A nil onNotFound reports a not-found like any other write error.
 func specDocumentWrite[SM any, S any](
 	ctx context.Context, spec Spec[SM, S], site, errSummary string, plan, model *SM,
 	onNotFound func(error) diag.Diagnostics,
 ) (*S, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	if spec.Patch != nil {
-		// A section exists before anyone writes it, so this is an update of
-		// one with nothing known, never a create.
-		change := Change[SM]{Config: plan, Plan: plan, Prior: new(SM), Next: plan}
-		body, d := spec.Patch.body(ctx, spec.Fields, change)
-		diags.Append(d...)
-		if diags.HasError() || string(body) == "{}" {
-			return nil, diags
-		}
-		updated, d, err := spec.Patch.update(ctx, spec.Fields, site, "", change)
-		diags.Append(d...)
-		if err != nil {
-			diags.Append(documentWriteError(err, errSummary, onNotFound)...)
-			return nil, diags
-		}
-		diags.Append(spec.ToModel(ctx, updated, model, "")...)
-		return updated, diags
-	}
-	sdk, d := spec.ToSDK(ctx, plan)
+	// A section exists before anyone writes it, so this is an update of one
+	// with nothing known, never a create.
+	change := Change[SM]{Config: plan, Plan: plan, Prior: new(SM), Next: plan}
+	body, d := spec.Patch.body(ctx, spec.Fields, change)
 	diags.Append(d...)
-	if diags.HasError() {
+	if diags.HasError() || string(body) == "{}" {
 		return nil, diags
 	}
-
-	fields, err := spec.maskFields(plan)
-	if err != nil {
-		diags.AddError(errSummary, DiagErrorText(err))
-		return nil, diags
-	}
-	if len(fields) == 0 {
-		return nil, diags
-	}
-
-	updated, err := spec.Backend.UpdateFields(ctx, site, sdk, fields...)
+	updated, d, err := spec.Patch.update(ctx, spec.Fields, site, "", change)
+	diags.Append(d...)
 	if err != nil {
 		diags.Append(documentWriteError(err, errSummary, onNotFound)...)
 		return nil, diags
 	}
-
 	diags.Append(spec.ToModel(ctx, updated, model, "")...)
 	return updated, diags
 }
@@ -123,19 +91,6 @@ func documentWriteError(err error, summary string, onNotFound func(error) diag.D
 
 func (d SpecDocument[SM, S]) Write(ctx context.Context, site string, plan, prior *SM, verb string) diag.Diagnostics {
 	_, diags := specDocumentWrite(ctx, d.Spec, site, "Error "+verb+" "+d.Spec.Subject, plan, prior, d.OnWriteNotFound)
-	if diags.HasError() {
-		return diags
-	}
-	// The response doesn't outrank the plan for a value the plan set -- the
-	// same rule the primary applies via Spec.ApplyPlanToState. Only this
-	// document's OWN fields, not the section-wide uncovered-value catch-up
-	// ApplyPlanToState also runs: an Extra's Fields are a slice of a model it
-	// shares with the primary (and any sibling Extras), so applying the
-	// catch-up here would treat the primary's own attributes as uncovered
-	// and overwrite them -- see applyOwnFieldsToState's own comment.
-	if d.Spec.Patch == nil {
-		d.Spec.applyOwnFieldsToState(plan, prior)
-	}
 	return diags
 }
 
@@ -143,7 +98,7 @@ func (d SpecDocument[SM, S]) Write(ctx context.Context, site string, plan, prior
 // shared by SpecDocument.Read and SpecSection.Read's own primary step. The
 // returned *S is nil on any error, not-found included, since only a
 // successful fetch has one to hand the primary's own AfterReceive hook.
-// UpdateFields' not-found routes through onNotFound only when it's set;
+// A not-found routes through onNotFound only when it's set;
 // nil means silence -- model is left exactly as ToModel would leave it
 // untouched, which is the right default for a document that may simply not
 // exist yet. The primary always supplies its own onNotFound to keep its
@@ -194,8 +149,8 @@ type SpecSection[M any, SM any, S any] struct {
 
 	// Extra holds documents beyond the primary, over the same section
 	// model: usg writes usg and (only when configured) usg_geo; ips writes
-	// ips and ips_suppression. Written after Spec, in order, each masking
-	// only the fields it maps -- an empty mask skips that Extra's write
+	// ips and ips_suppression. Written after Spec, in order, each writing
+	// only the fields it maps -- an empty patch skips that Extra's write
 	// without erroring, since it may simply be unconfigured. Read after
 	// Spec, in order, and always: an Extra's fields hydrate from the
 	// controller regardless of whether its write ran, the same way the
@@ -208,10 +163,7 @@ type SpecSection[M any, SM any, S any] struct {
 	// configured, decoded the same way Get/decode would. mgmt's descriptor
 	// uses this to null every attribute the plan didn't set (parity with
 	// today's mgmtSettingToModel) and to restore ssh_password, which the
-	// controller never echoes back. Distinct from Spec.AfterReceive: that
-	// one also carries a Prefetch result no section needs, and running it
-	// from both Write and Read (as this field's contract requires) would
-	// double the prefetch plumbing for no section's actual benefit.
+	// controller never echoes back.
 	AfterReceive func(ctx context.Context, sdk *S, model *SM, prior SM) diag.Diagnostics
 }
 
@@ -242,11 +194,9 @@ func (s SpecSection[M, SM, S]) runAfterReceive(
 }
 
 // reconcile keeps the known spelling of a zero the controller reports as
-// absent, on the patch path as a resource does.
+// absent, as a resource does.
 func (s SpecSection[M, SM, S]) reconcile(ctx context.Context, known, model *SM) {
-	if s.Spec.Patch != nil {
-		eachAttribute(known, model, reconcile(ctx))
-	}
+	eachAttribute(known, model, reconcile(ctx))
 }
 
 // primaryReadNotFoundText is the primary's own OnReadNotFound: it
@@ -295,25 +245,16 @@ func (s SpecSection[M, SM, S]) Write(
 	}
 	if updated == nil && len(s.Extra) == 0 {
 		// A configured-but-empty section object with nothing else to write
-		// either: nothing the plan set, so nothing to do. WireFields would
-		// refuse this for a whole resource; a section's empty object is a
-		// legitimate no-op instead.
+		// either: nothing the plan set, so nothing to do.
 		return diags
 	}
-	if updated != nil && s.Spec.Patch == nil {
-		// The response doesn't outrank the plan for a value the plan set,
-		// the same rule Resource[M,S]'s Create/Update tail applies.
-		s.Spec.ApplyPlanToState(&planModel, &fresh)
-	}
-
 	// Extra, in order; the first error aborts before later Extras, the same
 	// rule Composite applies across sections. AfterReceive runs AFTER this
 	// loop, not before: an Extra's own specDocumentWrite merges every field
 	// its Spec maps -- not just the ones the plan set -- out of the
-	// controller's response (spec.ToModel over the full Backend.UpdateFields
-	// reply), so a field the Extra maps but the plan left null would be
-	// re-hydrated with the controller's value if AfterReceive had already
-	// nulled it before the Extra ran.
+	// controller's response, so a field the Extra maps but the plan left null
+	// would be re-hydrated with the controller's value if AfterReceive had
+	// already nulled it before the Extra ran.
 	for _, extra := range s.Extra {
 		diags.Append(extra.Write(ctx, site, &planModel, &fresh, verb)...)
 		if diags.HasError() {

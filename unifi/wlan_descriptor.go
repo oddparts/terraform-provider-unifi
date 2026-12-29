@@ -457,7 +457,6 @@ func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 		// would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.WLAN]{
 			GetID: func(s *ui.WLAN) string { return s.ID },
-			SetID: func(s *ui.WLAN, id string) { s.ID = id },
 		},
 	}
 }
@@ -508,7 +507,6 @@ func wlanKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.WLAN] {
 			return client.ListWLAN(ctx, site)
 		},
 		GetID: func(s *ui.WLAN) string { return s.ID },
-		SetID: func(s *ui.WLAN, id string) { s.ID = id },
 	}
 }
 

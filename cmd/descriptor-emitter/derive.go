@@ -79,12 +79,9 @@ func loadMapping(path string) (*mapping, error) {
 }
 
 // handFacts is what the emitter reads off the hand descriptor: the wires the
-// Spec routes around its field list. A wire in either set must not surface
-// as a generated field -- AlwaysWire is a hook-carried value (a write-only
-// secret, typically) and MappedElsewhere belongs to a sibling document or a
-// dedicated SDK method.
+// Spec routes around its field list, or claims with a field of its own. A
+// MappedElsewhere wire belongs to a sibling document or a dedicated SDK method.
 type handFacts struct {
-	AlwaysWire      map[string]bool
 	MappedElsewhere map[string]bool
 	// Claimed is every wire a hand Fields entry names, read from Wire and
 	// Wires values and from per-file constructor calls (firewall_rule's
@@ -108,7 +105,6 @@ type handFacts struct {
 
 func scanHandDescriptor(path string) (handFacts, error) {
 	facts := handFacts{
-		AlwaysWire:            map[string]bool{},
 		MappedElsewhere:       map[string]bool{},
 		Claimed:               map[string]bool{},
 		AttributeTypesMethods: map[string]bool{},
@@ -177,13 +173,9 @@ func scanHandDescriptor(path string) (handFacts, error) {
 				}
 			}
 			return true
-		case "AlwaysWire", "MappedElsewhere":
+		case "MappedElsewhere":
 		default:
 			return true
-		}
-		into := facts.AlwaysWire
-		if key.Name == "MappedElsewhere" {
-			into = facts.MappedElsewhere
 		}
 		lit, ok := kv.Value.(*ast.CompositeLit)
 		if !ok {
@@ -197,7 +189,7 @@ func scanHandDescriptor(path string) (handFacts, error) {
 				return false
 			}
 			wire, _ := strconv.Unquote(bl.Value)
-			into[wire] = true
+			facts.MappedElsewhere[wire] = true
 		}
 		return true
 	})
@@ -336,7 +328,7 @@ type conditionalOmit struct {
 
 // sdkValueType is the SDK accessor's pointee per kind; the compiler holds
 // the emitted closure to it, so a struct whose field is anything else fails
-// the build instead of masking a type change.
+// the build instead of hiding a type change.
 var sdkValueType = map[string]string{
 	"StringField":     "**string",
 	"StringPtrField":  "**string",
@@ -420,7 +412,7 @@ func deriveFields(
 		if f.TerraformName == "id" || f.TerraformName == "site" {
 			continue
 		}
-		if hand.AlwaysWire[f.StructuralName] || hand.MappedElsewhere[f.StructuralName] ||
+		if hand.MappedElsewhere[f.StructuralName] ||
 			hand.Claimed[f.StructuralName] {
 			continue
 		}

@@ -50,8 +50,8 @@ var loadSDK = sync.OnceValues(func() (*sdkshape.Package, error) {
 type descriptorField struct {
 	Kind string // StringField, Int64PtrField, DurationField, ...
 	Wire string
-	// Wires is set instead of Wire by ScatteredObjectField and CustomField,
-	// which map one model object onto several flat SDK attributes.
+	// Wires is set instead of Wire by CustomField, which can map one
+	// attribute onto several SDK ones.
 	Wires   []string
 	Model   string // the model struct field the closure returns
 	SDK     string // the SDK struct field the closure returns
@@ -59,8 +59,7 @@ type descriptorField struct {
 }
 
 // wires is every SDK attribute this entry maps. Ask this, not .Wire: a
-// ScatteredObjectField's five wires would otherwise report four as carried
-// by nothing.
+// CustomField can carry several.
 func (f descriptorField) wires() []string {
 	if len(f.Wires) > 0 {
 		return f.Wires
@@ -74,16 +73,12 @@ func (f descriptorField) wires() []string {
 // descriptor is one parsed *_descriptor.go.
 type descriptor struct {
 	TypeName string
-	// AlwaysWire is the Spec's list of wires sent on every request. A managed
-	// field can round-trip through it instead of through a Fields entry, which
-	// is how a write-only secret and a translated set are carried.
-	AlwaysWire map[string]bool
 	// MappedElsewhere is the Spec's list of wires that round-trip through
 	// something other than a Fields entry on this Spec: a sibling document --
 	// an Extra sharing this section's model, with its own Spec and its own
 	// SDK type (unifi_setting's usg and usg_geo share one mapping file) -- or
-	// this same Spec writing the wire through a dedicated SDK method instead
-	// of the general masked write (unifi_device's "port_overrides"). Either
+	// this same Spec writing the wire through a dedicated SDK method
+	// (unifi_device's "port_overrides"). Either
 	// way it's accounted for without the per-wire SDK-member check below,
 	// which asks this descriptor's own SDKType and, for the sibling case,
 	// would be the wrong struct.
@@ -153,9 +148,8 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 				}
 			}
 
-			// A wire is accounted for by any of three artifacts: managed in
-			// the mapping, in AlwaysWire (a hook-derived value with no managed
-			// attribute), or named by a claim (a wire that isn't one-to-one
+			// A wire is accounted for by either of two artifacts: managed in
+			// the mapping, or named by a claim (a wire that isn't one-to-one
 			// with the schema).
 			claimed := claimedStructuralNames(t, name)
 			for wire := range got {
@@ -164,40 +158,35 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 				}
 				// A CustomField also carries what it derives, and
 				// PatchProblems checks its names against the SDK.
-				if desc.AlwaysWire[wire] || claimed[wire] || got[wire].Kind == "CustomField" {
+				if claimed[wire] || got[wire].Kind == "CustomField" {
 					continue
 				}
 				t.Errorf("the descriptor carries wire %q, which is not a managed field of "+
-					"%s.mapping.json, not in AlwaysWire and not named by a claim; a wire "+
-					"name that matches nothing is sent to the controller and silently "+
-					"ignored", wire, name)
+					"%s.mapping.json and not named by a claim; a wire name that matches "+
+					"nothing is sent to the controller and silently ignored", wire, name)
 			}
-			// A managed field can also be carried by AlwaysWire alone, with no
-			// Fields entry -- e.g. a write-only secret set by a BeforeSend
-			// hook, or a field derived from another -- or by MappedElsewhere,
-			// when a sibling document (an Extra sharing this section) carries
-			// it under its own Spec instead.
+			// MappedElsewhere: a sibling document (an Extra sharing this section)
+			// or a dedicated SDK method carries it instead.
 			for wire, want := range expected {
 				if _, ok := got[wire]; ok {
 					continue
 				}
-				if desc.AlwaysWire[wire] || desc.MappedElsewhere[wire] {
+				if desc.MappedElsewhere[wire] {
 					continue
 				}
 				t.Errorf("%s.mapping.json declares %q managed (terraform name %q) and no "+
-					"descriptor field carries it, nor is it in AlwaysWire or MappedElsewhere, "+
+					"descriptor field carries it, nor is it in MappedElsewhere, "+
 					"so that attribute does not round-trip", name, wire, want.TerraformName)
 			}
 
 			for wire, f := range got {
-				// A scattered field is checked only on SDK JSON membership: its
-				// model field is the parent object, not any one wire, so the
-				// per-wire mapping/model comparison below doesn't apply to it.
-				if f.Kind == "ScatteredObjectField" || f.Kind == "CustomField" {
+				// A CustomField is checked only on SDK JSON membership: it names no
+				// single model field, so the per-wire comparison below doesn't
+				// apply to it.
+				if f.Kind == "CustomField" {
 					if _, ok := sdkMembers[wire]; !ok {
 						t.Errorf("%s: the SDK struct %s has no JSON member of this name, so "+
-							"this scattered entry puts a name on the mask that the controller "+
-							"never reads", wire, desc.SDKType)
+							"this entry names one the controller never reads", wire, desc.SDKType)
 					}
 					continue
 				}
@@ -392,9 +381,6 @@ func loadDescriptors(t *testing.T) map[string]descriptor {
 	// keyed by name; package-level uniqueness makes the flat maps safe.
 	modelTags := map[string]map[string]string{}
 	genFields := map[string][]descriptorField{}
-	// String-list variables the generated halves declare (a surface's branch
-	// wires), which a hand AlwaysWire may name instead of spelling out.
-	genLists := map[string][]string{}
 	for _, path := range genPaths {
 		fset := token.NewFileSet()
 		file, err := parser.ParseFile(fset, path, nil, 0)
@@ -403,9 +389,6 @@ func loadDescriptors(t *testing.T) map[string]descriptor {
 		}
 		for name, tags := range modelTagsIn(file) {
 			modelTags[name] = tags
-		}
-		for name, wires := range stringListVarsIn(file) {
-			genLists[name] = wires
 		}
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
@@ -449,7 +432,6 @@ func loadDescriptors(t *testing.T) map[string]descriptor {
 			}
 			desc := descriptor{
 				ModelTags:       map[string]string{},
-				AlwaysWire:      map[string]bool{},
 				MappedElsewhere: map[string]bool{},
 			}
 			if args, ok := lit.Type.(*ast.IndexListExpr); ok && len(args.Indices) == 2 {
@@ -469,31 +451,6 @@ func loadDescriptors(t *testing.T) map[string]descriptor {
 				case "TypeName":
 					if bl, ok := kv.Value.(*ast.BasicLit); ok {
 						desc.TypeName, _ = strconv.Unquote(bl.Value)
-					}
-				case "AlwaysWire":
-					if id, ok := kv.Value.(*ast.Ident); ok {
-						wires, known := genLists[id.Name]
-						if !known {
-							t.Fatalf("%s: AlwaysWire names %s, which no generated file declares", path, id.Name)
-						}
-						for _, wire := range wires {
-							desc.AlwaysWire[wire] = true
-						}
-						continue
-					}
-					lit, ok := kv.Value.(*ast.CompositeLit)
-					if !ok {
-						t.Fatalf("%s: AlwaysWire is %T, not a composite literal", path, kv.Value)
-					}
-					for _, item := range lit.Elts {
-						bl, ok := item.(*ast.BasicLit)
-						if !ok {
-							t.Fatalf("%s: an AlwaysWire entry is %T, not a string literal; "+
-								"skipping it would let a dropped field look accounted for",
-								path, item)
-						}
-						wire, _ := strconv.Unquote(bl.Value)
-						desc.AlwaysWire[wire] = true
 					}
 				case "MappedElsewhere":
 					lit, ok := kv.Value.(*ast.CompositeLit)
@@ -993,35 +950,4 @@ func TestLoadDescriptorsIsComplete(t *testing.T) {
 				"the reader skipped it and every assertion keyed on it is silently absent", path, name)
 		}
 	}
-}
-
-// stringListVarsIn reads every package-level var initialised to a literal
-// []string.
-func stringListVarsIn(file *ast.File) map[string][]string {
-	out := map[string][]string{}
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.VAR {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			value, ok := spec.(*ast.ValueSpec)
-			if !ok || len(value.Names) != 1 || len(value.Values) != 1 {
-				continue
-			}
-			lit, ok := value.Values[0].(*ast.CompositeLit)
-			if !ok {
-				continue
-			}
-			var wires []string
-			for _, item := range lit.Elts {
-				if bl, ok := item.(*ast.BasicLit); ok {
-					wire, _ := strconv.Unquote(bl.Value)
-					wires = append(wires, wire)
-				}
-			}
-			out[value.Names[0].Name] = wires
-		}
-	}
-	return out
 }

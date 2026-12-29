@@ -18,7 +18,7 @@ import (
 // Spec's own ToSDK/ToModel instead of the deleted
 // igmpSnoopingModelToSetting/igmpSnoopingSettingToModel mappers -- which
 // built a fresh settings.IgmpSnooping rather than overlaying onto a
-// pre-read base, since a masked write no longer needs one (see this
+// pre-read base, since a patch needs none (see this
 // descriptor's own comment).
 func TestIgmpSnoopingSettingRoundTrip(t *testing.T) {
 	ctx := context.Background()

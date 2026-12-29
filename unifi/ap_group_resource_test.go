@@ -365,11 +365,6 @@ func Test_apGroupKit_keepsThePractitionersMACSpelling(t *testing.T) {
 
 // Test_apGroupKit_neverWritesForWLANConf pins the whole-object-write fix, now
 // asserted as a property of the descriptor rather than of a hand-kept list.
-//
-// The old fix was a mask file naming the two fields the resource owns. The kit
-// derives the mask from Spec.Fields, so a field with no entry has no wire name
-// to name. This is the assertion that the derivation really does exclude it --
-// without it, "by construction" is a claim about code nobody checked.
 func Test_apGroupKit_neverWritesForWLANConf(t *testing.T) {
 	spec := apGroupKitSpec()
 
@@ -383,7 +378,7 @@ func Test_apGroupKit_neverWritesForWLANConf(t *testing.T) {
 	// The control: the derivation produces the names it should, so the check
 	// above is not passing because WireNames() came back empty.
 	// external_id is declared but Computed-only, so it is read and never
-	// masked.
+	// sent.
 	want := map[string]bool{"name": true, "device_macs": true, "external_id": true}
 	got := map[string]bool{}
 	for _, name := range spec.WireNames() {

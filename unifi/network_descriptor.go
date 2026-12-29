@@ -52,7 +52,6 @@ func networkKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
 			return client.ListNetwork(ctx, site)
 		},
 		GetID: func(s *ui.Network) string { return s.ID },
-		SetID: func(s *ui.Network, id string) { s.ID = id },
 	}
 }
 
@@ -342,7 +341,6 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 			// whole Backend, so a test binary that never calls it would panic
 			// here otherwise.
 			GetID: func(s *ui.Network) string { return s.ID },
-			SetID: func(s *ui.Network, id string) { s.ID = id },
 		},
 	}
 }

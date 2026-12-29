@@ -402,7 +402,7 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 					},
 					Elide: resourcekit.KeepZero,
 				}),
-			// Read-only, so it never joins the mask: index is
+			// Read-only, so it is never sent: index is
 			// controller-assigned, and UniFi ignores a client-supplied value.
 			resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
 				resourcekit.Int64PtrField[firewallPolicyKitModel, ui.FirewallPolicy]{
@@ -582,7 +582,6 @@ func firewallPolicyPatchBackend(client *ui.ApiClient) resourcekit.Patcher[firewa
 func firewallPolicyKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.FirewallPolicy] {
 	return resourcekit.Backend[ui.FirewallPolicy]{
 		GetID: func(s *ui.FirewallPolicy) string { return s.ID },
-		SetID: func(s *ui.FirewallPolicy, id string) { s.ID = id },
 		Read: func(ctx context.Context, site, id string) (*ui.FirewallPolicy, error) {
 			return client.GetFirewallPolicy(ctx, site, id)
 		},

@@ -2,11 +2,9 @@ package unifi
 
 import (
 	"context"
-	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -18,37 +16,26 @@ func TestWireguardPeerPresharedKeyRoundTrips(t *testing.T) {
 	spec := wireguardPeerKitSpec()
 
 	model := &wireguardPeerKitModel{
-		Name:         types.StringValue("p"),
-		InterfaceIP:  types.StringValue("10.0.0.2"),
-		PublicKey:    types.StringValue("k=="),
-		AllowedIPs:   types.ListNull(types.StringType),
-		PresharedKey: types.StringValue("psk=="),
+		Name:        types.StringValue("p"),
+		InterfaceIP: types.StringValue("10.0.0.2"),
+		PublicKey:   types.StringValue("k=="),
+		AllowedIPs:  types.ListNull(types.StringType),
 	}
-	got, diags := spec.ToSDK(ctx, model)
-	if diags.HasError() {
-		t.Fatalf("ToSDK() errors: %v", diags)
-	}
-	if got.PresharedKey == nil || *got.PresharedKey != "psk==" {
-		t.Errorf("PresharedKey = %v, want psk==", got.PresharedKey)
-	}
-	mask, err := spec.WireFields(model)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Contains(mask, "preshared_key") {
-		t.Errorf("mask %v does not carry a configured preshared_key", mask)
-	}
-
-	model.PresharedKey = types.StringUnknown()
-	got, diags = spec.ToSDK(ctx, model)
-	if diags.HasError() {
-		t.Fatalf("ToSDK() errors: %v", diags)
-	}
-	if got.PresharedKey != nil {
-		t.Errorf("PresharedKey = %q for an unknown plan value, want it left out", *got.PresharedKey)
-	}
-	if mask, _ = spec.WireFields(model); slices.Contains(mask, "preshared_key") {
-		t.Errorf("mask %v names preshared_key with no value to send", mask)
+	for _, test := range []struct {
+		key  types.String
+		sent any
+	}{
+		{types.StringValue("psk=="), "psk=="},
+		{types.StringUnknown(), nil},
+	} {
+		model.PresharedKey = test.key
+		body, diags := spec.PatchBody(ctx, model, nil)
+		if diags.HasError() {
+			t.Fatalf("PatchBody() errors: %v", diags)
+		}
+		if body["preshared_key"] != test.sent {
+			t.Errorf("preshared_key %s sends %v, want %v", test.key, body["preshared_key"], test.sent)
+		}
 	}
 
 	var read wireguardPeerKitModel
@@ -80,20 +67,16 @@ func TestWireguardPeerComputedOnlyAttributesAreNeverWritten(t *testing.T) {
 			t.Errorf("%s read as null", name)
 		}
 	}
-	got, diags := spec.ToSDK(ctx, &model)
+	body, diags := spec.PatchBody(ctx, &model, nil)
 	if diags.HasError() {
-		t.Fatalf("ToSDK() errors: %v", diags)
+		t.Fatalf("PatchBody() errors: %v", diags)
 	}
-	if util.OrZero(got.InterfaceIPV6) != "" || util.OrZero(got.LegacyID) != "" || util.OrZero(got.UlpUserID) != "" {
-		t.Errorf("Computed-only values were encoded: %q %q %q", util.OrZero(got.InterfaceIPV6), util.OrZero(got.LegacyID), util.OrZero(got.UlpUserID))
-	}
-	mask, err := spec.WireFields(&model)
-	if err != nil {
-		t.Fatal(err)
+	if body["name"] != "p" {
+		t.Errorf("sent %v, want the name", body)
 	}
 	for _, wire := range []string{"interface_ipv6", "legacy_id", "ulp_user_id"} {
-		if slices.Contains(mask, wire) {
-			t.Errorf("mask %v names Computed-only %s", mask, wire)
+		if value, sent := body[wire]; sent {
+			t.Errorf("Computed-only %s was sent as %v", wire, value)
 		}
 	}
 }

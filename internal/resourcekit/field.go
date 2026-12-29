@@ -14,14 +14,11 @@ import (
 
 // Field maps one attribute between the Terraform model M and the SDK struct S.
 //
-// Presence is the concept the two write paths share and the reason this is one
-// interface rather than two. A create sends every managed value; an update
-// sends only the attributes the PLAN set, so the same predicate decides which
-// fields join the wire mask and which plan values overwrite state.
+// Patched turns a kind that only knows how to convert into one that writes
+// itself into an SDK patch.
 type Field[M any, S any] interface {
 	// WireName is the SDK's own name for the attribute -- the structural_name
-	// in the mapping, which is what the field-mask update puts on the wire. It
-	// is not the Terraform name and the two differ often enough to matter:
+	// in the mapping. It is not the Terraform name and the two differ often enough to matter:
 	// dns_record's `name` is the controller's `key`.
 	WireName() string
 
@@ -34,11 +31,6 @@ type Field[M any, S any] interface {
 	// SetInPlan reports whether the plan carries a value for this attribute.
 	// Null and unknown both mean absent.
 	SetInPlan(plan *M) bool
-
-	// CopyPlanToState moves a set plan value onto the state, and does nothing
-	// when the plan has none -- which is what preserves a computed value the
-	// controller assigned.
-	CopyPlanToState(plan, state *M)
 }
 
 // ElideZero says what an SDK zero value means for one attribute: for an
@@ -109,20 +101,11 @@ func (f StringField[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Dia
 }
 
 func (f StringField[M, S]) SetInPlan(plan *M) bool {
-	// This gates the wire mask as well as the write: a suppressed field
-	// reporting true would be named on the wire carrying whatever the SDK
-	// struct held, which is worse than not suppressing.
 	if f.WriteWhen != nil && !f.WriteWhen(plan) {
 		return false
 	}
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f StringField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }
 
 // BoolField maps a types.Bool to a *bool.
@@ -139,8 +122,7 @@ type BoolField[M any, S any] struct {
 	ReadDefault bool
 
 	// WriteWhen suppresses the write when it returns false; nil means always.
-	// Same contract as StringField's, and it gates the wire mask as well as
-	// the write for the same reason.
+	// Same contract as StringField's.
 	WriteWhen func(*M) bool
 }
 
@@ -175,12 +157,6 @@ func (f BoolField[M, S]) SetInPlan(plan *M) bool {
 	return !value.IsNull() && !value.IsUnknown()
 }
 
-func (f BoolField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
-}
-
 // BoolValueField maps a types.Bool to a plain bool, for the one member the SDK
 // gives a default when the controller leaves it out: a network's enabled.
 type BoolValueField[M any, S any] struct {
@@ -206,12 +182,6 @@ func (f BoolValueField[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.
 func (f BoolValueField[M, S]) SetInPlan(plan *M) bool {
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f BoolValueField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }
 
 // Float64Field maps a types.Float64 to a *float64, for a member the controller
@@ -247,12 +217,6 @@ func (f Float64Field[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Di
 func (f Float64Field[M, S]) SetInPlan(plan *M) bool {
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f Float64Field[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }
 
 // Int64PtrField maps a types.Int64 to a *int64, keeping absent, zero and set
@@ -314,12 +278,6 @@ func (f Int64PtrField[M, S]) SetInPlan(plan *M) bool {
 	return !value.IsNull() && !value.IsUnknown()
 }
 
-func (f Int64PtrField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
-}
-
 // DurationField maps a timetypes.GoDuration to an integer count of Units. The
 // unit itself is a fact no input carries -- it must be declared per field
 // rather than inferred, which is why this isn't folded into Int64PtrField.
@@ -355,12 +313,6 @@ func (f DurationField[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.D
 func (f DurationField[M, S]) SetInPlan(plan *M) bool {
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f DurationField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }
 
 // StringListField maps a types.List of strings to a []string. The SDK slice
@@ -409,12 +361,6 @@ func (f StringListField[M, S]) ToModel(ctx context.Context, sdk *S, model *M) di
 func (f StringListField[M, S]) SetInPlan(plan *M) bool {
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f StringListField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }
 
 // Int64ListField maps a types.List of int64 to a []int64. Mirrors
@@ -466,12 +412,6 @@ func (f Int64ListField[M, S]) ToModel(ctx context.Context, sdk *S, model *M) dia
 func (f Int64ListField[M, S]) SetInPlan(plan *M) bool {
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f Int64ListField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }
 
 // StringSetField maps a types.Set of strings to a []string.
@@ -558,12 +498,6 @@ func (f StringSetField[M, S]) SetInPlan(plan *M) bool {
 	return !value.IsNull() && !value.IsUnknown()
 }
 
-func (f StringSetField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
-}
-
 // BoolPtrField maps a types.Bool to a *bool, keeping absent and false apart.
 // Reading firewall_zone's default_zone through BoolField would turn "the
 // controller did not say" into "the controller said false".
@@ -588,12 +522,6 @@ func (f BoolPtrField[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Di
 func (f BoolPtrField[M, S]) SetInPlan(plan *M) bool {
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f BoolPtrField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }
 
 // ReadOnly wraps a field the controller owns: read from the API, never sent.
@@ -621,14 +549,8 @@ func (f readOnlyField[M, S]) ToModel(ctx context.Context, sdk *S, model *M) diag
 	return f.inner.ToModel(ctx, sdk, model)
 }
 
-// SetInPlan is always false, which keeps the field out of the update's wire
-// mask. A computed attribute appearing in a mask would ask the controller to
-// accept a value it is the author of.
+// SetInPlan is always false: the controller is the author of the value.
 func (f readOnlyField[M, S]) SetInPlan(*M) bool { return false }
-
-// CopyPlanToState does nothing: there is no plan value to carry, and the state
-// already holds what the controller last reported.
-func (f readOnlyField[M, S]) CopyPlanToState(*M, *M) {}
 
 // DurationPtrField is a DurationField that reads an absent member as null.
 type DurationPtrField[M any, S any] struct {
@@ -671,10 +593,4 @@ func (f DurationPtrField[M, S]) ToModel(_ context.Context, sdk *S, model *M) dia
 func (f DurationPtrField[M, S]) SetInPlan(plan *M) bool {
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-func (f DurationPtrField[M, S]) CopyPlanToState(plan, state *M) {
-	if f.SetInPlan(plan) {
-		*f.Model(state) = *f.Model(plan)
-	}
 }

@@ -66,12 +66,12 @@ func TestOverrideReplacesByWireAndAppendsTheRest(t *testing.T) {
 	}
 }
 
-func TestOverrideByAScatteredFieldDisplacesEveryFlatEntryItAbsorbs(t *testing.T) {
+func TestOverrideByACustomFieldDisplacesEveryEntryItAbsorbs(t *testing.T) {
 	generated := []Field[overrideModel, overrideSDK]{
 		overrideStringField("a"), overrideStringField("b"), overrideStringField("c"),
 	}
 	overrides := []Field[overrideModel, overrideSDK]{
-		ScatteredObjectField[overrideModel, overrideSDK]{
+		CustomField[overrideModel, overrideSDK, struct{}]{
 			Wires: []string{"a", "c"},
 		},
 	}

@@ -617,49 +617,6 @@ func Test_radiusProfileKit_readPath(t *testing.T) {
 	}
 }
 
-// Test_radiusProfileKit_planOverridesStatePerField checks the kit's
-// ApplyPlanToState, which copies field by field from Spec.Fields: a field
-// missing from the descriptor would silently stop following the plan while
-// every other field kept working.
-func Test_radiusProfileKit_planOverridesStatePerField(t *testing.T) {
-	spec := radiusProfileKitSpec()
-
-	plan := radiusProfileKitModel{
-		Name:              types.StringValue("new"),
-		AccountingEnabled: types.BoolValue(true),
-		VLANWLANMode:      types.StringValue("required"),
-		AuthServer:        radiusServerList(t, [3]string{"1.1.1.1", "1812", "x"}),
-	}
-	state := radiusProfileKitModel{
-		ID:                types.StringValue("prof-1"),
-		Name:              types.StringValue("old"),
-		AccountingEnabled: types.BoolValue(false),
-		VLANWLANMode:      types.StringValue("disabled"),
-		AuthServer:        types.ListNull(types.ObjectType{AttrTypes: radiusServerAttrTypes()}),
-	}
-	spec.ApplyPlanToState(&plan, &state)
-
-	if state.Name.ValueString() != "new" {
-		t.Errorf("name = %q, want the plan's", state.Name.ValueString())
-	}
-	if !state.AccountingEnabled.ValueBool() {
-		t.Error("accounting_enabled did not follow the plan")
-	}
-	if state.VLANWLANMode.ValueString() != "required" {
-		t.Errorf("vlan_wlan_mode = %q, want the plan's", state.VLANWLANMode.ValueString())
-	}
-	if state.AuthServer.IsNull() {
-		t.Error("auth_server did not follow the plan; a block missing from Spec.Fields " +
-			"stops following the plan while every scalar keeps working")
-	}
-	// The control: a field the plan does NOT set keeps what state held, which is
-	// what preserves a value the controller assigned.
-	if state.ID.ValueString() != "prof-1" {
-		t.Errorf("id = %q, want the state's; an unset plan value must not clear it",
-			state.ID.ValueString())
-	}
-}
-
 // tls_enabled is force-emitted by go-unifi and the provider does not model
 // it, so a whole-object write would reset it on every apply. The kit's mask
 // comes from Spec.Fields, so a field with no entry has no wire name to send.

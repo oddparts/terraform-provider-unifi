@@ -142,7 +142,6 @@ func trafficRouteKitSpec() resourcekit.Spec[trafficRouteKitModel, ui.TrafficRout
 		// has never been configured -- which is how every unit test reaches it.
 		Backend: resourcekit.Backend[ui.TrafficRoute]{
 			GetID: func(s *ui.TrafficRoute) string { return s.ID },
-			SetID: func(s *ui.TrafficRoute, id string) { s.ID = id },
 		},
 	}
 }
@@ -690,7 +689,6 @@ func trafficRouteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Traffic
 			return client.ListTrafficRoute(ctx, site)
 		},
 		GetID: func(s *ui.TrafficRoute) string { return s.ID },
-		SetID: func(s *ui.TrafficRoute, id string) { s.ID = id },
 	}
 }
 

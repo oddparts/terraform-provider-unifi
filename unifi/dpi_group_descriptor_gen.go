@@ -65,7 +65,6 @@ func dpiGroupKitSpec() resourcekit.Spec[dpiGroupKitModel, ui.DpiGroup] {
 		// unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.DpiGroup]{
 			GetID: func(s *ui.DpiGroup) string { return s.ID },
-			SetID: func(s *ui.DpiGroup, id string) { s.ID = id },
 		},
 		Patch: dpiGroupPatchBackend(nil),
 	}
@@ -102,7 +101,6 @@ func dpiGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DpiGroup] {
 			return client.ListDpiGroup(ctx, site)
 		},
 		GetID: func(s *ui.DpiGroup) string { return s.ID },
-		SetID: func(s *ui.DpiGroup, id string) { s.ID = id },
 	}
 }
 

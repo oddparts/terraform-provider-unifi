@@ -173,14 +173,10 @@ func (p *parsedPackage) planCarriers() map[funcKey]map[string]bool {
 
 	// The resource kit moved every req.Plan.Get out of this package, so a
 	// descriptor now sees plan-derived values only through its hook
-	// parameters. Spec's own signatures say which those are --
-	// BeforeSend(ctx, config, effective, prior, sdk, prefetched) carries the
-	// practitioner's config, the effective model and the prior state (the
-	// plan, on create); AfterReceive(ctx, sdk, model, prior, prefetched)
-	// carries prior the same way -- so the functions a Spec literal binds to
-	// those keys are rooted here by parameter position.
+	// parameters: a SpecSection's AfterReceive(ctx, sdk, model, prior) carries
+	// the plan as prior, so the functions bound to that key are rooted here by
+	// parameter position.
 	hookParams := map[string][]int{
-		"BeforeSend":   {1, 2, 3},
 		"AfterReceive": {3},
 	}
 	for key, fn := range decls {

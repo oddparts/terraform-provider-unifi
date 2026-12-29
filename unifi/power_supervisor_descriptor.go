@@ -94,7 +94,6 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 		// an unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.PowerSupervisor]{
 			GetID: func(s *ui.PowerSupervisor) string { return s.ID },
-			SetID: func(s *ui.PowerSupervisor, id string) { s.ID = id },
 		},
 		Patch: powerSupervisorPatchBackend(nil),
 	}
@@ -178,7 +177,6 @@ func powerSupervisorKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Powe
 			return client.ListPowerSupervisors(ctx, site)
 		},
 		GetID: func(s *ui.PowerSupervisor) string { return s.ID },
-		SetID: func(s *ui.PowerSupervisor, id string) { s.ID = id },
 	}
 }
 

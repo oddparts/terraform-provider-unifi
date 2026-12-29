@@ -60,7 +60,6 @@ func vpnClientKitSpec() resourcekit.Spec[vpnClientKitModel, ui.Network] {
 		}),
 		Backend: resourcekit.Backend[ui.Network]{
 			GetID: func(s *ui.Network) string { return s.ID },
-			SetID: func(s *ui.Network, id string) { s.ID = id },
 		},
 	}
 }
@@ -122,7 +121,6 @@ func vpnClientKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
 			return client.ListNetwork(ctx, site)
 		},
 		GetID: func(s *ui.Network) string { return s.ID },
-		SetID: func(s *ui.Network, id string) { s.ID = id },
 	}
 }
 

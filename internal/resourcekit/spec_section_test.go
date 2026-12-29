@@ -26,10 +26,15 @@ type ssModel struct {
 }
 
 // ssSDK stands in for a settings.T struct: two independent wire fields, so a
-// mask naming only one is distinguishable from a mask naming both.
+// patch of one is distinguishable from a patch of both.
 type ssSDK struct {
 	Name  *string
 	Extra *string
+}
+
+type ssPatch struct {
+	Name  ui.Opt[string] `json:"name,omitzero"`
+	Extra ui.Opt[string] `json:"extra,omitzero"`
 }
 
 type ssSectionModel struct {
@@ -37,30 +42,41 @@ type ssSectionModel struct {
 	Extra types.String `tfsdk:"extra"`
 }
 
+func echo[S any](in *S) (*S, error) { return in, nil }
+
+// documentWrites answers a patch with what write makes of the members sent.
+func documentWrites[M, S, P any](write func(*S) (*S, error)) Patcher[M, S] {
+	from := CreateFrom[M, S, P](func(_ context.Context, _ string, in *S) (*S, error) { return write(in) })
+	return PatchBackend[M, S, P]{Patch: func(ctx context.Context, site, _ string, p *P) (*S, error) {
+		return from(ctx, site, Change[M]{}, p)
+	}}
+}
+
 func ssAttrTypes() map[string]attr.Type {
 	return map[string]attr.Type{"name": types.StringType, "extra": types.StringType}
 }
 
-func ssSpec(backend Backend[ssSDK]) Spec[ssSectionModel, ssSDK] {
+func ssSpec(backend Backend[ssSDK], write func(*ssSDK) (*ssSDK, error)) Spec[ssSectionModel, ssSDK] {
 	return Spec[ssSectionModel, ssSDK]{
 		TypeName: "ss_probe",
 		Subject:  "SS Probe",
 		New:      func() *ssSDK { return &ssSDK{} },
 		Fields: []Field[ssSectionModel, ssSDK]{
-			StringField[ssSectionModel, ssSDK]{
+			Patched(StringField[ssSectionModel, ssSDK]{
 				Wire:  "name",
 				Model: func(m *ssSectionModel) *types.String { return &m.Name },
 				SDK:   func(s *ssSDK) **string { return &s.Name },
 				Elide: KeepZero,
-			},
-			StringField[ssSectionModel, ssSDK]{
+			}, func(p *ssPatch) *ui.Opt[string] { return &p.Name }),
+			Patched(StringField[ssSectionModel, ssSDK]{
 				Wire:  "extra",
 				Model: func(m *ssSectionModel) *types.String { return &m.Extra },
 				SDK:   func(s *ssSDK) **string { return &s.Extra },
 				Elide: KeepZero,
-			},
+			}, func(p *ssPatch) *ui.Opt[string] { return &p.Extra }),
 		},
 		Backend: backend,
+		Patch:   documentWrites[ssSectionModel, ssSDK, ssPatch](write),
 	}
 }
 
@@ -90,27 +106,32 @@ type ssExtraSDK struct {
 	Value *string
 }
 
-func ssExtraSpec(backend Backend[ssExtraSDK]) Spec[ssSectionModel, ssExtraSDK] {
+type ssExtraPatch struct {
+	Value ui.Opt[string] `json:"value,omitzero"`
+}
+
+func ssExtraSpec(backend Backend[ssExtraSDK], write func(*ssExtraSDK) (*ssExtraSDK, error)) Spec[ssSectionModel, ssExtraSDK] {
 	return Spec[ssSectionModel, ssExtraSDK]{
 		TypeName: "ss_probe_extra",
 		Subject:  "SS Probe Extra",
 		New:      func() *ssExtraSDK { return &ssExtraSDK{} },
 		Fields: []Field[ssSectionModel, ssExtraSDK]{
-			StringField[ssSectionModel, ssExtraSDK]{
+			Patched(StringField[ssSectionModel, ssExtraSDK]{
 				Wire:  "value",
 				Model: func(m *ssSectionModel) *types.String { return &m.Extra },
 				SDK:   func(s *ssExtraSDK) **string { return &s.Value },
 				Elide: KeepZero,
-			},
+			}, func(p *ssExtraPatch) *ui.Opt[string] { return &p.Value }),
 		},
 		Backend: backend,
+		Patch:   documentWrites[ssSectionModel, ssExtraSDK, ssExtraPatch](write),
 	}
 }
 
 // fakeDocument is a Document[ssSectionModel] that only logs that it ran --
 // for TestSpecSectionWritesExtraDocumentsAfterThePrimaryInOrder and
 // TestSpecSectionExtraErrorAbortsBeforeLaterExtras, which care about call
-// order rather than any actual masking or wire behaviour (ssExtraSDK covers
+// order rather than what goes on the wire (ssExtraSDK covers
 // that instead).
 type fakeDocument struct {
 	name     string
@@ -132,18 +153,16 @@ func (f fakeDocument) Read(context.Context, string, *ssSectionModel) diag.Diagno
 	return nil
 }
 
-func TestSpecSectionWriteMasksOnlyThePlanSetFields(t *testing.T) {
-	var gotFields []string
+func TestSpecSectionWritesOnlyThePlanSetFields(t *testing.T) {
+	var sent *ssSDK
 	section := SpecSection[ssModel, ssSectionModel, ssSDK]{
 		SectionName: "section",
 		Get:         func(m *ssModel) *types.Object { return &m.Section },
 		Set:         func(m *ssModel, o types.Object) { m.Section = o },
 		AttrTypes:   ssAttrTypes(),
-		Spec: ssSpec(Backend[ssSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssSDK, fields ...string) (*ssSDK, error) {
-				gotFields = append([]string(nil), fields...)
-				return in, nil
-			},
+		Spec: ssSpec(Backend[ssSDK]{}, func(in *ssSDK) (*ssSDK, error) {
+			sent = in
+			return in, nil
 		}),
 	}
 
@@ -153,23 +172,21 @@ func TestSpecSectionWriteMasksOnlyThePlanSetFields(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", diags)
 	}
-	if len(gotFields) != 1 || gotFields[0] != "name" {
-		t.Errorf("mask = %v, want [name] (extra was never set in the plan)", gotFields)
+	if sent == nil || sent.Name == nil || *sent.Name != "foo" || sent.Extra != nil {
+		t.Errorf("sent %+v, want name alone (extra was never set in the plan)", sent)
 	}
 }
 
-func TestSpecSectionWriteSkipsAnEmptyMaskInsteadOfErroring(t *testing.T) {
+func TestSpecSectionWriteSkipsAnEmptyPatch(t *testing.T) {
 	called := false
 	section := SpecSection[ssModel, ssSectionModel, ssSDK]{
 		SectionName: "section",
 		Get:         func(m *ssModel) *types.Object { return &m.Section },
 		Set:         func(m *ssModel, o types.Object) { m.Section = o },
 		AttrTypes:   ssAttrTypes(),
-		Spec: ssSpec(Backend[ssSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssSDK, fields ...string) (*ssSDK, error) {
-				called = true
-				return in, nil
-			},
+		Spec: ssSpec(Backend[ssSDK]{}, func(in *ssSDK) (*ssSDK, error) {
+			called = true
+			return in, nil
 		}),
 	}
 
@@ -181,7 +198,7 @@ func TestSpecSectionWriteSkipsAnEmptyMaskInsteadOfErroring(t *testing.T) {
 		t.Fatalf("a configured-but-empty section object must not error: %v", diags)
 	}
 	if called {
-		t.Error("Backend.UpdateFields was called with an empty mask; it should have been skipped")
+		t.Error("an empty patch was sent; it should have been skipped")
 	}
 }
 
@@ -212,8 +229,8 @@ func TestSpecSectionWriteDiagnosticNeverCarriesTheRealSDKsPayload(t *testing.T) 
 			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
 			return
 		}
-		// Every other request -- including the real masked PUT
-		// UpdateSettingFields sends -- is rejected, so the client's real
+		// Every other request -- including the real PUT
+		// PatchSetting sends -- is rejected, so the client's real
 		// error-formatting path runs and appends its own payload tail.
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
@@ -238,9 +255,8 @@ func TestSpecSectionWriteDiagnosticNeverCarriesTheRealSDKsPayload(t *testing.T) 
 	// made that opt-in, so on a later pin the assertions below would pass on
 	// an error that never carried the secret in the first place. Check the
 	// premise rather than letting the test go quietly hollow.
-	probe := &settings.GuestAccess{StripeApiKey: new(marker)}
-	rawErr := client.UpdateSettingFields(
-		context.Background(), "default", probe, "x_stripe_api_key")
+	probe := &settings.GuestAccessPatch{StripeApiKey: ui.Set(marker)}
+	rawErr := client.PatchSetting(context.Background(), "default", probe, &settings.GuestAccess{})
 	if rawErr == nil {
 		t.Fatal("the probe write succeeded, so the SDK never formatted an error")
 	}
@@ -264,19 +280,17 @@ func TestSpecSectionWriteDiagnosticNeverCarriesTheRealSDKsPayload(t *testing.T) 
 		Subject:  "SDK Payload Probe",
 		New:      func() *settings.GuestAccess { return &settings.GuestAccess{} },
 		Fields: []Field[sdkPayloadProbeModel, settings.GuestAccess]{
-			StringField[sdkPayloadProbeModel, settings.GuestAccess]{
+			Patched(StringField[sdkPayloadProbeModel, settings.GuestAccess]{
 				Wire:  "x_stripe_api_key",
 				Model: func(m *sdkPayloadProbeModel) *types.String { return &m.StripeApiKey },
 				SDK:   func(s *settings.GuestAccess) **string { return &s.StripeApiKey },
 				Elide: KeepZero,
-			},
+			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.StripeApiKey }),
 		},
-		Backend: Backend[settings.GuestAccess]{
-			UpdateFields: func(ctx context.Context, site string, in *settings.GuestAccess, fields ...string) (*settings.GuestAccess, error) {
-				if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-					return nil, err
-				}
-				return in, nil
+		Patch: PatchBackend[sdkPayloadProbeModel, settings.GuestAccess, settings.GuestAccessPatch]{
+			Patch: func(ctx context.Context, site, _ string, p *settings.GuestAccessPatch) (*settings.GuestAccess, error) {
+				stored := new(settings.GuestAccess)
+				return stored, client.PatchSetting(ctx, site, p, stored)
 			},
 		},
 	}
@@ -337,10 +351,8 @@ func TestSpecSectionWriteDiagnosticDropsAHandBuiltSDKShapedPayload(t *testing.T)
 		Get:         func(m *ssModel) *types.Object { return &m.Section },
 		Set:         func(m *ssModel, o types.Object) { m.Section = o },
 		AttrTypes:   ssAttrTypes(),
-		Spec: ssSpec(Backend[ssSDK]{
-			UpdateFields: func(_ context.Context, _ string, _ *ssSDK, _ ...string) (*ssSDK, error) {
-				return nil, sdkErr
-			},
+		Spec: ssSpec(Backend[ssSDK]{}, func(in *ssSDK) (*ssSDK, error) {
+			return nil, sdkErr
 		}),
 	}
 
@@ -360,7 +372,7 @@ func TestSpecSectionWriteDiagnosticDropsAHandBuiltSDKShapedPayload(t *testing.T)
 	}
 }
 
-func TestSpecSectionWriteAfterReceiveSeesPriorAndOutranksTheResponse(t *testing.T) {
+func TestSpecSectionWriteAfterReceiveSeesThePlanAsPrior(t *testing.T) {
 	var sawPriorName, sawPriorExtra string
 	var sawPriorExtraNull bool
 	section := SpecSection[ssModel, ssSectionModel, ssSDK]{
@@ -368,12 +380,8 @@ func TestSpecSectionWriteAfterReceiveSeesPriorAndOutranksTheResponse(t *testing.
 		Get:         func(m *ssModel) *types.Object { return &m.Section },
 		Set:         func(m *ssModel, o types.Object) { m.Section = o },
 		AttrTypes:   ssAttrTypes(),
-		Spec: ssSpec(Backend[ssSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssSDK, _ ...string) (*ssSDK, error) {
-				// The server normalizes the written value -- ApplyPlanToState
-				// must still prefer the plan's own spelling for "name".
-				return &ssSDK{Name: new("server-normalized"), Extra: new("server-extra")}, nil
-			},
+		Spec: ssSpec(Backend[ssSDK]{}, func(in *ssSDK) (*ssSDK, error) {
+			return &ssSDK{Name: new("server-normalized"), Extra: new("server-extra")}, nil
 		}),
 		AfterReceive: func(_ context.Context, _ *ssSDK, model *ssSectionModel, prior ssSectionModel) diag.Diagnostics {
 			sawPriorName = prior.Name.ValueString()
@@ -406,9 +414,8 @@ func TestSpecSectionWriteAfterReceiveSeesPriorAndOutranksTheResponse(t *testing.
 	if diags.HasError() {
 		t.Fatalf("decode written-back section: %v", diags)
 	}
-	if got.Name.ValueString() != "plan-value" {
-		t.Errorf("name = %q, want %q (the plan's own value outranks the server's response)",
-			got.Name.ValueString(), "plan-value")
+	if got.Name.ValueString() != "server-normalized" {
+		t.Errorf("name = %q, want what the controller stored", got.Name.ValueString())
 	}
 	if !got.Extra.IsNull() {
 		t.Errorf("extra = %v, want null (AfterReceive's plan-conditioned null)", got.Extra)
@@ -427,7 +434,7 @@ func TestSpecSectionReadUnconfiguredIsNullAndNeverFetches(t *testing.T) {
 				called = true
 				return &ssSDK{}, nil
 			},
-		}),
+		}, nil),
 	}
 
 	plan := ssModel{Section: types.ObjectNull(ssAttrTypes())}
@@ -455,7 +462,7 @@ func TestSpecSectionReadFetchesAndAfterReceiveSeesThePlanAsPrior(t *testing.T) {
 			Read: func(context.Context, string, string) (*ssSDK, error) {
 				return &ssSDK{Name: new("server-name"), Extra: new("server-extra")}, nil
 			},
-		}),
+		}, nil),
 		AfterReceive: func(_ context.Context, _ *ssSDK, model *ssSectionModel, prior ssSectionModel) diag.Diagnostics {
 			sawPriorName = prior.Name.ValueString()
 			if prior.Extra.IsNull() {
@@ -497,11 +504,9 @@ func TestSpecSectionWritesExtraDocumentsAfterThePrimaryInOrder(t *testing.T) {
 		Get:         func(m *ssModel) *types.Object { return &m.Section },
 		Set:         func(m *ssModel, o types.Object) { m.Section = o },
 		AttrTypes:   ssAttrTypes(),
-		Spec: ssSpec(Backend[ssSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssSDK, _ ...string) (*ssSDK, error) {
-				calls = append(calls, "primary")
-				return in, nil
-			},
+		Spec: ssSpec(Backend[ssSDK]{}, func(in *ssSDK) (*ssSDK, error) {
+			calls = append(calls, "primary")
+			return in, nil
 		}),
 		Extra: []Document[ssSectionModel]{
 			fakeDocument{name: "first", calls: &calls},
@@ -521,22 +526,21 @@ func TestSpecSectionWritesExtraDocumentsAfterThePrimaryInOrder(t *testing.T) {
 	}
 }
 
-// TestSpecSectionSkipsAnExtraWhoseMaskIsEmpty exercises a real SpecDocument
+// TestSpecSectionSkipsAnExtraWithNothingToWrite exercises a real SpecDocument
 // Extra (not the logging fakeDocument), since the behaviour under test is
-// the actual mask computation: a plan that never named the Extra's field
+// whether it has anything to send: a plan that never named the Extra's field
 // must not send it, yet the Extra must still be read.
-func TestSpecSectionSkipsAnExtraWhoseMaskIsEmpty(t *testing.T) {
+func TestSpecSectionSkipsAnExtraWithNothingToWrite(t *testing.T) {
 	var writeCalled, readCalled bool
 	extra := SpecDocument[ssSectionModel, ssExtraSDK]{
 		Spec: ssExtraSpec(Backend[ssExtraSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssExtraSDK, _ ...string) (*ssExtraSDK, error) {
-				writeCalled = true
-				return in, nil
-			},
 			Read: func(context.Context, string, string) (*ssExtraSDK, error) {
 				readCalled = true
 				return &ssExtraSDK{Value: new("hydrated")}, nil
 			},
+		}, func(in *ssExtraSDK) (*ssExtraSDK, error) {
+			writeCalled = true
+			return in, nil
 		}),
 	}
 	section := SpecSection[ssModel, ssSectionModel, ssSDK]{
@@ -545,18 +549,15 @@ func TestSpecSectionSkipsAnExtraWhoseMaskIsEmpty(t *testing.T) {
 		Set:         func(m *ssModel, o types.Object) { m.Section = o },
 		AttrTypes:   ssAttrTypes(),
 		Spec: ssSpec(Backend[ssSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssSDK, _ ...string) (*ssSDK, error) {
-				return in, nil
-			},
 			Read: func(context.Context, string, string) (*ssSDK, error) {
 				return &ssSDK{Name: new("server-name")}, nil
 			},
-		}),
+		}, echo),
 		Extra: []Document[ssSectionModel]{extra},
 	}
 
 	// The plan sets name (the primary's own field) but leaves extra null:
-	// the Extra's own mask is empty even though the section itself is
+	// the Extra has nothing to send even though the section itself is
 	// configured.
 	name := "foo"
 	plan := ssModel{Section: ssSectionObject(t, &name)}
@@ -565,7 +566,7 @@ func TestSpecSectionSkipsAnExtraWhoseMaskIsEmpty(t *testing.T) {
 		t.Fatalf("unexpected diagnostics: %v", diags)
 	}
 	if writeCalled {
-		t.Error("the Extra's UpdateFields was called with an empty mask; it should have been skipped")
+		t.Error("the Extra sent an empty patch; it should have been skipped")
 	}
 
 	var out ssModel
@@ -596,11 +597,9 @@ func TestSpecSectionExtraErrorAbortsBeforeLaterExtras(t *testing.T) {
 		Get:         func(m *ssModel) *types.Object { return &m.Section },
 		Set:         func(m *ssModel, o types.Object) { m.Section = o },
 		AttrTypes:   ssAttrTypes(),
-		Spec: ssSpec(Backend[ssSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssSDK, _ ...string) (*ssSDK, error) {
-				calls = append(calls, "primary")
-				return in, nil
-			},
+		Spec: ssSpec(Backend[ssSDK]{}, func(in *ssSDK) (*ssSDK, error) {
+			calls = append(calls, "primary")
+			return in, nil
 		}),
 		Extra: []Document[ssSectionModel]{failing, never},
 	}
@@ -635,7 +634,7 @@ func TestSpecDocumentOnReadNotFoundIsReportedAsItsDiagnostics(t *testing.T) {
 				Read: func(context.Context, string, string) (*ssExtraSDK, error) {
 					return nil, notFound
 				},
-			}),
+			}, nil),
 			OnReadNotFound: tooOld,
 		}
 		var model ssSectionModel
@@ -659,7 +658,7 @@ func TestSpecDocumentOnReadNotFoundIsReportedAsItsDiagnostics(t *testing.T) {
 				Read: func(context.Context, string, string) (*ssExtraSDK, error) {
 					return nil, notFound
 				},
-			}),
+			}, nil),
 		}
 		model := ssSectionModel{Name: types.StringValue("untouched"), Extra: types.StringValue("also-untouched")}
 		diags := document.Read(context.Background(), "site-1", &model)
@@ -685,14 +684,12 @@ func TestSpecDocumentOnWriteNotFoundIsReportedAsItsDiagnostics(t *testing.T) {
 		return diags
 	}
 
-	// usg_geo's own write reports a masked UpdateFields' not-found as "Geo
+	// usg_geo's own write reports a not-found as "Geo
 	// IP Filtering Not Supported By This Controller" (writeUsgGeo).
 	t.Run("set", func(t *testing.T) {
 		document := SpecDocument[ssSectionModel, ssExtraSDK]{
-			Spec: ssExtraSpec(Backend[ssExtraSDK]{
-				UpdateFields: func(context.Context, string, *ssExtraSDK, ...string) (*ssExtraSDK, error) {
-					return nil, notFound
-				},
+			Spec: ssExtraSpec(Backend[ssExtraSDK]{}, func(in *ssExtraSDK) (*ssExtraSDK, error) {
+				return nil, notFound
 			}),
 			OnWriteNotFound: tooOld,
 		}
@@ -710,10 +707,8 @@ func TestSpecDocumentOnWriteNotFoundIsReportedAsItsDiagnostics(t *testing.T) {
 
 	t.Run("nil", func(t *testing.T) {
 		document := SpecDocument[ssSectionModel, ssExtraSDK]{
-			Spec: ssExtraSpec(Backend[ssExtraSDK]{
-				UpdateFields: func(context.Context, string, *ssExtraSDK, ...string) (*ssExtraSDK, error) {
-					return nil, notFound
-				},
+			Spec: ssExtraSpec(Backend[ssExtraSDK]{}, func(in *ssExtraSDK) (*ssExtraSDK, error) {
+				return nil, notFound
 			}),
 		}
 		plan := ssSectionModel{Extra: types.StringValue("configured")}
@@ -750,7 +745,7 @@ func TestSpecSectionReadNotFoundStaysTodaysErrorSummary(t *testing.T) {
 			Read: func(context.Context, string, string) (*ssSDK, error) {
 				return nil, notFound
 			},
-		}),
+		}, nil),
 	}
 
 	name := "foo"
@@ -767,194 +762,6 @@ func TestSpecSectionReadNotFoundStaysTodaysErrorSummary(t *testing.T) {
 	}
 	if !strings.Contains(got[0].Detail(), notFound.Error()) {
 		t.Errorf("detail = %q, want it to carry the backend's own error %q", got[0].Detail(), notFound.Error())
-	}
-}
-
-// ssObjNestedSDK stands in for a nested SDK object shaped like usg's own
-// dns_verification (settings.SettingUsgDNSVerification): a struct the
-// primary's ObjectField owns, not the extra.
-type ssObjNestedSDK struct {
-	A string
-	B string
-}
-
-// ssObjNestedModel is ssObjNestedSDK's model-side shape -- ObjectField's own
-// Encode/Decode need a real tfsdk-tagged struct to decode into, the same way
-// usg's dnsVerificationModel does.
-type ssObjNestedModel struct {
-	A types.String `tfsdk:"a"`
-	B types.String `tfsdk:"b"`
-}
-
-var ssObjNestedAttrTypes = map[string]attr.Type{
-	"a": types.StringType,
-	"b": types.StringType,
-}
-
-// ssObjSectionModel is ssSectionModel's sibling for the ObjectField case:
-// Nested is the primary's own nested object (usg's dns_verification),
-// Extra is a second, unrelated attribute an Extra document owns (usg_geo's
-// own attributes) -- sharing one model between the two the same way usg and
-// usg_geo share settingUSGModel.
-type ssObjSectionModel struct {
-	Name   types.String `tfsdk:"name"`
-	Nested types.Object `tfsdk:"nested"`
-	Extra  types.String `tfsdk:"extra"`
-}
-
-func ssObjAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"name":   types.StringType,
-		"nested": types.ObjectType{AttrTypes: ssObjNestedAttrTypes},
-		"extra":  types.StringType,
-	}
-}
-
-// ssObjSDK stands in for a settings.Usg-shaped struct: Name is an ordinary
-// field, Nested is the ObjectField's own target.
-type ssObjSDK struct {
-	Name   *string
-	Nested *ssObjNestedSDK
-}
-
-// ssObjSpec is the primary Spec: Name is an ordinary StringField, Nested is
-// an ObjectField over ssObjNestedSDK -- the shape whose own CopyPlanToState
-// does a member-by-member merge rather than a wholesale copy, specifically
-// to keep an Unknown inner member (a Computed sub-attribute the plan didn't
-// resolve) out of state. TestSpecSectionExtraWriteLeavesThePrimarysObjectMergeIntact
-// is what an Extra sharing this model must not undo.
-func ssObjSpec(backend Backend[ssObjSDK]) Spec[ssObjSectionModel, ssObjSDK] {
-	return Spec[ssObjSectionModel, ssObjSDK]{
-		TypeName: "ss_obj_probe",
-		Subject:  "SS Obj Probe",
-		New:      func() *ssObjSDK { return &ssObjSDK{} },
-		Fields: []Field[ssObjSectionModel, ssObjSDK]{
-			StringField[ssObjSectionModel, ssObjSDK]{
-				Wire:  "name",
-				Model: func(m *ssObjSectionModel) *types.String { return &m.Name },
-				SDK:   func(s *ssObjSDK) **string { return &s.Name },
-				Elide: KeepZero,
-			},
-			ObjectField[ssObjSectionModel, ssObjSDK, ssObjNestedSDK]{
-				Wire:      "nested",
-				Model:     func(m *ssObjSectionModel) *types.Object { return &m.Nested },
-				SDK:       func(s *ssObjSDK) **ssObjNestedSDK { return &s.Nested },
-				AttrTypes: ssObjNestedAttrTypes,
-				Encode: func(ctx context.Context, object types.Object) (*ssObjNestedSDK, diag.Diagnostics) {
-					var model ssObjNestedModel
-					diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
-					return &ssObjNestedSDK{A: model.A.ValueString(), B: model.B.ValueString()}, diags
-				},
-				Decode: func(ctx context.Context, sdk *ssObjNestedSDK) (types.Object, diag.Diagnostics) {
-					return types.ObjectValueFrom(ctx, ssObjNestedAttrTypes, ssObjNestedModel{
-						A: types.StringValue(sdk.A), B: types.StringValue(sdk.B),
-					})
-				},
-				Elide: KeepZero,
-			},
-		},
-		Backend: backend,
-	}
-}
-
-// ssObjExtraSDK stands in for usg_geo's own document: a second controller
-// document mapping onto the SAME section model as ssObjSDK, on a field the
-// primary's own Fields never touch (Extra).
-type ssObjExtraSDK struct {
-	Value *string
-}
-
-func ssObjExtraSpec(backend Backend[ssObjExtraSDK]) Spec[ssObjSectionModel, ssObjExtraSDK] {
-	return Spec[ssObjSectionModel, ssObjExtraSDK]{
-		TypeName: "ss_obj_probe_extra",
-		Subject:  "SS Obj Probe Extra",
-		New:      func() *ssObjExtraSDK { return &ssObjExtraSDK{} },
-		Fields: []Field[ssObjSectionModel, ssObjExtraSDK]{
-			StringField[ssObjSectionModel, ssObjExtraSDK]{
-				Wire:  "value",
-				Model: func(m *ssObjSectionModel) *types.String { return &m.Extra },
-				SDK:   func(s *ssObjExtraSDK) **string { return &s.Value },
-				Elide: KeepZero,
-			},
-		},
-		Backend: backend,
-	}
-}
-
-// TestSpecSectionExtraWriteLeavesThePrimarysObjectMergeIntact is the
-// regression test for a bug an earlier version of this package's
-// SpecDocument.Write had: it called the full Spec.ApplyPlanToState, whose
-// copyUncoveredPlanValues catch-up treats every model field a Spec's own
-// Fields don't cover as "nobody's job, copy the plan's raw value forward."
-// That premise only holds for a section's sole Spec -- for an Extra sharing
-// a model with a primary that has its own ObjectField, it's false: the
-// Extra's own catch-up saw the primary's nested object as uncovered and
-// overwrote ObjectField's careful member-by-member merge with a wholesale
-// copy of the plan's raw object, Unknown inner member included. usg hit
-// this the moment usg_geo became its first Extra (dns_verification is the
-// primary's ObjectField there). SpecDocument.Write now calls
-// applyOwnFieldsToState instead -- this section's model.
-func TestSpecSectionExtraWriteLeavesThePrimarysObjectMergeIntact(t *testing.T) {
-	section := SpecSection[ssModel, ssObjSectionModel, ssObjSDK]{
-		SectionName: "section",
-		Get:         func(m *ssModel) *types.Object { return &m.Section },
-		Set:         func(m *ssModel, o types.Object) { m.Section = o },
-		AttrTypes:   ssObjAttrTypes(),
-		Spec: ssObjSpec(Backend[ssObjSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssObjSDK, _ ...string) (*ssObjSDK, error) {
-				return in, nil
-			},
-		}),
-		Extra: []Document[ssObjSectionModel]{
-			SpecDocument[ssObjSectionModel, ssObjExtraSDK]{
-				Spec: ssObjExtraSpec(Backend[ssObjExtraSDK]{
-					UpdateFields: func(_ context.Context, _ string, in *ssObjExtraSDK, _ ...string) (*ssObjExtraSDK, error) {
-						return in, nil
-					},
-				}),
-			},
-		},
-	}
-
-	// nested is configured (non-null) but its "b" member is Unknown -- the
-	// shape an Optional+Computed sub-attribute takes when the practitioner
-	// sets the object but not every member on create (firewall_policy's own
-	// matching_target_type does this; ObjectField.CopyPlanToState exists
-	// specifically to keep an Unknown member like this out of state).
-	nested, diags := types.ObjectValue(ssObjNestedAttrTypes, map[string]attr.Value{
-		"a": types.StringValue("configured-a"),
-		"b": types.StringUnknown(),
-	})
-	if diags.HasError() {
-		t.Fatalf("build nested: %v", diags)
-	}
-	// extra is also configured, which is what makes the Extra's own Write
-	// (and its old, buggy ApplyPlanToState call) actually run.
-	sectionObject, diags := types.ObjectValue(ssObjAttrTypes(), map[string]attr.Value{
-		"name":   types.StringValue("n"),
-		"nested": nested,
-		"extra":  types.StringValue("configured-extra"),
-	})
-	if diags.HasError() {
-		t.Fatalf("build section: %v", diags)
-	}
-
-	plan := ssModel{Section: sectionObject}
-	diags = section.Write(context.Background(), "site-1", &plan, nil, "Creating")
-	if diags.HasError() {
-		t.Fatalf("unexpected diagnostics: %v", diags)
-	}
-
-	var got ssObjSectionModel
-	diags = plan.Section.As(context.Background(), &got, basetypes.ObjectAsOptions{})
-	if diags.HasError() {
-		t.Fatalf("decode written-back section: %v", diags)
-	}
-	b, ok := got.Nested.Attributes()["b"]
-	if !ok || b.IsUnknown() {
-		t.Errorf("nested.b = %v, want a known value -- the Extra's own write must not "+
-			"overwrite the primary's ObjectField merge with the plan's raw (Unknown-carrying) "+
-			"object", b)
 	}
 }
 
@@ -983,20 +790,25 @@ type ssPartialSDK struct {
 	Name *string
 }
 
-func ssPartialSpec(backend Backend[ssPartialSDK]) Spec[ssPartialModel, ssPartialSDK] {
+type ssPartialPatch struct {
+	Name ui.Opt[string] `json:"name,omitzero"`
+}
+
+func ssPartialSpec(backend Backend[ssPartialSDK], write func(*ssPartialSDK) (*ssPartialSDK, error)) Spec[ssPartialModel, ssPartialSDK] {
 	return Spec[ssPartialModel, ssPartialSDK]{
 		TypeName: "ss_partial_probe",
 		Subject:  "SS Partial Probe",
 		New:      func() *ssPartialSDK { return &ssPartialSDK{} },
 		Fields: []Field[ssPartialModel, ssPartialSDK]{
-			StringField[ssPartialModel, ssPartialSDK]{
+			Patched(StringField[ssPartialModel, ssPartialSDK]{
 				Wire:  "name",
 				Model: func(m *ssPartialModel) *types.String { return &m.Name },
 				SDK:   func(s *ssPartialSDK) **string { return &s.Name },
 				Elide: KeepZero,
-			},
+			}, func(p *ssPartialPatch) *ui.Opt[string] { return &p.Name }),
 		},
 		Backend: backend,
+		Patch:   documentWrites[ssPartialModel, ssPartialSDK, ssPartialPatch](write),
 	}
 }
 
@@ -1009,26 +821,32 @@ type ssPartialExtraSDK struct {
 	B *string
 }
 
-func ssPartialExtraSpec(backend Backend[ssPartialExtraSDK]) Spec[ssPartialModel, ssPartialExtraSDK] {
+type ssPartialExtraPatch struct {
+	A ui.Opt[string] `json:"a,omitzero"`
+	B ui.Opt[string] `json:"b,omitzero"`
+}
+
+func ssPartialExtraSpec(backend Backend[ssPartialExtraSDK], write func(*ssPartialExtraSDK) (*ssPartialExtraSDK, error)) Spec[ssPartialModel, ssPartialExtraSDK] {
 	return Spec[ssPartialModel, ssPartialExtraSDK]{
 		TypeName: "ss_partial_probe_extra",
 		Subject:  "SS Partial Probe Extra",
 		New:      func() *ssPartialExtraSDK { return &ssPartialExtraSDK{} },
 		Fields: []Field[ssPartialModel, ssPartialExtraSDK]{
-			StringField[ssPartialModel, ssPartialExtraSDK]{
+			Patched(StringField[ssPartialModel, ssPartialExtraSDK]{
 				Wire:  "a",
 				Model: func(m *ssPartialModel) *types.String { return &m.A },
 				SDK:   func(s *ssPartialExtraSDK) **string { return &s.A },
 				Elide: KeepZero,
-			},
-			StringField[ssPartialModel, ssPartialExtraSDK]{
+			}, func(p *ssPartialExtraPatch) *ui.Opt[string] { return &p.A }),
+			Patched(StringField[ssPartialModel, ssPartialExtraSDK]{
 				Wire:  "b",
 				Model: func(m *ssPartialModel) *types.String { return &m.B },
 				SDK:   func(s *ssPartialExtraSDK) **string { return &s.B },
 				Elide: KeepZero,
-			},
+			}, func(p *ssPartialExtraPatch) *ui.Opt[string] { return &p.B }),
 		},
 		Backend: backend,
+		Patch:   documentWrites[ssPartialModel, ssPartialExtraSDK, ssPartialExtraPatch](write),
 	}
 }
 
@@ -1036,9 +854,8 @@ func ssPartialExtraSpec(backend Backend[ssPartialExtraSDK]) Spec[ssPartialModel,
 // final-review's Important 1, reproduced directly: an Extra document maps
 // two fields of the section model (A, B), the same shape usg_geo's four
 // geo_ip_filtering_* attributes take against usg's own 33. The plan sets
-// only A; the Extra's own masked write still gets back BOTH fields in the
-// controller's response (UpdateSettingFields unmarshals the whole document,
-// the same way go-unifi's UpdateSetting does for usg_geo), so B must stay
+// only A; the Extra's own write still gets back BOTH fields in the
+// controller's response, which is the whole document, so B must stay
 // null both right after Write and after the follow-up Read Composite always
 // runs next -- using the SAME plan Write just mutated, exactly as
 // Composite.Create/Update do.
@@ -1055,26 +872,20 @@ func TestSpecSectionExtraFieldThePlanLeftNullStaysNullAfterWriteAndRead(t *testi
 		Set:         func(m *ssModel, o types.Object) { m.Section = o },
 		AttrTypes:   ssPartialAttrTypes(),
 		Spec: ssPartialSpec(Backend[ssPartialSDK]{
-			UpdateFields: func(_ context.Context, _ string, in *ssPartialSDK, _ ...string) (*ssPartialSDK, error) {
-				return in, nil
-			},
 			Read: func(context.Context, string, string) (*ssPartialSDK, error) {
 				return &ssPartialSDK{Name: new("server-name")}, nil
 			},
-		}),
+		}, echo),
 		Extra: []Document[ssPartialModel]{
 			SpecDocument[ssPartialModel, ssPartialExtraSDK]{
 				Spec: ssPartialExtraSpec(Backend[ssPartialExtraSDK]{
-					UpdateFields: func(_ context.Context, _ string, in *ssPartialExtraSDK, _ ...string) (*ssPartialExtraSDK, error) {
-						// The controller's response carries every field this
-						// document maps, whether or not the plan set it -- the
-						// same shape UpdateSettingFields' own unmarshal gives
-						// usg_geo's response.
-						return &ssPartialExtraSDK{A: in.A, B: new("controller-b")}, nil
-					},
 					Read: func(context.Context, string, string) (*ssPartialExtraSDK, error) {
 						return &ssPartialExtraSDK{A: new("controller-a"), B: new("controller-b")}, nil
 					},
+				}, func(in *ssPartialExtraSDK) (*ssPartialExtraSDK, error) {
+					// The controller's response carries every field this
+					// document maps, whether or not the plan set it.
+					return &ssPartialExtraSDK{A: in.A, B: new("controller-b")}, nil
 				}),
 			},
 		},

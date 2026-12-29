@@ -43,7 +43,6 @@ func radiusUserKitSpec() resourcekit.Spec[radiusUserKitModel, ui.Account] {
 		// spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.Account]{
 			GetID: func(s *ui.Account) string { return s.ID },
-			SetID: func(s *ui.Account, id string) { s.ID = id },
 		},
 	}
 }
@@ -85,6 +84,5 @@ func radiusUserKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Account] 
 			return client.ListAccount(ctx, site)
 		},
 		GetID: func(s *ui.Account) string { return s.ID },
-		SetID: func(s *ui.Account, id string) { s.ID = id },
 	}
 }

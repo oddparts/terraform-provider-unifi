@@ -37,9 +37,8 @@ import (
 // -- otherwise the apply would legitimately rewrite the target and the
 // reset would prove nothing.
 //
-// A mask can't reach it: a field mask names top-level keys, so naming
-// source sends the whole nested object, with no way to send
-// source.zone_id but not source.match_opposite_ips.
+// source is one member of the patch, so writing it sends the whole nested
+// object.
 func TestAnUnrelatedApplyInvertsAFirewallRule(t *testing.T) {
 	var policyID string
 

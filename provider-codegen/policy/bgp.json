@@ -2,7 +2,7 @@
   "provider_filled_wires": [
     {
       "structural_name": "frr_bgpd_config",
-      "reason": "The controller refuses a create without frr_bgpd_config, but the provider supplies it: bgp_descriptor.go lists frr_bgpd_config in AlwaysWire and bgpBeforeSend renders it from asn/router_id/peers (via renderFRRConfig) whenever the structured attributes are in use, so a config using those may omit config and the attribute stays Optional+Computed."
+      "reason": "The controller refuses a create without frr_bgpd_config, but the provider supplies it: bgpWriteRendered in bgp_descriptor.go renders it from asn/router_id/peers whenever the structured attributes are in use, so a config using those may omit config and the attribute stays Optional+Computed."
     },
     {
       "structural_name": "uploaded_file_name",

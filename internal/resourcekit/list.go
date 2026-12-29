@@ -158,15 +158,7 @@ func (r *Resource[M, S]) List(
 		return
 	}
 
-	// Prefetch runs here once, and AfterReceive runs per object below -- the
-	// same order Read uses, so a listed object and a read one go through the
-	// same steps. ReadDefault (see field.go) only solves this for a
-	// transform needing nothing but the object; a surface like port_profile
-	// needs the site's whole network inventory, which no Field accessor can
-	// reach, so the hooks have to run here too.
-	//
-	// Prefetch runs once, not per object: it's scoped to the site, and
-	// calling it inside the loop would turn one request into one per result.
+	// Once for the site, not per object, which would be one request per result.
 	prefetched, prefetchDiags := r.prefetch(ctx, site)
 	if prefetchDiags.HasError() {
 		stream.Results = list.ListResultsStreamDiagnostics(prefetchDiags)
@@ -193,11 +185,11 @@ func (r *Resource[M, S]) List(
 				ctx, path.Root("id"), types.StringValue(r.Spec.Backend.GetID(object)))...)
 
 			// A list has no prior and says so with a zero model: nothing was
-			// recorded for these objects, so a hook that carries a value
+			// recorded for these objects, so a field that carries a value
 			// forward must see that rather than see the previous element's.
 			var model M
-			var prior M
-			result.Diagnostics.Append(r.receive(ctx, object, &model, prior, site, false, prefetched)...)
+			result.Diagnostics.Append(r.receive(ctx, object, &model, site,
+				Received[M]{Prefetched: prefetched})...)
 			*r.Spec.Timeouts(&model) = nullTimeouts()
 			result.Diagnostics.Append(result.Resource.Set(ctx, model)...)
 

@@ -426,16 +426,16 @@
     ]
   },
   "resolved_capabilities": {
-    "SDK-masked-update": "Backend.Update plus buildUpdateBody: for an SDK with no Update<T>Fields the kit fetches the current object and applies only the masked fields onto it, so the object sent is the one that came back from Get. client's entry was ALSO stale -- UpdateClientFields exists.",
-    "always-wire": "AlwaysWire, for wire fields a hook derives that no plan names",
+    "SDK-masked-update": "Spec.Patch over the SDK's typed patches, which send only the members a field sets",
+    "always-wire": "CustomField.Write, for wire fields derived from attributes that do not name them",
     "custom-scalar": "StringLikeField[M,S,T basetypes.StringValuable]",
-    "list-hooks": "Prefetch once + AfterReceive per object in the List path",
+    "list-hooks": "Prefetch once, then every field's own read per object in the List path",
     "model-conditional": "WriteWhen func(*M) bool, gating ToSDK and SetInPlan",
-    "nested": "FOUR kinds, by SDK shape. ObjectField for a model object backed by a real **E on the SDK and ObjectListField for a *[]E, both with NestedProblems checking the element type for force-emitted members a top-level mask cannot reach; ObjectSetField for the set-shaped case; and ScatteredObjectField for the shape the other three cannot express -- one model object distributed across several flat SDK fields, carrying its own wire-name list so every attribute it writes reaches the mask. Choosing between them is a per-surface measurement: firewall_policy's three objects have real SDK structs, and the seven blocked surfaces' do not.",
+    "nested": "By SDK shape. ObjectField for a model object backed by a real **E on the SDK and ObjectListField for a *[]E, both with NestedProblems checking the element type for force-emitted members; ObjectSetField for the set-shaped case; and CustomField for one model object distributed across several flat SDK fields. Choosing between them is a per-surface measurement: firewall_policy's three objects have real SDK structs, and the seven blocked surfaces' do not.",
     "nullable-duration": "DurationPtrField, distinguishing nil from a pointer to zero",
     "omit-zero-int": "Int64PtrField.OmitZero, a write rule distinct from Elide's read rule",
     "pointer-string": "StringLikePtrField, omitting the empty string the controller rejects",
-    "preWriteHook": "Prefetch/BeforeSend/AfterReceive, now wired into Read and Update as well as Create",
+    "preWriteHook": "Prefetch, whose result every field sees on a write and on a read",
     "read-default": "ReadDefault on StringField, substituted in ToModel so the list path gets it too",
     "typed-collection": "StringSetField.ElementType for the state element type, plus KeepPrior for the spelling already in state -- a Set identifies members by string value, so the element type's semantic equality never reaches the set"
   }

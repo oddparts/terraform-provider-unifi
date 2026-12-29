@@ -57,9 +57,6 @@ func TestEveryKitSurfaceWritesTheMembersItNames(t *testing.T) {
 // every field names the patch member it sets, and returns its name.
 func patchedSurface[M, S any](t *testing.T, spec resourcekit.Spec[M, S]) string {
 	t.Helper()
-	if spec.Patch == nil {
-		t.Errorf("%s has no Patch", spec.TypeName)
-	}
 	for _, problem := range spec.PatchProblems() {
 		t.Error(problem)
 	}

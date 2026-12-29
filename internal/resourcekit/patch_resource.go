@@ -132,7 +132,7 @@ func (r *Resource[M, S]) settle(
 	ctx context.Context, w written[M, S], answer *S, state *tfsdk.State,
 ) (*M, diag.Diagnostics) {
 	model := *w.known
-	diags := r.receivePatched(ctx, answer, &model, w.site,
+	diags := r.receive(ctx, answer, &model, w.site,
 		Received[M]{Known: *w.known, Written: true, Prefetched: w.prefetched})
 	diags.Append(state.Set(ctx, &model)...)
 	if diags.HasError() {
@@ -187,21 +187,8 @@ func replaceAt(root tftypes.Value, at *tftypes.AttributePath, with tftypes.Value
 	return replaced
 }
 
-// receive reads one answer into model on whichever path the Spec is on. prior
-// is what is known already; see AfterReceive and Received.
+// receive reads one answer into model.
 func (r *Resource[M, S]) receive(
-	ctx context.Context, sdk *S, model *M, prior M, site string, imported bool, prefetched any,
-) diag.Diagnostics {
-	if r.Spec.Patch != nil {
-		return r.receivePatched(ctx, sdk, model, site,
-			Received[M]{Known: prior, Imported: imported, Prefetched: prefetched})
-	}
-	diags := r.Spec.ToModel(ctx, sdk, model, site)
-	diags.Append(r.afterReceive(ctx, sdk, model, prior, prefetched)...)
-	return diags
-}
-
-func (r *Resource[M, S]) receivePatched(
 	ctx context.Context, sdk *S, model *M, site string, in Received[M],
 ) diag.Diagnostics {
 	var diags diag.Diagnostics

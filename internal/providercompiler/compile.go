@@ -133,7 +133,7 @@ func Compile(input CompileInput) (Result, error) {
 	}
 
 	// Wires the policy opts out of the force-to-Required rule: required on the
-	// wire, but supplied by the provider (AlwaysWire + a BeforeSend fill), so
+	// wire, but supplied by the provider, so
 	// the attribute stays user-optional. Removed from requiredWires here so
 	// nothing below forces them; the marked set is carried to the mapping row
 	// so the behaviour-agreement suite knows the exception is deliberate. Only

@@ -384,9 +384,8 @@ type flattenedMember struct {
 // providerFilledWire opts one required-on-create wire out of the compiler's
 // rule that a wire the controller refuses a create without is forced Required
 // in the schema. The controller does refuse the create, but the provider
-// supplies the wire itself -- the descriptor lists it in AlwaysWire and a
-// BeforeSend fills a default -- so a config may legitimately omit it and the
-// attribute stays user-optional. Named here, per wire and with a reason,
+// supplies the wire itself -- a field of the descriptor fills in a default --
+// so a config may legitimately omit it and the attribute stays user-optional. Named here, per wire and with a reason,
 // rather than left as a silent gap: the wire is still required on the wire,
 // and forcing it everywhere else must not stop, so the exception is declared
 // where a reviewer can audit it against the descriptor.
@@ -396,8 +395,7 @@ type providerFilledWire struct {
 	StructuralName string `json:"structural_name"`
 	// StructuralSource names the struct it belongs to, empty for the lead.
 	StructuralSource string `json:"structural_source,omitempty"`
-	// Reason says how the provider fills the wire, in prose -- the descriptor
-	// AlwaysWire entry and the BeforeSend that supplies the default. Required:
+	// Reason says how the provider fills the wire, in prose. Required:
 	// the compiler cannot check the fill itself, so a bare flag would assert
 	// the exception with nothing behind it.
 	Reason string `json:"reason"`

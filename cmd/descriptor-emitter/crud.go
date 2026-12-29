@@ -29,11 +29,8 @@ func {{.Stem}}KitSpec() resourcekit.Spec[{{.Model}}, {{.SDK}}] {
 		// unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[{{.SDK}}]{
 			GetID: func(s *{{.SDK}}) string { return s.ID },
-			SetID: func(s *{{.SDK}}, id string) { s.ID = id },
 		},
-{{- if .Patch}}
 		Patch: {{.Stem}}PatchBackend(nil),
-{{- end}}
 	}
 }
 
@@ -58,21 +55,9 @@ func {{.Stem}}KitList() resourcekit.ListSpec[{{.SDK}}] {
 
 func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 	return resourcekit.Backend[{{.SDK}}]{
-{{- if not .Patch}}
-		Create: func(ctx context.Context, site string, in *{{.SDK}}) (*{{.SDK}}, error) {
-			return client.Create{{.Struct}}(ctx, site, in)
-		},
-{{- end}}
 		Read: func(ctx context.Context, site, id string) (*{{.SDK}}, error) {
 			return client.Get{{.Struct}}(ctx, site, id)
 		},
-{{- if not .Patch}}
-		UpdateFields: func(
-			ctx context.Context, site string, in *{{.SDK}}, fields ...string,
-		) (*{{.SDK}}, error) {
-			return client.Update{{.Struct}}Fields(ctx, site, in, fields...)
-		},
-{{- end}}
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.Delete{{.Struct}}(ctx, site, id)
 		},
@@ -80,10 +65,8 @@ func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 			return client.List{{.Struct}}(ctx, site)
 		},
 		GetID: func(s *{{.SDK}}) string { return s.ID },
-		SetID: func(s *{{.SDK}}, id string) { s.ID = id },
 	}
 }
-{{- if .Patch}}
 
 func {{.Stem}}PatchBackend(client *ui.ApiClient) resourcekit.Patcher[{{.Model}}, {{.SDK}}] {
 	return resourcekit.PatchBackend[{{.Model}}, {{.SDK}}, {{.SDK}}Patch]{
@@ -91,7 +74,6 @@ func {{.Stem}}PatchBackend(client *ui.ApiClient) resourcekit.Patcher[{{.Model}},
 		Patch:  client.Patch{{.Struct}},
 	}
 }
-{{- end}}
 `))
 
 // renderCRUD writes the Spec/Schema/List/Backend quartet for a resource the
@@ -124,7 +106,6 @@ func renderCRUD(
 
 	return crudTemplate.Execute(b, struct {
 		Stem, Name, Subject, ListSubject, Model, SDK, Struct, Pascal, SchemaPackage string
-		Patch                                                                       bool
 	}{
 		Stem:          lowerCamelNaive(s.name),
 		Name:          s.name,
@@ -135,7 +116,6 @@ func renderCRUD(
 		Struct:        doc.SDKStruct,
 		Pascal:        pascal,
 		SchemaPackage: schemaPackage,
-		Patch:         s.patch,
 	})
 }
 

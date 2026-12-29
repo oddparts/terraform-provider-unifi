@@ -1676,7 +1676,7 @@ func TestFirewallPolicyEndpointListsUseStateForUnknown(t *testing.T) {
 // so removing it without restating the property would leave the claim
 // nowhere. Same move ap_group's for_wlanconf and radius_profile's
 // tls_enabled got: assert it against the derivation rather than a
-// hand-kept list, since the mask is now computed from Spec.Fields.
+// hand-kept list, since the write is computed from Spec.Fields.
 func Test_firewallPolicyKit_neverWritesTheExposedThree(t *testing.T) {
 	spec := firewallPolicyKitSpec()
 	names := spec.WireNames()

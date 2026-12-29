@@ -50,7 +50,6 @@ func (f *fakeWireguardPeerScopedBackend) factory() func(string) resourcekit.Back
 				return []ui.WireGuardPeer{*f.result}, f.err
 			},
 			GetID: func(s *ui.WireGuardPeer) string { return s.ID },
-			SetID: func(s *ui.WireGuardPeer, id string) { s.ID = id },
 		}
 	}
 }

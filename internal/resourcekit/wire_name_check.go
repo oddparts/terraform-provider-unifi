@@ -9,35 +9,14 @@ import (
 	"strings"
 )
 
-// sortedConditionalWires reads the keys of a scattered field's ConditionalWires
-// by reflection, so the check needs no second type parameter and works for any
-// field kind that grows the member later.
-func sortedConditionalWires(field any) []string {
-	value := reflect.ValueOf(field)
-	if value.Kind() != reflect.Struct {
-		return nil
-	}
-	conditional := value.FieldByName("ConditionalWires")
-	if !conditional.IsValid() || conditional.Kind() != reflect.Map {
-		return nil
-	}
-	names := make([]string, 0, conditional.Len())
-	for _, key := range conditional.MapKeys() {
-		names = append(names, key.String())
-	}
-	sort.Strings(names)
-	return names
-}
-
 // WireNameProblems reports every descriptor field whose Wire disagrees with
 // the SDK struct's own json tag. Wire is hand-transcribed from the SDK
 // struct and differs from the Terraform name often enough to matter
 // (dns_record's name is key, firewall_rule's icmp_v6_typename is
 // icmpv6_typename).
 //
-// A wrong name isn't a compile error or test failure: the mask would name an
-// attribute the controller doesn't have, so the write is silently accepted
-// and the value never changes.
+// A wrong name isn't a compile error: the checks that go by wire name would
+// look at another attribute.
 //
 // This reads the SDK struct directly rather than a mapping file, the same
 // mechanism ElideProblems uses on the model side, which keeps it working for
@@ -65,26 +44,14 @@ func WireNameProblems[M any, S any](spec Spec[M, S]) []string {
 			names := multi.wireNames()
 			if len(names) == 0 {
 				problems = append(problems, fmt.Sprintf(
-					"%s: a field mapping several attributes names none, so nothing it "+
-						"carries reaches the mask", spec.TypeName))
+					"%s: a field mapping several attributes names none, so nothing "+
+						"says what it carries", spec.TypeName))
 				continue
 			}
 			for _, name := range names {
 				if !slices.Contains(tagValues, name) {
 					problems = append(problems, fmt.Sprintf(
-						"%s: field %q is not an attribute of the SDK type; a mask naming it "+
-							"is accepted and changes nothing", spec.TypeName, name))
-				}
-			}
-			// A conditional wire that names nothing is worse than no
-			// declaration: it reads as a guard while silently matching no
-			// wire, so the wire it was meant to protect stays unconditional
-			// with a comment above it saying otherwise.
-			for _, name := range sortedConditionalWires(field) {
-				if !slices.Contains(names, name) {
-					problems = append(problems, fmt.Sprintf(
-						"%s: %q is declared a conditional wire and is not one of the field's "+
-							"wires, so it guards nothing", spec.TypeName, name))
+						"%s: field %q is not an attribute of the SDK type", spec.TypeName, name))
 				}
 			}
 			continue
@@ -118,26 +85,10 @@ func WireNameProblems[M any, S any](spec Spec[M, S]) []string {
 		}
 		if tag != field.WireName() {
 			problems = append(problems, fmt.Sprintf(
-				"%s: field %q is %q on the wire; a mask naming the wrong attribute is accepted "+
-					"and changes nothing",
+				"%s: field %q is %q on the wire",
 				spec.TypeName, field.WireName(), tag))
 		}
 	}
-	// The names a hook contributes are checked the same way. A typo here is
-	// invisible: the mask simply lacks the field and the write does nothing.
-	known := map[string]struct{}{}
-	for _, tag := range tags {
-		known[tag] = struct{}{}
-	}
-	for _, name := range spec.AlwaysWire {
-		if _, ok := known[name]; !ok {
-			problems = append(problems, fmt.Sprintf(
-				"%s: AlwaysWire names %q, which is not a json field of the SDK struct; "+
-					"the mask would silently omit it",
-				spec.TypeName, name))
-		}
-	}
-
 	sort.Strings(problems)
 	return problems
 }

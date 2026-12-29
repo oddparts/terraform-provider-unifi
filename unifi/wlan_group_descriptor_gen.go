@@ -50,7 +50,6 @@ func wlanGroupKitSpec() resourcekit.Spec[wlanGroupKitModel, ui.WLANGroup] {
 		// unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.WLANGroup]{
 			GetID: func(s *ui.WLANGroup) string { return s.ID },
-			SetID: func(s *ui.WLANGroup, id string) { s.ID = id },
 		},
 		Patch: wlanGroupPatchBackend(nil),
 	}
@@ -87,7 +86,6 @@ func wlanGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.WLANGroup]
 			return client.ListWLANGroup(ctx, site)
 		},
 		GetID: func(s *ui.WLANGroup) string { return s.ID },
-		SetID: func(s *ui.WLANGroup, id string) { s.ID = id },
 	}
 }
 

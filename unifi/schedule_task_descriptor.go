@@ -17,8 +17,8 @@ import (
 // scheduleTaskKitSpec maps the ScheduleTask struct. action is the sole enum
 // value the SDK records ("upgrade") and defaults to it, so a minimal config
 // is a cron, a once/repeat flag and the devices to upgrade. The four attr_*
-// controller internals stay unmapped, so the derived mask can never offer
-// them back on a write.
+// controller internals stay unmapped, so no write can offer them
+// back.
 func scheduleTaskKitSpec() resourcekit.Spec[scheduleTaskKitModel, ui.ScheduleTask] {
 	return resourcekit.Spec[scheduleTaskKitModel, ui.ScheduleTask]{
 		Patch:    scheduleTaskPatchBackend(nil),
@@ -45,7 +45,6 @@ func scheduleTaskKitSpec() resourcekit.Spec[scheduleTaskKitModel, ui.ScheduleTas
 		// unconfigured spec still needs the identity accessors.
 		Backend: resourcekit.Backend[ui.ScheduleTask]{
 			GetID: func(s *ui.ScheduleTask) string { return s.ID },
-			SetID: func(s *ui.ScheduleTask, id string) { s.ID = id },
 		},
 	}
 }
@@ -102,7 +101,6 @@ func scheduleTaskKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Schedul
 			return client.ListScheduleTask(ctx, site)
 		},
 		GetID: func(s *ui.ScheduleTask) string { return s.ID },
-		SetID: func(s *ui.ScheduleTask, id string) { s.ID = id },
 	}
 }
 

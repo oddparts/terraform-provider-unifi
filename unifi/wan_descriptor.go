@@ -183,7 +183,6 @@ func wanKitSpec() resourcekit.Spec[wanKitModel, ui.Network] {
 		// here otherwise.
 		Backend: resourcekit.Backend[ui.Network]{
 			GetID: func(s *ui.Network) string { return s.ID },
-			SetID: func(s *ui.Network, id string) { s.ID = id },
 		},
 	}
 }
@@ -265,7 +264,6 @@ func wanKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
 			return out, nil
 		},
 		GetID: func(s *ui.Network) string { return s.ID },
-		SetID: func(s *ui.Network, id string) { s.ID = id },
 	}
 }
 

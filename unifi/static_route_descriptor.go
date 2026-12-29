@@ -64,7 +64,6 @@ func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 		// spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.Routing]{
 			GetID: func(s *ui.Routing) string { return s.ID },
-			SetID: func(s *ui.Routing, id string) { s.ID = id },
 		},
 	}
 }
@@ -107,7 +106,6 @@ func staticRouteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Routing]
 			return client.ListRouting(ctx, site)
 		},
 		GetID: func(s *ui.Routing) string { return s.ID },
-		SetID: func(s *ui.Routing, id string) { s.ID = id },
 	}
 }
 

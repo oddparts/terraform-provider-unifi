@@ -228,19 +228,17 @@ func TestAccClientFramework_basic(t *testing.T) {
 				ImportStateKind: resource.ImportBlockWithResourceIdentity,
 			},
 			// allow_existing and skip_forget_on_destroy have no Field -- the
-			// controller has never heard of either -- so nothing in the
-			// Fields walk ToModel and AfterReceive run ever carries a change
-			// to them forward, and an update touching only these two used to
+			// controller has never heard of either -- so nothing the
+			// controller answers carries a change to them, and an update
+			// touching only these two used to
 			// report "Provider produced inconsistent result after apply"
-			// even though the UniFi update had nothing to do. Spec.ApplyPlanToState
-			// overlays every set-and-uncovered plan value back onto state
-			// after Update, which is the generic fix for the same hole
-			// network's vlan had.
+			// even though the UniFi update had nothing to do. An attribute no field
+			// reads keeps its planned value.
 			//
 			// This step has to be LAST: neither attribute has a wire
 			// representation, so nothing survives an import for either --
 			// ImportState always starts a fresh Read from just id/site, and
-			// AfterReceive's import-only defaulting makes the schema's
+			// the import-only defaulting makes the schema's
 			// default the only value import can ever produce.
 			{
 				Config: testAccClientFrameworkConfig_controlFlags(),

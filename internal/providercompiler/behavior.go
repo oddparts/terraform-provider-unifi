@@ -303,7 +303,7 @@ type behaviorWrites struct {
 	// NotServed is set when the release no longer serves the type, to the
 	// reply a known-good create got.
 	NotServed string `json:"not_served,omitempty"`
-	// UpdatePath is the controller path the masked update addresses. Kept so
+	// UpdatePath is the controller path the update addresses. Kept so
 	// a surface with no bootstrap collection (a v2-API resource such as nat)
 	// can still be tied to its empty-family entry by the path's collection
 	// segment.
@@ -778,8 +778,7 @@ func applyMinItemsValidators(fields []fieldPolicy, prefix string, minItems map[s
 
 // providerFilledWires resolves the policy's provider-filled-wire opt-outs
 // against the required-on-create set. Each names a wire the controller
-// refuses a create without, but the provider supplies (the descriptor lists
-// it in AlwaysWire and a BeforeSend fills a default), so a config may omit it
+// refuses a create without, but the provider supplies, so a config may omit it
 // and the attribute stays user-optional -- it must not be forced Required.
 // The returned set is keyed exactly as requiredWires is.
 //

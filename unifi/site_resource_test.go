@@ -74,28 +74,6 @@ func Test_siteFrameworkResource_IdentitySchema(t *testing.T) {
 	}
 }
 
-// TestSiteDescriptorAppliesThePlansDescription pins what the hand
-// applyPlanToState did: an update's plan value for description lands on the
-// state, and the name (which cannot change after creation) is not the plan's
-// to assert.
-func TestSiteDescriptorAppliesThePlansDescription(t *testing.T) {
-	spec := siteKitSpec()
-	plan := siteKitModel{
-		Description: types.StringValue("new-desc"),
-	}
-	state := siteKitModel{
-		Name:        types.StringValue("default"),
-		Description: types.StringValue("old-desc"),
-	}
-	spec.ApplyPlanToState(&plan, &state)
-	if state.Description.ValueString() != "new-desc" {
-		t.Error("expected Description to be copied from plan")
-	}
-	if state.Name.ValueString() != "default" {
-		t.Error("expected Name to keep its state value")
-	}
-}
-
 // TestSiteDescriptorRoundTripsTheSite pins the mapping in both directions:
 // only the description is written (the controller derives everything else), and
 // a read maps id, name and description back.

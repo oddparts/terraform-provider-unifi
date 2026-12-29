@@ -257,7 +257,7 @@ func TestUsgGeoRenamesBlockToActionOnTheWire(t *testing.T) {
 }
 
 // TestUsgGeoIsWrittenOnlyWhenConfigured pins the deleted usgGeoConfigured's
-// own predicate, now falling out of SpecDocument's own empty-mask skip: a
+// own predicate, now falling out of SpecDocument's own empty-patch skip: a
 // plan that names none of the four geo_ip_filtering_* attributes produces
 // an empty patch, and specDocumentWrite returns before writing
 // (and so before any HTTP call) ever runs.

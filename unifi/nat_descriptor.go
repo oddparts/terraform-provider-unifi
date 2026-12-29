@@ -24,8 +24,7 @@ import (
 //   - source_filter and destination_filter are one shared shape (natFilterModel)
 //     over two distinct SDK structs, so they carry hand encode/decode.
 //   - exclude, is_predefined and pppoe_use_base_interface are
-//     controller-managed (schema-computed); ReadOnly keeps them off the write
-//     mask, though a create's full-struct write still carries them.
+//     controller-managed (schema-computed); ReadOnly keeps them off the wire.
 //   - rule_index is Optional+Computed and must not send an Unknown as 0 (0 is
 //     a real index); when unset, natAllocatingCreate may choose one.
 //
@@ -106,9 +105,7 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 		Timeouts: func(m *natKitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: resourcekit.Override(natGenFields(), []resourcekit.Field[natKitModel, ui.Nat]{
 			// exclude, is_predefined and pppoe_use_base_interface are
-			// controller internals: read-only, so they never join the write
-			// mask; a create's full-struct write still sends them as false,
-			// which is the value the controller assigns anyway.
+			// controller internals: read-only, so never sent.
 			resourcekit.ReadOnly[natKitModel, ui.Nat](
 				resourcekit.BoolField[natKitModel, ui.Nat]{
 					Wire:  "exclude",
@@ -251,7 +248,6 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 		// would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.Nat]{
 			GetID: func(s *ui.Nat) string { return s.ID },
-			SetID: func(s *ui.Nat, id string) { s.ID = id },
 		},
 	}
 }
@@ -335,7 +331,6 @@ func natKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Nat] {
 			return client.ListNat(ctx, site)
 		},
 		GetID: func(s *ui.Nat) string { return s.ID },
-		SetID: func(s *ui.Nat, id string) { s.ID = id },
 	}
 }
 

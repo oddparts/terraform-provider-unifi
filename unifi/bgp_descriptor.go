@@ -166,7 +166,6 @@ func bgpKitSpec() resourcekit.Spec[bgpKitModel, ui.BGPConfig] {
 		// ToModel on an unconfigured spec does not dereference nil.
 		Backend: resourcekit.Backend[ui.BGPConfig]{
 			GetID: func(s *ui.BGPConfig) string { return s.ID },
-			SetID: func(s *ui.BGPConfig, id string) { s.ID = id },
 		},
 	}
 }
@@ -191,7 +190,6 @@ func bgpKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.BGPConfig] {
 			return client.DeleteBGPConfig(ctx, site)
 		},
 		GetID: func(s *ui.BGPConfig) string { return s.ID },
-		SetID: func(s *ui.BGPConfig, id string) { s.ID = id },
 	}
 }
 

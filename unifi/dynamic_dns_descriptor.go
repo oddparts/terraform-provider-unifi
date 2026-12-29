@@ -27,7 +27,6 @@ func dynamicDNSKitSpec() resourcekit.Spec[dynamicDnsKitModel, ui.DynamicDNS] {
 		// unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.DynamicDNS]{
 			GetID: func(s *ui.DynamicDNS) string { return s.ID },
-			SetID: func(s *ui.DynamicDNS, id string) { s.ID = id },
 		},
 	}
 }
@@ -67,7 +66,6 @@ func dynamicDNSKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DynamicDN
 			return client.ListDynamicDNS(ctx, site)
 		},
 		GetID: func(s *ui.DynamicDNS) string { return s.ID },
-		SetID: func(s *ui.DynamicDNS, id string) { s.ID = id },
 	}
 }
 

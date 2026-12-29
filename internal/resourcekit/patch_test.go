@@ -212,6 +212,9 @@ func TestPatchProblems(t *testing.T) {
 	if got := strings.Count(problems, "\n") + 1; got != 3 {
 		t.Errorf("%d problems, want 3:\n%s", got, problems)
 	}
+	if got := (Spec[patchModel, patchSDK]{TypeName: "bare"}).PatchProblems(); len(got) != 1 {
+		t.Errorf("a spec with no Patch reports %v, want one problem", got)
+	}
 }
 
 // A provider's own patch embeds the SDK's.

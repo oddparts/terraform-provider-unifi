@@ -35,8 +35,8 @@ type fakeDNSRecordBackend struct {
 	err       error
 }
 
-// backend renders the fake as the closures the kit takes. GetID and SetID are
-// the real ones, not fakes: a lying identity accessor would make every
+// backend renders the fake as the closures the kit takes. GetID is the
+// real one, not a fake: a lying identity accessor would make every
 // assertion below about the fake, not the resource.
 func (f *fakeDNSRecordBackend) backend() resourcekit.Backend[ui.DNSRecord] {
 	return resourcekit.Backend[ui.DNSRecord]{
@@ -55,7 +55,6 @@ func (f *fakeDNSRecordBackend) backend() resourcekit.Backend[ui.DNSRecord] {
 			return []ui.DNSRecord{*f.result}, f.err
 		},
 		GetID: func(s *ui.DNSRecord) string { return s.ID },
-		SetID: func(s *ui.DNSRecord, id string) { s.ID = id },
 	}
 }
 

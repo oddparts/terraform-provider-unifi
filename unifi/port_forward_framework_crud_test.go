@@ -539,7 +539,7 @@ func TestPortForwardUpdateLeavesSourceLimitingThePlanDoesNotDeclare(t *testing.T
 	for _, wire := range sourceLimitingWires {
 		if _, sent := body[wire]; sent {
 			t.Errorf("%s reached the controller although the plan declares no "+
-				"source_limiting block; the mask is carrying a name the plan did not set", wire)
+				"source_limiting block", wire)
 		}
 	}
 
@@ -560,7 +560,7 @@ func TestPortForwardUpdateLeavesSourceLimitingThePlanDoesNotDeclare(t *testing.T
 	for _, wire := range sourceLimitingWires {
 		if _, sent := body[wire]; !sent {
 			t.Errorf("%s did not reach the controller although the plan declares the block; "+
-				"a name missing from the mask is a value the practitioner set and the apply drops", wire)
+				"the apply drops a value the practitioner set", wire)
 		}
 	}
 }

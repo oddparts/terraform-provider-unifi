@@ -272,68 +272,6 @@ func Test_radiusUserResource_IdentitySchema(t *testing.T) {
 	}
 }
 
-func Test_radiusUserResource_applyPlanToState(t *testing.T) {
-	t.Run("plan values override state", func(t *testing.T) {
-		plan := &radiusUserKitModel{
-			Name:             types.StringValue("new-name"),
-			Password:         types.StringValue("new-pass"),
-			TunnelType:       types.Int64Value(13),
-			TunnelMediumType: types.Int64Value(6),
-			NetworkID:        types.StringValue("net-xyz"),
-			VLAN:             types.Int64Value(200),
-			TunnelConfigType: types.StringValue("802.1x"),
-		}
-		state := &radiusUserKitModel{
-			ID:               types.StringValue("existing-id"),
-			Name:             types.StringValue("old-name"),
-			Password:         types.StringValue("old-pass"),
-			TunnelType:       types.Int64Value(3),
-			TunnelMediumType: types.Int64Value(6),
-			NetworkID:        types.StringNull(),
-			VLAN:             types.Int64Null(),
-			TunnelConfigType: types.StringNull(),
-		}
-		radiusUserKitSpec().ApplyPlanToState(plan, state)
-		if state.Name.ValueString() != "new-name" {
-			t.Errorf("Name = %q, want new-name", state.Name.ValueString())
-		}
-		if state.TunnelType.ValueInt64() != 13 {
-			t.Errorf("TunnelType = %d, want 13", state.TunnelType.ValueInt64())
-		}
-		if state.VLAN.ValueInt64() != 200 {
-			t.Errorf("VLAN = %d, want 200", state.VLAN.ValueInt64())
-		}
-		// ID must be preserved (applyPlanToState doesn't touch it)
-		if state.ID.ValueString() != "existing-id" {
-			t.Errorf("ID was modified, want existing-id, got %q", state.ID.ValueString())
-		}
-	})
-
-	t.Run("null plan values leave state unchanged", func(t *testing.T) {
-		plan := &radiusUserKitModel{
-			Name:             types.StringNull(),
-			Password:         types.StringNull(),
-			TunnelType:       types.Int64Null(),
-			TunnelMediumType: types.Int64Null(),
-			NetworkID:        types.StringNull(),
-			VLAN:             types.Int64Null(),
-			TunnelConfigType: types.StringNull(),
-		}
-		state := &radiusUserKitModel{
-			Name:             types.StringValue("keep-name"),
-			TunnelType:       types.Int64Value(3),
-			TunnelMediumType: types.Int64Value(6),
-		}
-		radiusUserKitSpec().ApplyPlanToState(plan, state)
-		if state.Name.ValueString() != "keep-name" {
-			t.Errorf("Name should be preserved, got %q", state.Name.ValueString())
-		}
-		if state.TunnelType.ValueInt64() != 3 {
-			t.Errorf("TunnelType should be preserved, got %d", state.TunnelType.ValueInt64())
-		}
-	})
-}
-
 func Test_radiusUserResource_modelToRadiusUser(t *testing.T) {
 	ctx := context.Background()
 

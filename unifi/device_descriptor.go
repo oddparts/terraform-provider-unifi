@@ -93,7 +93,6 @@ func deviceKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Device] {
 			return client.ListDevice(ctx, site)
 		},
 		GetID: func(s *ui.Device) string { return s.ID },
-		SetID: func(s *ui.Device, id string) { s.ID = id },
 	}
 }
 

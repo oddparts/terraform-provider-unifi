@@ -105,7 +105,6 @@ func dpiAppKitSpec() resourcekit.Spec[dpiAppKitModel, ui.DpiApp] {
 		// unconfigured spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.DpiApp]{
 			GetID: func(s *ui.DpiApp) string { return s.ID },
-			SetID: func(s *ui.DpiApp, id string) { s.ID = id },
 		},
 		Patch: dpiAppPatchBackend(nil),
 	}
@@ -142,7 +141,6 @@ func dpiAppKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DpiApp] {
 			return client.ListDpiApp(ctx, site)
 		},
 		GetID: func(s *ui.DpiApp) string { return s.ID },
-		SetID: func(s *ui.DpiApp, id string) { s.ID = id },
 	}
 }
 

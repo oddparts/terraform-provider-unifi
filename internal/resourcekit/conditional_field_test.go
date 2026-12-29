@@ -100,14 +100,14 @@ func TestTheWritePredicateSuppressesTheWrite(t *testing.T) {
 	}
 }
 
-func TestASuppressedFieldIsAlsoOutOfTheWireMask(t *testing.T) {
+func TestASuppressedFieldIsNotSetInPlan(t *testing.T) {
 	f := nextHopField()
 	set := routeModel{
 		Type:    types.StringValue("interface-route"),
 		NextHop: iptypes.NewIPAddressValue("192.0.2.1"),
 	}
 	if f.SetInPlan(&set) {
-		t.Error("a suppressed field reported SetInPlan, so it would be named in the wire mask")
+		t.Error("a suppressed field reported SetInPlan, so it would be written")
 	}
 	set.Type = types.StringValue("nexthop-route")
 	if !f.SetInPlan(&set) {
@@ -136,7 +136,7 @@ func TestThePredicateWorksOnAPlainStringField(t *testing.T) {
 		t.Errorf("interface was sent on a nexthop-route: %q", util.OrZero(sdk.Interface))
 	}
 	if f.SetInPlan(&model) {
-		t.Error("the suppressed plain field is still in the wire mask")
+		t.Error("the suppressed plain field still reports SetInPlan")
 	}
 }
 

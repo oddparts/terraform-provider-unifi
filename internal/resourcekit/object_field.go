@@ -16,9 +16,8 @@ import (
 // what the kind adds is checking whether the nested SDK type carries members
 // the schema does not declare and the wire cannot omit.
 //
-// That check has to live here because a field mask names top-level keys only,
-// so masking a nested object sends the whole thing -- there's no way to send
-// source.zone_id but not source.match_mac. A force-emitted member the model
+// That check has to live here because a patch member carries the nested object
+// whole -- there's no way to send source.zone_id but not source.match_mac. A force-emitted member the model
 // doesn't carry then goes as a Go zero on every apply, invisibly to the
 // descriptor author.
 //
@@ -87,38 +86,6 @@ func (f ObjectField[M, S, E]) SetInPlan(plan *M) bool {
 	return !value.IsNull() && !value.IsUnknown()
 }
 
-// CopyPlanToState merges member by member rather than replacing the object: a
-// wholesale copy would write an unknown Computed member's plan value into
-// state (firewall_policy's matching_target_type does this on create), and
-// Terraform rejects an unknown after apply.
-func (f ObjectField[M, S, E]) CopyPlanToState(plan, state *M) {
-	planned, current := *f.Model(plan), *f.Model(state)
-	if planned.IsNull() || planned.IsUnknown() {
-		return
-	}
-	if current.IsNull() || current.IsUnknown() {
-		*f.Model(state) = planned
-		return
-	}
-	merged := make(map[string]attr.Value, len(f.AttrTypes))
-	for name, value := range current.Attributes() {
-		merged[name] = value
-	}
-	for name, value := range planned.Attributes() {
-		if value.IsUnknown() {
-			continue
-		}
-		merged[name] = value
-	}
-	object, diags := types.ObjectValue(f.AttrTypes, merged)
-	if diags.HasError() {
-		// A merge that cannot be typed leaves state alone rather than writing a
-		// half-built object; the diagnostics surface at the write instead.
-		return
-	}
-	*f.Model(state) = object
-}
-
 // nestedMemberChecker is what NestedProblems needs from a field without knowing
 // its element type.
 type nestedMemberChecker interface {
@@ -184,9 +151,8 @@ func nestedTypeProblems(
 			continue
 		}
 		problems = append(problems, wire+"."+name+" is emitted unconditionally by "+
-			element.Name()+", and the object does not declare it. A field mask names "+
-			"top-level keys, so masking "+wire+" sends the whole nested object and this "+
-			"member goes as its Go zero on every apply. Declare it, or name it in the "+
+			element.Name()+", and the object does not declare it. A patch sends "+
+			wire+" as a whole object, so this member goes as its Go zero on every apply. Declare it, or name it in the "+
 			"field's Unmodelled list to record that sending its zero is harmless.")
 	}
 	return problems
@@ -293,63 +259,6 @@ func (f ObjectListField[M, S, E]) ToModel(ctx context.Context, sdk *S, model *M)
 func (f ObjectListField[M, S, E]) SetInPlan(plan *M) bool {
 	value := *f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
-}
-
-// CopyPlanToState replaces the list wholesale when the plan is fully known:
-// list elements have no identity, so a merge across a reordering could graft
-// a computed value onto a different element than the one it came from.
-//
-// A plan whose elements hold unknown members (a Computed member planned
-// unknown, so the descriptor can carry it by key) cannot be copied: state
-// must not hold an unknown. Each unknown member takes the controller's answer
-// from the response element at the same index. That answer is to this write,
-// which sent the elements in the plan's order, so the indexes correspond; a
-// response of a different length leaves the response as state.
-func (f ObjectListField[M, S, E]) CopyPlanToState(plan, state *M) {
-	if !f.SetInPlan(plan) {
-		return
-	}
-	planned := *f.Model(plan)
-	if !listHoldsUnknown(planned) {
-		*f.Model(state) = planned
-		return
-	}
-	current := *f.Model(state)
-	if current.IsNull() || current.IsUnknown() || len(current.Elements()) != len(planned.Elements()) {
-		return
-	}
-	merged := make([]attr.Value, 0, len(planned.Elements()))
-	for i, element := range planned.Elements() {
-		plannedObject, ok := element.(types.Object)
-		answered, ok2 := current.Elements()[i].(types.Object)
-		if !ok || !ok2 {
-			return
-		}
-		attrs := make(map[string]attr.Value, len(f.AttrTypes))
-		for name, value := range plannedObject.Attributes() {
-			if value.IsUnknown() {
-				value = answered.Attributes()[name]
-			}
-			attrs[name] = value
-		}
-		object, diags := types.ObjectValue(f.AttrTypes, attrs)
-		if diags.HasError() {
-			return
-		}
-		merged = append(merged, object)
-	}
-	list, diags := types.ListValue(types.ObjectType{AttrTypes: f.AttrTypes}, merged)
-	if diags.HasError() || listHoldsUnknown(list) {
-		return
-	}
-	*f.Model(state) = list
-}
-
-// listHoldsUnknown reports whether any value in the list, at any depth, is
-// unknown.
-func listHoldsUnknown(list types.List) bool {
-	value, err := list.ToTerraformValue(context.Background())
-	return err != nil || !value.IsFullyKnown()
 }
 
 func (f ObjectListField[M, S, E]) nestedProblems() []string {

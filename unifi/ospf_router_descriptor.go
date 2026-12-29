@@ -194,7 +194,6 @@ func ospfRouterKitSpec() resourcekit.Spec[ospfRouterKitModel, ui.OSPFRouter] {
 		// unconfigured spec still needs the identity accessors.
 		Backend: resourcekit.Backend[ui.OSPFRouter]{
 			GetID: func(s *ui.OSPFRouter) string { return s.ID },
-			SetID: func(s *ui.OSPFRouter, id string) { s.ID = id },
 		},
 		Patch: ospfRouterPatchBackend(nil),
 	}
@@ -278,7 +277,6 @@ func ospfRouterKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.OSPFRoute
 			return client.ListOSPFRouter(ctx, site)
 		},
 		GetID: func(s *ui.OSPFRouter) string { return s.ID },
-		SetID: func(s *ui.OSPFRouter, id string) { s.ID = id },
 	}
 }
 

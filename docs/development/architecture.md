@@ -24,7 +24,7 @@ file repeated boilerplate that every other resource also wrote.
 a `Spec[M, S]` (model type `M`, SDK struct type `S`) plus a `Backend[S]` bound
 to a real client, wired into `resourcekit.Resource[M, S]`, which implements
 `resource.Resource` generically. A surface author writes the list of `Field`s
-that map `M`'s attributes onto `S`'s, plus whatever hooks and backend closures
+that map `M`'s attributes onto `S`'s, plus whatever custom fields and backend closures
 that surface needs.
 
 Every one of the provider's 34 managed resources is kit-served. Thirty-three
@@ -42,20 +42,16 @@ implementation remains in the provider.
 A kit-served resource is composed from two generic structs, both in
 `internal/resourcekit/resource.go`:
 
-- **`Backend[S]`** is the SDK client, reached through closures instead of an
-  interface the SDK would have to satisfy. `Create`, `Read`, `Update`,
-  `Delete`, `List`, `GetID`, `SetID` are functions bound to real methods on
-  `*unifi.ApiClient`: `client.CreateDNSRecord`, `client.GetDNSRecord`, and so
-  on. The method names are the one part of a resource the mapping artifact
-  does not carry. `UpdateDNSRecordFields` is a different method from
-  `UpdateDNSRecord`, and choosing between them decides what the provider may
-  overwrite; no generator can infer that from a naming convention. Binding it
-  as a closure means a wrong or renamed method fails at compile time, in the
-  file that got it wrong, instead of at a runtime call the type system could
-  not check.
+- **`Backend[S]`** is the SDK client's reads and its delete, reached through
+  closures instead of an interface the SDK would have to satisfy. `Read`,
+  `ReadByName`, `Delete` and `List` are bound to real methods on
+  `*unifi.ApiClient` (`client.GetDNSRecord` and so on), and `GetID` reads the
+  object's identity. The method names are the one part of a resource the
+  mapping artifact does not carry. Binding them as closures means a wrong or
+  renamed method fails at compile time, in the file that got it wrong.
 
 - **`Spec[M, S]`** is everything about one resource that varies: its type
-  name, its `Field` list, its hooks, and the accessors for the three
+  name, its `Field` list, its `Patch`, its hooks, and the accessors for the three
   attributes every managed surface carries but no policy declares as a field
   (`ID`, `Site`, `Timeouts`). These are closures for the same reason
   `Backend`'s methods are: an interface with setters needs pointer receivers,
@@ -63,38 +59,9 @@ A kit-served resource is composed from two generic structs, both in
   in the package. A closure costs three lines per resource and is checked the
   same way the fields are.
 
-Create has two shapes, and exactly one applies per surface. `Backend.Create`
-POSTs a whole new object. That is correct wherever the controller holds
-nothing yet, so an attribute the plan left unset takes a controller default
-instead of overwriting a live value. `Backend.CreateFields` is a masked PATCH,
-built the same way as an update, for a surface whose object the controller
-already holds. Two surfaces take the second shape. `unifi_device` always does,
-because the provider *adopts* a device instead of creating it: the hardware
-exists, fully configured, before Terraform ever names it. `unifi_wan` does
-because its create can turn into an adoption mid-flight. The POST goes out
-first, and on a `WanConfigurationForNetworkGroupAlreadyExists` conflict it
-overlays the existing WAN, where only a mask keeps the plan's unset fields
-from zeroing an interface's live config. Exactly one of the two may be set. If
-a descriptor supplies both or neither, the kit refuses at build time with a
-panic-safe error (not a compile error, since the choice is per-instance), and
-`TestEveryKitWritePathIsClassified` pins the two patching creates by name.
-
-Update has only one shape. `Backend.UpdateFields` is a field-masked write (the
-model this provider is built around; see below), and every kit descriptor sets
-it. The kit once had a whole-object alternative, `Backend.Update`, which
-fetched the object fresh and applied only the masked fields onto *that*,
-getting the safety of a field-masked write through fetch-then-patch instead of
-through the wire encoding. No registered surface ever set it, so it was
-removed. The surfaces that once wrote whole objects by hand (BGP, dynamic DNS,
-power supervisor, site, WireGuard peer, WAN and every `unifi_setting` section)
-all set `UpdateFields` now, and `Update<T>Fields` exists on the pinned SDK for
-every one of their types. One `UpdateFields` closure still ends in a
-whole-object PUT, because the mask cannot express what it needs:
-`setting_usg`'s `ip_filtering` lives *inside* the `usg_geo` document, and a
-mask names top-level keys only. So the closure fetches `usg_geo`, applies the
-masked fields onto that document's `IPFiltering`, and sends the parent back.
-That is fetch-then-patch, the safety the removed `Backend.Update` offered,
-kept in the one place it is the only option.
+`Spec.Patch` is the write half: a `PatchBackend[M, S, P]` over the SDK's typed
+patch `P` for this object, with one function for a create and one for an
+update. See "The write model" below.
 
 ## Field: the mapping unit
 
@@ -106,17 +73,14 @@ type Field[M any, S any] interface {
     ToSDK(ctx context.Context, model *M, sdk *S) diag.Diagnostics
     ToModel(ctx context.Context, sdk *S, model *M) diag.Diagnostics
     SetInPlan(plan *M) bool
-    CopyPlanToState(plan, state *M)
 }
 ```
 
-`SetInPlan` is the interface's load-bearing method, because a create and an
-update share one concept: *presence*. A create sends every field the plan set
-(everything else takes a controller default); an update sends only the fields
-the plan set, named explicitly in a mask (everything else keeps the
-controller's current value). One predicate answers both questions, so a field
-kind that gets presence right is right on both write paths at once, and one
-that gets it wrong is wrong on both.
+`Patched` and `PatchedSlice` wrap a kind into a `PatchField`, which writes
+itself into the SDK patch. `SetInPlan` decides whether it does, because a
+create and an update share one concept: *presence*. Both send only the
+attributes the plan set. On a create everything else takes a controller
+default, and on an update it keeps the controller's current value.
 
 Every field kind is a small closure-based struct, not a shared kind driven by
 reflection or struct tags. The easier option was rejected on purpose: the
@@ -147,23 +111,19 @@ instead of trusting the author to have transcribed it correctly.
 
 Each kind below exists because the others could not express one surface's SDK
 shape. They live in `internal/resourcekit/field.go`, `conditional_field.go`,
-`object_field.go`, and `scattered_object_field.go`.
+`object_field.go`, and `patch_custom.go`.
 
 **Scalars**: `StringField`, `BoolField`, `Int64Field` map a plain Terraform
 scalar to a plain Go scalar. `BoolField` has no `Elide` on purpose: a `false`
-read back from the controller is a value, not an absence, so nulling it on
-zero would fight a configuration that legitimately set it. `StringField` and
-`BoolField` accept a `WriteWhen` predicate that suppresses both the write and
-the field's presence in the update mask. A field can be silenced entirely
-under some other attribute's condition, and because the predicate gates the
-mask as well as the write, a suppressed field can never be named on the wire
-carrying a stale value. `Int64Field` has neither: it is `Wire`, `Model`, `SDK`
-and `Elide`, and an integer wire that needs a condition takes
-`Int64PtrField`'s three states or a hook instead. `StringField` also carries
-`ReadDefault`, the value the model takes when the controller reports the
-attribute empty. It sits on the field instead of in a hook because `List`
-builds its models from `ToModel` without running any hook, and a hook-based
-default would read one way through the resource and another through the list.
+read back from the controller is a value, not an absence, so nulling it on zero
+would fight a configuration that legitimately set it. `StringField` and
+`BoolField` accept a `WriteWhen` predicate that keeps the field off the wire
+under some other attribute's condition. `Int64Field` has neither: it is `Wire`,
+`Model`, `SDK` and `Elide`, and an integer wire that needs a condition takes
+`Int64PtrField`'s three states or a custom field instead. `StringField` also
+carries `ReadDefault`, the value the model takes when the controller reports
+the attribute empty. A list reads its objects through the same fields, so it
+sees the same default.
 
 **Pointer scalars**: `Int64PtrField` and `BoolPtrField` map to `*int64` /
 `*bool` on the SDK side, for a field where the SDK itself distinguishes three
@@ -196,7 +156,7 @@ controller's own spelling of a value silently overwrites the practitioner's
 equivalent one, producing a diff nothing can settle.
 
 **`ReadOnly[M, S](inner Field[M, S])`** wraps any field the controller owns:
-read from the API, never sent, and never named in an update mask. It is a
+read from the API and never sent. It is a
 decorator instead of a per-kind flag, so read-only behaviour has one
 implementation instead of one per kind, and a kind added later inherits it for
 free.
@@ -225,144 +185,86 @@ pointer-vs-value, derived values) that top-level fields get. The kind *does*
 provide a check no descriptor can perform on itself: `NestedProblems` walks
 the SDK struct's own JSON tags and reports any member without `omitempty` that
 the object's declared attribute types do not cover and the descriptor has not
-explicitly named as `Unmodelled`. A field mask names top-level keys only (it
-cannot say "send `source.zone_id` but not `source.match_mac`"), so masking the
-parent sends every member the model does not carry as that member's Go zero,
-on every apply.
+explicitly named as `Unmodelled`. The nested object goes out
+whole, so a write sends every member the model does not carry as that member's
+Go zero, on every apply.
 
-**Nested objects with no SDK struct**: `ScatteredObjectField` is for a model
-object whose members are several unrelated flat fields on the SDK type, with
-no struct grouping them (`vpn_client`'s `wireguard` spans ten sibling fields
-on `Network`, related only by the Terraform schema). Its `Wires []string`
-names every SDK field it spans, and *all* of them join the update mask when
-the object is set; naming a subset would write a subset while the apply
-reports success. Two further fields refine that. `ConditionalWires` names a
-wire `Encode` writes only sometimes (with the predicate for when), so the mask
-does not carry a wire go-unifi would then zero out. `ReadOnlyWires` names a
-wire that is decoded but never encoded (a controller-issued key the API
-rejects on write), so it stays out of the mask while still being declared and
-checked against the SDK's JSON tags. Both have their own conformance checks
-(`ConditionalWireProblems`, `MaskedZeroProblems`); see "The validation
-story."
+**Everything else**: `CustomField` is for a mapping no other kind expresses: a
+model object whose members are several flat fields on the SDK type
+(`vpn_client`'s `wireguard` spans ten members of `Network`), a member derived
+from other attributes, or an answer that has to be read against what is
+already known. Its `Write` sets members of the patch and its `Read` sets model
+attributes. `Wires` names the members it covers, so the conformance checks
+still see them. `Extend` adds a `Write` or `Read` to an ordinary field that
+needs a little more.
 
-Write-only has no kind of its own. A generic `WriteOnlyStringField` for a
-`terraform-plugin-framework@v1.19` `WriteOnly` schema attribute was built and
-then removed, because no descriptor ever set it. Terraform nulls a write-only
-attribute in every plan it persists to disk, on both the plan and apply RPCs,
-so by the time `Create` or `Update` runs, the plan carries null for it
-whatever the practitioner wrote. Only `req.Config`, re-evaluated fresh at
-apply, still holds the value. The provider's three write-only attributes
-(`wlan`'s `passphrase_wo`, `vpn_client`'s `wireguard.private_key_wo`, and
-`site_to_site_vpn`'s `pre_shared_key_wo`) each read config directly in a
-hand-written `BeforeSend` hook and stash the value onto the working model
-before the rest of the write path runs, then null it back out of the model in
-`AfterReceive` so it never survives into recorded state. A shared kind would
-only have centralized the null-and-stash boilerplate. Each surface still makes
-its own judgment about *what* to stash the value onto, so each of the three
-keeps its own hook.
+**Secrets**: `SecretField` is a secret with a plain attribute and a write-only
+one. Terraform nulls a write-only attribute in every plan it persists, so by
+the time `Create` or `Update` runs, only the configuration still holds the
+value. The field takes it from there and keeps it out of state.
+(`vpn_client`'s `wireguard.private_key_wo` sits inside a nested object, so its
+custom field does the same.)
 
-## The three hooks
+## The write model
 
-Most surfaces need none of this: their wire form is a pure function of their
-own attributes, expressible entirely as a `Field` list. Three surfaces are
-not. Instead of letting each invent its own escape hatch, `Spec` declares
-three hook points, all optional:
+A create and an update each build one SDK patch. The kit starts from an empty
+`P` and asks every `PatchField` to apply itself, handing it a `Change[M]`:
 
-```go
-Prefetch     func(ctx context.Context, site string) (any, diag.Diagnostics)
-BeforeSend   func(ctx context.Context, config, effective *M, prior M, sdk *S, prefetched any) diag.Diagnostics
-AfterReceive func(ctx context.Context, sdk *S, model *M, prior M, prefetched any) diag.Diagnostics
-```
+- `Config` is what the practitioner wrote, write-only values included.
+- `Plan` has unknowns where the controller decides.
+- `Prior` is the stored state, nil on create.
+- `Next` is what the object should hold: the plan, with each unknown replaced
+  by the prior value.
+- `Prefetched` is the result of `Spec.Prefetch`.
 
-`port_profile` is why these exist. The practitioner declares which VLANs
+A member no field sets is absent from the patch, and the SDK sends nothing for
+it. For a controller endpoint that merges, that is the whole request. For one
+that replaces the object, the SDK reads the stored object and applies the
+patch to it before sending it back.
+
+`PatchBackend.Create` gets the patch and the change. Most surfaces use
+`CreateFrom`, which turns the patch into the SDK struct an ordinary create
+takes. A surface whose create adopts an object the controller already holds
+does its own: `unifi_device` patches hardware that exists before Terraform
+names it, and `unifi_wan` patches the stored WAN when its POST answers that
+one exists for the network group.
+
+An attribute removed from the configuration is null in the plan and set in
+state. What takes it off the controller differs by endpoint, so each `Patched`
+field states it as a `Clear`: delete the key (an endpoint that replaces the
+whole object), write the type's zero value, or write null. A field with none
+sends nothing, because the controller refuses every one of them or nobody has
+measured which it takes.
+
+After a write, state holds what the controller answered. If a value the plan
+set is not in the answer, the kit reads the object again, since an answer can
+be partial. If the value is still missing, an update fails with an error that
+names the attribute. A create warns instead, because an error would taint the
+new object and the next apply would replace it.
+
+`Received[M]` is the counterpart for reading: a field that needs more than the
+answer gets the model as it was known (the plan after a write, the state on a
+refresh, nothing for a list), whether this is an import or a write, and the
+prefetch. `unifi_device`'s `port_override` is rebuilt from the managed port set
+in state this way, not from every port the switch reports.
+
+## Hooks
+
+`Spec` has three hooks, all optional.
+
+`Prefetch` runs once before a write or a read and hands its result to every
+field. `port_profile` is why it exists. The practitioner declares which VLANs
 *are* tagged; the controller accepts only which are *excluded*. Computing the
 complement needs the site's whole network inventory, an object this resource
-does not own and has to fetch separately. It is also a decision about meaning
-instead of mapping, so a generator should never emit it. `Prefetch` runs
-once, before the SDK object is built, and hands its result to the other two
-hooks.
+does not own and has to fetch separately.
 
-`BeforeSend` takes *two* models, `config` and `effective`, because they answer
-different questions. `config` is what the practitioner literally wrote, for a
-hook that must reject an illegal combination the practitioner actually typed
-(e.g. rejecting `tagged_networkconf_ids` set together with
-`excluded_networkconf_ids`). `effective` is the model the SDK object was just
-built *from* (the plan on create, the state-with-plan-applied on update), for
-a hook that *derives* a value and needs to see everything the object will
-carry, not only what changed. `BeforeSend` also takes `prior`, the model as it
-stood before this apply merged the plan onto it (the zero value on create,
-since nothing held a value before), for a hook that must compare what changed
-instead of seeing only the new plan. `vpn_server` and `vpn_client` use it to
-find a DNS server the new list no longer covers and clear that slot on the
-controller in the same write, instead of leaving a dropped server in place.
+`BeforeDelete` decides whether destroying the *resource* destroys the
+*object*. `unifi_device` is the case: a device is physical hardware, so
+"delete" can only mean "un-adopt," and that has to be opt-in
+(`forget_on_destroy`), never automatic.
 
-`AfterReceive` takes `prior`, the model as it stood before this read
-overwrote it (the plan on create, the state on read, the state-with-plan on
-update). Without it, an attribute no `Field` claims cannot be reconstructed on
-refresh: `unifi_device`'s `port_override` is rebuilt from the *managed* port
-set carried in `prior`, not from every port the switch reports. And an
-attribute a `Field` *does* decode has already been overwritten in `model` by
-the time `AfterReceive` runs, so `prior` is the only place a hook can still
-see what was there before. The clearest case this closed is `vpn_client`'s
-`wireguard` block, written from a config file the provider parses once.
-Without `prior`, every later refresh forgot which mode the practitioner had
-configured and produced an apply Terraform refuses outright instead of a
-diff.
-
-A fourth, narrower hook, `BeforeDelete`, decides whether destroying the
-*resource* destroys the *object*. `unifi_device` is the case: a device is
-physical hardware, so "delete" can only mean "un-adopt," and that has to be
-opt-in (`forget_on_destroy`), never automatic. Without this hook every
-`terraform destroy` targeting a device would forget real hardware whether the
-configuration asked for it or not.
-
-## The masked write model
-
-The update path is built around one question: for this apply, exactly which
-SDK fields may the provider touch?
-
-`Spec.WireFields(plan)` answers it. It walks every `Field`, keeps the ones
-`SetInPlan` reports true for, and collects each one's wire name(s): a
-`ScatteredObjectField` contributes every wire it spans, every other kind
-contributes one. `Spec.AlwaysWire` adds names unconditionally. `BeforeSend`
-derives some attributes from a *different* attribute entirely (again,
-`port_profile`), so nothing in the plan puts them in the mask on their own,
-and without forcing them in, an update could silently write nothing for an
-attribute the practitioner did change. The kit refuses an empty result
-outright: a masked update naming no field is a no-op patch, and the kit
-treats that as a descriptor defect instead of sending it.
-
-`Spec.UnwritableWires` exists because one SDK type, `unifi.Network`, carries
-all seven of the controller's network purposes across five surfaces (`wan`,
-`vpn_client`, `vpn_server`, `site_to_site_vpn`, and plain networks), and
-which of its 275 exported fields the encoder actually emits depends on which
-purpose is set. A field a descriptor declares but the *current* object's
-encoder will not emit is not a "send zero" case (what an omitted mask name
-would normally mean): go-unifi hard-errors on a masked name it never emits at
-all. This hook reports what to drop before the mask reaches the wire, and the
-kit subtracts it, so a purpose-mismatched field never reaches the controller
-as an error the practitioner cannot act on. `network`, `vpn_client` and
-`port_profile` each declare one. `port_profile` does so for a different
-reason: a slot the practitioner never configured stays off the wire instead
-of going out as an empty string.
-
-Every surface goes through this path. No hand-written resource builds and
-sends whole objects outside it, and no hand-rolled mask sits beside the kit's
-own; the masked write is the only update shape the provider has.
-
-Plan wins over response, for anything the plan set. After a create or update
-returns, `Spec.ApplyPlanToState` copies every `Field`-covered attribute the
-plan set back over the response; the response fills in only the attributes
-the plan left null or unknown. The kit does this because a controller's
-response is often *silent*. A VLAN-only network's encoder omits most of that
-surface's wire fields, so trusting the response wholesale would read back
-null or false for values the practitioner explicitly configured, and
-Terraform correctly refuses that as an inconsistent result.
-`copyUncoveredPlanValues` extends the same rule to attributes *no* `Field`
-claims at all. An attribute owned entirely by a hook (network's `vlan`,
-derived by `BeforeSend` into two different wire fields) would otherwise never
-have its plan value copied anywhere, because the generic `Fields` walk never
-visits it.
+`Rehome` finds an object Network 11 stored under a new id, by a key that
+survived the change (a device's MAC).
 
 ## Import routing
 
@@ -455,8 +357,8 @@ per surface:
    generated schema, and `OmitZero` from the SDK's constraint table. It
    invents nothing. It skips a wire the artifacts cannot fully determine,
    leaving it for the hand descriptor to supply, and it skips anything the
-   hand file has already claimed: a `Wire` it names, an `AlwaysWire` or
-   `MappedElsewhere` entry, a nested model it declares its own
+   hand file has already claimed: a `Wire` it names, a `MappedElsewhere`
+   entry, a nested model it declares its own
    `AttributeTypes()` for. The hand descriptor lays its remaining entries over
    the generated list with `resourcekit.Override`; each one is a place where
    the artifacts do not yet determine the mapping.
@@ -473,7 +375,7 @@ would do. Nobody should later "simplify" that back into consuming someone
 else's spec, for the reasons below.
 
 This provider's correctness model is keyed on wire names and is
-pointer-aware. A masked write names wire keys, not attribute names. The
+pointer-aware. A patch names wire keys, not attribute names. The
 conformance censuses compare a descriptor's declared `Wire` against the SDK
 struct's own JSON tag. The SDK's behaviour artifact and its `FieldConstraints`
 table are both keyed by wire name too. And `*int64` versus `int64` is the fact
@@ -517,15 +419,15 @@ honest:
   structural questions of a `Spec` that nothing else checks. `WireNameProblems`
   compares every field's declared `Wire` name against the SDK struct's own
   JSON tag by reflection. The wire name is hand-transcribed, and a typo there
-  still compiles and silently masks a field the controller does not have.
+  still compiles. `PatchProblems` does the same for the patch member a field
+  writes.
   `ElideProblems` compares a field's `Elide` claim against the
   computed/optional/required disposition the generated schema gives the
   attribute. `ZeroReadProblems` runs every field's `ToModel` against a fully
   zeroed SDK object (the one input every surface must tolerate, since the
   controller omits whatever is unset) and reports what panics or produces a
-  value its own type rejects. `NestedProblems` (see `ObjectField`, above) and
-  `MaskedZeroProblems`/`ConditionalWireProblems` (see `ScatteredObjectField`,
-  above) check the two nested-object mask hazards. Each check ships with its
+  value its own type rejects. `NestedProblems` (see `ObjectField`, above)
+  checks the nested-object hazard. Each check ships with its
   own positive control: a test that runs the check against a deliberately
   broken probe and confirms it fires, because a check that never fails looks
   the same as one that was never wired in. Every descriptor's tests in
@@ -541,14 +443,11 @@ honest:
   and the diff to that file is reviewed and committed alongside it. An
   intended schema change shows up as a visible diff and an unintended one as
   a failing test.
-- **Write-path classification** (`unifi/write_paths_test.go`) reads every
-  kit surface's `Backend`, asserts per surface that exactly one of
-  `Create`/`CreateFields` is set, and records which, by name, against the set
-  of kit-served surfaces. This makes "`unifi_device` and `unifi_wan` are the
-  only creates that patch" a checked fact instead of a claim a reader has to
-  take on faith; a third surface joining that list is a decision someone has
-  to state. Update needs no such check: every kit surface's `Backend` has only
-  `UpdateFields` to set.
+- **Write paths** (`unifi/write_paths_test.go`) asserts that every kit surface
+  has a `Patch` and that every field writes the patch member it names.
+- **Recorded requests** (`unifi/testdata/wire`) hold the exact requests each
+  surface sends for a create, for each kind of change and for a removal. A
+  test replays the steps and fails on any difference.
 - **The acceptance suite** (`internal/livetest`, and every
   `_test.go` behind the `acceptance` build tag) runs the real provider against
   a pinned, emulated UniFi controller. It is the only layer that can observe

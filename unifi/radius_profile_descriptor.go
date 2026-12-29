@@ -76,10 +76,7 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 		},
 
 		// tls_enabled and the six x_client_* certificate fields are absent
-		// from the field list on purpose: the mask is derived from Spec.Fields,
-		// so an entry's absence means it can never be written. The x_client_*
-		// six are additionally safe because they carry omitempty and drop out
-		// of encoding on their own.
+		// from the field list on purpose, which keeps them from being written.
 		Fields: resourcekit.Override(radiusProfileGenFields(), []resourcekit.Field[radiusProfileKitModel, ui.RADIUSProfile]{
 			resourcekit.Patched(resourcekit.DurationPtrField[radiusProfileKitModel, ui.RADIUSProfile]{
 				Wire:  "interim_update_interval",
@@ -101,8 +98,7 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[string] { return &p.VLANWLANMode }),
 			// The wire names are plural and the Terraform names are not:
 			// acct_server is the block; acct_servers is what the controller
-			// calls it. A mask naming the Terraform spelling would name a key
-			// the encoding does not carry, which WireNameProblems catches.
+			// calls it.
 			resourcekit.PatchedSlice(resourcekit.ObjectListField[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfileAcctServers]{
 				Wire:      "acct_servers",
 				Model:     func(m *radiusProfileKitModel) *types.List { return &m.AcctServer },
@@ -147,7 +143,6 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 		// spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.RADIUSProfile]{
 			GetID: func(s *ui.RADIUSProfile) string { return s.ID },
-			SetID: func(s *ui.RADIUSProfile, id string) { s.ID = id },
 		},
 	}
 }
@@ -190,7 +185,6 @@ func radiusProfileKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.RADIUS
 			return client.ListRADIUSProfile(ctx, site)
 		},
 		GetID: func(s *ui.RADIUSProfile) string { return s.ID },
-		SetID: func(s *ui.RADIUSProfile, id string) { s.ID = id },
 	}
 }
 

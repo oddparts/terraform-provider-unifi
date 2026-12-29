@@ -50,7 +50,6 @@ func (f CustomField[M, S, P]) ToModel(ctx context.Context, sdk *S, model *M) dia
 
 func (f CustomField[M, S, P]) ToSDK(context.Context, *M, *S) diag.Diagnostics { return nil }
 func (f CustomField[M, S, P]) SetInPlan(*M) bool                              { return false }
-func (f CustomField[M, S, P]) CopyPlanToState(*M, *M)                         {}
 
 // SecretField is a secret with a plain attribute and a write-only one. State
 // holds the plain value only while the plain attribute is in use.
@@ -113,7 +112,6 @@ func (f SecretField[M, S, P]) member(p any) any {
 
 func (f SecretField[M, S, P]) ToSDK(context.Context, *M, *S) diag.Diagnostics { return nil }
 func (f SecretField[M, S, P]) SetInPlan(*M) bool                              { return false }
-func (f SecretField[M, S, P]) CopyPlanToState(*M, *M)                         {}
 
 // Extend runs more after a patched field: write to fill in a member the field
 // left unset, read to correct what it decoded. Either may be nil.

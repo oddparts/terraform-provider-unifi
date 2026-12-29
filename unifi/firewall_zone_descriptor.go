@@ -98,10 +98,7 @@ func firewallZoneKitList() resourcekit.ListSpec[ui.FirewallZone] {
 	}
 }
 
-// firewallZoneKitBackend binds the spec to a client. The masked
-// UpdateFirewallZoneFields sends only the fields the plan set, so the three
-// computed attributes -- _id, zone_key, default_zone -- are never offered
-// back to the controller that authored them.
+// firewallZoneKitBackend binds the spec to a client.
 func firewallZoneKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.FirewallZone] {
 	return resourcekit.Backend[ui.FirewallZone]{
 		Read: func(ctx context.Context, site, id string) (*ui.FirewallZone, error) {
@@ -140,7 +137,6 @@ func firewallZoneKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewal
 			return client.ListFirewallZone(ctx, site)
 		},
 		GetID: func(s *ui.FirewallZone) string { return s.ID },
-		SetID: func(s *ui.FirewallZone, id string) { s.ID = id },
 	}
 }
 

@@ -70,7 +70,6 @@ func siteKitSpec() resourcekit.Spec[siteKitModel, ui.Site] {
 		// spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ui.Site]{
 			GetID: func(s *ui.Site) string { return s.ID },
-			SetID: func(s *ui.Site, id string) { s.ID = id },
 		},
 	}
 }
@@ -122,6 +121,5 @@ func siteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Site] {
 			return client.ListSites(ctx)
 		},
 		GetID: func(s *ui.Site) string { return s.ID },
-		SetID: func(s *ui.Site, id string) { s.ID = id },
 	}
 }

@@ -6,7 +6,6 @@ import (
 	"net/netip"
 	"os"
 	"reflect"
-	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
@@ -410,26 +409,9 @@ func Test_staticRouteIPVersionValidator_ValidateResource(t *testing.T) {
 	}
 }
 
-// The three mapper tests below predate the kit cutover: their assertions are
+// The two mapper tests below predate the kit cutover: their assertions are
 // conformance against the hand-written mapper, with only the calls repointed
-// at Spec.ApplyPlanToState/ToSDK/ToModel.
-
-func Test_staticRouteFrameworkResource_applyPlanToState(t *testing.T) {
-	spec := staticRouteKitSpec()
-	plan := &staticRouteKitModel{
-		Name:    types.StringValue("route1"),
-		Network: types.StringValue("10.0.0.0/8"),
-		Type:    types.StringValue("nexthop-route"),
-	}
-	state := &staticRouteKitModel{}
-	spec.ApplyPlanToState(plan, state)
-	if state.Name.ValueString() != "route1" {
-		t.Error("expected Name to be copied from plan")
-	}
-	if state.Network.ValueString() != "10.0.0.0/8" {
-		t.Error("expected Network to be copied from plan")
-	}
-}
+// at Spec.ToSDK/ToModel.
 
 func Test_staticRouteFrameworkResource_modelToRouting(t *testing.T) {
 	dist := int64(1)
@@ -498,9 +480,8 @@ func Test_staticRouteFrameworkResource_modelToRouting(t *testing.T) {
 	}
 }
 
-// The wire mask must agree with the write: a suppressed field still named in
-// the update mask would put whatever the SDK struct held on the wire.
-func Test_staticRouteFrameworkResource_wireMaskFollowsTheRouteType(t *testing.T) {
+// A route sends the target its type uses and leaves out the other one.
+func Test_staticRouteFrameworkResource_writeFollowsTheRouteType(t *testing.T) {
 	for _, testCase := range []struct {
 		routeType string
 		absent    string
@@ -518,17 +499,12 @@ func Test_staticRouteFrameworkResource_wireMaskFollowsTheRouteType(t *testing.T)
 				Interface: types.StringValue("eth0"),
 				Enabled:   types.BoolValue(true),
 			}
-			fields, err := staticRouteKitSpec().WireFields(plan)
-			if err != nil {
-				t.Fatalf("WireFields: %v", err)
+			body, diags := staticRouteKitSpec().PatchBody(context.Background(), plan, nil)
+			if diags.HasError() {
+				t.Fatal(diags)
 			}
-			if slices.Contains(fields, testCase.absent) {
-				t.Errorf(
-					"a %s names %q on the wire: %v",
-					testCase.routeType,
-					testCase.absent,
-					fields,
-				)
+			if _, sent := body[testCase.absent]; sent || body["name"] != "route1" {
+				t.Errorf("a %s sends %v, want the name and no %s", testCase.routeType, body, testCase.absent)
 			}
 		})
 	}

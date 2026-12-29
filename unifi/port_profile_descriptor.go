@@ -130,7 +130,6 @@ func portProfileKitSpec() resourcekit.Spec[ppModel, ppSDK] {
 		// spec would otherwise dereference nil.
 		Backend: resourcekit.Backend[ppSDK]{
 			GetID: func(s *ppSDK) string { return s.ID },
-			SetID: func(s *ppSDK, id string) { s.ID = id },
 		},
 	}
 }
@@ -172,7 +171,6 @@ func portProfileKitBackend(client *ui.ApiClient) resourcekit.Backend[ppSDK] {
 			return client.ListPortProfile(ctx, site)
 		},
 		GetID: func(s *ppSDK) string { return s.ID },
-		SetID: func(s *ppSDK, id string) { s.ID = id },
 	}
 }
 
