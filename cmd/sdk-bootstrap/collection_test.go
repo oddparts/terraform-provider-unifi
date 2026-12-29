@@ -17,7 +17,7 @@ type Widget struct{}
 func listPath(site string) string { return fmt.Sprintf("api/s/%s/rest/widgetconf", site) }
 func getPath(site, id string) string { return fmt.Sprintf("api/s/%s/rest/widgetconf/%s", site, id) }
 `)
-	got, err := structCollection("github.com/ubiquiti-community/go-unifi/unifi", path)
+	got, err := structCollection("oddparts.dev/go-unifi/unifi", path)
 	if err != nil {
 		t.Fatalf("structCollection() error = %v", err)
 	}
@@ -36,7 +36,7 @@ type Widget struct{}
 
 func listPath(site string) string { return fmt.Sprintf("v2/api/site/%s/widgets", site) }
 `)
-	got, err := structCollection("github.com/ubiquiti-community/go-unifi/unifi", path)
+	got, err := structCollection("oddparts.dev/go-unifi/unifi", path)
 	if err != nil {
 		t.Fatalf("structCollection() error = %v", err)
 	}
@@ -53,7 +53,7 @@ func Test_structCollectionRefusesTwoDistinctCollections(t *testing.T) {
 func a(site string) string { return fmt.Sprintf("api/s/%s/rest/widgetconf", site) }
 func b(site string) string { return fmt.Sprintf("api/s/%s/rest/gadgetconf", site) }
 `)
-	_, err := structCollection("github.com/ubiquiti-community/go-unifi/unifi", path)
+	_, err := structCollection("oddparts.dev/go-unifi/unifi", path)
 	if err == nil {
 		t.Fatal("structCollection() accepted a file addressing two rest collections")
 	}

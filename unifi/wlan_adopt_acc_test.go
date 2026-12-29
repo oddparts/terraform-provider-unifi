@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 // wlanPrerequisites finds the default network, client group and AP group a

@@ -12,8 +12,8 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // --- derivations from source, shared by the surfaces that follow ---

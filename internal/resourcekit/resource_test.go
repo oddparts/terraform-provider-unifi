@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 type kitModel struct {

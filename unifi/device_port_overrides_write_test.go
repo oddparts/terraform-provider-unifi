@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 // TestWriteDeclaredPortOverridesSurvivesALaggingRead: ports naming different

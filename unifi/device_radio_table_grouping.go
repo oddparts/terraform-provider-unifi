@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 // declaredRadio pairs a declared radio with the members the caller actually

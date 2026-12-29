@@ -9,7 +9,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // listServer answers every collection GET whose path contains fragment with

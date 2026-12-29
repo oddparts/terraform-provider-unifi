@@ -11,7 +11,7 @@ import (
 // the two that must NOT resolve.
 const fixture = `package thing
 
-import unifi "github.com/ubiquiti-community/go-unifi/unifi"
+import unifi "oddparts.dev/go-unifi/unifi"
 
 type Str struct{ v string }
 
@@ -96,7 +96,7 @@ func deriveFixture(t *testing.T) Result {
 	if err != nil {
 		t.Fatalf("resolving repo root: %v", err)
 	}
-	write(t, dir, "go.mod", "module fixture\n\ngo "+goDirective(t)+"\n\nrequire github.com/ubiquiti-community/go-unifi v1.103.0\n")
+	write(t, dir, "go.mod", "module fixture\n\ngo "+goDirective(t)+"\n")
 	write(t, dir, "go.work", "go "+goDirective(t)+"\n\nuse (\n\t.\n\t"+root+"\n)\n")
 	write(t, dir, "thing.go", fixture)
 

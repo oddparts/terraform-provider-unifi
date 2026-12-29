@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // OmitZeroProblems reports every Int64PtrField whose wire name resolves to a

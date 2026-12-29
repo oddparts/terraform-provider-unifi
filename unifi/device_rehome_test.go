@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // rehomeServer answers stat/device/<mac> the way Network 11.0.104 did after

@@ -16,9 +16,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllertest"
+	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 func TestAccSettingResource_mgmt(t *testing.T) {

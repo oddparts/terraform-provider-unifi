@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const sdkPackage = "github.com/ubiquiti-community/go-unifi/unifi"
+const sdkPackage = "oddparts.dev/go-unifi/unifi"
 
 // These cases were established by hand against the SDK source, and exist
 // to judge the tool rather than the SDK.

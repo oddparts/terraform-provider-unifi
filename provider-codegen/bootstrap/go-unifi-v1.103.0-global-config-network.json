@@ -1,9 +1,9 @@
 {
   "format_version": 1,
   "source": {
-    "repository": "github.com/oddparts/go-unifi",
-    "version": "v1.118.1",
-    "commit": "af0b81495993610d810277e48fb024a4e521759c",
+    "repository": "oddparts.dev/go-unifi",
+    "version": "v1.118.2-0.20261228195902-f42d296c5a6e",
+    "commit": "f42d296c5a6e6e3b2b37af4f5e38876d536d4455",
     "specification_sha256": "914e5d855706c06110040679cc70f44b6ee26bc33c89edfd0afe8e828262ed46"
   },
   "resource": {

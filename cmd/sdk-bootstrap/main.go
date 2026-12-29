@@ -19,7 +19,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 // A struct, not a map, so field order in the output stays deterministic.

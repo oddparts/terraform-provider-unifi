@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 
 	"github.com/testcontainers/testcontainers-go"
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/unifi-emu/herder"
 )
 

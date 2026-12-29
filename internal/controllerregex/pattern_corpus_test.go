@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // patternCorpusPath is the committed record of what every controller

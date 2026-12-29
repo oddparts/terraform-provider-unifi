@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // The control that makes the rest mean anything: the same fields set on a

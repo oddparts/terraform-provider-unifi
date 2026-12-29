@@ -9,10 +9,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
 	resource_wan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wan"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 func wanPtr(

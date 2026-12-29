@@ -280,7 +280,7 @@ func TestRunPrintsCompilerNoticesToStderr(t *testing.T) {
 	writeFile(t, bootstrapPath, `{
 		"format_version": 1,
 		"source": {
-			"repository": "github.com/ubiquiti-community/go-unifi",
+			"repository": "oddparts.dev/go-unifi",
 			"commit": "e255518385e0104eb838be56c2a491de158f3194",
 			"specification_sha256": "3ddcc597a631259089c823553f3bf696725ad0bbf7d78d2f412b111e8e3427ad"
 		},

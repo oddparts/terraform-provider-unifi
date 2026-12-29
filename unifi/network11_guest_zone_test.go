@@ -3,7 +3,7 @@ package unifi
 import (
 	"testing"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 func TestGuestZoneDecision(t *testing.T) {

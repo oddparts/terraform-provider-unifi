@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 // The acceptance suite runs in one of two lanes, one per release the SDK

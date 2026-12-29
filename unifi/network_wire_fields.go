@@ -3,7 +3,7 @@ package unifi
 import (
 	"encoding/json"
 
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 // networkMaskFor is the shared half, used by unifi_network and unifi_wan.

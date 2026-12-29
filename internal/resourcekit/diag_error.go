@@ -3,7 +3,7 @@ package resourcekit
 import "strings"
 
 // sdkPayloadMarker is the literal separator go-unifi's client
-// (oddparts/go-unifi's unifi.go, doRequest) appends before the raw request
+// (go-unifi's unifi.go, doRequest) appends before the raw request
 // body it just sent, on every non-2xx response:
 // "%w (%s) for %s %s\npayload: %s". The SDK redacts that payload by matching
 // wire names against its own fixed substring list (private_key, passphrase,

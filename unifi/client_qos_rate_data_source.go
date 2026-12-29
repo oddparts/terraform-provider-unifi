@@ -8,9 +8,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/datasource_client_qos_rate"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 var _ datasource.DataSource = &clientQosRateDataSource{}

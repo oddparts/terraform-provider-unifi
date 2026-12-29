@@ -810,7 +810,7 @@
                   "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
                 },
                 {
-                  "path": "github.com/ubiquiti-community/go-unifi/unifi"
+                  "path": "oddparts.dev/go-unifi/unifi"
                 }
               ],
               "schema_definition": "int64validator.Between(unifi.NetworkVLANMin, unifi.NetworkVLANMax)"
@@ -846,7 +846,7 @@
                   "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
                 },
                 {
-                  "path": "github.com/ubiquiti-community/go-unifi/unifi"
+                  "path": "oddparts.dev/go-unifi/unifi"
                 }
               ],
               "schema_definition": "stringvalidator.OneOf(unifi.PurposeCorporate, unifi.PurposeGuest, unifi.PurposeVLANOnly)"

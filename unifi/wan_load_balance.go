@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // wanProviderLoadBalanceType is what the provider sends for a WAN created

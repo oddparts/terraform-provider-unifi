@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	goUnifiPackage         = "github.com/ubiquiti-community/go-unifi/unifi"
+	goUnifiPackage         = "oddparts.dev/go-unifi/unifi"
 	goUnifiSettingsPackage = goUnifiPackage + "/settings"
 )
 
@@ -863,7 +863,7 @@ func exprName(e ast.Expr) string {
 // sdkImportAliases maps a descriptor file's own import identifier for
 // go-unifi's root package to that package's real name, the one
 // sdkshape.Load's qualified lookup is keyed on. Descriptor files import it
-// as `ui "github.com/ubiquiti-community/go-unifi/unifi"`, but the package
+// as `ui "oddparts.dev/go-unifi/unifi"`, but the package
 // itself declares `package unifi`; settings needs no entry because
 // descriptor files import it unaliased, so the identifier already matches.
 var sdkImportAliases = map[string]string{"ui": "unifi"}

@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 🔄 Changed
+
+- **With `allow_insecure`, requests now go through the proxy that
+  `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` name**, as they already did
+  without it. If the controller must be reached directly, list it in
+  `NO_PROXY`.
+- **A redirect to another host name, or from https to http, is now refused**,
+  because it would carry the API key or password there. Set `api_url` to the
+  address the controller redirects to.
+
 ### 🔒 Fixed
 
 - **A view-only login no longer plans to set every secret again.** The
@@ -13,6 +23,9 @@ All notable changes to this project will be documented in this file.
   holds none. The controller behaviour was measured on Network 10.6 only.
   A secret removed in the UI may not show as drift, since it can look the
   same as one the controller withheld.
+- **An error page or empty body from the controller or a proxy in front of
+  it now reports the HTTP status**, instead of only a JSON parse error or a
+  retry count.
 
 ## [v0.118.3] - 2026-12-23
 

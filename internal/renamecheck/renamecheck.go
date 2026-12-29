@@ -55,7 +55,7 @@ type Result struct {
 }
 
 // sdkModulePath is the SDK whose structs count as the far side of a conversion.
-const sdkModulePath = "github.com/ubiquiti-community/go-unifi/unifi"
+const sdkModulePath = "oddparts.dev/go-unifi/unifi"
 
 // Derive loads the package in dir and reports every attribute-to-SDK-field pair
 // it can read.

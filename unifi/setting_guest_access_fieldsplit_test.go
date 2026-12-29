@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // guestAccessFieldSplitErrors partitions typ's named fields against secret

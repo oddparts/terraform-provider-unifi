@@ -9,9 +9,9 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 // testPort is one declared port_override block; an empty member is left out.

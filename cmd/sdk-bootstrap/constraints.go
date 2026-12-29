@@ -1,8 +1,8 @@
 package main
 
 import (
-	unifi "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	unifi "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // fieldConstraint mirrors unifi.FieldConstraint in the bootstrap's own wire
@@ -28,7 +28,7 @@ type constraintLookup func(goType, wire string) (unifi.FieldConstraint, bool)
 // settingsPackagePath is the -package value an sdk-bootstrap invocation must
 // be given for newSDKConstraints to try settings.FieldConstraints at all --
 // see newSDKConstraints for why that gate exists.
-const settingsPackagePath = "github.com/ubiquiti-community/go-unifi/unifi/settings"
+const settingsPackagePath = "oddparts.dev/go-unifi/unifi/settings"
 
 // newSDKConstraints builds production's constraintLookup for one
 // invocation, gated on pkgPath (the -package flag that invocation was

@@ -3,7 +3,7 @@ package unifi
 import (
 	"context"
 
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 // declaredPortOverride pairs a declared port override with the members the

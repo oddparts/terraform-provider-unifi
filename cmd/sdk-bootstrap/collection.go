@@ -5,7 +5,7 @@ import (
 	"os"
 	"regexp"
 
-	unifi "github.com/ubiquiti-community/go-unifi/unifi"
+	unifi "oddparts.dev/go-unifi/unifi"
 )
 
 // restCollectionPattern is the one shape every generated rest client method

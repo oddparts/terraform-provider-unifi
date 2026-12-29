@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // A ScatteredObjectField's Wires list and its Encode closure are maintained

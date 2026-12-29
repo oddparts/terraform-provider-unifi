@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	unifi "github.com/ubiquiti-community/go-unifi/unifi"
+	unifi "oddparts.dev/go-unifi/unifi"
 )
 
 // unifi_device sends a field mask rather than a hand-built PUT body, so the

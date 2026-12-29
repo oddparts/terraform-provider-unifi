@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // The re-home keys below are the ones go-unifi's docs/network11-rekeying.md

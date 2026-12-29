@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // dhcpOptionController answers every dhcpoption create and read with one

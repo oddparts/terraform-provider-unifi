@@ -5,13 +5,13 @@ import (
 	"slices"
 	"strings"
 
-	unifi "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/go-unifi/wirecontract"
+	unifi "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/wirecontract"
 )
 
 // sdkModulePath is the prefix wirecontract strips from a package path to key
 // its types ("unifi.Network", "unifi/settings.Usg").
-const sdkModulePath = "github.com/ubiquiti-community/go-unifi/"
+const sdkModulePath = "oddparts.dev/go-unifi/"
 
 // lifecycle mirrors unifi.Lifecycle in the bootstrap's own wire shape, copied
 // verbatim: Since is the first release that has the field, Until the first

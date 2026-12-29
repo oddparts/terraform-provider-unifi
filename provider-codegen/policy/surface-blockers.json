@@ -75,7 +75,7 @@
     "SO IT IS LEFT BLOCKED, and NOT on the parent-key cost precedent -- the",
     "remedy is unavailable, which is a stronger reason than expensive.",
     "",
-    "DO NOT \"FIX IT UPSTREAM\". go.mod requires github.com/ubiquiti-community/",
+    "DO NOT \"FIX IT UPSTREAM\". go.mod then required upstream",
     "go-unifi v1.103.0 with NO replace directive, so power_supervisor.go is",
     "UPSTREAM'S FILE. We never modify or open pull requests against that",
     "repository. Routing around it means re-adding a replace onto the fork,",

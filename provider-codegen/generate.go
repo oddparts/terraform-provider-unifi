@@ -2,7 +2,7 @@ package providercodegen
 
 // sdkbootstrap resolves go-unifi the way the build does -- through go.mod and
 // its replace -- so a bump is one go.mod edit and nothing here can go stale.
-//go:generate -command sdkbootstrap go run ../cmd/sdk-bootstrap -package github.com/ubiquiti-community/go-unifi/unifi
+//go:generate -command sdkbootstrap go run ../cmd/sdk-bootstrap -package oddparts.dev/go-unifi/unifi
 // The SDK also ships measured controller behaviour, one artifact per release
 // it serves; this carries the pinned module's copies in-repo, source-stamped,
 // so downstream consumers read committed bytes and drift shows up as a diff.
@@ -37,7 +37,7 @@ package providercodegen
 //go:generate sdkbootstrap -struct TrafficRoute -resource unifi_traffic_route -output bootstrap/go-unifi-v1.103.0-traffic-route.json
 //go:generate sdkbootstrap -struct Network -resource unifi_vpn_client -output bootstrap/go-unifi-v1.103.0-vpn-client.json
 //go:generate sdkbootstrap -struct Network -resource unifi_vpn_server -output bootstrap/go-unifi-v1.103.0-vpn-server.json
-//go:generate sdkbootstrap -package github.com/ubiquiti-community/go-unifi/unifi/settings -struct Usg -struct Rsyslogd -struct Ips -struct Lcm -struct Radius -struct Doh -struct Dpi -struct Mgmt -struct Ntp -struct Country -struct AutoSpeedtest -struct IgmpSnooping -struct NetworkOptimization -struct IpsSuppression -struct SettingUsgGeoIPFiltering -struct Locale -struct GlobalNat -struct SslInspection -struct Ipsec -struct Dashboard -struct EtherLighting -struct GlobalNetwork -struct TrafficFlow -struct Mdns -struct Teleport -struct MagicSiteToSiteVpn -struct GlobalSwitch -struct Netflow -struct RadioAi -struct Snmp -struct GuestAccess -struct Usw -struct GlobalAp -struct Connectivity -struct DeviceSupervision -resource unifi_setting -output bootstrap/go-unifi-v1.103.0-setting.json
+//go:generate sdkbootstrap -package oddparts.dev/go-unifi/unifi/settings -struct Usg -struct Rsyslogd -struct Ips -struct Lcm -struct Radius -struct Doh -struct Dpi -struct Mgmt -struct Ntp -struct Country -struct AutoSpeedtest -struct IgmpSnooping -struct NetworkOptimization -struct IpsSuppression -struct SettingUsgGeoIPFiltering -struct Locale -struct GlobalNat -struct SslInspection -struct Ipsec -struct Dashboard -struct EtherLighting -struct GlobalNetwork -struct TrafficFlow -struct Mdns -struct Teleport -struct MagicSiteToSiteVpn -struct GlobalSwitch -struct Netflow -struct RadioAi -struct Snmp -struct GuestAccess -struct Usw -struct GlobalAp -struct Connectivity -struct DeviceSupervision -resource unifi_setting -output bootstrap/go-unifi-v1.103.0-setting.json
 //go:generate sdkbootstrap -struct Device -resource unifi_port -output bootstrap/go-unifi-v1.103.0-port-action.json
 //go:generate sdkbootstrap -struct FirewallZone -resource unifi_firewall_zone -output bootstrap/go-unifi-v1.103.0-firewall-zone-ds.json
 //go:generate sdkbootstrap -struct Account -resource unifi_radius_user -output bootstrap/go-unifi-v1.103.0-radius-user-ds.json

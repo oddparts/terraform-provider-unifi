@@ -19,11 +19,11 @@ require (
 	github.com/moby/moby/client v0.5.0
 	github.com/testcontainers/testcontainers-go v0.44.0
 	github.com/testcontainers/testcontainers-go/modules/compose v0.44.0
-	github.com/ubiquiti-community/go-unifi v1.103.0
 	github.com/zclconf/go-cty v1.19.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/mod v0.42.0
 	golang.org/x/tools v0.52.0
+	oddparts.dev/go-unifi v1.118.2-0.20261228195902-f42d296c5a6e
 	oddparts.dev/unifi-emu v0.7.0
 )
 
@@ -227,5 +227,3 @@ tool (
 	github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs
 	gotest.tools/gotestsum
 )
-
-replace github.com/ubiquiti-community/go-unifi => github.com/oddparts/go-unifi v1.118.1

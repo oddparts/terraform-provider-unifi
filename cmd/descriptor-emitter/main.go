@@ -44,7 +44,7 @@ import (
 )
 
 const (
-	goUnifiPackage         = "github.com/ubiquiti-community/go-unifi/unifi"
+	goUnifiPackage         = "oddparts.dev/go-unifi/unifi"
 	goUnifiSettingsPackage = goUnifiPackage + "/settings"
 )
 

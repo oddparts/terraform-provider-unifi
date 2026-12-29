@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	unifi "github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	unifi "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // Test_sdkConstraintsResolvesATopLevelSettingsType pins that production's
@@ -54,7 +54,7 @@ func Test_sdkConstraintsResolvesANestedSettingsType(t *testing.T) {
 // -- unifi.Dashboard alongside settings.FieldConstraints["SettingDashboard"]
 // is a real instance of exactly that collision (see newSDKConstraints).
 func Test_sdkConstraintsGatesTheSettingsFallbackOnPackage(t *testing.T) {
-	_, ok := newSDKConstraints("github.com/ubiquiti-community/go-unifi/unifi")("GlobalSwitch", "stp_version")
+	_, ok := newSDKConstraints("oddparts.dev/go-unifi/unifi")("GlobalSwitch", "stp_version")
 	if ok {
 		t.Fatalf("newSDKConstraints(<non-settings package>)(%q, %q) ok = true, want false: "+
 			"settings.FieldConstraints must not be consulted for a non-settings invocation",

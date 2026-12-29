@@ -169,7 +169,7 @@ func TestCompileDerivesRequiredOnCreateForAGroupingMember(t *testing.T) {
 	bootstrap := mustJSON(t, map[string]any{
 		"format_version": 1,
 		"source": map[string]any{
-			"repository":           "github.com/ubiquiti-community/go-unifi",
+			"repository":           "oddparts.dev/go-unifi",
 			"commit":               "e255518385e0104eb838be56c2a491de158f3194",
 			"specification_sha256": testSpecificationDigest,
 		},
@@ -430,7 +430,7 @@ func TestCompileRefusesARequiredOnCreateWireDeclaredAsABlock(t *testing.T) {
 	bootstrap := mustJSON(t, map[string]any{
 		"format_version": 1,
 		"source": map[string]any{
-			"repository":           "github.com/ubiquiti-community/go-unifi",
+			"repository":           "oddparts.dev/go-unifi",
 			"commit":               "e255518385e0104eb838be56c2a491de158f3194",
 			"specification_sha256": testSpecificationDigest,
 		},
@@ -820,7 +820,7 @@ func TestCompileDerivesAListSizeValidatorFromMinItems(t *testing.T) {
 	bootstrap := mustJSON(t, map[string]any{
 		"format_version": 1,
 		"source": map[string]any{
-			"repository":           "github.com/ubiquiti-community/go-unifi",
+			"repository":           "oddparts.dev/go-unifi",
 			"commit":               "e255518385e0104eb838be56c2a491de158f3194",
 			"specification_sha256": testSpecificationDigest,
 		},

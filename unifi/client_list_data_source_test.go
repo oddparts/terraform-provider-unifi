@@ -5,7 +5,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	gounifi "github.com/ubiquiti-community/go-unifi/unifi"
+	gounifi "oddparts.dev/go-unifi/unifi"
 )
 
 func TestAccClientListDataSource_basic(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // The controller keys its NAT duplicate check on rule_index alone and counts

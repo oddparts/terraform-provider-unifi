@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	ui "github.com/ubiquiti-community/go-unifi/unifi"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // derivedSettabilityFields pins every field whose settability is derived,
