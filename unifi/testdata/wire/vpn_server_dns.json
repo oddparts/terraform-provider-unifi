@@ -1,0 +1,165 @@
+[
+  {
+    "step": "create with one server",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "dhcpd_dns_1": "10.0.0.53",
+          "dhcpd_dns_enabled": true,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "l2tp_allow_weak_ciphers": false,
+          "local_port": 51820,
+          "name": "road",
+          "openvpn_compression_disabled": false,
+          "purpose": "remote-user-vpn",
+          "require_mschapv2": false,
+          "setting_preference": "manual",
+          "vpn_client_configuration_remote_ip_override_enabled": false,
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  },
+  {
+    "step": "grow to four",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_1": "10.0.0.53",
+          "dhcpd_dns_2": "10.0.0.54",
+          "dhcpd_dns_3": "10.0.0.55",
+          "dhcpd_dns_4": "10.0.0.56",
+          "dhcpd_dns_enabled": true,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 51820,
+          "name": "road",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  },
+  {
+    "step": "shrink to two",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_1": "10.0.0.63",
+          "dhcpd_dns_2": "10.0.0.54",
+          "dhcpd_dns_3": "",
+          "dhcpd_dns_4": "",
+          "dhcpd_dns_enabled": true,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 51820,
+          "name": "road",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  },
+  {
+    "step": "DNS off, servers kept",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_1": "10.0.0.63",
+          "dhcpd_dns_2": "10.0.0.54",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 51820,
+          "name": "road",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  },
+  {
+    "step": "DNS on without naming the servers",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": true,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 51820,
+          "name": "road",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  },
+  {
+    "step": "no server",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_1": "",
+          "dhcpd_dns_2": "",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 51820,
+          "name": "road",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  },
+  {
+    "step": "block removed",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 51820,
+          "name": "road-2",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  }
+]

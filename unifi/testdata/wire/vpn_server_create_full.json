@@ -1,0 +1,31 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "dhcpd_dns_1": "10.0.0.53",
+          "dhcpd_dns_2": "10.0.0.54",
+          "dhcpd_dns_enabled": false,
+          "enabled": false,
+          "ip_subnet": "10.60.0.1/24",
+          "l2tp_allow_weak_ciphers": false,
+          "local_port": 51820,
+          "name": "road",
+          "openvpn_compression_disabled": false,
+          "purpose": "remote-user-vpn",
+          "radiusprofile_id": "0000000000000000000000aa",
+          "require_mschapv2": false,
+          "setting_preference": "manual",
+          "vpn_client_configuration_remote_ip_override_enabled": false,
+          "vpn_type": "wireguard-server",
+          "wireguard_interface": "wan2",
+          "wireguard_local_wan_ip": "198.51.100.4",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  }
+]

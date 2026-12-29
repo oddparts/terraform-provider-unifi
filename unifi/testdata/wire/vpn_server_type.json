@@ -1,0 +1,89 @@
+[
+  {
+    "step": "create as OpenVPN",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "l2tp_allow_weak_ciphers": false,
+          "local_port": 1194,
+          "name": "road",
+          "openvpn_compression_disabled": false,
+          "openvpn_encryption_cipher": "AES_256_CBC",
+          "openvpn_mode": "server",
+          "purpose": "remote-user-vpn",
+          "require_mschapv2": false,
+          "setting_preference": "manual",
+          "vpn_client_configuration_remote_ip_override_enabled": false,
+          "vpn_type": "openvpn-server"
+        }
+      }
+    ]
+  },
+  {
+    "step": "to WireGuard",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "name": "road",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  },
+  {
+    "step": "to L2TP",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "l2tp_allow_weak_ciphers": false,
+          "name": "road",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_ipsec_pre_shared_key": "shared-key",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  },
+  {
+    "step": "to OpenVPN",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "name": "road",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "wireguard-server",
+          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+        }
+      }
+    ]
+  }
+]

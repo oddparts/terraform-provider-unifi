@@ -1,0 +1,187 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "l2tp_allow_weak_ciphers": false,
+          "local_port": 1194,
+          "name": "road",
+          "openvpn_compression_disabled": false,
+          "openvpn_encryption_cipher": "AES_256_CBC",
+          "openvpn_mode": "server",
+          "purpose": "remote-user-vpn",
+          "require_mschapv2": false,
+          "setting_preference": "manual",
+          "vpn_client_configuration_remote_ip_override_enabled": false,
+          "vpn_type": "openvpn-server"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the name",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 1194,
+          "name": "road-2",
+          "openvpn_encryption_cipher": "AES_256_CBC",
+          "openvpn_mode": "server",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "openvpn-server",
+          "x_auth_key": "issued-x_auth_key",
+          "x_ca_crt": "issued-x_ca_crt",
+          "x_ca_key": "issued-x_ca_key",
+          "x_dh_key": "issued-x_dh_key",
+          "x_server_crt": "issued-x_server_crt",
+          "x_server_key": "issued-x_server_key",
+          "x_shared_client_crt": "issued-x_shared_client_crt",
+          "x_shared_client_key": "issued-x_shared_client_key"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member on another WAN",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 1195,
+          "name": "road",
+          "openvpn_encryption_cipher": "AES_128_CBC",
+          "openvpn_interface": "wan2",
+          "openvpn_local_wan_ip": "198.51.100.4",
+          "openvpn_mode": "server",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "openvpn-server",
+          "x_auth_key": "issued-x_auth_key",
+          "x_ca_crt": "issued-x_ca_crt",
+          "x_ca_key": "issued-x_ca_key",
+          "x_dh_key": "issued-x_dh_key",
+          "x_server_crt": "issued-x_server_crt",
+          "x_server_key": "issued-x_server_key",
+          "x_shared_client_crt": "issued-x_shared_client_crt",
+          "x_shared_client_key": "issued-x_shared_client_key"
+        }
+      }
+    ]
+  },
+  {
+    "step": "site to site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 1195,
+          "name": "road",
+          "openvpn_encryption_cipher": "AES_192_CBC",
+          "openvpn_interface": "wan2",
+          "openvpn_local_wan_ip": "198.51.100.4",
+          "openvpn_mode": "site-to-site",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "openvpn-server",
+          "x_auth_key": "issued-x_auth_key",
+          "x_ca_crt": "issued-x_ca_crt",
+          "x_ca_key": "issued-x_ca_key",
+          "x_dh_key": "issued-x_dh_key",
+          "x_server_crt": "issued-x_server_crt",
+          "x_server_key": "issued-x_server_key",
+          "x_shared_client_crt": "issued-x_shared_client_crt",
+          "x_shared_client_key": "issued-x_shared_client_key"
+        }
+      }
+    ]
+  },
+  {
+    "step": "client",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 1195,
+          "name": "road",
+          "openvpn_encryption_cipher": "BF_CBC",
+          "openvpn_interface": "wan2",
+          "openvpn_local_wan_ip": "198.51.100.4",
+          "openvpn_mode": "client",
+          "purpose": "remote-user-vpn",
+          "setting_preference": "manual",
+          "vpn_type": "openvpn-server",
+          "x_auth_key": "issued-x_auth_key",
+          "x_ca_crt": "issued-x_ca_crt",
+          "x_ca_key": "issued-x_ca_key",
+          "x_dh_key": "issued-x_dh_key",
+          "x_server_crt": "issued-x_server_crt",
+          "x_server_key": "issued-x_server_key",
+          "x_shared_client_crt": "issued-x_shared_client_crt",
+          "x_shared_client_key": "issued-x_shared_client_key"
+        }
+      }
+    ]
+  },
+  {
+    "step": "DNS and RADIUS",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dhcpd_dns_1": "10.0.0.53",
+          "dhcpd_dns_enabled": true,
+          "enabled": true,
+          "ip_subnet": "10.60.0.1/24",
+          "local_port": 1195,
+          "name": "road",
+          "openvpn_encryption_cipher": "BF_CBC",
+          "openvpn_interface": "wan2",
+          "openvpn_local_wan_ip": "198.51.100.4",
+          "openvpn_mode": "client",
+          "purpose": "remote-user-vpn",
+          "radiusprofile_id": "0000000000000000000000aa",
+          "setting_preference": "manual",
+          "vpn_type": "openvpn-server",
+          "x_auth_key": "issued-x_auth_key",
+          "x_ca_crt": "issued-x_ca_crt",
+          "x_ca_key": "issued-x_ca_key",
+          "x_dh_key": "issued-x_dh_key",
+          "x_server_crt": "issued-x_server_crt",
+          "x_server_key": "issued-x_server_key",
+          "x_shared_client_crt": "issued-x_shared_client_crt",
+          "x_shared_client_key": "issued-x_shared_client_key"
+        }
+      }
+    ]
+  }
+]
