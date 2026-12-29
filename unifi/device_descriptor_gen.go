@@ -151,12 +151,6 @@ func deviceGenFields() []resourcekit.Field[deviceKitModel, ui.Device] {
 				SDK:   func(s *ui.Device) **bool { return &s.Locked },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.Locked }),
 		resourcekit.Patched(
-			resourcekit.BoolField[deviceKitModel, ui.Device]{
-				Wire:  "mesh_sta_vap_enabled",
-				Model: func(m *deviceKitModel) *types.Bool { return &m.MeshStaVapEnabled },
-				SDK:   func(s *ui.Device) **bool { return &s.MeshStaVapEnabled },
-			}, func(p *devicePatch) *ui.Opt[bool] { return &p.MeshStaVapEnabled }),
-		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "mgmt_network_id",
 				Model: func(m *deviceKitModel) *types.String { return &m.MgmtNetworkID },
@@ -211,12 +205,6 @@ func deviceGenFields() []resourcekit.Field[deviceKitModel, ui.Device] {
 				SDK:   func(s *ui.Device) **string { return &s.StpVersion },
 				Elide: resourcekit.NullZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.StpVersion }),
-		resourcekit.Patched(
-			resourcekit.BoolField[deviceKitModel, ui.Device]{
-				Wire:  "switch_vlan_enabled",
-				Model: func(m *deviceKitModel) *types.Bool { return &m.SwitchVLANEnabled },
-				SDK:   func(s *ui.Device) **bool { return &s.SwitchVLANEnabled },
-			}, func(p *devicePatch) *ui.Opt[bool] { return &p.SwitchVLANEnabled }),
 		resourcekit.ReadOnly[deviceKitModel, ui.Device](
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "type",

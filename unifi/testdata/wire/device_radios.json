@@ -51,9 +51,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -91,9 +89,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -125,9 +121,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -161,9 +155,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -197,11 +189,9 @@
           "lcm_night_mode_begins": "",
           "lcm_night_mode_ends": "",
           "locked": false,
-          "mesh_sta_vap_enabled": false,
           "name": "ap",
           "outlet_enabled": false,
           "outlet_overrides": [],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -214,10 +204,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "name": "hall",
           "outlet_overrides": [],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -230,10 +218,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "name": "attic",
           "outlet_overrides": [],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }

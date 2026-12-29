@@ -729,6 +729,30 @@ func deviceKitSpec() resourcekit.Spec[deviceKitModel, ui.Device] {
 				Decode:    configNetworkToObject,
 				Elide:     resourcekit.KeepZero,
 			}, func(p *devicePatch) *ui.Opt[ui.DeviceConfigNetwork] { return &p.ConfigNetwork }),
+			// The plan keeps the stored value of these two, and state holds false
+			// for a device that does not report them.
+			resourcekit.Extend(resourcekit.Patched(resourcekit.BoolField[deviceKitModel, ui.Device]{
+				Wire:  "mesh_sta_vap_enabled",
+				Model: func(m *deviceKitModel) *types.Bool { return &m.MeshStaVapEnabled },
+				SDK:   func(s *ui.Device) **bool { return &s.MeshStaVapEnabled },
+			}, func(p *devicePatch) *ui.Opt[bool] { return &p.MeshStaVapEnabled }),
+				func(_ context.Context, c deviceChange, p *devicePatch) diag.Diagnostics {
+					if !known(c.Config.MeshStaVapEnabled) {
+						p.MeshStaVapEnabled = ui.Opt[bool]{}
+					}
+					return nil
+				}, nil),
+			resourcekit.Extend(resourcekit.Patched(resourcekit.BoolField[deviceKitModel, ui.Device]{
+				Wire:  "switch_vlan_enabled",
+				Model: func(m *deviceKitModel) *types.Bool { return &m.SwitchVLANEnabled },
+				SDK:   func(s *ui.Device) **bool { return &s.SwitchVLANEnabled },
+			}, func(p *devicePatch) *ui.Opt[bool] { return &p.SwitchVLANEnabled }),
+				func(_ context.Context, c deviceChange, p *devicePatch) diag.Diagnostics {
+					if !known(c.Config.SwitchVLANEnabled) {
+						p.SwitchVLANEnabled = ui.Opt[bool]{}
+					}
+					return nil
+				}, nil),
 			resourcekit.CustomField[deviceKitModel, ui.Device, devicePatch]{
 				Wires: []string{"port_overrides"}, Write: deviceWritePorts, Read: deviceReadPorts,
 			},

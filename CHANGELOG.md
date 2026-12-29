@@ -248,6 +248,9 @@ All notable changes to this project will be documented in this file.
   disappear without their switch.** With `min_rssi_enabled = false` or
   `sens_level_enabled = false` the value is not sent and stays in state as
   configured, where the apply failed. With the switch left out it is now sent.
+- **Updating a `unifi_device` no longer sends `switch_vlan_enabled` and
+  `mesh_sta_vap_enabled` when they are not configured.** Both were sent as
+  `false`, also to a device that does not report them.
 - **The plan after importing a `unifi_device` no longer sets
   `allow_adoption` and `forget_on_destroy`.** The import gives them their
   defaults. A destroy straight after an import now forgets the device, as

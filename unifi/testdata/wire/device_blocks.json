@@ -35,14 +35,12 @@
             "netmask": "255.255.255.0",
             "type": "dhcp"
           },
-          "mesh_sta_vap_enabled": false,
           "outlet_overrides": [
             {
               "index": 1,
               "relay_state": true
             }
           ],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -55,7 +53,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "outlet_overrides": [
             {
               "index": 1,
@@ -67,7 +64,6 @@
               "relay_state": true
             }
           ],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -80,7 +76,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "outlet_overrides": [
             {
               "index": 2,
@@ -88,7 +83,6 @@
               "relay_state": true
             }
           ],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -101,7 +95,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "outlet_overrides": [
             {
               "index": 2,
@@ -112,7 +105,6 @@
               "index": 3
             }
           ],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
@@ -125,7 +117,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "mesh_sta_vap_enabled": false,
           "name": "core",
           "outlet_overrides": [
             {
@@ -137,7 +128,6 @@
               "index": 3
             }
           ],
-          "switch_vlan_enabled": false,
           "x_baresip_password": ""
         }
       }
