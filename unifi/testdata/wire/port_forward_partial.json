@@ -25,7 +25,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "dst_port": "443",
           "enabled": true,
           "fwd": "10.0.0.10",

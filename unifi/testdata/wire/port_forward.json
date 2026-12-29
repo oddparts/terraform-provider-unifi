@@ -21,7 +21,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "log": false,
           "name": "web",
@@ -37,7 +36,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "destination_ip": "203.0.113.10",
           "destination_ips": [
             {
@@ -67,7 +65,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "destination_ip": "203.0.113.10",
           "destination_ips": [
             {
@@ -97,7 +94,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "destination_ip": "203.0.113.10",
           "destination_ips": [
             {
@@ -127,7 +123,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "destination_ip": "203.0.113.10",
           "destination_ips": [
             {
@@ -161,7 +156,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "destination_ip": "203.0.113.10",
           "destination_ips": [
             {
@@ -191,7 +185,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "destination_ip": "203.0.113.10",
           "destination_ips": [
             {

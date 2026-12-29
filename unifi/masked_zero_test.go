@@ -115,7 +115,6 @@ func descriptorsDeclaringScatteredObjectField(t *testing.T) []string {
 func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	wantScattered := []string{
 		"network_descriptor.go",
-		"port_forward_descriptor.go",
 		"traffic_route_descriptor.go",
 		"vpn_client_descriptor.go",
 		"vpn_server_descriptor.go",
@@ -164,25 +163,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 			t.Errorf("network: %s", problem)
 		}
 		alwaysAssigned["network"] += len(report.AlwaysAssigned)
-	}
-
-	for _, field := range portForwardKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[portForwardKitModel, ui.PortForward])
-		if !ok {
-			continue
-		}
-		report, err := resourcekit.MaskedZeroProblems(t.Context(), scattered,
-			fullProbeObject(t, scattered.AttrTypes), nil)
-		if err != nil {
-			note("port_forward/"+scattered.Wires[0], err)
-			continue
-		}
-		for _, problem := range report.Guarded {
-			t.Errorf("port_forward: %s", problem)
-		}
-		for _, problem := range report.AlwaysAssigned {
-			t.Errorf("port_forward: %s", problem)
-		}
 	}
 
 	for _, field := range vpnClientKitSpec().Fields {
@@ -303,37 +283,8 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	}
 }
 
-// TestPortForwardConditionalWiresAgreeWithEncode exists because a declared
-// ConditionalWires predicate that no longer matches Encode is invisible to
-// TestNoSurfaceMasksAZeroForAPartlyFilledBlock -- a declared wire is skipped
-// there, taking the declaration as the answer. The full object and each
-// partial derived from it exercise every predicate in both directions.
-func TestPortForwardConditionalWiresAgreeWithEncode(t *testing.T) {
-	checked := 0
-	for _, field := range portForwardKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[portForwardKitModel, ui.PortForward])
-		if !ok {
-			continue
-		}
-		full := fullProbeObject(t, scattered.AttrTypes)
-		objects := []types.Object{full}
-		for name := range scattered.AttrTypes {
-			objects = append(objects, withoutProbeMember(t, full, name))
-		}
-		for _, problem := range resourcekit.ConditionalWireProblems(scattered, objects, nil) {
-			t.Errorf("port_forward/%s: %s", scattered.Wires[0], problem)
-		}
-		checked++
-	}
-	if checked != 3 {
-		t.Errorf("checked %d scattered field(s) on port_forward, want 3; a field the walk "+
-			"missed is a field nothing here compares against its Encode", checked)
-	}
-}
-
-// TestWANConditionalWiresAgreeWithEncode is the wan copy of the
-// port_forward check above: a declared predicate that no longer matches
-// Encode is invisible to TestNoSurfaceMasksAZeroForAPartlyFilledBlock, which
+// TestWANConditionalWiresAgreeWithEncode exists because a declared predicate
+// that no longer matches Encode is invisible to TestNoSurfaceMasksAZeroForAPartlyFilledBlock, which
 // takes the declaration as the answer. The full object and each partial
 // derived from it exercise every predicate in both directions.
 func TestWANConditionalWiresAgreeWithEncode(t *testing.T) {

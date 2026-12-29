@@ -3,10 +3,12 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -64,6 +66,11 @@ func (f *forwardServer) start(t *testing.T) *Client {
 				t.Errorf("the provider sent a body that is not an object: %v", err)
 			}
 			f.bodies = append(f.bodies, keyed)
+			if req.Method == http.MethodPut && len(f.rules) > 0 {
+				_ = json.Unmarshal(raw, &f.rules[0])
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": f.rules[:1]})
+				return
+			}
 			var decoded ui.PortForward
 			_ = json.Unmarshal(raw, &decoded)
 			if decoded.ID == "" {
@@ -202,7 +209,7 @@ func createPortForward(t *testing.T, r portForwardCRUD, state tfsdk.State,
 		t.Fatalf("set the plan: %v", diags)
 	}
 	resp := &fwresource.CreateResponse{State: state, Identity: &identity}
-	r.Create(ctx, fwresource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	r.Create(ctx, fwresource.CreateRequest{Config: tfsdk.Config(plan), Plan: tfsdk.Plan(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("Create: %v", resp.Diagnostics)
 	}
@@ -466,8 +473,9 @@ func TestPortForwardUpdateSendsTheseKeys(t *testing.T) {
 
 	resp := &fwresource.UpdateResponse{State: state, Identity: &identity}
 	r.Update(ctx, fwresource.UpdateRequest{
-		Plan:  tfsdk.Plan(plan),
-		State: state,
+		Config: tfsdk.Config(plan),
+		Plan:   tfsdk.Plan(plan),
+		State:  state,
 	}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("Update: %v", resp.Diagnostics)
@@ -523,9 +531,9 @@ func TestPortForwardUpdateLeavesSourceLimitingThePlanDoesNotDeclare(t *testing.T
 	}
 
 	resp := &fwresource.UpdateResponse{State: state, Identity: &identity}
-	r.Update(ctx, fwresource.UpdateRequest{Plan: tfsdk.Plan(plan), State: state}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Update: %v", resp.Diagnostics)
+	r.Update(ctx, fwresource.UpdateRequest{Config: tfsdk.Config(plan), Plan: tfsdk.Plan(plan), State: state}, resp)
+	if got := fmt.Sprint(resp.Diagnostics); !strings.Contains(got, "source_limiting") {
+		t.Errorf("Update: %s, want an error saying source_limiting is still stored", got)
 	}
 	body := server.lastBody(t)
 	for _, wire := range sourceLimitingWires {
@@ -544,7 +552,7 @@ func TestPortForwardUpdateLeavesSourceLimitingThePlanDoesNotDeclare(t *testing.T
 		t.Fatalf("set the plan: %v", diags)
 	}
 	resp = &fwresource.UpdateResponse{State: state, Identity: &identity}
-	r.Update(ctx, fwresource.UpdateRequest{Plan: tfsdk.Plan(plan), State: state}, resp)
+	r.Update(ctx, fwresource.UpdateRequest{Config: tfsdk.Config(plan), Plan: tfsdk.Plan(plan), State: state}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("Update: %v", resp.Diagnostics)
 	}

@@ -12,29 +12,39 @@ import (
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
-// portForwardWanField binds `wan` to the three flat fields it spans.
-func encodePortForwardWan(ctx context.Context, object types.Object, sdk *ui.PortForward) diag.Diagnostics {
-	var diags diag.Diagnostics
-	var wan portForwardWanModel
-	diags.Append(object.As(ctx, &wan, basetypes.ObjectAsOptions{})...)
-	if diags.HasError() {
-		return diags
+type portForwardCustomField = resourcekit.CustomField[portForwardKitModel, ui.PortForward, ui.PortForwardPatch]
+
+// portForwardSetMember writes a block's member unless configuration leaves it
+// out, so the controller keeps what it holds.
+func portForwardSetMember(to *ui.Opt[string], v types.String) {
+	if !v.IsNull() && !v.IsUnknown() {
+		*to = ui.Set(v.ValueString())
 	}
-	// Each member is guarded separately: all three carry omitempty, so one
-	// the practitioner left out stays "" and never reaches the wire.
-	if !wan.Interface.IsNull() {
-		sdk.PfwdInterface = wan.Interface.ValueString()
-	}
-	if !wan.IPAddress.IsNull() {
-		sdk.DestinationIP = wan.IPAddress.ValueString()
-	}
-	if !wan.Port.IsNull() {
-		sdk.DstPort = wan.Port.ValueString()
-	}
-	return diags
 }
 
-func decodePortForwardWan(ctx context.Context, sdk *ui.PortForward, _ types.Object) (types.Object, diag.Diagnostics) {
+func portForwardWanField() portForwardCustomField {
+	return portForwardCustomField{
+		Wires: []string{"pfwd_interface", "destination_ip", "dst_port"},
+		Write: func(ctx context.Context, c resourcekit.Change[portForwardKitModel], p *ui.PortForwardPatch) diag.Diagnostics {
+			if c.Plan.WAN.IsNull() || c.Plan.WAN.IsUnknown() {
+				return nil
+			}
+			var wan portForwardWanModel
+			diags := c.Plan.WAN.As(ctx, &wan, basetypes.ObjectAsOptions{})
+			portForwardSetMember(&p.PfwdInterface, wan.Interface)
+			portForwardSetMember(&p.DestinationIP, wan.IPAddress)
+			portForwardSetMember(&p.DstPort, wan.Port)
+			return diags
+		},
+		Read: func(ctx context.Context, sdk *ui.PortForward, _ resourcekit.Received[portForwardKitModel], model *portForwardKitModel) diag.Diagnostics {
+			object, diags := decodePortForwardWan(ctx, sdk)
+			model.WAN = object
+			return diags
+		},
+	}
+}
+
+func decodePortForwardWan(ctx context.Context, sdk *ui.PortForward) (types.Object, diag.Diagnostics) {
 	attrTypes := portForwardWanAttrTypes
 	if sdk.PfwdInterface == "" && sdk.DestinationIP == "" && sdk.DstPort == "" {
 		return types.ObjectNull(attrTypes), nil
@@ -47,23 +57,28 @@ func decodePortForwardWan(ctx context.Context, sdk *ui.PortForward, _ types.Obje
 	return types.ObjectValueFrom(ctx, attrTypes, value)
 }
 
-func encodePortForwardForward(ctx context.Context, object types.Object, sdk *ui.PortForward) diag.Diagnostics {
-	var diags diag.Diagnostics
-	var forward portForwardForwardModel
-	diags.Append(object.As(ctx, &forward, basetypes.ObjectAsOptions{})...)
-	if diags.HasError() {
-		return diags
+func portForwardForwardField() portForwardCustomField {
+	return portForwardCustomField{
+		Wires: []string{"fwd", "fwd_port"},
+		Write: func(ctx context.Context, c resourcekit.Change[portForwardKitModel], p *ui.PortForwardPatch) diag.Diagnostics {
+			if c.Plan.Forward.IsNull() || c.Plan.Forward.IsUnknown() {
+				return nil
+			}
+			var forward portForwardForwardModel
+			diags := c.Plan.Forward.As(ctx, &forward, basetypes.ObjectAsOptions{})
+			portForwardSetMember(&p.Fwd, forward.IP)
+			portForwardSetMember(&p.FwdPort, forward.Port)
+			return diags
+		},
+		Read: func(ctx context.Context, sdk *ui.PortForward, _ resourcekit.Received[portForwardKitModel], model *portForwardKitModel) diag.Diagnostics {
+			object, diags := decodePortForwardForward(ctx, sdk)
+			model.Forward = object
+			return diags
+		},
 	}
-	if !forward.IP.IsNull() {
-		sdk.Fwd = forward.IP.ValueString()
-	}
-	if !forward.Port.IsNull() {
-		sdk.FwdPort = forward.Port.ValueString()
-	}
-	return diags
 }
 
-func decodePortForwardForward(ctx context.Context, sdk *ui.PortForward, _ types.Object) (types.Object, diag.Diagnostics) {
+func decodePortForwardForward(ctx context.Context, sdk *ui.PortForward) (types.Object, diag.Diagnostics) {
 	attrTypes := portForwardForwardAttrTypes
 	if sdk.Fwd == "" && sdk.FwdPort == "" {
 		return types.ObjectNull(attrTypes), nil
@@ -88,39 +103,49 @@ func portForwardSourceLimitingConfigured(sdk *ui.PortForward) bool {
 		(sdk.Src != "" && sdk.Src != "any")
 }
 
-func encodePortForwardSourceLimiting(ctx context.Context, object types.Object, sdk *ui.PortForward) diag.Diagnostics {
-	var diags diag.Diagnostics
-	var source portForwardSourceLimitingModel
-	diags.Append(object.As(ctx, &source, basetypes.ObjectAsOptions{})...)
-	if diags.HasError() {
-		return diags
+func portForwardSourceLimitingField() portForwardCustomField {
+	return portForwardCustomField{
+		Wires: []string{"src", "src_limiting_enabled", "src_firewall_group_id", "src_limiting_type"},
+		Write: func(ctx context.Context, c resourcekit.Change[portForwardKitModel], p *ui.PortForwardPatch) diag.Diagnostics {
+			if c.Plan.SourceLimiting.IsNull() || c.Plan.SourceLimiting.IsUnknown() {
+				return nil
+			}
+			var source portForwardSourceLimitingModel
+			diags := c.Plan.SourceLimiting.As(ctx, &source, basetypes.ObjectAsOptions{})
+			portForwardSetMember(&p.Src, source.IP)
+			portForwardSetMember(&p.SrcFirewallGroupID, source.FirewallGroupID)
+			if !source.Enabled.IsNull() && !source.Enabled.IsUnknown() {
+				p.SrcLimitingEnabled = ui.Set(source.Enabled.ValueBool())
+			}
+			// The type is inferred when the practitioner leaves it out: an explicit
+			// value wins, a firewall group means firewall_group, anything else means ip.
+			switch {
+			case !source.Type.IsNull() && !source.Type.IsUnknown():
+				p.SrcLimitingType = ui.Set(source.Type.ValueString())
+			case !source.FirewallGroupID.IsNull():
+				p.SrcLimitingType = ui.Set("firewall_group")
+			default:
+				p.SrcLimitingType = ui.Set("ip")
+			}
+			return diags
+		},
+		Read: func(ctx context.Context, sdk *ui.PortForward, in resourcekit.Received[portForwardKitModel], model *portForwardKitModel) diag.Diagnostics {
+			// A rule moved from a firewall group to an address still stores the
+			// group, which it no longer uses.
+			known, isKnown := in.Known.SourceLimiting.Attributes()["firewall_group_id"]
+			if isKnown && known.IsNull() && sdk.SrcLimitingType == "ip" {
+				unused := *sdk
+				unused.SrcFirewallGroupID = ""
+				sdk = &unused
+			}
+			object, diags := decodePortForwardSourceLimiting(ctx, sdk)
+			model.SourceLimiting = object
+			return diags
+		},
 	}
-	// Guarded so the predicates above have something to key on: an
-	// unconditional assignment writes the zero for an unset member,
-	// indistinguishable from a real write, and only the mapper can prevent that.
-	if !source.IP.IsNull() && !source.IP.IsUnknown() {
-		sdk.Src = source.IP.ValueString()
-	}
-	if !source.Enabled.IsNull() && !source.Enabled.IsUnknown() {
-		sdk.SrcLimitingEnabled = source.Enabled.ValueBool()
-	}
-	if !source.FirewallGroupID.IsNull() {
-		sdk.SrcFirewallGroupID = source.FirewallGroupID.ValueString()
-	}
-	// The type is inferred when the practitioner leaves it out: an explicit
-	// value wins, a firewall group means firewall_group, anything else means ip.
-	switch {
-	case !source.Type.IsNull() && !source.Type.IsUnknown():
-		sdk.SrcLimitingType = source.Type.ValueString()
-	case !source.FirewallGroupID.IsNull():
-		sdk.SrcLimitingType = "firewall_group"
-	default:
-		sdk.SrcLimitingType = "ip"
-	}
-	return diags
 }
 
-func decodePortForwardSourceLimiting(ctx context.Context, sdk *ui.PortForward, _ types.Object) (types.Object, diag.Diagnostics) {
+func decodePortForwardSourceLimiting(ctx context.Context, sdk *ui.PortForward) (types.Object, diag.Diagnostics) {
 	attrTypes := portForwardSourceLimitingAttrTypes
 	if !portForwardSourceLimitingConfigured(sdk) {
 		return types.ObjectNull(attrTypes), nil
@@ -132,19 +157,6 @@ func decodePortForwardSourceLimiting(ctx context.Context, sdk *ui.PortForward, _
 		Type:            portForwardStringOrNullValue(sdk.SrcLimitingType),
 	}
 	return types.ObjectValueFrom(ctx, attrTypes, value)
-}
-
-// portForwardMemberSet builds the predicate for a wire written only when one
-// member of its block carries a value. A partly filled block is the case that
-// needs it: `wan { port = "8080" }` sets the whole block, so all three of its
-// wires join the mask, including the two whose members are null and whose
-// Encode left alone -- these predicates are what keep those off the mask
-// instead of sending zeros over the controller's values.
-func portForwardMemberSet(member string) func(types.Object) bool {
-	return func(object types.Object) bool {
-		value, present := object.Attributes()[member]
-		return present && !value.IsNull() && !value.IsUnknown()
-	}
 }
 
 func portForwardStringOrNullValue(s string) types.String {
@@ -163,58 +175,12 @@ func portForwardKitSpec() resourcekit.Spec[portForwardKitModel, ui.PortForward] 
 		Site:     func(m *portForwardKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *portForwardKitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: resourcekit.Override(portForwardGenFields(), []resourcekit.Field[portForwardKitModel, ui.PortForward]{
-			// The three scattered objects are declared inline, with
-			// Encode/Decode as named functions above: a helper returning a
-			// Fields entry would hide every name it declares from the mapping
-			// reader, which parses this as a composite literal.
-			//
-			// destination_ip (singular, here in wan) and destination_ips
-			// (plural, the separate multi-WAN list below) are easy to
-			// confuse; wan.port is dst_port and wan.interface is pfwd_interface.
-			resourcekit.ScatteredObjectField[portForwardKitModel, ui.PortForward]{
-				Wires:     []string{"pfwd_interface", "destination_ip", "dst_port"},
-				Model:     func(m *portForwardKitModel) *types.Object { return &m.WAN },
-				AttrTypes: portForwardWanAttrTypes,
-				Elide:     resourcekit.NullZero,
-				ConditionalWires: map[string]func(types.Object) bool{
-					"pfwd_interface": portForwardMemberSet("interface"),
-					"destination_ip": portForwardMemberSet("ip_address"),
-					"dst_port":       portForwardMemberSet("port"),
-				},
-				Encode: encodePortForwardWan,
-				Decode: decodePortForwardWan,
-			},
-			resourcekit.ScatteredObjectField[portForwardKitModel, ui.PortForward]{
-				Wires:     []string{"fwd", "fwd_port"},
-				Model:     func(m *portForwardKitModel) *types.Object { return &m.Forward },
-				AttrTypes: portForwardForwardAttrTypes,
-				Elide:     resourcekit.NullZero,
-				ConditionalWires: map[string]func(types.Object) bool{
-					"fwd":      portForwardMemberSet("ip"),
-					"fwd_port": portForwardMemberSet("port"),
-				},
-				Encode: encodePortForwardForward,
-				Decode: decodePortForwardForward,
-			},
-			resourcekit.ScatteredObjectField[portForwardKitModel, ui.PortForward]{
-				Wires: []string{
-					"src",
-					"src_limiting_enabled",
-					"src_firewall_group_id",
-					"src_limiting_type",
-				},
-				Model:     func(m *portForwardKitModel) *types.Object { return &m.SourceLimiting },
-				AttrTypes: portForwardSourceLimitingAttrTypes,
-				Elide:     resourcekit.NullZero,
-				ConditionalWires: map[string]func(types.Object) bool{
-					"src":                   portForwardMemberSet("ip"),
-					"src_firewall_group_id": portForwardMemberSet("firewall_group_id"),
-					"src_limiting_enabled":  portForwardMemberSet("enabled"),
-				},
-				Encode: encodePortForwardSourceLimiting,
-				Decode: decodePortForwardSourceLimiting,
-			},
-			resourcekit.ObjectListField[portForwardKitModel, ui.PortForward, ui.PortForwardDestinationIPs]{
+			// destination_ip (singular, in wan) and destination_ips (plural, the
+			// separate multi-WAN list below) are easy to confuse.
+			portForwardWanField(),
+			portForwardForwardField(),
+			portForwardSourceLimitingField(),
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[portForwardKitModel, ui.PortForward, ui.PortForwardDestinationIPs]{
 				Wire:      "destination_ips",
 				Model:     func(m *portForwardKitModel) *types.List { return &m.DestinationIPs },
 				SDK:       func(s *ui.PortForward) *[]ui.PortForwardDestinationIPs { return &s.DestinationIPs },
@@ -236,8 +202,9 @@ func portForwardKitSpec() resourcekit.Spec[portForwardKitModel, ui.PortForward] 
 					}
 					return types.ObjectValueFrom(ctx, portForwardDestinationIpsAttrTypes, value)
 				},
-			},
+			}, func(p *ui.PortForwardPatch) *ui.OptSlice[ui.PortForwardDestinationIPs] { return &p.DestinationIPs }),
 		}),
+		Patch: portForwardPatchBackend(nil),
 	}
 }
 
@@ -271,14 +238,8 @@ func portForwardKitList() resourcekit.ListSpec[ui.PortForward] {
 
 func portForwardKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.PortForward] {
 	return resourcekit.Backend[ui.PortForward]{
-		Create: func(ctx context.Context, site string, in *ui.PortForward) (*ui.PortForward, error) {
-			return client.CreatePortForward(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.PortForward, error) {
 			return client.GetPortForward(ctx, site, id)
-		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.PortForward, fields ...string) (*ui.PortForward, error) {
-			return client.UpdatePortForwardFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeletePortForward(ctx, site, id)
@@ -288,5 +249,12 @@ func portForwardKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.PortForw
 		},
 		GetID: func(s *ui.PortForward) string { return s.ID },
 		SetID: func(s *ui.PortForward, id string) { s.ID = id },
+	}
+}
+
+func portForwardPatchBackend(client *ui.ApiClient) resourcekit.Patcher[portForwardKitModel, ui.PortForward] {
+	return resourcekit.PatchBackend[portForwardKitModel, ui.PortForward, ui.PortForwardPatch]{
+		Create: resourcekit.CreateFrom[portForwardKitModel, ui.PortForward, ui.PortForwardPatch](client.CreatePortForward),
+		Patch:  client.PatchPortForward,
 	}
 }

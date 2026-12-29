@@ -29,7 +29,8 @@ All notable changes to this project will be documented in this file.
   result".
 - **The same now holds for `unifi_firewall_zone` and `unifi_ap_group`.**
 - **The same now holds for `unifi_firewall_zone`, `unifi_ap_group`,
-  `unifi_content_filtering`, `unifi_nat` and `unifi_power_supervisor`.**
+  `unifi_content_filtering`, `unifi_nat`, `unifi_power_supervisor` and
+  `unifi_port_forward`.**
 
 ### 🔒 Fixed
 
@@ -86,9 +87,12 @@ All notable changes to this project will be documented in this file.
   `port` or `type` from a `unifi_nat`, now removes it from the
   controller.** The apply failed with "Provider produced inconsistent
   result".
-- **An empty list in a `unifi_content_filtering`, its `schedule` or a
-  `unifi_nat` filter no longer plans a change forever.** State held null
-  for it.
+- **An empty list in a `unifi_content_filtering`, its `schedule`, a
+  `unifi_nat` filter or the `destination_ips` of a `unifi_port_forward` no
+  longer plans a change forever.** State held null for it.
+- **`source_limiting` of a `unifi_port_forward` can go back from a firewall
+  group to an address.** The apply failed, because the rule still stores
+  the group it no longer uses.
 - **`in_interface` and `ip_address` of a `unifi_nat` can be changed to
   `""`, and a `MASQUERADE` rule may have an `ip_address`.** Both failed the
   apply. The address of a masquerade rule is kept in state only.

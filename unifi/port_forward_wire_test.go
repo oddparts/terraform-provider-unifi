@@ -111,7 +111,7 @@ func TestPortForwardDefaultSourceReadsAsNoBlock(t *testing.T) {
 func TestPortForwardRemovedBlockIsCleared(t *testing.T) {
 	for _, block := range []string{"wan", "forward", "source_limiting", "destination_ips", "name"} {
 		t.Run(block, func(t *testing.T) {
-			t.Skip("known: removing a block or name fails the apply as an inconsistent result and keeps it stored")
+			t.Skip("known: the controller refuses an empty string for these, and clearing destination_ips is not measured; the apply reports it")
 			_, _, r := portForwardStored(t)
 			config := portForwardFull()
 			delete(config, block)
@@ -124,7 +124,6 @@ func TestPortForwardRemovedBlockIsCleared(t *testing.T) {
 // Going back from a firewall group to an address leaves the group out of the
 // configuration, which a merging write does not take back.
 func TestPortForwardGroupToAddress(t *testing.T) {
-	t.Skip("known: moving source_limiting from a firewall group to an ip keeps the group stored and fails the apply")
 	_, _, r := portForwardStored(t)
 	r.apply(t, merged(portForwardFull(), map[string]any{"source_limiting": map[string]any{"firewall_group_id": "fg1"}}))
 	r.apply(t, portForwardFull())
@@ -132,7 +131,7 @@ func TestPortForwardGroupToAddress(t *testing.T) {
 }
 
 func TestPortForwardRemovedMemberIsCleared(t *testing.T) {
-	t.Skip("known: removing one member of wan fails the apply as an inconsistent result and keeps it stored")
+	t.Skip("known: the controller refuses an empty destination_ip and keeps an omitted one; the apply reports it")
 	_, _, r := portForwardStored(t)
 	config := merged(portForwardFull(), map[string]any{"wan": map[string]any{"interface": "wan", "port": "443"}})
 	r.apply(t, config)
@@ -140,7 +139,6 @@ func TestPortForwardRemovedMemberIsCleared(t *testing.T) {
 }
 
 func TestPortForwardEmptyDestinationListPlansNothing(t *testing.T) {
-	t.Skip("known: destination_ips = [] reads back as null, so every plan adds it again")
 	_, _, r := portForwardStored(t)
 	config := merged(portForwardFull(), map[string]any{"destination_ips": []any{}})
 	r.apply(t, config)

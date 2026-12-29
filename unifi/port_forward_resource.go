@@ -46,6 +46,7 @@ func (r *portForwardResource) Configure(
 		return
 	}
 	r.Spec.Backend = portForwardKitBackend(client.ApiClient)
+	r.Spec.Patch = portForwardPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }
