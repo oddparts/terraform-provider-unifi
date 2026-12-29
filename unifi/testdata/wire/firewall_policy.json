@@ -1,0 +1,986 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/firewall-policies",
+        "body": {
+          "action": "ALLOW",
+          "connection_states": [],
+          "create_allow_respond": false,
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "ANY",
+            "port_matching_type": "ANY",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "ip_version": "IPV4",
+          "logging": false,
+          "match_ip_sec": false,
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "all",
+          "schedule": {
+            "mode": "ALWAYS"
+          },
+          "source": {
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "ANY",
+            "port_matching_type": "ANY",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "REJECT",
+          "connection_states": [],
+          "create_allow_respond": false,
+          "description": "",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "ANY",
+            "port_matching_type": "ANY",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": false,
+          "match_ip_sec": false,
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "all",
+          "schedule": {
+            "mode": "ALWAYS"
+          },
+          "source": {
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "ANY",
+            "port_matching_type": "ANY",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": false,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "SPECIFIC",
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "false and empty values",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "ALL",
+          "connection_states": [],
+          "create_allow_respond": false,
+          "description": "",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": false,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": false,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "all",
+          "schedule": {
+            "mode": "ALWAYS",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false
+          },
+          "source": {
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": false,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "SPECIFIC",
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "allow with a respond rule",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "ALLOW",
+          "connection_state_type": "RESPOND_ONLY",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": true,
+          "description": "web only",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "BOTH",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": false,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "SPECIFIC",
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "weekly schedule",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "EVERY_WEEK",
+            "repeat_on_days": [
+              "sat"
+            ],
+            "time_all_day": true,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": false,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "SPECIFIC",
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "source matches networks",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": true,
+            "match_opposite_ports": true,
+            "matching_target": "NETWORK",
+            "matching_target_type": "SPECIFIC",
+            "network_ids": [
+              "net1",
+              "net2"
+            ],
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "source matches clients",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "client_macs": [
+              "00:00:5e:00:53:01"
+            ],
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": true,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": true,
+            "match_opposite_ports": true,
+            "matching_target": "CLIENT",
+            "matching_target_type": "SPECIFIC",
+            "network_ids": [
+              "net1",
+              "net2"
+            ],
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "source uses an address group and a port group",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "client_macs": [
+              "00:00:5e:00:53:01"
+            ],
+            "ip_group_id": "group1",
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": true,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": true,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "OBJECT",
+            "network_ids": [
+              "net1",
+              "net2"
+            ],
+            "port": "1024-2048",
+            "port_group_id": "group2",
+            "port_matching_type": "OBJECT",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "source back to any",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "client_macs": [
+              "00:00:5e:00:53:01"
+            ],
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": true,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": true,
+            "match_opposite_ports": true,
+            "matching_target": "ANY",
+            "matching_target_type": "OBJECT",
+            "network_ids": [
+              "net1",
+              "net2"
+            ],
+            "port": "1024-2048",
+            "port_matching_type": "ANY",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "destination matches networks",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": true,
+            "match_opposite_ports": true,
+            "matching_target": "NETWORK",
+            "matching_target_type": "SPECIFIC",
+            "network_ids": [
+              "net3"
+            ],
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "client_macs": [
+              "00:00:5e:00:53:01"
+            ],
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": false,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "OBJECT",
+            "network_ids": [
+              "net1",
+              "net2"
+            ],
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "destination matches addresses",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "ips": [
+              "203.0.113.10"
+            ],
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": true,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "SPECIFIC",
+            "network_ids": [
+              "net3"
+            ],
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "client_macs": [
+              "00:00:5e:00:53:01"
+            ],
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": false,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "OBJECT",
+            "network_ids": [
+              "net1",
+              "net2"
+            ],
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "destination uses an address group and a port group",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "BLOCK",
+          "connection_state_type": "CUSTOM",
+          "connection_states": [
+            "NEW",
+            "INVALID"
+          ],
+          "create_allow_respond": false,
+          "description": "web only",
+          "destination": {
+            "ip_group_id": "group4",
+            "ips": [
+              "203.0.113.10"
+            ],
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": true,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "OBJECT",
+            "network_ids": [
+              "net3"
+            ],
+            "port": "80,443",
+            "port_group_id": "group5",
+            "port_matching_type": "OBJECT",
+            "web_domains": [
+              "example.com",
+              "example.net"
+            ],
+            "web_matching_type": "ALL",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "icmp_typename": "",
+          "icmp_v6_typename": "",
+          "ip_version": "IPV4",
+          "logging": true,
+          "match_ip_sec": false,
+          "match_ip_sec_type": "MATCH_NON_IP_SEC",
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "tcp",
+          "schedule": {
+            "date": "2030-01-01",
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "client_macs": [
+              "00:00:5e:00:53:01"
+            ],
+            "ips": [
+              "10.0.0.10",
+              "10.0.1.0/24"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": true,
+            "match_opposite_networks": false,
+            "match_opposite_ports": true,
+            "matching_target": "IP",
+            "matching_target_type": "OBJECT",
+            "network_ids": [
+              "net1",
+              "net2"
+            ],
+            "port": "1024-2048",
+            "port_matching_type": "SPECIFIC",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  }
+]

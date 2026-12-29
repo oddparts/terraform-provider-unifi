@@ -1,0 +1,47 @@
+[
+  {
+    "step": "create with a schedule that names no mode",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/firewall-policies",
+        "body": {
+          "action": "ALLOW",
+          "connection_states": [],
+          "create_allow_respond": false,
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "ANY",
+            "port_matching_type": "ANY",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "ip_version": "IPV4",
+          "logging": false,
+          "match_ip_sec": false,
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "all",
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": true
+          },
+          "source": {
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "ANY",
+            "port_matching_type": "ANY",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  }
+]

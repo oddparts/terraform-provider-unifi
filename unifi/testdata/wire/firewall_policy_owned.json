@@ -1,0 +1,127 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/firewall-policies",
+        "body": {
+          "action": "ALLOW",
+          "connection_states": [],
+          "create_allow_respond": false,
+          "destination": {
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "ANY",
+            "port_matching_type": "ANY",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "ip_version": "IPV4",
+          "logging": false,
+          "match_ip_sec": false,
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "predefined": false,
+          "protocol": "all",
+          "schedule": {
+            "mode": "ALWAYS"
+          },
+          "source": {
+            "match_mac": false,
+            "match_opposite_iid": false,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "IP",
+            "matching_target_type": "SPECIFIC",
+            "port_matching_type": "ANY",
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "ALLOW",
+          "connection_states": [],
+          "create_allow_respond": false,
+          "description": "",
+          "destination": {
+            "iid": "iid2",
+            "match_opposite_iid": true,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "ANY",
+            "port_matching_type": "ANY",
+            "regions": [
+              "AU"
+            ],
+            "web_group_id": "web1",
+            "zone_id": "zone2"
+          },
+          "enabled": true,
+          "hits": 4,
+          "icmp_typename": "ANY",
+          "icmp_v6_typename": "ANY",
+          "index": 10000,
+          "ip_version": "IPV4",
+          "last_hit": 1700000000,
+          "logging": true,
+          "match_ip_sec": false,
+          "match_opposite_protocol": false,
+          "name": "lan to dmz",
+          "origin_id": "origin1",
+          "origin_type": "port_forward",
+          "predefined": false,
+          "protocol": "all",
+          "schedule": {
+            "mode": "ALWAYS"
+          },
+          "source": {
+            "iid": "iid1",
+            "mac": "00:00:5e:00:53:02",
+            "mac_group_id": "group3",
+            "macs": [
+              "00:00:5e:00:53:03"
+            ],
+            "match_mac": false,
+            "match_opposite_iid": true,
+            "match_opposite_ips": false,
+            "match_opposite_networks": false,
+            "match_opposite_ports": false,
+            "matching_target": "IP",
+            "matching_target_type": "LIST",
+            "port_matching_type": "ANY",
+            "radius_user_ids": [
+              "radius1"
+            ],
+            "regions": [
+              "NZ"
+            ],
+            "ulp_user_group_ids": [
+              "usergroup1"
+            ],
+            "ulp_user_ids": [
+              "user1"
+            ],
+            "wireguard_user_ids": [
+              "peer1"
+            ],
+            "zone_id": "zone1"
+          }
+        }
+      }
+    ]
+  }
+]
