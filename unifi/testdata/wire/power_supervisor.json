@@ -1,0 +1,137 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/power-supervisors",
+        "body": {
+          "client_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "power_sources": [],
+          "settings": {
+            "heartbeat_interval": 60,
+            "power_off_duration": 120,
+            "silence_threshold": 900
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/power-supervisors/000000000000000000000001",
+        "body": {
+          "client_mac": "aa:bb:cc:00:00:01",
+          "consecutive_failures": 2,
+          "enabled": true,
+          "future_key": "kept",
+          "id": "000000000000000000000001",
+          "power_sources": [
+            {
+              "client_psu_index": 1,
+              "power_source_index": 3,
+              "power_source_mac": "aa:bb:cc:00:00:09",
+              "power_source_type": "PoE"
+            }
+          ],
+          "settings": {
+            "heartbeat_interval": 30,
+            "power_off_duration": 120,
+            "silence_threshold": 900
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/power-supervisors/000000000000000000000001",
+        "body": {
+          "client_mac": "aa:bb:cc:00:00:01",
+          "consecutive_failures": 2,
+          "enabled": true,
+          "future_key": "kept",
+          "id": "000000000000000000000001",
+          "power_sources": [
+            {
+              "client_psu_index": 1,
+              "power_source_index": 3,
+              "power_source_mac": "aa:bb:cc:00:00:09",
+              "power_source_type": "PoE"
+            }
+          ],
+          "settings": {
+            "heartbeat_interval": 60,
+            "power_off_duration": 120,
+            "silence_threshold": 900
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an unrelated attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/power-supervisors/000000000000000000000001",
+        "body": {
+          "client_mac": "aa:bb:cc:00:00:01",
+          "consecutive_failures": 2,
+          "enabled": false,
+          "future_key": "kept",
+          "id": "000000000000000000000001",
+          "power_sources": [
+            {
+              "client_psu_index": 1,
+              "power_source_index": 3,
+              "power_source_mac": "aa:bb:cc:00:00:09",
+              "power_source_type": "PoE"
+            }
+          ],
+          "settings": {
+            "heartbeat_interval": 60,
+            "power_off_duration": 120,
+            "silence_threshold": 900
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "zero durations",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/power-supervisors/000000000000000000000001",
+        "body": {
+          "client_mac": "aa:bb:cc:00:00:01",
+          "consecutive_failures": 2,
+          "enabled": false,
+          "future_key": "kept",
+          "id": "000000000000000000000001",
+          "power_sources": [
+            {
+              "client_psu_index": 1,
+              "power_source_index": 3,
+              "power_source_mac": "aa:bb:cc:00:00:09",
+              "power_source_type": "PoE"
+            }
+          ],
+          "settings": {
+            "heartbeat_interval": 0,
+            "power_off_duration": 0,
+            "silence_threshold": 0
+          }
+        }
+      }
+    ]
+  }
+]
