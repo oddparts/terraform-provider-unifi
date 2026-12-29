@@ -12,6 +12,9 @@ func settingDoc(key string, members map[string]any) map[string]any {
 }
 
 func settingCollection(docs ...map[string]any) *wireCollection {
+	if docs[0]["key"] == "ipsec" {
+		return &wireCollection{path: "/v2/api/site/default/settings", postMerges: true, docs: docs}
+	}
 	return &wireCollection{
 		path: "/api/s/default/get/setting", writes: "/api/s/default/set/setting", v1: true, docs: docs,
 	}

@@ -3,11 +3,10 @@
     "step": "adopt the section",
     "writes": [
       {
-        "method": "PUT",
-        "path": "/api/s/default/set/setting/ipsec",
+        "method": "POST",
+        "path": "/v2/api/site/default/settings/ipsec",
         "body": {
-          "ikev2_reauthentication_method": "make-before-break",
-          "key": "ipsec"
+          "ikev2_reauthentication_method": "make-before-break"
         }
       }
     ]
@@ -16,11 +15,10 @@
     "step": "change it",
     "writes": [
       {
-        "method": "PUT",
-        "path": "/api/s/default/set/setting/ipsec",
+        "method": "POST",
+        "path": "/v2/api/site/default/settings/ipsec",
         "body": {
-          "ikev2_reauthentication_method": "break-before-make",
-          "key": "ipsec"
+          "ikev2_reauthentication_method": "break-before-make"
         }
       }
     ]
@@ -29,11 +27,10 @@
     "step": "every zero value",
     "writes": [
       {
-        "method": "PUT",
-        "path": "/api/s/default/set/setting/ipsec",
+        "method": "POST",
+        "path": "/v2/api/site/default/settings/ipsec",
         "body": {
-          "ikev2_reauthentication_method": "",
-          "key": "ipsec"
+          "ikev2_reauthentication_method": ""
         }
       }
     ]

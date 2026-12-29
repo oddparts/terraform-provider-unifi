@@ -45,6 +45,8 @@ type wireCollection struct {
 	singleton bool
 	// batch takes writes as arrays at <path>/batch.
 	batch bool
+	// postMerges updates the document a POST names, as the v2 settings do.
+	postMerges bool
 	// refuse answers this many POSTs with 404, storing nothing.
 	refuse int
 }
@@ -165,7 +167,7 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 		if col.store != nil {
 			col.store(body)
 		}
-		if req.Method == http.MethodPost {
+		if req.Method == http.MethodPost && !col.postMerges {
 			body[idKey] = fmt.Sprintf("%024x", len(col.docs)+1)
 			if col.singleton && len(col.docs) > 0 {
 				body[idKey] = col.docs[0][idKey]
@@ -174,7 +176,7 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 			col.docs = append(col.docs, body)
 			index = len(col.docs) - 1
 		} else {
-			if !col.v1 {
+			if !col.v1 && !col.postMerges {
 				col.docs[index] = map[string]any{idKey: id}
 			}
 			maps.Copy(col.docs[index], body)
