@@ -82,14 +82,28 @@ All notable changes to this project will be documented in this file.
   `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dhcp_option`,
   `unifi_client_qos_rate`, `unifi_firewall_group`, `unifi_firewall_rule`,
   `unifi_hotspot_package`, `unifi_static_route`, `unifi_schedule_task`,
-  `unifi_dynamic_dns`, `unifi_radius_user`, `unifi_radius_profile` and
-  `unifi_port_profile`.**
+  `unifi_dynamic_dns`, `unifi_radius_user`, `unifi_radius_profile`,
+  `unifi_port_profile` and `unifi_device`.**
   Removing an optional attribute the provider cannot clear is reported the
   same way, by name, where it failed with "Provider produced inconsistent
   result".
 
+- **A `unifi_device` `port_override` block without `op_mode` no longer plans
+  one.** The plan showed `switch` on a create, and could show another port's
+  mode on an update, which then failed. It now shows "known after apply" and
+  the port keeps its mode.
+
 ### 🔒 Fixed
 
+- **Changing `outlet_overrides` on a `unifi_device` now sends the outlets as
+  planned.** An update could send the stored ones, and an outlet that left
+  out a member could take another outlet's value.
+- **`op_mode = "switch"` in a `unifi_device` `port_override` block now
+  returns a port in another mode to normal switching.** It was never sent.
+- **A `unifi_device` radio's `ht` of 1, 2, 4 or 8 is now sent.** The provider
+  accepted the value and dropped it.
+- **`unifi_device` attributes, port and outlet names configured as `""` no
+  longer plan a change forever.**
 - **Updating a `unifi_port_profile` that names no VLAN setting no longer
   clears the VLAN exclusions made in the UniFi UI.** Every such update
   emptied the list, and the ports then carried every VLAN.

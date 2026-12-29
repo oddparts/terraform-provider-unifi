@@ -302,6 +302,9 @@ type genField struct {
 	// computed_only verdict: nothing published says the controller takes a
 	// written value, so the provider must never send one.
 	ReadOnly bool
+	// Computed marks an attribute configuration cannot set. A patched surface
+	// reads it only.
+	Computed bool
 	// Clears marks an attribute configuration can remove: optional, and not
 	// filled in by the provider or the controller.
 	Clears bool
@@ -442,6 +445,7 @@ func deriveFields(
 			Model:    camel(f.TerraformName),
 			SDK:      member.GoName,
 			ReadOnly: derivedReadOnly[f.StructuralName],
+			Computed: !attribute.IsOptional() && !attribute.IsRequired(),
 			Clears:   attribute.IsOptional() && !attribute.IsComputed(),
 		}
 		switch kind {

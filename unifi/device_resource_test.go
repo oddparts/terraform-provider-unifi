@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"sync"
@@ -19,6 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -30,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -615,7 +619,7 @@ func TestDeviceNetworkconfIDsAreSets(t *testing.T) {
 // that prior List-shaped state decodes losslessly: every declared element
 // survives, an empty declared collection survives as empty (not null), and
 // an attribute the kit descriptor never populates (tagged_networkconf_ids is
-// unwired in both directions -- see the comment on devicePortOverrideEncode
+// unwired in both directions -- see the comment on devicePortPatch
 // -- so no real prior state ever carried a value for it; fabricated here as
 // a declared attribute simply absent from the raw JSON) reconciles to a
 // null Set rather than erroring.
@@ -717,7 +721,7 @@ func Test_deviceResource_UpgradeState_networkconfIDsListToSet(t *testing.T) {
 		)
 	}
 	// tagged_networkconf_ids is absent from the raw JSON entirely (matching
-	// every real prior write -- devicePortOverrideEncode never writes this
+	// every real prior write -- devicePortPatch never writes this
 	// attribute, unwired end to end, not an SDK limitation) and must
 	// reconcile to a null Set, not an error.
 	if !port1["tagged_networkconf_ids"].IsNull() {
@@ -938,13 +942,13 @@ func Test_deviceResource_UpgradeState_dropsAssistedRoaming(t *testing.T) {
 }
 
 // A device is adopted if the create succeeded, whatever the write answered
-// with: BeforeSend adopts and waits for Connected before anything is
+// with: the create adopts and waits for Connected before anything is
 // written, so a response still carrying the pre-adoption flag would
 // otherwise record the device as unadopted immediately after the apply
 // that adopted it -- and the next plan would proceed to adopt it again.
 func Test_deviceRestoreCreateValues_preservesSuccessfulAdoption(t *testing.T) {
 	created := &unifi.Device{Adopted: false, Name: ""}
-	deviceRestoreCreateValues(created, &unifi.Device{Name: "planned-name"})
+	deviceRestoreCreateValues(created, "planned-name")
 
 	if !created.Adopted {
 		t.Error("Adopted = false, want true after a successful create")
@@ -957,7 +961,7 @@ func Test_deviceRestoreCreateValues_preservesSuccessfulAdoption(t *testing.T) {
 // A controller-chosen name is kept when the request did not carry one.
 func Test_deviceRestoreCreateValues_keepsControllerNameWhenUnset(t *testing.T) {
 	created := &unifi.Device{Name: "from-controller"}
-	deviceRestoreCreateValues(created, &unifi.Device{Name: ""})
+	deviceRestoreCreateValues(created, "")
 
 	if created.Name != "from-controller" {
 		t.Errorf("Name = %q, want the controller's own", created.Name)
@@ -998,16 +1002,8 @@ func Test_cleanMAC(t *testing.T) {
 	}
 }
 
-// Test_devicePortOverrideDeclaredFields_matchesEveryModeledMember pins the
-// full set of wire names devicePortOverrideDeclaredFields can produce,
-// against every attribute portOverrideAttrTypes models except index (it
-// addresses the entry rather than configuring it) and
-// tagged_networkconf_ids (declarable-but-inert, never written -- see the
-// comment on devicePortOverrideEncode). devicePortOverrideDeclaredFields has
-// no compiler-checked link to that attribute set -- it is a second,
-// hand-written pass over the same model -- so this is what catches a member
-// added to one without the other.
-func Test_devicePortOverrideDeclaredFields_matchesEveryModeledMember(t *testing.T) {
+// index addresses the port, and the controller discards tagged_networkconf_ids.
+func TestDevicePortPatchWritesEveryModeledMember(t *testing.T) {
 	members, d := types.ListValue(types.Int64Type, []attr.Value{types.Int64Value(9)})
 	if d.HasError() {
 		t.Fatalf("building aggregate_members: %v", d)
@@ -1069,26 +1065,37 @@ func Test_devicePortOverrideDeclaredFields_matchesEveryModeledMember(t *testing.
 		VoiceNetworkID:                types.StringValue("voice-net"),
 	}
 
-	got := devicePortOverrideDeclaredFields(model)
-	sort.Strings(got)
+	p, diags := devicePortPatch(t.Context(), model)
+	requirePatchMembers(t, p, diags, portOverrideAttrTypes(),
+		map[string]string{"index": "", "tagged_networkconf_ids": "", "port_profile_id": "portconf_id"})
+}
 
-	// portOverrideAttrTypes' keys are tfsdk attribute names, which match the
-	// wire name for every attribute except this one -- SDK field
-	// PortProfileID carries json:"portconf_id".
-	want := make([]string, 0, len(portOverrideAttrTypes()))
-	for name := range portOverrideAttrTypes() {
-		switch name {
-		case "index", "tagged_networkconf_ids":
-			continue
-		case "port_profile_id":
-			name = "portconf_id"
-		}
-		want = append(want, name)
+// requirePatchMembers wants patch to carry every attribute under its own name,
+// or the one renamed gives; "" is never written.
+func requirePatchMembers(
+	t *testing.T, patch any, diags diag.Diagnostics, attributes map[string]attr.Type, renamed map[string]string,
+) {
+	t.Helper()
+	body, err := json.Marshal(patch)
+	if err != nil || len(diags) > 0 {
+		t.Fatalf("encode %+v: %v, %v", patch, err, diags)
 	}
-	sort.Strings(want)
-
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("declared fields = %v,\nwant             %v", got, want)
+	var sent map[string]any
+	if err := json.Unmarshal(body, &sent); err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for name := range attributes {
+		if wire, ok := renamed[name]; ok {
+			name = wire
+		}
+		if name != "" {
+			want = append(want, name)
+		}
+	}
+	slices.Sort(want)
+	if got := slices.Sorted(maps.Keys(sent)); !slices.Equal(got, want) {
+		t.Errorf("the patch writes %v,\nwant %v", got, want)
 	}
 }
 
@@ -1415,7 +1422,7 @@ func Test_deviceResource_ListResourceConfigSchema(t *testing.T) {
 }
 
 // deviceFakePortOverridesController is a minimal in-memory stand-in for the
-// controller endpoints deviceKitBeforeSend and Backend.UpdateFields touch,
+// controller endpoints writeDevice touches,
 // so a test can drive the real Resource.Update sequence
 // (deviceRunUpdateSequence, below) and inspect the actual outgoing PUT
 // bodies and the resulting stored state -- not a mock of the SDK, an
@@ -1582,54 +1589,23 @@ func anyPUTNamesPortOverrides(t *testing.T, puts []json.RawMessage) bool {
 	return false
 }
 
-// deviceRunUpdateSequence drives resourcekit's own Update() sequence for
-// deviceKitSpec by hand -- ApplyPlanToState, WireFields from the raw plan,
-// ToSDK from the merged state, SetID, Prefetch, BeforeSend, then
-// Backend.UpdateFields -- in the exact order internal/resourcekit.
-// Resource.Update follows, without the tfprotov6 request/response plumbing
-// around it.
-//
-// config is threaded through separately from plan because that is what
-// Resource.Update itself does, and what deviceKitBeforeSend now depends on:
-// BeforeSend needs the practitioner's raw config specifically to tell
-// "declared" from "computed but currently holds a value", which plan/state
-// cannot (see devicePortOverridesDeclaredFromConfig).
+// deviceRunUpdateSequence writes one update the way the engine does: every
+// field into a patch, and then the patch.
 func deviceRunUpdateSequence(
 	t *testing.T, client *unifi.ApiClient, prior, plan, config deviceKitModel,
 ) {
 	t.Helper()
-	ctx := context.Background()
-	spec := deviceKitSpec()
-	spec.Backend = deviceKitBackend(client)
-	spec.BeforeSend = deviceKitBeforeSend(client)
-
-	state := prior
-	spec.ApplyPlanToState(&plan, &state)
-	site := state.Site.ValueString()
-
-	fields, err := spec.WireFields(&plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
+	var p devicePatch
+	for _, field := range deviceKitSpec().Fields {
+		if writer, ok := field.(resourcekit.PatchField[deviceKitModel, unifi.Device, devicePatch]); ok {
+			diags := writer.Apply(t.Context(), deviceChange{Config: &config, Plan: &plan, Prior: &prior, Next: &plan}, &p)
+			if diags.HasError() {
+				t.Fatalf("%s: %v", field.WireName(), diags)
+			}
+		}
 	}
-
-	sdk, diags := spec.ToSDK(ctx, &state)
-	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
-	}
-	spec.Backend.SetID(sdk, state.ID.ValueString())
-
-	prefetched, prefetchDiags := spec.Prefetch(ctx, site)
-	if prefetchDiags.HasError() {
-		t.Fatalf("Prefetch: %v", prefetchDiags)
-	}
-
-	diags = spec.BeforeSend(ctx, &config, &state, prior, sdk, prefetched)
-	if diags.HasError() {
-		t.Fatalf("BeforeSend: %v", diags)
-	}
-
-	if _, err := spec.Backend.UpdateFields(ctx, site, sdk, fields...); err != nil {
-		t.Fatalf("Backend.UpdateFields: %v", err)
+	if _, err := writeDevice(t.Context(), client, prior.Site.ValueString(), prior.ID.ValueString(), &p); err != nil {
+		t.Fatalf("writeDevice: %v", err)
 	}
 }
 
@@ -1648,11 +1624,7 @@ func deviceUpdateSequenceModel(id, mac string) deviceKitModel {
 // Test_deviceUpdate_configuredPortKeepsUnmodelledMember pins a fixed
 // defect: a port with a port_override block that declares only "name"
 // must not disturb eee_enabled, a member unifi.DevicePortOverrides
-// carries but portOverrideModel never models at all. Against today's
-// whole-array encode this is RED -- the merged struct
-// devicePortOverrideEncode builds starts from the Go zero value for every
-// member it does not know about, and that zero (an omitted, "false" bool)
-// replaces whatever the controller held once the whole array goes back out.
+// carries but portOverrideModel never models at all.
 func Test_deviceUpdate_configuredPortKeepsUnmodelledMember(t *testing.T) {
 	fake := newDeviceFakePortOverridesController(map[string]map[string]any{
 		"1": {"port_idx": float64(1), "name": "uplink", "poe_mode": "auto", "eee_enabled": true},
@@ -1695,7 +1667,7 @@ func Test_deviceUpdate_configuredPortKeepsUnmodelledMember(t *testing.T) {
 // port with no port_override block at all -- port 2 here, while port 1 is
 // declared -- must keep every member exactly as it was, an explicit
 // "false" (autoneg) included. Port 2's raw entry legitimately still
-// travels on the wire under the fix (writeDeclaredPortOverrides
+// travels on the wire under the fix (writeDevice
 // overlays onto the full stored array so the controller's whole-array
 // replace doesn't drop it), so the invariant this checks is its content,
 // not its absence.
@@ -2033,7 +2005,7 @@ func Test_deviceUpdate_computedMemberNullInConfigIsNotDeclared(t *testing.T) {
 	deviceRunUpdateSequence(t, client, prior, plan, planConfig)
 
 	// The overlay carries the whole stored entry forward, autoneg included --
-	// that is how writeDeclaredPortOverrides leaves an undeclared
+	// that is how writeDevice leaves an undeclared
 	// member alone (Test_deviceUpdate_unconfiguredPortKeepsItsMembers pins
 	// exactly that), so autoneg is expected to appear in the wire entry
 	// regardless of whether it was declared. What distinguishes "declared

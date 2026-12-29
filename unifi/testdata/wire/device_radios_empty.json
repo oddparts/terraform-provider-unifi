@@ -1,16 +1,6 @@
 [
   {
     "step": "create with an empty list",
-    "writes": [
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
-          "type": "uap"
-        }
-      }
-    ]
+    "writes": null
   }
 ]

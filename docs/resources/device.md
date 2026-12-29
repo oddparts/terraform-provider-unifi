@@ -177,7 +177,7 @@ Optional:
 - `multicast_router_networkconf_ids` (Set of String) List of network IDs for multicast router.
 - `name` (String) Human-readable name of the port. At most 128 characters.
 - `native_networkconf_id` (String) Native network ID (VLAN).
-- `op_mode` (String) Operating mode of the port: `switch` (default), `mirror`, or `aggregate`. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. Only written when not `switch`, as gateway devices (UDM) reject op_mode on update -- which also means setting this back to `switch` has no effect on the controller; remove the aggregation there directly.
+- `op_mode` (String) Operating mode of the port: `switch`, `mirror`, `aggregate`, `routed`, or `routed_aggregate`. Left out, the port keeps its mode. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. `switch` is sent only to a port in another mode, because gateway devices (UDM) reject it for a port already in that mode.
 - `poe_mode` (String) PoE mode of the port; valid values are `auto`, `pasv24`, `passthrough`, and `off`.
 - `port_keepalive_enabled` (Boolean) Enable port keepalive.
 - `port_profile_id` (String) ID of the Port Profile used on this port.

@@ -12,9 +12,9 @@ import (
 	"oddparts.dev/go-unifi/unifi"
 )
 
-// TestWriteDeclaredPortOverridesSurvivesALaggingRead: ports naming different
+// TestWriteDevicePortsSurvivesALaggingRead: ports naming different
 // members keep their other members, even when reads never show a write.
-func TestWriteDeclaredPortOverridesSurvivesALaggingRead(t *testing.T) {
+func TestWriteDevicePortsSurvivesALaggingRead(t *testing.T) {
 	const deviceID = "dev1"
 	const deviceMAC = "00:00:00:00:00:01"
 
@@ -43,7 +43,7 @@ func TestWriteDeclaredPortOverridesSurvivesALaggingRead(t *testing.T) {
 				t.Fatalf("decode PUT body: %v", err)
 			}
 			// The real controller replaces the whole array with what it
-			// receives -- the behaviour UpdateDevicePortOverrides exists to
+			// receives -- the behaviour PatchDevicePorts exists to
 			// compensate for -- so the fake reproduces that instead of
 			// merging on the fake's side.
 			next := make(map[string]map[string]any, len(body.PortOverrides))
@@ -78,14 +78,12 @@ func TestWriteDeclaredPortOverridesSurvivesALaggingRead(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 
-	declared := []declaredPortOverride{
-		{Override: unifi.DevicePortOverrides{PortIDX: ptrInt64(1), Name: "renamed"}, Fields: []string{"name"}},
-		{Override: unifi.DevicePortOverrides{PortIDX: ptrInt64(2), PoeMode: "off"}, Fields: []string{"poe_mode"}},
-	}
-
-	if _, err := writeDeclaredPortOverrides(context.Background(), client, "default",
-		&unifi.Device{ID: deviceID, MAC: deviceMAC}, declared); err != nil {
-		t.Fatalf("writeDeclaredPortOverrides: %v", err)
+	p := &devicePatch{Ports: []unifi.DevicePortOverridesPatch{
+		{PortIDX: unifi.Set[int64](1), Name: unifi.Set("renamed")},
+		{PortIDX: unifi.Set[int64](2), PoeMode: unifi.Set("off")},
+	}}
+	if _, err := writeDevice(context.Background(), client, "default", deviceID, p); err != nil {
+		t.Fatalf("writeDevice: %v", err)
 	}
 
 	if putCount != 1 {

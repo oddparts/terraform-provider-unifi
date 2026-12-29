@@ -26,15 +26,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
-          "type": "usw"
-        }
       }
     ]
   },
@@ -118,12 +109,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "usw",
           "x_baresip_password": ""
         }
       }
@@ -201,12 +189,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "usw",
           "x_baresip_password": ""
         }
       }
@@ -219,77 +204,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "port_overrides": [
-            {
-              "future_key": "kept",
-              "name": "uplink2",
-              "poe_mode": "auto",
-              "port_idx": 1
-            },
-            {
-              "name": "printer",
-              "poe_mode": "auto",
-              "port_idx": 2
-            },
-            {
-              "name": "other",
-              "poe_mode": "auto",
-              "port_idx": 3
-            },
-            {
-              "autoneg": false,
-              "dot1x_ctrl": "mac_based",
-              "dot1x_idle_timeout": 0,
-              "egress_rate_limit_kbps": 0,
-              "egress_rate_limit_kbps_enabled": false,
-              "excluded_networkconf_ids": [],
-              "fec_mode": "rs-fec",
-              "flow_control_enabled": false,
-              "forward": "customize",
-              "full_duplex": false,
-              "isolation": false,
-              "lldpmed_enabled": false,
-              "lldpmed_notify_enabled": false,
-              "multicast_router_networkconf_ids": [],
-              "name": "",
-              "native_networkconf_id": "",
-              "poe_mode": "auto",
-              "port_idx": 4,
-              "port_keepalive_enabled": false,
-              "port_security_enabled": false,
-              "port_security_mac_address": [],
-              "portconf_id": "6b088ab956be2b5725b73bb1",
-              "priority_queue1_level": 0,
-              "priority_queue2_level": 0,
-              "priority_queue3_level": 0,
-              "priority_queue4_level": 0,
-              "setting_preference": "manual",
-              "speed": 1000,
-              "stormctrl_bcast_enabled": false,
-              "stormctrl_bcast_level": 0,
-              "stormctrl_mcast_enabled": false,
-              "stormctrl_mcast_level": 0,
-              "stormctrl_type": "level",
-              "stormctrl_ucast_enabled": false,
-              "stormctrl_ucast_level": 0,
-              "stp_port_mode": false,
-              "tagged_vlan_mgmt": "custom",
-              "voice_networkconf_id": ""
-            }
-          ]
-        }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "usw",
           "x_baresip_password": ""
         }
       }
@@ -302,13 +219,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "name": "core",
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "usw",
           "x_baresip_password": ""
         }
       }

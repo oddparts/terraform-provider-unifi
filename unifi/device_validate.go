@@ -5,7 +5,7 @@ package unifi
 // port_override.tagged_networkconf_ids. The value is accepted (200/rc:ok)
 // and discarded, and forward is additionally reverted to "all" -- see the
 // tagged_networkconf_ids description in provider-codegen/policy/device.json
-// and the comment on devicePortOverrideEncode (device_descriptor.go) for the
+// and the comment on devicePortPatch (device_patch.go) for the
 // full finding. Scoped to this controller generation deliberately: a
 // different or newer controller may honor it, so this is a warning, not an
 // error -- the configuration is not wrong.

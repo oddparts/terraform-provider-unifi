@@ -1,0 +1,394 @@
+package unifi
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"reflect"
+	"time"
+
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util/retry"
+	ui "oddparts.dev/go-unifi/unifi"
+)
+
+// devicePatch is one write to a device. Ports and radios are written by key,
+// each in a request of its own.
+type devicePatch struct {
+	ui.DevicePatch
+	Ports  []ui.DevicePortOverridesPatch `json:"port_overrides,omitempty"`
+	Radios []ui.DeviceRadioTablePatch    `json:"radio_table,omitempty"`
+}
+
+type deviceChange = resourcekit.Change[deviceKitModel]
+
+// devicePatchBackend writes a device. Its create adopts one: a device is
+// hardware the controller has already heard from.
+func devicePatchBackend(client *ui.ApiClient) resourcekit.Patcher[deviceKitModel, ui.Device] {
+	return resourcekit.PatchBackend[deviceKitModel, ui.Device, devicePatch]{
+		Create: func(ctx context.Context, site string, c deviceChange, p *devicePatch) (*ui.Device, error) {
+			id, err := deviceAdopt(ctx, client, site, c.Plan)
+			if err != nil {
+				return nil, err
+			}
+			created, err := writeDevice(ctx, client, site, id, p)
+			if err != nil {
+				return nil, err
+			}
+			name, _ := p.Name.Get()
+			deviceRestoreCreateValues(created, name)
+			return created, nil
+		},
+		Patch: func(ctx context.Context, site, id string, p *devicePatch) (*ui.Device, error) {
+			return writeDevice(ctx, client, site, id, p)
+		},
+	}
+}
+
+func writeDevice(ctx context.Context, client *ui.ApiClient, site, id string, p *devicePatch) (*ui.Device, error) {
+	ports := p.Ports
+	if deviceNamesSwitchMode(ports) {
+		stored, err := client.GetDevice(ctx, site, id)
+		if err != nil {
+			return nil, err
+		}
+		ports = deviceDropSwitchMode(ports, stored.PortOverrides)
+	}
+	if len(ports) > 0 {
+		if _, err := client.PatchDevicePorts(ctx, site, id, ports, nil); err != nil {
+			return nil, fmt.Errorf("could not update the port overrides: %w", err)
+		}
+	}
+	if len(p.Radios) > 0 {
+		if _, err := client.PatchDeviceRadios(ctx, site, id, p.Radios); err != nil {
+			return nil, fmt.Errorf("could not update the radio table: %w", err)
+		}
+	}
+	return client.PatchDevice(ctx, site, id, &p.DevicePatch)
+}
+
+// deviceAdopt finds the planned device by its MAC, adopts it if need be, and
+// returns its id.
+func deviceAdopt(ctx context.Context, client *ui.ApiClient, site string, plan *deviceKitModel) (string, error) {
+	mac := cleanMAC(plan.MAC.ValueString())
+	if mac == "" {
+		return "", errors.New("no MAC address specified, please import the device using terraform import")
+	}
+	var device *ui.Device
+	// A device that has only just started informing is not there yet.
+	err := retry.RetryContext(ctx, 2*time.Minute, func() *retry.RetryError {
+		found, err := client.GetDeviceByMAC(ctx, site, mac)
+		if err != nil {
+			return retry.RetryableError(err)
+		}
+		device = found
+		return nil
+	})
+	if err != nil {
+		return "", fmt.Errorf("could not read the device with MAC %s: %w", mac, err)
+	}
+	if device == nil {
+		return "", fmt.Errorf("no device has MAC %s", mac)
+	}
+	if device.Adopted {
+		return device.ID, nil
+	}
+	if !plan.AllowAdoption.ValueBool() {
+		return "", errors.New("the device must be adopted before it can be managed")
+	}
+	if err := client.AdoptDevice(ctx, site, mac); err != nil {
+		return "", fmt.Errorf("could not adopt the device with MAC %s: %w", mac, err)
+	}
+	device, err = deviceWaitForState(ctx, client, site, mac, ui.DeviceStateConnected, []ui.DeviceState{
+		ui.DeviceStateAdopting, ui.DeviceStatePending, ui.DeviceStateProvisioning, ui.DeviceStateUpgrading,
+	}, 3*time.Minute)
+	if err != nil {
+		return "", fmt.Errorf("could not wait for the device's adoption: %w", err)
+	}
+	return device.ID, nil
+}
+
+func deviceNamesSwitchMode(ports []ui.DevicePortOverridesPatch) bool {
+	for _, port := range ports {
+		if mode, _ := port.OpMode.Get(); mode == "switch" {
+			return true
+		}
+	}
+	return false
+}
+
+// deviceDropSwitchMode leaves op_mode = "switch" out for a port already in that
+// mode, because a gateway refuses it there, and then a port with nothing left.
+func deviceDropSwitchMode(
+	ports []ui.DevicePortOverridesPatch, stored []ui.DevicePortOverrides,
+) []ui.DevicePortOverridesPatch {
+	other := map[int64]bool{}
+	for _, port := range stored {
+		if port.PortIDX != nil {
+			other[*port.PortIDX] = port.OpMode != "" && port.OpMode != "switch"
+		}
+	}
+	var out []ui.DevicePortOverridesPatch
+	for _, port := range ports {
+		index, _ := port.PortIDX.Get()
+		if mode, _ := port.OpMode.Get(); mode == "switch" && !other[index] {
+			port.OpMode = ui.Opt[string]{}
+		}
+		if !reflect.DeepEqual(port, ui.DevicePortOverridesPatch{PortIDX: port.PortIDX}) {
+			out = append(out, port)
+		}
+	}
+	return out
+}
+
+func known(v attr.Value) bool { return !v.IsNull() && !v.IsUnknown() }
+
+func putString(to *ui.Opt[string], v types.String) {
+	if known(v) {
+		*to = ui.Set(v.ValueString())
+	}
+}
+
+func putBool(to *ui.Opt[bool], v types.Bool) {
+	if known(v) {
+		*to = ui.Set(v.ValueBool())
+	}
+}
+
+func putInt64(to *ui.Opt[int64], v types.Int64) {
+	if known(v) {
+		*to = ui.Set(v.ValueInt64())
+	}
+}
+
+func putAll[E any](ctx context.Context, to *ui.OptSlice[E], v interface {
+	attr.Value
+	ElementsAs(ctx context.Context, target any, allowUnhandled bool) diag.Diagnostics
+},
+) diag.Diagnostics {
+	if !known(v) {
+		return nil
+	}
+	values := []E{}
+	diags := v.ElementsAs(ctx, &values, true)
+	*to = ui.SetSlice(values)
+	return diags
+}
+
+// deviceWritePorts writes one patch per port, the last block for it winning. It
+// reads the configuration, as the plan also holds what a read filled in.
+func deviceWritePorts(ctx context.Context, c deviceChange, p *devicePatch) diag.Diagnostics {
+	if !known(c.Config.PortOverride) {
+		return nil
+	}
+	var blocks []portOverrideModel
+	diags := c.Config.PortOverride.ElementsAs(ctx, &blocks, false)
+	at := map[int64]int{}
+	for _, m := range blocks {
+		port, d := devicePortPatch(ctx, m)
+		diags.Append(d...)
+		if m.Index.IsUnknown() || reflect.ValueOf(port).IsZero() {
+			continue
+		}
+		index := m.Index.ValueInt64()
+		port.PortIDX = ui.Set(index)
+		if i, ok := at[index]; ok {
+			p.Ports[i] = port
+			continue
+		}
+		at[index] = len(p.Ports)
+		p.Ports = append(p.Ports, port)
+	}
+	return diags
+}
+
+// devicePortPatch leaves out tagged_networkconf_ids: the controller accepts it,
+// discards it and sets forward back to "all".
+func devicePortPatch(ctx context.Context, m portOverrideModel) (ui.DevicePortOverridesPatch, diag.Diagnostics) {
+	var p ui.DevicePortOverridesPatch
+	putString(&p.Name, m.Name)
+	putString(&p.PortProfileID, m.PortProfileID)
+	putString(&p.OpMode, m.OpMode)
+	putString(&p.PoeMode, m.PoeMode)
+	putString(&p.Dot1XCtrl, m.Dot1xCtrl)
+	putString(&p.FecMode, m.FecMode)
+	putString(&p.Forward, m.Forward)
+	putString(&p.NATiveNetworkID, m.NativeNetworkID)
+	putString(&p.SettingPreference, m.SettingPreference)
+	putString(&p.StormctrlType, m.StormctrlType)
+	putString(&p.TaggedVLANMgmt, m.TaggedVLANMgmt)
+	putString(&p.VoiceNetworkID, m.VoiceNetworkID)
+	putBool(&p.Autoneg, m.Autoneg)
+	putBool(&p.EgressRateLimitKbpsEnabled, m.EgressRateLimitKbpsEnabled)
+	putBool(&p.FlowControlEnabled, m.FlowControlEnabled)
+	putBool(&p.FullDuplex, m.FullDuplex)
+	putBool(&p.Isolation, m.Isolation)
+	putBool(&p.LldpmedEnabled, m.LldpmedEnabled)
+	putBool(&p.LldpmedNotifyEnabled, m.LldpmedNotifyEnabled)
+	putBool(&p.PortKeepaliveEnabled, m.PortKeepaliveEnabled)
+	putBool(&p.PortSecurityEnabled, m.PortSecurityEnabled)
+	putBool(&p.StormctrlBroadcastastEnabled, m.StormctrlBroadcastEnabled)
+	putBool(&p.StormctrlMcastEnabled, m.StormctrlMcastEnabled)
+	putBool(&p.StormctrlUcastEnabled, m.StormctrlUcastEnabled)
+	putBool(&p.StpPortMode, m.StpPortMode)
+	putInt64(&p.EgressRateLimitKbps, m.EgressRateLimitKbps)
+	putInt64(&p.MirrorPortIDX, m.MirrorPortIDX)
+	putInt64(&p.PriorityQueue1Level, m.PriorityQueue1Level)
+	putInt64(&p.PriorityQueue2Level, m.PriorityQueue2Level)
+	putInt64(&p.PriorityQueue3Level, m.PriorityQueue3Level)
+	putInt64(&p.PriorityQueue4Level, m.PriorityQueue4Level)
+	putInt64(&p.Speed, m.Speed)
+	putInt64(&p.StormctrlBroadcastastLevel, m.StormctrlBroadcastLevel)
+	putInt64(&p.StormctrlBroadcastastRate, m.StormctrlBroadcastRate)
+	putInt64(&p.StormctrlMcastLevel, m.StormctrlMcastLevel)
+	putInt64(&p.StormctrlMcastRate, m.StormctrlMcastRate)
+	putInt64(&p.StormctrlUcastLevel, m.StormctrlUcastLevel)
+	putInt64(&p.StormctrlUcastRate, m.StormctrlUcastRate)
+	if known(m.Dot1XIDleTimeout) {
+		p.Dot1XIDleTimeout = ui.Set(*util.DurationUnitsPtr(m.Dot1XIDleTimeout, time.Second))
+	}
+	diags := putAll(ctx, &p.AggregateMembers, m.AggregateMembers)
+	diags.Append(putAll(ctx, &p.ExcludedNetworkIDs, m.ExcludedNetworkIDs)...)
+	diags.Append(putAll(ctx, &p.MulticastRouterNetworkIDs, m.MulticastRouterNetworkconfIDs)...)
+	diags.Append(putAll(ctx, &p.PortSecurityMACAddress, m.PortSecurityMACAddress)...)
+	return p, diags
+}
+
+// deviceWriteRadios is deviceWritePorts for radio_table, keyed by name.
+func deviceWriteRadios(ctx context.Context, c deviceChange, p *devicePatch) diag.Diagnostics {
+	if !known(c.Config.RadioTable) {
+		return nil
+	}
+	var blocks []radioTableModel
+	diags := c.Config.RadioTable.ElementsAs(ctx, &blocks, false)
+	at := map[string]int{}
+	for _, m := range blocks {
+		radio, d := deviceRadioPatch(m)
+		diags.Append(d...)
+		name := m.Name.ValueString()
+		if name == "" || reflect.ValueOf(radio).IsZero() {
+			continue
+		}
+		radio.Name = ui.Set(name)
+		if i, ok := at[name]; ok {
+			p.Radios[i] = radio
+			continue
+		}
+		at[name] = len(p.Radios)
+		p.Radios = append(p.Radios, radio)
+	}
+	return diags
+}
+
+// deviceRadioPatch leaves out dfs, which the controller discards.
+func deviceRadioPatch(m radioTableModel) (ui.DeviceRadioTablePatch, diag.Diagnostics) {
+	var p ui.DeviceRadioTablePatch
+	putString(&p.Radio, m.Radio)
+	putString(&p.Channel, m.Channel)
+	putString(&p.TxPower, m.TxPower)
+	putString(&p.TxPowerMode, m.TxPowerMode)
+	putBool(&p.MinRssiEnabled, m.MinRssiEnabled)
+	putBool(&p.HardNoiseFloorEnabled, m.HardNoiseFloorEnabled)
+	putBool(&p.LoadbalanceEnabled, m.LoadbalanceEnabled)
+	putBool(&p.SensLevelEnabled, m.SensLevelEnabled)
+	putBool(&p.VwireEnabled, m.VwireEnabled)
+	putInt64(&p.Ht, m.Ht)
+	putInt64(&p.MinRssi, m.MinRssi)
+	putInt64(&p.AntennaGain, m.AntennaGain)
+	putInt64(&p.AntennaID, m.AntennaID)
+	putInt64(&p.Maxsta, m.Maxsta)
+	putInt64(&p.SensLevel, m.SensLevel)
+	return p, sanitizeRadioForUpdate(m.Radio.ValueString(), &p)
+}
+
+// sanitizeRadioForUpdate drops values a gateway refuses the whole write over.
+func sanitizeRadioForUpdate(radioName string, p *ui.DeviceRadioTablePatch) diag.Diagnostics {
+	var diags diag.Diagnostics
+	keep := func(field string, member *ui.Opt[int64], enabled bool, lo, hi int64) {
+		v, set := member.Get()
+		if !set || enabled && v >= lo && v <= hi {
+			return
+		}
+		*member = ui.Opt[int64]{}
+		if enabled {
+			diags.AddWarning(
+				"Radio field out of range -- not applied",
+				fmt.Sprintf(
+					"radio %q: %s=%d is outside the controller's valid range [%d,%d] and was dropped "+
+						"from the update (the controller rejects out-of-range values with "+
+						"api.err.InvalidPayload). The declared value will not take effect -- adjust it "+
+						"to be within range.",
+					radioName, field, v, lo, hi,
+				),
+			)
+		}
+	}
+	minRssi, _ := p.MinRssiEnabled.Get()
+	sensLevel, _ := p.SensLevelEnabled.Get()
+	keep("min_rssi", &p.MinRssi, minRssi, -90, -67)
+	keep("maxsta", &p.Maxsta, true, 1, 200)
+	keep("sens_level", &p.SensLevel, sensLevel, -90, -50)
+	return diags
+}
+
+// deviceWriteOutlets sends the planned outlets. A member the plan leaves
+// unknown keeps the value the same outlet had; the engine pairs by position.
+func deviceWriteOutlets(ctx context.Context, c deviceChange, p *devicePatch) diag.Diagnostics {
+	if !known(c.Plan.OutletOverrides) {
+		return nil
+	}
+	var planned, prior []outletOverrideModel
+	diags := c.Plan.OutletOverrides.ElementsAs(ctx, &planned, false)
+	if c.Prior != nil && known(c.Prior.OutletOverrides) {
+		diags.Append(c.Prior.OutletOverrides.ElementsAs(ctx, &prior, false)...)
+	}
+	was := map[int64]outletOverrideModel{}
+	for _, outlet := range prior {
+		was[outlet.Index.ValueInt64()] = outlet
+	}
+	outlets := make([]ui.DeviceOutletOverrides, 0, len(planned))
+	for _, outlet := range planned {
+		before := was[outlet.Index.ValueInt64()]
+		if outlet.Name.IsUnknown() {
+			outlet.Name = before.Name
+		}
+		if outlet.RelayState.IsUnknown() {
+			outlet.RelayState = before.RelayState
+		}
+		if outlet.CycleEnabled.IsUnknown() {
+			outlet.CycleEnabled = before.CycleEnabled
+		}
+		outlets = append(outlets, deviceOutletToSDK(outlet))
+	}
+	p.OutletOverrides = ui.SetSlice(outlets)
+	return diags
+}
+
+func deviceOutletToSDK(m outletOverrideModel) ui.DeviceOutletOverrides {
+	return ui.DeviceOutletOverrides{
+		Index:        m.Index.ValueInt64Pointer(),
+		Name:         m.Name.ValueString(),
+		RelayState:   m.RelayState.ValueBool(),
+		CycleEnabled: m.CycleEnabled.ValueBool(),
+	}
+}
+
+func deviceOutletFromObject(ctx context.Context, object types.Object) (ui.DeviceOutletOverrides, diag.Diagnostics) {
+	var m outletOverrideModel
+	diags := object.As(ctx, &m, basetypes.ObjectAsOptions{})
+	return deviceOutletToSDK(m), diags
+}
+
+func deviceOutletToObject(ctx context.Context, outlet ui.DeviceOutletOverrides) (types.Object, diag.Diagnostics) {
+	return types.ObjectValueFrom(ctx, outletOverrideAttrTypes(), outletOverrideModel{
+		Index:        types.Int64PointerValue(outlet.Index),
+		Name:         util.StringValueOrNull(outlet.Name),
+		RelayState:   types.BoolValue(outlet.RelayState),
+		CycleEnabled: types.BoolValue(outlet.CycleEnabled),
+	})
+}

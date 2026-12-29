@@ -1441,64 +1441,24 @@ func portOverrideSetWith(t *testing.T, overrides map[string]attr.Value) types.Se
 	return set
 }
 
-// TestFrameworkToPortOverrides_AggregateOpMode: to form an SFP+ link
-// aggregation the port's op_mode must be written as "aggregate" alongside
-// the aggregate_members. op_mode is otherwise skipped (default "switch") so
-// gateway devices that reject op_mode on PUT keep working.
-func TestFrameworkToPortOverrides_AggregateOpMode(t *testing.T) {
-	ctx := context.Background()
-
-	members, d := types.ListValue(types.Int64Type, []attr.Value{
-		types.Int64Value(9),
-		types.Int64Value(10),
-	})
-	if d.HasError() {
-		t.Fatalf("building members list: %v", d)
-	}
-
-	set := portOverrideSetWith(t, map[string]attr.Value{
-		"index":             types.Int64Value(9),
-		"op_mode":           types.StringValue("aggregate"),
-		"aggregate_members": members,
-	})
-
-	pos, diags := devicePortOverridesDeclaredFromConfig(ctx, set)
-	if diags.HasError() {
-		t.Fatalf("devicePortOverridesDeclaredFromConfig errored: %v", diags)
-	}
-	if len(pos) != 1 {
-		t.Fatalf("got %d port overrides, want 1", len(pos))
-	}
-	po := pos[0].Override
-	if po.OpMode != "aggregate" {
-		t.Errorf("OpMode = %q, want aggregate (LAG would not engage)", po.OpMode)
-	}
-	if len(po.AggregateMembers) != 2 || po.AggregateMembers[0] != 9 ||
-		po.AggregateMembers[1] != 10 {
-		t.Errorf("AggregateMembers = %v, want [9 10]", po.AggregateMembers)
-	}
-}
-
-// TestFrameworkToPortOverrides_SwitchOpModeOmitted ensures the default
-// "switch" op_mode is not sent on the wire (it has omitempty), preserving
-// the gateway write fix.
-func TestFrameworkToPortOverrides_SwitchOpModeOmitted(t *testing.T) {
-	ctx := context.Background()
-
-	set := portOverrideSetWith(t, map[string]attr.Value{
-		"index":   types.Int64Value(1),
-		"op_mode": types.StringValue("switch"),
-	})
-
-	pos, diags := devicePortOverridesDeclaredFromConfig(ctx, set)
-	if diags.HasError() {
-		t.Fatalf("devicePortOverridesDeclaredFromConfig errored: %v", diags)
-	}
-	if len(pos) != 1 {
-		t.Fatalf("got %d port overrides, want 1", len(pos))
-	}
-	if pos[0].Override.OpMode != "" {
-		t.Errorf("OpMode = %q, want empty (omitted) for the switch default", pos[0].Override.OpMode)
+// A gateway refuses op_mode = "switch" on a port already in that mode, and any
+// other port has to be told.
+func TestDeviceDropSwitchMode(t *testing.T) {
+	one, mode := unifi.Set[int64](1), unifi.Set("switch")
+	for name, tc := range map[string]struct {
+		port   unifi.DevicePortOverridesPatch
+		stored string
+		want   []unifi.DevicePortOverridesPatch
+	}{
+		"an aggregate port":             {unifi.DevicePortOverridesPatch{PortIDX: one, OpMode: mode}, "aggregate", []unifi.DevicePortOverridesPatch{{PortIDX: one, OpMode: mode}}},
+		"a switch port":                 {unifi.DevicePortOverridesPatch{PortIDX: one, OpMode: mode}, "", nil},
+		"a switch port with a new name": {unifi.DevicePortOverridesPatch{PortIDX: one, OpMode: mode, Name: unifi.Set("a")}, "switch", []unifi.DevicePortOverridesPatch{{PortIDX: one, Name: unifi.Set("a")}}},
+	} {
+		got := deviceDropSwitchMode([]unifi.DevicePortOverridesPatch{tc.port},
+			[]unifi.DevicePortOverrides{{PortIDX: ptrInt64(1), OpMode: tc.stored}})
+		if !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s: writes %+v, want %+v", name, got, tc.want)
+		}
 	}
 }
 

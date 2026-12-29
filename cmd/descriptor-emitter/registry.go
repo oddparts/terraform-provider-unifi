@@ -84,8 +84,8 @@ type surface struct {
 	// patch emits fields that write the SDK's typed patch. It moves one
 	// surface at a time and goes away with the last masked write.
 	patch bool
-	// patchType names the SDK's patch when it is not <struct>Patch: a network
-	// has one for each purpose.
+	// patchType names the patch when it is not <struct>Patch: a network has one
+	// for each purpose, and a device needs more than the SDK's.
 	patchType string
 	// replaces says the endpoint stores the whole object it is sent, so a
 	// removed optional attribute is cleared by deleting its key.
@@ -111,7 +111,7 @@ func (s surface) built(ctx context.Context) schema.Schema {
 var surfaces = []surface{
 	{name: "ap_group", schema: resource_ap_group.ApGroupResourceSchema, patch: true, replaces: true},
 	{name: "client", schema: resource_client.ClientResourceSchema, handNested: true, patch: true},
-	{name: "device", schema: resource_device.DeviceResourceSchema, handNested: true},
+	{name: "device", schema: resource_device.DeviceResourceSchema, handNested: true, patch: true, patchType: "devicePatch"},
 	{name: "firewall_policy", schema: resource_firewall_policy.FirewallPolicyResourceSchema, handNested: true, patch: true, replaces: true},
 	// nat: source_filter and destination_filter are one shared shape over two
 	// distinct SDK structs, kept hand as one natFilterModel like

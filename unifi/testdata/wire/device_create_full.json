@@ -6,7 +6,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "bandsteering_mode": "prefer_5g",
           "config_network": {
             "bonding_enabled": true,
@@ -31,7 +30,6 @@
           "led_override_color": "#0000ff",
           "led_override_color_brightness": 50,
           "locked": true,
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": true,
           "mgmt_network_id": "6b088ab956be2b5725b73ba1",
           "name": "core",
@@ -54,7 +52,6 @@
           "stp_priority": 4096,
           "stp_version": "rstp",
           "switch_vlan_enabled": true,
-          "type": "usw",
           "volume": 40,
           "x_baresip_password": "example-password"
         }

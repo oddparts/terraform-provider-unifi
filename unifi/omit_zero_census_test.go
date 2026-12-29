@@ -42,16 +42,6 @@ var knownOmitZeroGaps = map[string]string{
 	"radius_profile.auth_servers.port": `same as radius_profile.acct_servers.port -- both server ` +
 		`blocks share radiusServerParts, so the fix and the reason are identical; pinned because the ` +
 		`structural walk cannot see the closure.`,
-	// device.radio_table.{ht,maxsta,min_rssi,sens_level} used to be pinned here:
-	// the structural walk descends into ObjectListField element types, and
-	// radio_table was one. It no longer is -- radio_table left the field list to
-	// be written by the merge method UpdateDeviceRadioTable (deviceKitBeforeSend),
-	// keyed and masked by member -- so the walk cannot reach DeviceRadioTable
-	// through the device surface and stops producing those hits. The
-	// unknown-sentinel zero those pins tracked is now dropped twice over: the
-	// presence mask (deviceRadioTableDeclaredFields) drops an Unknown member
-	// before it can be named, and sanitizeRadioForUpdate still runs inside
-	// deviceRadioTableEncode as the pre-write guard (see TestSanitizeRadioForUpdate).
 }
 
 // TestEveryKitSurfaceOmitsAZeroTheControllerRejects is the R2-C Task 10b

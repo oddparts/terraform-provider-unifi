@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"go/format"
@@ -176,11 +177,9 @@ func render(
 	fmt.Fprintf(&b, "// over these with resourcekit.Override.\n")
 	fmt.Fprintf(&b, "func %sGenFields() []resourcekit.Field[%s, %s] {\n", lowerCamelNaive(s.name), modelName, sdkType)
 	fmt.Fprintf(&b, "\treturn []resourcekit.Field[%s, %s]{\n", modelName, sdkType)
-	patchType := s.patchType
-	if patchType == "" {
-		patchType = sdkType + "Patch"
-	}
+	patchType := cmp.Or(s.patchType, sdkType+"Patch")
 	for _, f := range fields {
+		f.ReadOnly = f.ReadOnly || s.patch && f.Computed
 		if f.ReadOnly {
 			fmt.Fprintf(&b, "\t\tresourcekit.ReadOnly[%s, %s](\n", modelName, sdkType)
 		}

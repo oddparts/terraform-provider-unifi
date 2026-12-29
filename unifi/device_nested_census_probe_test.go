@@ -32,7 +32,7 @@ func TestTheDeviceNestedCensus(t *testing.T) {
 		subject any
 	}{
 		{"unifi_device", []string{
-			"unifi/device_resource.go", "unifi/device_descriptor.go",
+			"unifi/device_resource.go", "unifi/device_descriptor.go", "unifi/device_patch.go",
 		}, ui.Device{}},
 		// The control surfaces exist to make the device answer mean
 		// something, not to be reported themselves: a zero for device is

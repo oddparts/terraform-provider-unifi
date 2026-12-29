@@ -20,7 +20,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/createdefault"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
 	"time"
 )
@@ -713,11 +712,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"op_mode": schema.StringAttribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Operating mode of the port: `switch` (default), `mirror`, or `aggregate`. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. Only written when not `switch`, as gateway devices (UDM) reject op_mode on update -- which also means setting this back to `switch` has no effect on the controller; remove the aggregation there directly.",
-							MarkdownDescription: "Operating mode of the port: `switch` (default), `mirror`, or `aggregate`. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. Only written when not `switch`, as gateway devices (UDM) reject op_mode on update -- which also means setting this back to `switch` has no effect on the controller; remove the aggregation there directly.",
-							PlanModifiers: []planmodifier.String{
-								createdefault.String("switch"),
-							},
+							Description:         "Operating mode of the port: `switch`, `mirror`, `aggregate`, `routed`, or `routed_aggregate`. Left out, the port keeps its mode. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. `switch` is sent only to a port in another mode, because gateway devices (UDM) reject it for a port already in that mode.",
+							MarkdownDescription: "Operating mode of the port: `switch`, `mirror`, `aggregate`, `routed`, or `routed_aggregate`. Left out, the port keeps its mode. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. `switch` is sent only to a port in another mode, because gateway devices (UDM) reject it for a port already in that mode.",
 							Validators: []validator.String{
 								stringvalidator.OneOf("switch", "mirror", "aggregate", "routed", "routed_aggregate"),
 							},

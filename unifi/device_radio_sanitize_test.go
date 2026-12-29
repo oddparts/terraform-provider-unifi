@@ -8,7 +8,7 @@ import (
 )
 
 // Adopted from the hand-written resource's udm_update_fix_test.go, adapted
-// to sanitizeRadioForUpdate's home in device_descriptor.go and to the
+// to sanitizeRadioForUpdate's home in device_patch.go and to the
 // fork's pinned go-unifi SDK.
 //
 // Not ported: every assisted_roaming_* case. The upstream fix also
@@ -27,86 +27,68 @@ import (
 func TestSanitizeRadioForUpdate(t *testing.T) {
 	cases := []struct {
 		name string
-		in   unifi.DeviceRadioTable
-		want func(unifi.DeviceRadioTable) bool
+		in   unifi.DeviceRadioTablePatch
+		want func(unifi.DeviceRadioTablePatch) bool
 	}{
 		{
 			"min_rssi 0 dropped when disabled",
-			unifi.DeviceRadioTable{MinRssiEnabled: false, MinRssi: ptrInt64(0)},
-			func(r unifi.DeviceRadioTable) bool { return r.MinRssi == nil },
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(false), MinRssi: unifi.Set[int64](0)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.MinRssi.IsZero() },
 		},
 		{
 			"min_rssi kept when enabled+valid",
-			unifi.DeviceRadioTable{MinRssiEnabled: true, MinRssi: ptrInt64(-82)},
-			func(r unifi.DeviceRadioTable) bool { return r.MinRssi != nil && *r.MinRssi == -82 },
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(true), MinRssi: unifi.Set[int64](-82)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.MinRssi == unifi.Set[int64](-82) },
 		},
 		{
 			"min_rssi >=0 dropped even if enabled",
-			unifi.DeviceRadioTable{MinRssiEnabled: true, MinRssi: ptrInt64(0)},
-			func(r unifi.DeviceRadioTable) bool { return r.MinRssi == nil },
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(true), MinRssi: unifi.Set[int64](0)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.MinRssi.IsZero() },
 		},
 		{
 			"min_rssi out-of-range high (-10) dropped",
-			unifi.DeviceRadioTable{MinRssiEnabled: true, MinRssi: ptrInt64(-10)},
-			func(r unifi.DeviceRadioTable) bool { return r.MinRssi == nil },
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(true), MinRssi: unifi.Set[int64](-10)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.MinRssi.IsZero() },
 		},
 		{
 			"min_rssi out-of-range low (-95) dropped",
-			unifi.DeviceRadioTable{MinRssiEnabled: true, MinRssi: ptrInt64(-95)},
-			func(r unifi.DeviceRadioTable) bool { return r.MinRssi == nil },
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(true), MinRssi: unifi.Set[int64](-95)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.MinRssi.IsZero() },
 		},
 		{
 			"min_rssi boundary -90 kept",
-			unifi.DeviceRadioTable{MinRssiEnabled: true, MinRssi: ptrInt64(-90)},
-			func(r unifi.DeviceRadioTable) bool { return r.MinRssi != nil },
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(true), MinRssi: unifi.Set[int64](-90)},
+			func(r unifi.DeviceRadioTablePatch) bool { return !r.MinRssi.IsZero() },
 		},
 		{
 			"maxsta 0 dropped",
-			unifi.DeviceRadioTable{Maxsta: ptrInt64(0)},
-			func(r unifi.DeviceRadioTable) bool { return r.Maxsta == nil },
+			unifi.DeviceRadioTablePatch{Maxsta: unifi.Set[int64](0)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.Maxsta.IsZero() },
 		},
 		{
 			"maxsta 201 out-of-range dropped",
-			unifi.DeviceRadioTable{Maxsta: ptrInt64(201)},
-			func(r unifi.DeviceRadioTable) bool { return r.Maxsta == nil },
+			unifi.DeviceRadioTablePatch{Maxsta: unifi.Set[int64](201)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.Maxsta.IsZero() },
 		},
 		{
 			"maxsta 200 boundary kept",
-			unifi.DeviceRadioTable{Maxsta: ptrInt64(200)},
-			func(r unifi.DeviceRadioTable) bool { return r.Maxsta != nil && *r.Maxsta == 200 },
+			unifi.DeviceRadioTablePatch{Maxsta: unifi.Set[int64](200)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.Maxsta == unifi.Set[int64](200) },
 		},
 		{
 			"sens_level 0 dropped when disabled",
-			unifi.DeviceRadioTable{SensLevelEnabled: false, SensLevel: ptrInt64(0)},
-			func(r unifi.DeviceRadioTable) bool { return r.SensLevel == nil },
+			unifi.DeviceRadioTablePatch{SensLevelEnabled: unifi.Set(false), SensLevel: unifi.Set[int64](0)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.SensLevel.IsZero() },
 		},
 		{
 			"sens_level out-of-range (-10) dropped even if enabled",
-			unifi.DeviceRadioTable{SensLevelEnabled: true, SensLevel: ptrInt64(-10)},
-			func(r unifi.DeviceRadioTable) bool { return r.SensLevel == nil },
+			unifi.DeviceRadioTablePatch{SensLevelEnabled: unifi.Set(true), SensLevel: unifi.Set[int64](-10)},
+			func(r unifi.DeviceRadioTablePatch) bool { return r.SensLevel.IsZero() },
 		},
 		{
 			"sens_level in-range (-70) kept when enabled",
-			unifi.DeviceRadioTable{SensLevelEnabled: true, SensLevel: ptrInt64(-70)},
-			func(r unifi.DeviceRadioTable) bool { return r.SensLevel != nil },
-		},
-		{
-			// The unset sentinel: an omitted Optional+Computed ht arrives here
-			// as 0 (ValueInt64Pointer's Unknown), which the controller's pattern
-			// rejects. Drop it so ht is omitted rather than sent as a rejected 0.
-			"ht 0 (unset sentinel) dropped",
-			unifi.DeviceRadioTable{Ht: ptrInt64(0)},
-			func(r unifi.DeviceRadioTable) bool { return r.Ht == nil },
-		},
-		{
-			"ht 40 (valid width) kept",
-			unifi.DeviceRadioTable{Ht: ptrInt64(40)},
-			func(r unifi.DeviceRadioTable) bool { return r.Ht != nil && *r.Ht == 40 },
-		},
-		{
-			"ht 33 (not a channel width) dropped",
-			unifi.DeviceRadioTable{Ht: ptrInt64(33)},
-			func(r unifi.DeviceRadioTable) bool { return r.Ht == nil },
+			unifi.DeviceRadioTablePatch{SensLevelEnabled: unifi.Set(true), SensLevel: unifi.Set[int64](-70)},
+			func(r unifi.DeviceRadioTablePatch) bool { return !r.SensLevel.IsZero() },
 		},
 	}
 	for _, c := range cases {
@@ -131,53 +113,44 @@ func TestSanitizeRadioForUpdate(t *testing.T) {
 func TestSanitizeRadioForUpdate_WarnsWhenEnabledAndOutOfRange(t *testing.T) {
 	cases := []struct {
 		name      string
-		in        unifi.DeviceRadioTable
+		in        unifi.DeviceRadioTablePatch
 		wantWarn  bool
 		wantField string
 	}{
 		{
 			"min_rssi enabled+out-of-range warns",
-			unifi.DeviceRadioTable{MinRssiEnabled: true, MinRssi: ptrInt64(-10)},
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(true), MinRssi: unifi.Set[int64](-10)},
 			true,
 			"min_rssi",
 		},
 		{
 			"min_rssi disabled+out-of-range silent",
-			unifi.DeviceRadioTable{MinRssiEnabled: false, MinRssi: ptrInt64(-10)},
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(false), MinRssi: unifi.Set[int64](-10)},
 			false,
 			"",
 		},
 		{
 			"min_rssi enabled+in-range silent",
-			unifi.DeviceRadioTable{MinRssiEnabled: true, MinRssi: ptrInt64(-80)},
+			unifi.DeviceRadioTablePatch{MinRssiEnabled: unifi.Set(true), MinRssi: unifi.Set[int64](-80)},
 			false,
 			"",
 		},
 		{
 			"maxsta out-of-range (non-zero) warns",
-			unifi.DeviceRadioTable{Maxsta: ptrInt64(201)},
+			unifi.DeviceRadioTablePatch{Maxsta: unifi.Set[int64](201)},
 			true,
 			"maxsta",
 		},
-		{"maxsta in-range silent", unifi.DeviceRadioTable{Maxsta: ptrInt64(50)}, false, ""},
-		// maxsta=0 is the controller's "unset" sentinel (Optional+Computed,
-		// UseStateForUnknown) -- flows back on every update of a device that never
-		// configured maxsta. Must stay silent, not warn on every unrelated update.
-		{
-			"maxsta=0 (controller unset sentinel) silent, not warned",
-			unifi.DeviceRadioTable{Maxsta: ptrInt64(0)},
-			false,
-			"",
-		},
+		{"maxsta in-range silent", unifi.DeviceRadioTablePatch{Maxsta: unifi.Set[int64](50)}, false, ""},
 		{
 			"sens_level enabled+out-of-range warns",
-			unifi.DeviceRadioTable{SensLevelEnabled: true, SensLevel: ptrInt64(-10)},
+			unifi.DeviceRadioTablePatch{SensLevelEnabled: unifi.Set(true), SensLevel: unifi.Set[int64](-10)},
 			true,
 			"sens_level",
 		},
 		{
 			"sens_level disabled+out-of-range silent",
-			unifi.DeviceRadioTable{SensLevelEnabled: false, SensLevel: ptrInt64(-10)},
+			unifi.DeviceRadioTablePatch{SensLevelEnabled: unifi.Set(false), SensLevel: unifi.Set[int64](-10)},
 			false,
 			"",
 		},

@@ -14,15 +14,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
-          "type": "uap"
-        }
       }
     ]
   },
@@ -60,12 +51,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "uap",
           "x_baresip_password": ""
         }
       }
@@ -103,12 +91,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "uap",
           "x_baresip_password": ""
         }
       }
@@ -140,12 +125,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "uap",
           "x_baresip_password": ""
         }
       }
@@ -165,6 +147,10 @@
               "name": "wifi0"
             },
             {
+              "name": "wifi1",
+              "tx_power_mode": "low"
+            },
+            {
               "channel": "69",
               "name": "wifi2"
             }
@@ -175,25 +161,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "radio_table": [
-            {
-              "name": "wifi1",
-              "tx_power_mode": "low"
-            }
-          ]
-        }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "uap",
           "x_baresip_password": ""
         }
       }
@@ -219,12 +189,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "uap",
           "x_baresip_password": ""
         }
       }
@@ -237,13 +204,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "name": "hall",
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "uap",
           "x_baresip_password": ""
         }
       }
@@ -256,13 +220,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "name": "attic",
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "uap",
           "x_baresip_password": ""
         }
       }

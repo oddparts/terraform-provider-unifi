@@ -265,13 +265,8 @@ func deviceRadioSteps() []wireStep {
 }
 
 const (
-	deviceEmptyString     = "an empty string reads back as null, so the next plan sets it again"
-	deviceOutletUnsent    = "an update that leaves a member of an outlet out sends the old outlets"
-	deviceOutletByPlace   = "an outlet that leaves relay_state out takes the state of the outlet that stood in its place"
-	deviceSwitchModeKept  = "op_mode switch is never sent, so a port in another mode stays in it"
 	deviceTwoPortBlocks   = "two blocks for one port pass validation, and the write then fails or never settles"
 	deviceTwoRadioBlocks  = "two blocks for one radio pass validation, and only the last is sent"
-	deviceNarrowRadio     = "widths 1, 2, 4 and 8 pass validation and are never sent"
 	deviceFloorWithoutUse = "a min_rssi or sens_level beside its switch turned off is never sent"
 	deviceNamelessRadio   = "a radio without a name passes validation and is never sent"
 	deviceImportedRadios  = "an import leaves radio_table null, so the next plan writes the declared radios again"
@@ -279,17 +274,17 @@ const (
 
 func deviceScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
-		"device":             {deviceSteps(), map[string]string{"every zero": deviceEmptyString}},
+		"device":             {steps: deviceSteps()},
 		"device_create_full": {steps: []wireStep{{"create", deviceFull()}}},
-		"device_blocks":      {deviceBlockSteps(), map[string]string{"an outlet that leaves members out": deviceOutletUnsent}},
+		"device_blocks":      {steps: deviceBlockSteps()},
 	}
 }
 
 func devicePortScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
-		"device_ports": {devicePortSteps(), map[string]string{"every zero": deviceEmptyString}},
+		"device_ports": {steps: devicePortSteps()},
 		"device_port_shapes": {devicePortShapeSteps(), map[string]string{
-			"back to a switch port": deviceSwitchModeKept, "two blocks for one port": deviceTwoPortBlocks,
+			"two blocks for one port": deviceTwoPortBlocks,
 		}},
 	}
 }
@@ -344,7 +339,7 @@ func TestDevicePortTraps(t *testing.T) {
 	pair := func(before, after map[string]any) []map[string]any { return []map[string]any{before, after} }
 	traps := map[string]wireTrap{
 		"block removed": {"", pair(deviceDeclaring(portBlock(1, "a"), portBlock(2, "b")), deviceDeclaring(portBlock(1, "a")))},
-		"mode back to switch": {deviceSwitchModeKept, pair(
+		"mode back to switch": {"", pair(
 			deviceDeclaring(map[string]any{"index": 1, "op_mode": "routed"}), deviceDeclaring(map[string]any{"index": 1, "op_mode": "switch"}))},
 		"every member but the name removed": {"", pair(deviceDeclaring(full), deviceDeclaring(map[string]any{"index": 1, "name": "phone"}))},
 		"every block removed":               {"", pair(deviceDeclaring(portBlock(1, "a")), deviceWith(nil))},
@@ -354,7 +349,7 @@ func TestDevicePortTraps(t *testing.T) {
 		}))},
 	}
 	for _, member := range []string{"name", "native_networkconf_id", "voice_networkconf_id"} {
-		traps[member+" emptied"] = wireTrap{deviceEmptyString, pair(deviceDeclaring(full), deviceDeclaring(merged(full, map[string]any{member: ""})))}
+		traps[member+" emptied"] = wireTrap{"", pair(deviceDeclaring(full), deviceDeclaring(merged(full, map[string]any{member: ""})))}
 	}
 	runWireTraps(t, "unifi_device", deviceSwitchWithPorts, traps)
 }
@@ -365,11 +360,11 @@ func TestDeviceTraps(t *testing.T) {
 	traps := map[string]wireTrap{
 		"outlets emptied":            {"", pair(full, merged(full, map[string]any{"outlet_overrides": []any{}}))},
 		"password emptied":           {"", pair(full, merged(full, map[string]any{"x_baresip_password": ""}))},
-		"outlet name empty":          {deviceEmptyString, pair(deviceWith(nil), deviceWith(map[string]any{"outlet_overrides": []any{deviceOutlet(1, "", true)}}))},
+		"outlet name empty":          {"", pair(deviceWith(nil), deviceWith(map[string]any{"outlet_overrides": []any{deviceOutlet(1, "", true)}}))},
 		"bonding on DHCP":            {"", pair(deviceWith(nil), deviceWith(map[string]any{"config_network": map[string]any{"bonding_enabled": true}}))},
-		"outlet without relay_state": {deviceOutletUnsent, pair(deviceWith(nil), deviceWith(map[string]any{"outlet_overrides": []any{map[string]any{"index": 1, "name": "modem"}}}))},
+		"outlet without relay_state": {"", pair(deviceWith(nil), deviceWith(map[string]any{"outlet_overrides": []any{map[string]any{"index": 1, "name": "modem"}}}))},
 		"empty network":              {"", pair(deviceWith(nil), deviceWith(map[string]any{"config_network": map[string]any{}}))},
-		"DNS server emptied":         {deviceEmptyString, pair(full, merged(full, map[string]any{"config_network": map[string]any{"type": "static", "ip": "10.0.0.5", "dns1": ""}}))},
+		"DNS server emptied":         {"", pair(full, merged(full, map[string]any{"config_network": map[string]any{"type": "static", "ip": "10.0.0.5", "dns1": ""}}))},
 		"MAC in capitals":            {"", pair(deviceWith(map[string]any{"mac": "00-15-6D-00-00-03"}), map[string]any{"mac": "00-15-6D-00-00-03", "name": "core"})},
 		"MAC respelled":              {"", pair(deviceWith(nil), map[string]any{"mac": "00-15-6D-00-00-03"})},
 	}
@@ -388,8 +383,8 @@ func TestDeviceRadioTraps(t *testing.T) {
 		return pair(deviceWith(nil), deviceRadios(map[string]any{"name": "wifi0", "ht": ht}))
 	}
 	traps := map[string]wireTrap{
-		"width 1": {deviceNarrowRadio, narrow(1)}, "width 2": {deviceNarrowRadio, narrow(2)},
-		"width 4": {deviceNarrowRadio, narrow(4)}, "width 8": {deviceNarrowRadio, narrow(8)},
+		"width 1": {"", narrow(1)}, "width 2": {"", narrow(2)},
+		"width 4": {"", narrow(4)}, "width 8": {"", narrow(8)},
 		"min_rssi of a radio with it off": {deviceFloorWithoutUse, pair(deviceWith(nil), deviceRadios(map[string]any{
 			"name": "wifi0", "min_rssi_enabled": false, "min_rssi": -75,
 		}))},
@@ -415,7 +410,6 @@ func TestDeviceRadioTraps(t *testing.T) {
 
 // Outlet 1 being on says nothing about outlet 2.
 func TestDeviceOutletKeepsItsOwnRelay(t *testing.T) {
-	skipKnown(t, deviceOutletByPlace)
 	outlets := func(outlet map[string]any) map[string]any {
 		return deviceWith(map[string]any{"outlet_overrides": []any{outlet}})
 	}
@@ -434,7 +428,7 @@ func TestDeviceRadioWithoutAName(t *testing.T) {
 	config := deviceRadios(map[string]any{"radio": "ng", "channel": "6"})
 	c := newWireController(t, deviceAP()...)
 	r := newWireResource(t, c.url, "unifi_device")
-	if diags, _ := r.tryApply(t, r.config(t, config)); protoErrorText(diags) == "" && len(c.takeWrites()) == 1 {
+	if diags, _ := r.tryApply(t, r.config(t, config)); protoErrorText(diags) == "" && len(c.takeWrites()) < 2 {
 		t.Error("the apply succeeds without sending the radio")
 	}
 }
@@ -457,13 +451,13 @@ func TestDeviceRefusals(t *testing.T) {
 		config      map[string]any
 		writes      int
 	}{
-		"MAC Address Required":              {deviceSwitch(), map[string]any{"name": "core"}, 0},
-		"Device Not Adopted":                {deviceUnadopted(), deviceWith(map[string]any{"allow_adoption": false}), 0},
-		"Error Reading Device":              {deviceSwitch(), map[string]any{"mac": "00:15:6d:00:00:99", "timeouts": soon}, 0},
-		"Error Adopting Device":             {refusing(deviceUnadopted(), 1, "cmd"), deviceWith(nil), 1},
-		"Error Waiting for Device Adoption": {silent, deviceWith(map[string]any{"timeouts": soon}), 1},
-		"Error Updating Port Overrides":     {refusing(deviceSwitch(), 0, "port_overrides"), deviceDeclaring(portBlock(1, "uplink")), 1},
-		"Error Updating Radio Table": {
+		"no MAC address specified":                 {deviceSwitch(), map[string]any{"name": "core"}, 0},
+		"must be adopted before":                   {deviceUnadopted(), deviceWith(map[string]any{"allow_adoption": false}), 0},
+		"could not read the device":                {deviceSwitch(), map[string]any{"mac": "00:15:6d:00:00:99", "timeouts": soon}, 0},
+		"could not adopt the device":               {refusing(deviceUnadopted(), 1, "cmd"), deviceWith(nil), 1},
+		"could not wait for the device's adoption": {silent, deviceWith(map[string]any{"timeouts": soon}), 1},
+		"could not update the port overrides":      {refusing(deviceSwitch(), 0, "port_overrides"), deviceDeclaring(portBlock(1, "uplink")), 1},
+		"could not update the radio table": {
 			refusing(deviceAP(), 0, "radio_table"), deviceRadios(map[string]any{"name": "wifi0", "channel": "1"}), 1,
 		},
 	} {

@@ -1,17 +1,7 @@
 [
   {
     "step": "create with only the MAC",
-    "writes": [
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
-          "type": "usw"
-        }
-      }
-    ]
+    "writes": null
   },
   {
     "step": "change the name",
@@ -20,13 +10,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "name": "core",
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
-          "type": "usw",
           "x_baresip_password": ""
         }
       }
@@ -39,7 +26,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "bandsteering_mode": "prefer_5g",
           "config_network": {
             "bonding_enabled": true,
@@ -64,7 +50,6 @@
           "led_override_color": "#0000ff",
           "led_override_color_brightness": 50,
           "locked": true,
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": true,
           "mgmt_network_id": "6b088ab956be2b5725b73ba1",
           "name": "core",
@@ -87,7 +72,6 @@
           "stp_priority": 4096,
           "stp_version": "rstp",
           "switch_vlan_enabled": true,
-          "type": "usw",
           "volume": 40,
           "x_baresip_password": "example-password"
         }
@@ -101,7 +85,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
           "bandsteering_mode": "off",
           "config_network": {
             "ip": "10.0.0.5",
@@ -121,7 +104,6 @@
           "led_override_color": "#0000ff",
           "led_override_color_brightness": 0,
           "locked": false,
-          "mac": "00:15:6d:00:00:03",
           "mesh_sta_vap_enabled": false,
           "mgmt_network_id": "6b088ab956be2b5725b73ba1",
           "name": "",
@@ -132,7 +114,6 @@
           "stp_priority": 0,
           "stp_version": "disabled",
           "switch_vlan_enabled": false,
-          "type": "usw",
           "volume": 0,
           "x_baresip_password": ""
         }

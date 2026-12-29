@@ -36,7 +36,7 @@ func deviceValidateConfigFor(
 // tagged_networkconf_ids must warn exactly once, naming the attribute --
 // measured against this controller generation, the value is accepted
 // (200/rc:ok) and discarded, and forward is additionally reverted to "all"
-// (see the comment on devicePortOverrideEncode in device_descriptor.go).
+// (see the comment on devicePortPatch in device_patch.go).
 // Leaving it unset -- no port_override block at all, or a block that
 // declares other members but not this one -- must produce no diagnostics:
 // the configuration is not wrong, so this is a warning, never an error.

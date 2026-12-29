@@ -1754,11 +1754,8 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "Operating mode of the port: `switch` (default), `mirror`, or `aggregate`. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. Only written when not `switch`, as gateway devices (UDM) reject op_mode on update -- which also means setting this back to `switch` has no effect on the controller; remove the aggregation there directly.",
+          "description": "Operating mode of the port: `switch`, `mirror`, `aggregate`, `routed`, or `routed_aggregate`. Left out, the port keeps its mode. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. `switch` is sent only to a port in another mode, because gateway devices (UDM) reject it for a port already in that mode.",
           "description_kind": "plain",
-          "plan_modifiers": [
-            "createdefault.stringModifier: Defaults to switch when the resource is created; otherwise keeps the state's value."
-          ],
           "validators": [
             "stringvalidator.oneOfValidator: value must be one of: [\"switch\" \"mirror\" \"aggregate\" \"routed\" \"routed_aggregate\"]"
           ]

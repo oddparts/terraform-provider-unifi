@@ -11,16 +11,13 @@ import (
 
 // A listed device with no overrides must still say what its overrides are
 // a set of: the list path starts from a zero model (no prior state to
-// inherit a type from), and port_override is not a Field, so nothing on
-// that path gave the null its element type. The framework then refused
+// inherit a type from), and an untyped null makes the framework refuse
 // the whole list result: "types.SetType[!!! MISSING TYPE !!!]".
 func TestDeviceListNullPortOverrideCarriesItsType(t *testing.T) {
 	ctx := context.Background()
 	var model deviceKitModel
-	var prior deviceKitModel
-	hook := deviceKitAfterReceive()
-	if diags := hook(ctx, &ui.Device{}, &model, prior, nil); diags.HasError() {
-		t.Fatalf("afterReceive on a zero model: %v", diags)
+	if diags := deviceKitSpec().ToModel(ctx, &ui.Device{}, &model, "default"); diags.HasError() {
+		t.Fatalf("reading into a zero model: %v", diags)
 	}
 	elem := model.PortOverride.ElementType(ctx)
 	if elem == nil {

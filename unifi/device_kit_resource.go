@@ -192,9 +192,7 @@ func (r *deviceKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = deviceKitBackend(client.ApiClient)
-	// BeforeSend needs the client: adoption and the port-override write both
-	// talk to the controller.
-	r.Spec.BeforeSend = deviceKitBeforeSend(client.ApiClient)
+	r.Spec.Patch = devicePatchBackend(client.ApiClient)
 	r.Spec.Rehome = deviceRehome(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
@@ -241,7 +239,7 @@ func (r *deviceKitResource) ImportState(
 	}
 }
 
-// Read and Update tell deviceKitAfterReceive whether port_override mirrors the
+// Read and Update tell deviceReadPorts whether port_override mirrors the
 // controller, and Update records whether it still does.
 func (r *deviceKitResource) Read(
 	ctx context.Context,
@@ -280,7 +278,7 @@ func deviceRehome(
 		}
 		device, err := client.GetDeviceByMAC(ctx, site, mac)
 		// An unknown MAC answers 400 api.err.UnknownDevice rather than 404, as
-		// the delete path in device_descriptor.go already allows for.
+		// deviceWaitForState already allows for.
 		var notFound *ui.NotFoundError
 		if errors.As(err, &notFound) ||
 			(err != nil && strings.Contains(err.Error(), "api.err.UnknownDevice")) {

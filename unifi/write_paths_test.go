@@ -16,9 +16,7 @@ import (
 // its create masks unset fields (CreateFields) or sends a whole object.
 // Update has only ever had one shape since Backend.Update (the whole-object
 // write) was removed: every kit surface updates through UpdateFields, a
-// structural guarantee now rather than a convention to check. device is the
-// only create that patches rather than creates, since it adopts an existing
-// object rather than making one.
+// structural guarantee now rather than a convention to check.
 func TestEveryKitWritePathIsClassified(t *testing.T) {
 	// nil is fine: only the closures' presence is inspected below, not called.
 	var api *ui.ApiClient
@@ -39,10 +37,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	seen = append(seen, patchedSurface(t, clientKitSpec()))
 	seen = append(seen, patchedSurface(t, clientQosRateKitSpec()))
 	seen = append(seen, patchedSurface(t, contentFilteringKitSpec()))
-	{
-		backend := deviceKitBackend(api)
-		record("device", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, deviceKitSpec()))
 	seen = append(seen, patchedSurface(t, dhcpOptionKitSpec()))
 	seen = append(seen, patchedSurface(t, dnsRecordKitSpec()))
 	seen = append(seen, patchedSurface(t, dpiAppKitSpec()))
@@ -101,12 +96,11 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		}
 	}
 	sort.Strings(patchingCreates)
-	// wan joined device here when it moved to the kit: its create POSTs a
-	// whole new object first, but on a WanConfigurationForNetworkGroupAlreadyExists
+	// wan's create POSTs a whole new object first, but on a WanConfigurationForNetworkGroupAlreadyExists
 	// conflict it adopts the existing WAN with a masked overlay, and only
 	// CreateFields hands that path a mask (the plan's own) instead of
 	// asserting unset plan fields to zero over the interface's live config.
-	want := []string{"device", "wan"}
+	want := []string{"wan"}
 	if len(patchingCreates) != len(want) {
 		t.Errorf("surfaces whose create is a patch = %v, want exactly %v; a create "+
 			"that patches is one whose object the controller already holds, and that is a "+

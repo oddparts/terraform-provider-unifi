@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"sort"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -15,8 +14,7 @@ import (
 )
 
 // fullRadioModel is a radioTableModel with every member set to a known,
-// in-range value -- the "everything declared" case the declared-fields pin
-// needs.
+// in-range value.
 func fullRadioModel() radioTableModel {
 	return radioTableModel{
 		Radio:                 types.StringValue("na"),
@@ -39,123 +37,37 @@ func fullRadioModel() radioTableModel {
 	}
 }
 
-// Test_deviceRadioTableDeclaredFields_matchesEveryModeledMember pins that the
-// presence mask covers every modeled member except the two it deliberately
-// omits: name (the key, carried by the SDK writer) and dfs (discarded on
-// write, per the capture). A member added to the model or the encode without
-// a matching declare() here would silently stop being writable, and this is
-// what turns that into a failing test.
-func Test_deviceRadioTableDeclaredFields_matchesEveryModeledMember(t *testing.T) {
-	model := fullRadioModel()
-	radio := unifi.DeviceRadioTable{
-		Ht:        ptrInt64(80),
-		MinRssi:   ptrInt64(-80),
-		Maxsta:    ptrInt64(100),
-		SensLevel: ptrInt64(-70),
-	}
+// name addresses the radio, and the controller discards dfs.
+func TestDeviceRadioPatchWritesEveryModeledMember(t *testing.T) {
+	p, diags := deviceRadioPatch(fullRadioModel())
+	requirePatchMembers(t, p, diags, radioTableAttrTypes(), map[string]string{"name": "", "dfs": ""})
+}
 
-	got := deviceRadioTableDeclaredFields(model, radio)
-	sort.Strings(got)
-
-	want := make([]string, 0, len(radioTableAttrTypes()))
-	for wire := range radioTableAttrTypes() {
-		if wire == "name" || wire == "dfs" {
-			continue
-		}
-		want = append(want, wire)
-	}
-	sort.Strings(want)
-
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("declared fields =\n  %v\nwant\n  %v\n"+
-			"(every modeled member except name (key) and dfs (discarded) must be declarable)",
-			got, want)
+// A false is a value, a null is not, and a floor whose switch is off stays out.
+func TestDeviceRadioPatchHoldsOnlyWhatIsConfigured(t *testing.T) {
+	p, diags := deviceRadioPatch(radioTableModel{
+		Name: types.StringValue("wifi-na"), Channel: types.StringValue("auto"), Ht: types.Int64Unknown(),
+		MinRssiEnabled: types.BoolValue(false), MinRssi: types.Int64Value(-80),
+	})
+	want := unifi.DeviceRadioTablePatch{Channel: unifi.Set("auto"), MinRssiEnabled: unifi.Set(false)}
+	if len(diags) > 0 || !reflect.DeepEqual(p, want) {
+		t.Errorf("the patch is %+v, want %+v: %v", p, want, diags)
 	}
 }
 
-func Test_deviceRadioTableDeclaredFields_presence(t *testing.T) {
-	// Only radio, channel, name and a false min_rssi_enabled set; the rest null.
-	// A false bool must be representable, and name must not appear (it is the key).
-	model := radioTableModel{
-		Radio:                 types.StringValue("na"),
-		Channel:               types.StringValue("auto"),
-		Ht:                    types.Int64Null(),
-		TxPower:               types.StringNull(),
-		TxPowerMode:           types.StringNull(),
-		MinRssiEnabled:        types.BoolValue(false),
-		MinRssi:               types.Int64Null(),
-		AntennaGain:           types.Int64Null(),
-		AntennaID:             types.Int64Null(),
-		Dfs:                   types.BoolValue(false),
-		HardNoiseFloorEnabled: types.BoolNull(),
-		LoadbalanceEnabled:    types.BoolNull(),
-		Maxsta:                types.Int64Null(),
-		Name:                  types.StringValue("wifi-na"),
-		SensLevel:             types.Int64Null(),
-		SensLevelEnabled:      types.BoolNull(),
-		VwireEnabled:          types.BoolNull(),
-	}
-	got := deviceRadioTableDeclaredFields(model, unifi.DeviceRadioTable{})
-	sort.Strings(got)
-	want := []string{"channel", "min_rssi_enabled", "radio"}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("declared fields = %v, want %v", got, want)
-	}
-}
-
-// Test_deviceRadioTableDeclaredFields_sanitizedMemberOmitted checks that a
-// pointer member the guard drops (a disabled min_rssi) leaves the mask, so
-// maskedBody omits it rather than sending a null.
-func Test_deviceRadioTableDeclaredFields_sanitizedMemberOmitted(t *testing.T) {
-	model := radioTableModel{
-		MinRssiEnabled: types.BoolValue(false),
-		MinRssi:        types.Int64Value(-80),
-		Name:           types.StringValue("wifi-na"),
-	}
-	// Guard nil'd min_rssi because the radio is disabled.
-	radio := unifi.DeviceRadioTable{MinRssiEnabled: false, MinRssi: nil}
-	got := deviceRadioTableDeclaredFields(model, radio)
-	for _, f := range got {
-		if f == "min_rssi" {
-			t.Errorf("min_rssi is in the mask %v, but the guard dropped it -- it would be sent as null", got)
-		}
-	}
-	// min_rssi_enabled (the explicit false) still travels.
-	found := false
-	for _, f := range got {
-		if f == "min_rssi_enabled" {
-			found = true
-		}
-	}
-	if !found {
-		t.Errorf("min_rssi_enabled missing from %v; an explicit false must travel", got)
-	}
-}
-
-func Test_deviceRadioTableEncode_dropsUnknownName(t *testing.T) {
-	// An unknown name cannot address a radio; encode reports nothing declared.
-	attrs := radioTableAttrTypes()
-	values := map[string]attr.Value{}
-	for k, typ := range attrs {
-		values[k] = nullValueFor(typ)
-	}
-	values["radio"] = types.StringValue("na")
-	values["channel"] = types.StringValue("36")
-	values["name"] = types.StringUnknown()
-	obj, diags := types.ObjectValue(attrs, values)
-	if diags.HasError() {
-		t.Fatalf("building object: %v", diags)
-	}
-
-	radio, fields, d := deviceRadioTableEncode(context.Background(), obj)
-	if d.HasError() {
-		t.Fatalf("encode: %v", d)
-	}
-	if fields != nil {
-		t.Errorf("fields = %v, want nil for an unknown name", fields)
-	}
-	if radio.Name != "" {
-		t.Errorf("name = %q, want empty for an unknown name", radio.Name)
+// A block that names no radio or no member is left out, and the last block for
+// a radio wins.
+func TestDeviceWriteRadiosKeysByName(t *testing.T) {
+	var p devicePatch
+	diags := deviceWriteRadios(t.Context(), deviceChange{Config: &deviceKitModel{RadioTable: priorRadioList(t,
+		radioTableModel{Name: types.StringValue("wifi-na"), Channel: types.StringValue("36")},
+		radioTableModel{Name: types.StringValue("wifi-ng")},
+		radioTableModel{Name: types.StringUnknown(), Channel: types.StringValue("1")},
+		radioTableModel{Name: types.StringValue("wifi-na"), Channel: types.StringValue("40")},
+	)}}, &p)
+	want := []unifi.DeviceRadioTablePatch{{Name: unifi.Set("wifi-na"), Channel: unifi.Set("40")}}
+	if diags.HasError() || !reflect.DeepEqual(p.Radios, want) {
+		t.Errorf("the radios are %+v, want %+v: %v", p.Radios, want, diags)
 	}
 }
 
@@ -171,87 +83,17 @@ func nullValueFor(typ attr.Type) attr.Value {
 	return types.StringNull()
 }
 
-func TestGroupRadiosByFieldSet(t *testing.T) {
-	t.Run("same set in different order shares a group", func(t *testing.T) {
-		declared := []declaredRadio{
-			{Radio: unifi.DeviceRadioTable{Name: "wifi-na"}, Fields: []string{"channel", "ht"}},
-			{Radio: unifi.DeviceRadioTable{Name: "wifi-ng"}, Fields: []string{"ht", "channel"}},
-		}
-		got := groupRadiosByFieldSet(declared)
-		if len(got) != 1 {
-			t.Fatalf("groups = %d, want 1: %+v", len(got), got)
-		}
-		if len(got[0].Radios) != 2 {
-			t.Fatalf("group has %d radios, want 2", len(got[0].Radios))
-		}
-	})
-
-	t.Run("disjoint sets produce two groups in first-appearance order", func(t *testing.T) {
-		declared := []declaredRadio{
-			{Radio: unifi.DeviceRadioTable{Name: "wifi-na"}, Fields: []string{"min_rssi"}},
-			{Radio: unifi.DeviceRadioTable{Name: "wifi-ng"}, Fields: []string{"maxsta"}},
-		}
-		got := groupRadiosByFieldSet(declared)
-		if len(got) != 2 {
-			t.Fatalf("groups = %d, want 2: %+v", len(got), got)
-		}
-		if !reflect.DeepEqual(got[0].Fields, []string{"min_rssi"}) {
-			t.Errorf("group 0 fields = %v, want [min_rssi]", got[0].Fields)
-		}
-		if !reflect.DeepEqual(got[1].Fields, []string{"maxsta"}) {
-			t.Errorf("group 1 fields = %v, want [maxsta]", got[1].Fields)
-		}
-	})
-
-	t.Run("no declared radios produces no groups", func(t *testing.T) {
-		if got := groupRadiosByFieldSet(nil); len(got) != 0 {
-			t.Errorf("groups = %+v, want none", got)
-		}
-	})
-}
-
-func TestDedupeDeclaredRadios(t *testing.T) {
-	declared := []declaredRadio{
-		{Radio: unifi.DeviceRadioTable{Name: "wifi-na", Channel: "36"}, Fields: []string{"channel"}},
-		{Radio: unifi.DeviceRadioTable{Name: "wifi-na", Channel: "40"}, Fields: []string{"channel"}},
-		{Radio: unifi.DeviceRadioTable{Name: "wifi-ng", Channel: "6"}, Fields: []string{"channel"}},
-	}
-	got := dedupeDeclaredRadios(declared)
-	if len(got) != 2 {
-		t.Fatalf("deduped to %d entries, want 2", len(got))
-	}
-	if got[0].Radio.Name != "wifi-na" || got[0].Radio.Channel != "40" {
-		t.Errorf("wifi-na = %+v, want the last block (channel 40) to win", got[0].Radio)
-	}
-}
-
-func TestDeclaredRadiosWithFields(t *testing.T) {
-	declared := []declaredRadio{
-		{Radio: unifi.DeviceRadioTable{Name: "wifi-na"}, Fields: []string{"channel"}},
-		{Radio: unifi.DeviceRadioTable{Name: "wifi-ng"}, Fields: nil},          // no writable member
-		{Radio: unifi.DeviceRadioTable{Name: ""}, Fields: []string{"channel"}}, // no name
-	}
-	got := declaredRadiosWithFields(declared)
-	if len(got) != 1 {
-		t.Fatalf("kept %d entries, want 1 (only wifi-na declares a writable member and a name)", len(got))
-	}
-	if got[0].Radio.Name != "wifi-na" {
-		t.Errorf("kept %q, want wifi-na", got[0].Radio.Name)
-	}
-}
-
-// TestUpdateDeviceRadioTableGrouped_MergePreservesEverythingElse pins the
+// TestWriteDeviceRadiosMergePreservesEverythingElse pins the
 // merge contract the whole change exists for: a write that names one member of
 // one radio must leave every other member of that radio (including one this
 // client does not model, like nss), every other radio, and every radio the
-// write never named untouched. Disjoint member sets must also issue separate
-// calls, since one member mask serves the whole call.
+// write never named untouched.
 //
 // The fake controller MERGES member by member, which is what a 10.6.101
 // controller does for radio_table -- the opposite of the port_overrides fake,
 // which replaces. A regression that resent the whole array (the port_override
 // contract) would still pass a replace fake; only a merge fake catches it.
-func TestUpdateDeviceRadioTableGrouped_MergePreservesEverythingElse(t *testing.T) {
+func TestWriteDeviceRadiosMergePreservesEverythingElse(t *testing.T) {
 	const deviceID = "dev1"
 	const deviceMAC = "00:00:00:00:00:01"
 
@@ -315,25 +157,17 @@ func TestUpdateDeviceRadioTableGrouped_MergePreservesEverythingElse(t *testing.T
 		t.Fatalf("New: %v", err)
 	}
 
-	declared := []declaredRadio{
-		{
-			Radio:  unifi.DeviceRadioTable{Name: "wifi-na", MinRssiEnabled: true, MinRssi: ptrInt64(-80)},
-			Fields: []string{"min_rssi_enabled", "min_rssi"},
+	got, err := writeDevice(context.Background(), client, "default", deviceID, &devicePatch{
+		Radios: []unifi.DeviceRadioTablePatch{
+			{Name: unifi.Set("wifi-na"), MinRssiEnabled: unifi.Set(true), MinRssi: unifi.Set[int64](-80)},
+			{Name: unifi.Set("wifi-ng"), Maxsta: unifi.Set[int64](99)},
 		},
-		{
-			Radio:  unifi.DeviceRadioTable{Name: "wifi-ng", Maxsta: ptrInt64(99)},
-			Fields: []string{"maxsta"},
-		},
-	}
-
-	got, err := updateDeviceRadioTableGrouped(context.Background(), client, "default",
-		&unifi.Device{ID: deviceID, MAC: deviceMAC}, declared)
+	})
 	if err != nil {
-		t.Fatalf("updateDeviceRadioTableGrouped: %v", err)
+		t.Fatalf("writeDevice: %v", err)
 	}
-
-	if putCount != 2 {
-		t.Fatalf("PUT count = %d, want 2 -- disjoint member sets must not share a call", putCount)
+	if putCount != 1 {
+		t.Fatalf("PUT count = %d, want one request for both radios", putCount)
 	}
 
 	byName := map[string]unifi.DeviceRadioTable{}
