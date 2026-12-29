@@ -104,6 +104,7 @@ resource "unifi_wan" "secondary" {
 - `setting_preference` (String) Whether WAN settings are managed automatically by the controller or manually. Can be one of `auto` or `manual`.
 - `single_network_lan` (String) The LAN network used for IPv6 single-network prefix delegation (used when the IPv6 delegation type is `single_network`).
 - `site` (String) The name of the site to associate the WAN network with
+- `sla_profile_id` (String) The ID of the `unifi_wan_sla` profile that decides when this WAN is down. The controller may choose one itself. Removing the attribute keeps the profile the WAN has. Set another ID to change it; deleting the profile takes it off the WAN.
 - `smartq` (Attributes) Smart Queue configuration (see [below for nested schema](#nestedatt--smartq))
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `type` (String) The WAN type (dhcp, static, pppoe). This provider cannot configure `static`, since it has no attributes for the WAN's address.

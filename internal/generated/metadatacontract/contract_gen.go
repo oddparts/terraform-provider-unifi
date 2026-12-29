@@ -67,6 +67,7 @@ var FrozenTypeNames = map[string]string{
 	"vpnServerResource":              "unifi_vpn_server",
 	"wanDataSource":                  "unifi_wan",
 	"wanKitResource":                 "unifi_wan",
+	"wanSlaKitResource":              "unifi_wan_sla",
 	"wireguardPeerKitResource":       "unifi_wireguard_peer",
 	"wlanDataSource":                 "unifi_wlan",
 	"wlanFrameworkResource":          "unifi_wlan",

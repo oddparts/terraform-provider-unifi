@@ -14324,6 +14324,20 @@
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
+        "sla_profile_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The ID of the `unifi_wan_sla` profile that decides when this WAN is down. The controller may choose one itself. Removing the attribute keeps the profile the WAN has. Set another ID to change it; deleting the profile takes it off the WAN.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ],
+          "validators": [
+            "stringvalidator.lengthAtLeastValidator: string length must be at least 1"
+          ]
+        },
         "smartq": {
           "kind": "attribute",
           "nesting_mode": "single",
@@ -14542,6 +14556,187 @@
           "description_kind": "markdown",
           "plan_modifiers": [
             "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        }
+      }
+    },
+    "unifi_wan_sla": {
+      "version": 0,
+      "description": "Manages a WAN SLA profile, a set of probes that decide when a WAN is unhealthy. The profiles are under Settings \u003e Profiles \u003e WAN SLA in the UniFi UI. Set `sla_profile_id` on a `unifi_wan` to use one.",
+      "description_kind": "markdown",
+      "attributes": {
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The ID of the WAN SLA profile.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "monitor_down_threshold": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "description": "How many monitors must fail when `monitor_health_type` is `CUSTOM`, from 1 to the number of monitors. Required with `CUSTOM`.",
+          "description_kind": "markdown"
+        },
+        "monitor_health_type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "Which monitors must fail before the WAN counts as down: `ANY`, `ALL`, `MAJORITY`, or `CUSTOM` to give a number in `monitor_down_threshold`.",
+          "description_kind": "markdown"
+        },
+        "monitors": {
+          "kind": "attribute",
+          "nesting_mode": "list",
+          "required": true,
+          "description": "The probes, 1 to 10 of them. Two monitors of one type cannot share a target. The controller also limits the monitors of all profiles in use on WANs to 24 in total.",
+          "description_kind": "markdown"
+        },
+        "monitors.alert": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "required": true,
+          "description": "When the monitor counts as failed.",
+          "description_kind": "markdown"
+        },
+        "monitors.alert.jitter_threshold": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "description": "Jitter above which the monitor fails, in milliseconds. The UniFi UI takes 3 to 1500.",
+          "description_kind": "markdown"
+        },
+        "monitors.alert.latency_threshold": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "description": "Latency above which the monitor fails, in milliseconds. The UniFi UI takes 5 to 10000.",
+          "description_kind": "markdown"
+        },
+        "monitors.alert.loss_threshold": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "description": "Packet loss above which the monitor fails, in percent. The UniFi UI takes 1 to 100.",
+          "description_kind": "markdown"
+        },
+        "monitors.alert.threshold_policy": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "How the thresholds combine: `any`, `all`, `any-two`, `loss-or-all-others`, `latency-or-all-others`, `jitter-or-all-others`, `loss-plus-one`, `latency-plus-one` or `jitter-plus-one`.",
+          "description_kind": "markdown"
+        },
+        "monitors.domain": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The domain name a `DNS` monitor looks up. The UniFi UI requires one for `DNS` and sends none for `ICMP`.",
+          "description_kind": "markdown"
+        },
+        "monitors.interval": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "required": true,
+          "description": "Seconds between probes, from 1 to 3600.",
+          "description_kind": "markdown"
+        },
+        "monitors.monitor_id": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "computed": true,
+          "description": "The controller's number for the monitor.",
+          "description_kind": "markdown"
+        },
+        "monitors.target": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "What to probe. For `ICMP`, an IPv4 address or a domain name; for `DNS`, the IPv4 address of a DNS server.",
+          "description_kind": "markdown"
+        },
+        "monitors.time_period": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "required": true,
+          "description": "Seconds of probes the thresholds are measured over, up to 65535. It must be more than twice `interval` plus `latency_threshold` rounded up to whole seconds.",
+          "description_kind": "markdown"
+        },
+        "monitors.type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "How the monitor probes its target: `ICMP` pings it, `DNS` asks it for `domain`.",
+          "description_kind": "markdown"
+        },
+        "name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the profile.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the UniFi site. Defaults to the site configured in the provider.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.requiresReplaceIfModifier: If the value of this attribute changes, Terraform will destroy and recreate the resource.",
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.create": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.delete": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours). Setting a timeout for a Delete operation is only applicable if changes are saved into state before the destroy operation occurs.",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours). Read operations occur during any refresh or planning operation when refresh is enabled.",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.update": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
           ]
         }
       }
@@ -22220,6 +22415,39 @@
           "type": "\"string\"",
           "optional": true,
           "description": "The name of the site to list WAN networks from.",
+          "description_kind": "markdown"
+        }
+      }
+    },
+    "unifi_wan_sla": {
+      "version": 0,
+      "description": "List WAN SLA profiles in a site.",
+      "description_kind": "markdown",
+      "attributes": {
+        "filter": {
+          "kind": "block",
+          "nesting_mode": "list",
+          "description_kind": "plain"
+        },
+        "filter.name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the filter to apply. Supported values are: `name`, `monitor_health_type`.",
+          "description_kind": "markdown"
+        },
+        "filter.value": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The value to filter by.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The name of the site to list WAN SLA profiles from.",
           "description_kind": "markdown"
         }
       }

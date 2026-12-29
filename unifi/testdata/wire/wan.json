@@ -215,6 +215,56 @@
     ]
   },
   {
+    "step": "set the SLA profile",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "attr_hidden_id": "WAN2",
+          "enabled": false,
+          "ipv6_setting_preference": "manual",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": true,
+          "setting_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_networkgroup": "WAN2",
+          "wan_sla": "sla1",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the SLA profile",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "attr_hidden_id": "WAN2",
+          "enabled": false,
+          "ipv6_setting_preference": "manual",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": true,
+          "setting_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_networkgroup": "WAN2",
+          "wan_sla": "sla2",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
     "step": "remove the aliases",
     "writes": [
       {
@@ -230,6 +280,7 @@
           "setting_preference": "manual",
           "wan_dslite_remote_host_auto": false,
           "wan_networkgroup": "WAN2",
+          "wan_sla": "sla2",
           "wan_type": "dhcp",
           "wan_type_v6": "dhcpv6",
           "wan_vlan": 0,

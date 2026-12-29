@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -298,6 +299,56 @@ func TestAccWANFramework_additionalFields(t *testing.T) {
 			},
 		},
 	})
+}
+
+// Removing sla_profile_id keeps the profile the WAN has.
+func TestAccWANFramework_slaProfile(t *testing.T) {
+	testAccRestoreDefaultWAN(t)
+	uses := func(profile string) resource.TestStep {
+		return resource.TestStep{
+			Config: testAccWANFrameworkConfig_slaProfile("sla_profile_id = unifi_wan_sla." + profile + ".id"),
+			Check:  resource.TestCheckResourceAttrPair("unifi_wan.test", "sla_profile_id", "unifi_wan_sla."+profile, "id"),
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { preCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			uses("one"),
+			{ResourceName: "unifi_wan.test", ImportState: true, ImportStateVerify: true},
+			uses("two"),
+			{
+				Config: testAccWANFrameworkConfig_slaProfile(""),
+				Check:  resource.TestCheckResourceAttrPair("unifi_wan.test", "sla_profile_id", "unifi_wan_sla.two", "id"),
+			},
+		},
+	})
+}
+
+func testAccWANFrameworkConfig_slaProfile(attribute string) string {
+	var config strings.Builder
+	for _, name := range []string{"one", "two"} {
+		fmt.Fprintf(&config, `
+resource "unifi_wan_sla" %[1]q {
+	name                = "tfacc-wan-sla-%[1]s"
+	monitor_health_type = "ALL"
+	monitors = [{
+		type        = "ICMP"
+		target      = "192.0.2.1"
+		interval    = 10
+		time_period = 60
+		alert       = { threshold_policy = "any", loss_threshold = 5 }
+	}]
+}
+`, name)
+	}
+	return config.String() + fmt.Sprintf(`
+resource "unifi_wan" "test" {
+	name = "test-wan-sla"
+	type = "dhcp"
+	%s
+}
+`, attribute)
 }
 
 func testAccWANFrameworkConfig_additionalFields() string {

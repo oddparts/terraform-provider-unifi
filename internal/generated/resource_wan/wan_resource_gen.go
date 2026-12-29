@@ -463,6 +463,18 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
 			},
+			"sla_profile_id": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				Description:         "The ID of the `unifi_wan_sla` profile that decides when this WAN is down. The controller may choose one itself. Removing the attribute keeps the profile the WAN has. Set another ID to change it; deleting the profile takes it off the WAN.",
+				MarkdownDescription: "The ID of the `unifi_wan_sla` profile that decides when this WAN is down. The controller may choose one itself. Removing the attribute keeps the profile the WAN has. Set another ID to change it; deleting the profile takes it off the WAN.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseNonNullStateForUnknown(),
+				},
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+				},
+			},
 			"smartq": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
 					"down_rate": schema.Int64Attribute{

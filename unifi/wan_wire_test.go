@@ -39,6 +39,8 @@ func wanFlatSteps() []wireStep {
 		{"their false and empty values", wanWith(map[string]any{
 			"networkgroup": "WAN2", "mac_override_enabled": false, "single_network_lan": "",
 		})},
+		{"set the SLA profile", wanWith(map[string]any{"networkgroup": "WAN2", "sla_profile_id": "sla1"})},
+		{"change the SLA profile", wanWith(map[string]any{"networkgroup": "WAN2", "sla_profile_id": "sla2"})},
 		{"remove the aliases", wanWith(map[string]any{"networkgroup": "WAN2", "name": "uplink-2"})},
 	}
 }
@@ -388,16 +390,33 @@ func TestWANUnmodelledKeySurvives(t *testing.T) {
 }
 
 func TestWANDriftIsSeen(t *testing.T) {
-	wan := wanFixture(wanWith(merged(wanFullBlocks(), map[string]any{"type": "dhcp"})))
+	wan := wanFixture(wanWith(merged(wanFullBlocks(), map[string]any{"type": "dhcp", "sla_profile_id": "sla1"})))
 	for attribute, change := range map[string]map[string]any{
 		"type": {"wan_type": "pppoe"}, "vlan": {"wan_vlan": 7}, "dns": {"wan_dns1": "10.0.0.99"},
 		"dhcp": {"wan_dhcp_cos": 6}, "dhcpv6": {"wan_dhcpv6_pd_size": 64}, "smartq": {"wan_smartq_enabled": false},
 		"upnp": {"upnp_secure_mode": false}, "load_balance": {"wan_load_balance_weight": 99},
 		"igmp_proxy": {"igmp_proxy_for": "none"}, "egress_qos": {"wan_egress_qos": 7},
 		"provider_capabilities": {"wan_provider_capabilities": map[string]any{"download_kilobits_per_second": 5}},
+		"sla_profile_id":        {"wan_sla": "sla2"},
 	} {
 		wan.requireDriftSeen(t, attribute, change)
 	}
+}
+
+// The controller can give a WAN a profile itself and nobody measured how to
+// clear one, so removing the attribute keeps it.
+func TestWANRemovedSLAProfileIsKept(t *testing.T) {
+	col, _, r := wanFixture(wanWith(map[string]any{"sla_profile_id": "sla1"})).apply(t)
+	r.requireNoChanges(t, wanWith(nil))
+	r.apply(t, wanWith(map[string]any{"name": "uplink"}))
+	stored := col.docs[len(col.docs)-1]
+	if got := stored["wan_sla"]; got != "sla1" {
+		t.Errorf("wan_sla = %v after an update without the attribute, want it kept", got)
+	}
+
+	// The controller does this when the profile is deleted.
+	delete(stored, "wan_sla")
+	r.requireNoChanges(t, wanWith(map[string]any{"name": "uplink"}))
 }
 
 func TestWANDroppedValueIsSeen(t *testing.T) {

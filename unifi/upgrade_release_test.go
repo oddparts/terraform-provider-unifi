@@ -335,6 +335,18 @@ resource "unifi_qos_rule" "test" {
   source              = { matching_target = "ANY" }
   destination         = { matching_target = "ANY" }
 }`},
+	{name: "wan_sla", unreleased: true, before: `"tfacc-up-wansla"`, after: `"tfacc-up-wansla-2"`, config: `
+resource "unifi_wan_sla" "test" {
+  name                = %s
+  monitor_health_type = "ALL"
+  monitors = [{
+    type        = "ICMP"
+    target      = "192.0.2.1"
+    interval    = 10
+    time_period = 60
+    alert       = { threshold_policy = "any", loss_threshold = 5 }
+  }]
+}`},
 	{name: "radius_profile", before: `"tfacc-up-radius"`, after: `"tfacc-up-radius-2"`, config: `
 resource "unifi_radius_profile" "test" {
   name = %s

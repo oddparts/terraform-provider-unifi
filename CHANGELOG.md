@@ -30,6 +30,10 @@ All notable changes to this project will be documented in this file.
   or its priority, the WAN or VPN it applies to and a schedule. The controller
   puts a new rule last and `index` is read-only. It needs a gateway that
   supports QoS rules.
+- **New resource `unifi_wan_sla`** manages WAN SLA profiles: the ICMP and DNS
+  monitors that probe a WAN, their latency, jitter and loss thresholds, and how
+  many must fail before the WAN counts as down. The new `sla_profile_id` on
+  `unifi_wan` chooses the profile a WAN uses. Removing it keeps the profile.
 
 ### 🔄 Changed
 

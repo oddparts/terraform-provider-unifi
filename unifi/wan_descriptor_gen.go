@@ -25,6 +25,7 @@ type wanKitModel struct {
 	IPAliases               types.List     `tfsdk:"ip_aliases"`
 	Networkgroup            types.String   `tfsdk:"networkgroup"`
 	ProviderCapabilities    types.Object   `tfsdk:"provider_capabilities"`
+	SlaProfileID            types.String   `tfsdk:"sla_profile_id"`
 	Type                    types.String   `tfsdk:"type"`
 	TypeV6                  types.String   `tfsdk:"type_v6"`
 	DHCP                    types.Object   `tfsdk:"dhcp"`
@@ -84,6 +85,13 @@ func wanGenFields() []resourcekit.Field[wanKitModel, ui.Network] {
 				SDK:   func(s *ui.Network) *[]string { return &s.WANIPAliases },
 				Elide: resourcekit.NullZero,
 			}, func(p *wanPatch) *ui.OptSlice[string] { return &p.WANIPAliases }, resourcekit.ClearZero),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
+				Wire:  "wan_sla",
+				Model: func(m *wanKitModel) *types.String { return &m.SlaProfileID },
+				SDK:   func(s *ui.Network) **string { return &s.WANSla },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *wanPatch) *ui.Opt[string] { return &p.WANSla }),
 		resourcekit.Patched(
 			resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
 				Wire:  "wan_type",

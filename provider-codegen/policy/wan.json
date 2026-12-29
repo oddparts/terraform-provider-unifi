@@ -235,6 +235,39 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
+        "description": "The ID of the `unifi_wan_sla` profile that decides when this WAN is down. The controller may choose one itself. Removing the attribute keeps the profile the WAN has. Set another ID to change it; deleting the profile takes it off the WAN.",
+        "plan_modifiers": [
+          {
+            "custom": {
+              "imports": [
+                {
+                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+                }
+              ],
+              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
+            }
+          }
+        ],
+        "validators": [
+          {
+            "custom": {
+              "imports": [
+                {
+                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+                }
+              ],
+              "schema_definition": "stringvalidator.LengthAtLeast(1)"
+            }
+          }
+        ]
+      },
+      "disposition": "managed",
+      "structural_name": "wan_sla",
+      "terraform_name": "sla_profile_id"
+    },
+    {
+      "attribute": {
+        "computed_optional_required": "computed_optional",
         "description": "WAN provider capabilities (line rate). Detected/populated by the controller; preserved when not set in config.",
         "plan_modifiers": [
           {
@@ -548,7 +581,6 @@
     "wan_pppoe_rfc4638_enabled",
     "wan_pppoe_username_enabled",
     "wan_prefixlen",
-    "wan_sla",
     "wan_username",
     "wan_vlan_networkconf_id",
     "wireguard_client_configuration_file",

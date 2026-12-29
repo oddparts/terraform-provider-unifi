@@ -43,6 +43,7 @@ import (
 	resource_vpn_client "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_client"
 	resource_vpn_server "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_server"
 	resource_wan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wan"
+	resource_wan_sla "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wan_sla"
 	resource_wireguard_peer "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wireguard_peer"
 	resource_wlan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wlan"
 	resource_wlan_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wlan_group"
@@ -390,6 +391,16 @@ func TestEveryDescriptorAgreesWithItsSchemaAndItsSDK(t *testing.T) {
 			}
 			problems := resourcekit.ElideProblems(
 				qosRuleKitSpec(), resource_qos_rule.QosRuleResourceSchema(ctx))
+			for _, problem := range problems {
+				t.Error(problem)
+			}
+		},
+		"wan_sla": func(t *testing.T) {
+			for _, problem := range resourcekit.WireNameProblems(wanSlaKitSpec()) {
+				t.Error(problem)
+			}
+			problems := resourcekit.ElideProblems(
+				wanSlaKitSpec(), resource_wan_sla.WanSlaResourceSchema(ctx))
 			for _, problem := range problems {
 				t.Error(problem)
 			}

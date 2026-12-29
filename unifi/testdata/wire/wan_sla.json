@@ -1,0 +1,185 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/wan-slas",
+        "body": {
+          "monitor_health_type": "ALL",
+          "monitors": [
+            {
+              "alert": {
+                "loss_threshold": 5,
+                "threshold_policy": "any"
+              },
+              "interval": 10,
+              "target": "192.0.2.1",
+              "time_period": 60,
+              "type": "ICMP"
+            }
+          ],
+          "name": "fiber"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wan-slas/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "monitor_health_type": "ALL",
+          "monitors": [
+            {
+              "alert": {
+                "loss_threshold": 5,
+                "threshold_policy": "any"
+              },
+              "interval": 10,
+              "target": "192.0.2.1",
+              "time_period": 60,
+              "type": "ICMP"
+            }
+          ],
+          "name": "fibre"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wan-slas/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "monitor_down_threshold": 2,
+          "monitor_health_type": "CUSTOM",
+          "monitors": [
+            {
+              "alert": {
+                "jitter_threshold": 30,
+                "latency_threshold": 100,
+                "loss_threshold": 5,
+                "threshold_policy": "any-two"
+              },
+              "interval": 10,
+              "target": "192.0.2.1",
+              "time_period": 60,
+              "type": "ICMP"
+            },
+            {
+              "alert": {
+                "loss_threshold": 5,
+                "threshold_policy": "any"
+              },
+              "domain": "example.com",
+              "interval": 10,
+              "target": "198.51.100.53",
+              "time_period": 60,
+              "type": "DNS"
+            }
+          ],
+          "name": "fiber"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one monitor",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wan-slas/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "monitor_down_threshold": 2,
+          "monitor_health_type": "CUSTOM",
+          "monitors": [
+            {
+              "alert": {
+                "loss_threshold": 5,
+                "threshold_policy": "any"
+              },
+              "interval": 5,
+              "target": "192.0.2.1",
+              "time_period": 30,
+              "type": "ICMP"
+            },
+            {
+              "alert": {
+                "loss_threshold": 5,
+                "threshold_policy": "any"
+              },
+              "domain": "example.net",
+              "interval": 10,
+              "target": "198.51.100.53",
+              "time_period": 60,
+              "type": "DNS"
+            }
+          ],
+          "name": "fiber"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wan-slas/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "monitor_health_type": "ALL",
+          "monitors": [
+            {
+              "alert": {
+                "loss_threshold": 5,
+                "threshold_policy": "any"
+              },
+              "interval": 10,
+              "target": "192.0.2.1",
+              "time_period": 60,
+              "type": "ICMP"
+            }
+          ],
+          "name": "fiber"
+        }
+      }
+    ]
+  },
+  {
+    "step": "zero thresholds",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wan-slas/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "monitor_health_type": "ALL",
+          "monitors": [
+            {
+              "alert": {
+                "jitter_threshold": 0,
+                "latency_threshold": 0,
+                "loss_threshold": 0,
+                "threshold_policy": "all"
+              },
+              "interval": 10,
+              "target": "192.0.2.1",
+              "time_period": 60,
+              "type": "ICMP"
+            }
+          ],
+          "name": "fiber"
+        }
+      }
+    ]
+  }
+]

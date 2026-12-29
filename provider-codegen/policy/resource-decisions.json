@@ -403,6 +403,18 @@
       },
       "schema_version": 0
     },
+    "unifi_wan_sla": {
+      "sdk_type": "WANSLA",
+      "duration_units": {},
+      "list": {
+        "display_field": "Name",
+        "filters": [
+          "name",
+          "monitor_health_type"
+        ]
+      },
+      "schema_version": 0
+    },
     "unifi_wireguard_peer": {
       "sdk_type": "WireGuardPeer",
       "duration_units": {},

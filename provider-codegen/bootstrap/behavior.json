@@ -32686,6 +32686,7 @@
       "wan_pppoe_username_enabled",
       "wan_prefixlen",
       "wan_provider_capabilities",
+      "wan_sla",
       "wan_smartq_down_rate",
       "wan_smartq_enabled",
       "wan_smartq_up_rate",

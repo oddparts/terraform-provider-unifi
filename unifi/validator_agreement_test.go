@@ -79,6 +79,7 @@ var unifiStructTypes = map[string]reflect.Type{
 	"PortProfile":         reflect.TypeOf(ui.PortProfile{}),
 	"PowerSupervisor":     reflect.TypeOf(ui.PowerSupervisor{}),
 	"QOSRule":             reflect.TypeOf(ui.QOSRule{}),
+	"WANSLA":              reflect.TypeOf(ui.WANSLA{}),
 	"RADIUSProfile":       reflect.TypeOf(ui.RADIUSProfile{}),
 	"Routing":             reflect.TypeOf(ui.Routing{}),
 	"ScheduleTask":        reflect.TypeOf(ui.ScheduleTask{}),

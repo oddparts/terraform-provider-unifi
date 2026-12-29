@@ -41,6 +41,7 @@ import (
 	resource_vpn_client "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_client"
 	resource_vpn_server "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_server"
 	resource_wan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wan"
+	resource_wan_sla "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wan_sla"
 	resource_wireguard_peer "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wireguard_peer"
 	resource_wlan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wlan"
 	resource_wlan_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wlan_group"
@@ -164,6 +165,7 @@ var surfaces = []surface{
 	// resourcekit.Float64Field over each with resourcekit.Override.
 	{name: "hotspot_package", schema: resource_hotspot_package.HotspotPackageResourceSchema, clearZero: []string{"charged_as", "index", "limit_down", "limit_quota", "limit_up"}},
 	{name: "qos_rule", schema: resource_qos_rule.QosRuleResourceSchema, replaces: true},
+	{name: "wan_sla", schema: resource_wan_sla.WanSlaResourceSchema, replaces: true},
 	{name: "radius_user", schema: resource_radius_user.RadiusUserResourceSchema, clearZero: []string{"networkconf_id"}},
 	{name: "schedule_task", schema: resource_schedule_task.ScheduleTaskResourceSchema},
 	{name: "setting_auto_speedtest", section: "auto_speedtest", mirror: true, subject: "Auto Speedtest Setting"},

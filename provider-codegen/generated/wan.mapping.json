@@ -98,6 +98,13 @@
       "disposition": "managed"
     },
     {
+      "structural_name": "wan_sla",
+      "terraform_name": "sla_profile_id",
+      "structural_type": "string",
+      "terraform_type": "string",
+      "disposition": "managed"
+    },
+    {
       "structural_name": "wan_type",
       "terraform_name": "type",
       "structural_type": "string",
@@ -330,7 +337,7 @@
   ],
   "omitted_reasons": {
     "absent_on_release": 7,
-    "belongs: unmeasured": 176,
+    "belongs: unmeasured": 175,
     "controller_populates": 1,
     "discarded": 8,
     "envelope": 5,
@@ -1425,10 +1432,6 @@
     },
     {
       "structural_name": "wan_prefixlen",
-      "reason": "belongs: unmeasured"
-    },
-    {
-      "structural_name": "wan_sla",
       "reason": "belongs: unmeasured"
     },
     {

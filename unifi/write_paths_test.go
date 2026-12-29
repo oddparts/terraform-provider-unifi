@@ -46,6 +46,7 @@ func TestEveryKitSurfaceWritesTheMembersItNames(t *testing.T) {
 		patchedSurface(t, vpnClientKitSpec()),
 		patchedSurface(t, vpnServerKitSpec()),
 		patchedSurface(t, wanKitSpec()),
+		patchedSurface(t, wanSlaKitSpec()),
 		patchedSurface(t, wireguardPeerKitSpec()),
 		patchedSurface(t, wlanGroupKitSpec()),
 		patchedSurface(t, wlanKitSpec()),
