@@ -123,6 +123,9 @@ All notable changes to this project will be documented in this file.
   had stored on the others. Each element now keeps its own, whatever the order,
   and a removed one goes. Where two elements look the same and hold different
   settings, neither is guessed at and the apply warns.
+- **A `unifi_vpn_server` without exactly one of `wireguard`, `l2tp` and
+  `openvpn` is refused at plan time.** Two of them passed, and all but one were
+  ignored.
 - **The data source `unifi_client_info` can be read again.** Since v0.118.0
   every read failed with "Value Conversion Error" on `usage_bytes`.
 - **A `unifi_vpn_client` with neither `peer` nor `configuration` is refused at

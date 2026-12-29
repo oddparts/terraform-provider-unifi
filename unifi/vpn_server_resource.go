@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
@@ -18,10 +19,11 @@ import (
 
 // Ensure provider defined types fully satisfy framework interfaces.
 var (
-	_ resource.Resource                = &vpnServerResource{}
-	_ resource.ResourceWithImportState = &vpnServerResource{}
-	_ resource.ResourceWithIdentity    = &vpnServerResource{}
-	_ resource.ResourceWithModifyPlan  = &vpnServerResource{}
+	_ resource.Resource                     = &vpnServerResource{}
+	_ resource.ResourceWithImportState      = &vpnServerResource{}
+	_ resource.ResourceWithIdentity         = &vpnServerResource{}
+	_ resource.ResourceWithModifyPlan       = &vpnServerResource{}
+	_ resource.ResourceWithConfigValidators = &vpnServerResource{}
 )
 
 // Ensure provider defined types fully satisfy list interfaces.
@@ -163,6 +165,12 @@ func (r *vpnServerResource) Configure(
 	r.Spec.Patch = vpnServerPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
+}
+
+func (r *vpnServerResource) ConfigValidators(context.Context) []resource.ConfigValidator {
+	return []resource.ConfigValidator{
+		resourcevalidator.ExactlyOneOf(path.MatchRoot("wireguard"), path.MatchRoot("l2tp"), path.MatchRoot("openvpn")),
+	}
 }
 
 // generateWireGuardPrivateKey returns a fresh base64-encoded Curve25519 private

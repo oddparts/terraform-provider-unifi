@@ -300,9 +300,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 				vpnServerWireguard(nil), vpnServerL2TPSteps()[2].config, vpnServerOpenVPNSteps()[2].config,
 				vpnServerWireguardSteps()[2].config,
 			},
-			kept: map[string]string{
-				"wireguard": oneType, "l2tp": oneType, "openvpn": oneType, "radiusprofile_id": notCleared,
-			},
+			kept:           keptByController("radiusprofile_id"),
 			trueWhenAbsent: "enabled",
 		},
 		"unifi_wan": {
@@ -435,7 +433,6 @@ func radiusUserLifecycle() lifecycleObject {
 const (
 	notCleared      = "the controller keeps it"
 	generatedConfig = "the controller holds only the FRR configuration they make"
-	oneType         = "a server has one type"
 	readBack        = "a write-only value is configured, and an import reads the plain one"
 	fromFile        = "the controller does not say that a file set it"
 )
