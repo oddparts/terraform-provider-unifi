@@ -11,6 +11,12 @@ Importing puts an object that already exists into state. Nothing on the
 controller changes until you apply a plan that says it will, so read each plan
 before applying it.
 
+[ubitofu](https://github.com/oddparts/ubitofu) does the whole of this for you: it
+finds every object on the controller and writes its `resource` and `import`
+blocks. Its [adoption guide](https://github.com/oddparts/ubitofu/blob/main/docs/adopting.md)
+also covers a key that cannot write, backups and how to back out. This page is
+for importing by hand.
+
 Configure the provider first. The commands below read the controller address and
 credentials from `UNIFI_API` and `UNIFI_API_KEY` (or `UNIFI_USERNAME` and
 `UNIFI_PASSWORD`).
