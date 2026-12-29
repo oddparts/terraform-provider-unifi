@@ -1,0 +1,61 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/usergroup",
+        "body": {
+          "name": "guests",
+          "qos_rate_max_down": -1,
+          "qos_rate_max_up": -1
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/usergroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "guests",
+          "qos_rate_max_down": 10000,
+          "qos_rate_max_up": -1
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/usergroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "guests",
+          "qos_rate_max_down": 20000,
+          "qos_rate_max_up": 5000
+        }
+      }
+    ]
+  },
+  {
+    "step": "uncapped",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/usergroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "guests",
+          "qos_rate_max_down": -1,
+          "qos_rate_max_up": -1
+        }
+      }
+    ]
+  }
+]

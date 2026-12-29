@@ -1,0 +1,31 @@
+[
+  {
+    "step": "create with every optional attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/usergroup",
+        "body": {
+          "name": "guests",
+          "qos_rate_max_down": 20000,
+          "qos_rate_max_up": 5000
+        }
+      }
+    ]
+  },
+  {
+    "step": "change in another site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/usergroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "guests",
+          "qos_rate_max_down": 20000,
+          "qos_rate_max_up": 2000
+        }
+      }
+    ]
+  }
+]
