@@ -1,114 +1,83 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_device",
+  "sdk_structs": [
+    "Device"
+  ],
   "description": "Looks up a UniFi network device (gateway, switch or access point) the site's controller knows, by MAC address, name or ID.",
+  "site_description": "The name of the site.",
   "fields": [
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The ID of the object to look up."
       },
-      "disposition": "managed",
       "structural_name": "_id",
       "terraform_name": "id"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-          },
-          "type": "hwtypes.MACAddressType{}",
-          "value_type": "hwtypes.MACAddress"
-        },
+        "custom_type": "hwtypes.MACAddress",
         "description": "The MAC address of the device to look up."
       },
-      "disposition": "managed",
-      "structural_name": "mac",
-      "terraform_name": "mac"
+      "structural_name": "mac"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The name of the device to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The model code of the device."
       },
-      "disposition": "managed",
-      "structural_name": "model",
-      "terraform_name": "model"
+      "structural_name": "model"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The type of the device, such as `usw` (switch) or `uap` (access point)."
       },
-      "disposition": "managed",
-      "structural_name": "type",
-      "terraform_name": "type"
+      "structural_name": "type"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether the device is adopted."
       },
-      "disposition": "managed",
-      "structural_name": "adopted",
-      "terraform_name": "adopted"
+      "structural_name": "adopted"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether the device is disabled."
       },
-      "disposition": "managed",
-      "structural_name": "disabled",
-      "terraform_name": "disabled"
+      "structural_name": "disabled"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Device state."
       },
-      "disposition": "managed",
-      "structural_name": "state",
-      "terraform_name": "state"
+      "structural_name": "state"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The IP address the controller reports for the device."
       },
-      "disposition": "managed",
-      "structural_name": "ip",
-      "terraform_name": "ip"
+      "structural_name": "ip"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The ID of the device's management network."
       },
-      "disposition": "managed",
-      "structural_name": "mgmt_network_id",
-      "terraform_name": "mgmt_network_id"
+      "structural_name": "mgmt_network_id"
     }
   ],
-  "format_version": 1,
-  "generator_name": "device_ds",
   "omitted": [
     "afc_enabled",
     "alarm_relay_config",
     "atf_enabled",
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "audio_info",
     "bandsteering_mode",
     "baresip_auth_user",
@@ -132,7 +101,6 @@
     "hostname",
     "inform_ip",
     "jumboframe_enabled",
-    "lcm_brightness",
     "lcm_brightness_override",
     "lcm_idle_timeout",
     "lcm_idle_timeout_override",
@@ -187,7 +155,6 @@
     "radiusprofile_id",
     "resetbtn_enabled",
     "rps_override",
-    "site_id",
     "sma_port_config",
     "snmp_contact",
     "snmp_location",
@@ -203,27 +170,5 @@
     "video_info",
     "volume",
     "x_baresip_password"
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_device",
-  "sdk_structs": [
-    "Device"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

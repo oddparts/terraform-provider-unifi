@@ -2,7 +2,6 @@
   "format_version": 1,
   "surface_kind": "managed_resource",
   "resource": "unifi_dpi_app",
-  "generator_name": "dpi_app",
   "sdk_structs": [
     "DpiApp"
   ],
@@ -10,32 +9,11 @@
     "endpoint": "rest/dpiapp"
   },
   "description": "Manages a DPI application rule: a set of deep-packet-inspection applications or categories the controller blocks or logs, with optional QoS rate caps.",
+  "id_description": "The ID of the DPI application rule.",
+  "site_description": "The name of the site the DPI application rule belongs to.",
   "fields": [
     {
-      "structural_name": "_id",
-      "terraform_name": "id",
-      "disposition": "managed",
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the DPI application rule.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
       "structural_name": "name",
-      "terraform_name": "name",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the DPI application rule. 1 to 128 characters."
@@ -43,70 +21,46 @@
     },
     {
       "structural_name": "apps",
-      "terraform_name": "apps",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The DPI application identifiers the rule matches.",
-        "element_type": {
-          "int64": {}
-        }
+        "description": "The DPI application identifiers the rule matches."
       }
     },
     {
       "structural_name": "cats",
-      "terraform_name": "cats",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The DPI category identifiers the rule matches.",
-        "element_type": {
-          "int64": {}
-        }
+        "description": "The DPI category identifiers the rule matches."
       }
     },
     {
       "structural_name": "blocked",
-      "terraform_name": "blocked",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Whether traffic the rule matches is blocked."
       }
     },
     {
       "structural_name": "enabled",
-      "terraform_name": "enabled",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Whether the rule is enabled."
       }
     },
     {
       "structural_name": "log",
-      "terraform_name": "log",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Whether traffic the rule matches is logged."
       }
     },
     {
       "structural_name": "qos_rate_max_down",
-      "terraform_name": "qos_rate_max_down",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The download rate cap in Kbps applied to matched traffic, or `-1` for no cap."
@@ -114,58 +68,10 @@
     },
     {
       "structural_name": "qos_rate_max_up",
-      "terraform_name": "qos_rate_max_up",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The upload rate cap in Kbps applied to matched traffic, or `-1` for no cap."
       }
-    }
-  ],
-  "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "provider_owned": [
-    {
-      "terraform_name": "site",
-      "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the DPI application rule belongs to.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "terraform_name": "timeouts",
-      "disposition": "managed",
-      "generated": false
     }
   ]
 }

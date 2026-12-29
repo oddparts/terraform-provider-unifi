@@ -1,66 +1,43 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_firewall_rule",
+  "sdk_structs": [
+    "FirewallRule"
+  ],
   "controller": {
     "endpoint": "rest/firewallrule"
   },
   "description": "Manages an individual firewall rule on the gateway.",
+  "id_description": "The ID of the firewall rule.",
+  "site_description": "The name of the site to associate the firewall rule with.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the firewall rule.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The action of the firewall rule. Must be one of `drop`, `accept`, or `reject`."
       },
-      "disposition": "managed",
-      "structural_name": "action",
-      "terraform_name": "action"
+      "structural_name": "action"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The destination address of the firewall rule."
       },
-      "disposition": "managed",
-      "structural_name": "dst_address",
-      "terraform_name": "dst_address"
+      "structural_name": "dst_address"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The IPv6 destination address of the firewall rule."
       },
-      "disposition": "managed",
-      "structural_name": "dst_address_ipv6",
-      "terraform_name": "dst_address_ipv6"
+      "structural_name": "dst_address_ipv6"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The destination firewall group IDs of the firewall rule.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "The destination firewall group IDs of the firewall rule."
       },
-      "disposition": "managed",
       "structural_name": "dst_firewallgroup_ids",
       "terraform_name": "dst_firewall_group_ids",
       "terraform_type": "set"
@@ -70,19 +47,15 @@
         "computed_optional_required": "optional",
         "description": "The destination network ID of the firewall rule."
       },
-      "disposition": "managed",
       "structural_name": "dst_networkconf_id",
       "terraform_name": "dst_network_id"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "NETv4"
-        },
+        "default": "NETv4",
         "description": "The destination network type of the firewall rule. Can be one of `ADDRv4` or `NETv4`."
       },
-      "disposition": "managed",
       "structural_name": "dst_networkconf_type",
       "terraform_name": "dst_network_type"
     },
@@ -91,37 +64,28 @@
         "computed_optional_required": "optional",
         "description": "The destination port of the firewall rule."
       },
-      "disposition": "managed",
-      "structural_name": "dst_port",
-      "terraform_name": "dst_port"
+      "structural_name": "dst_port"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Specifies whether the rule should be enabled."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "ICMP type name."
       },
-      "disposition": "managed",
-      "structural_name": "icmp_typename",
-      "terraform_name": "icmp_typename"
+      "structural_name": "icmp_typename"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "ICMPv6 type name."
       },
-      "disposition": "managed",
       "structural_name": "icmpv6_typename",
       "terraform_name": "icmp_v6_typename"
     },
@@ -130,139 +94,92 @@
         "computed_optional_required": "optional",
         "description": "Specify whether the rule matches on IPsec packets. Can be one of `match-ipset` or `match-none`.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                }
-              ],
-              "schema_definition": "stringvalidator.OneOf(\"match-ipsec\", \"match-none\")"
-            }
-          }
+          "stringvalidator.OneOf(\"match-ipsec\", \"match-none\")"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec",
       "terraform_name": "ip_sec"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Enable logging for the firewall rule."
       },
-      "disposition": "managed",
-      "structural_name": "logging",
-      "terraform_name": "logging"
+      "structural_name": "logging"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the firewall rule. 1 to 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The protocol of the rule."
       },
-      "disposition": "managed",
-      "structural_name": "protocol",
-      "terraform_name": "protocol"
+      "structural_name": "protocol"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Match packets that do NOT match the specified protocol (protocol negation)."
       },
-      "disposition": "managed",
-      "structural_name": "protocol_match_excepted",
-      "terraform_name": "protocol_match_excepted"
+      "structural_name": "protocol_match_excepted"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The IPv6 protocol of the rule."
       },
-      "disposition": "managed",
-      "structural_name": "protocol_v6",
-      "terraform_name": "protocol_v6"
+      "structural_name": "protocol_v6"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The index of the rule. Must be in `2000-2999` or `4000-4999` (or the high-range equivalents `20000-29999`, `40000-49999` on newer UniFi OS versions). The controller accepts either range for any ruleset; the `2000`/`3000`/`4000` per-interface split shown in the UI is not enforced by the API, and `3000-3999` is refused outright.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                }
-              ],
-              "schema_definition": "int64validator.Any(int64validator.Between(2000, 2999), int64validator.Between(4000, 4999), int64validator.Between(20000, 29999), int64validator.Between(40000, 49999))"
-            }
-          }
+          "int64validator.Any(int64validator.Between(2000, 2999), int64validator.Between(4000, 4999), int64validator.Between(20000, 29999), int64validator.Between(40000, 49999))"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "rule_index",
-      "terraform_name": "rule_index"
+      "structural_name": "rule_index"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The ruleset for the rule. This is from the perspective of the security gateway."
       },
-      "disposition": "managed",
-      "structural_name": "ruleset",
-      "terraform_name": "ruleset"
+      "structural_name": "ruleset"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether the rule is managed automatically by the controller or manually. Can be one of `auto` or `manual`."
       },
-      "disposition": "managed",
-      "structural_name": "setting_preference",
-      "terraform_name": "setting_preference"
+      "structural_name": "setting_preference"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The source address for the firewall rule."
       },
-      "disposition": "managed",
-      "structural_name": "src_address",
-      "terraform_name": "src_address"
+      "structural_name": "src_address"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The IPv6 source address for the firewall rule."
       },
-      "disposition": "managed",
-      "structural_name": "src_address_ipv6",
-      "terraform_name": "src_address_ipv6"
+      "structural_name": "src_address_ipv6"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The source firewall group IDs for the firewall rule.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "The source firewall group IDs for the firewall rule."
       },
-      "disposition": "managed",
       "structural_name": "src_firewallgroup_ids",
       "terraform_name": "src_firewall_group_ids",
       "terraform_type": "set"
@@ -270,16 +187,9 @@
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-          },
-          "type": "hwtypes.MACAddressType{}",
-          "value_type": "hwtypes.MACAddress"
-        },
+        "custom_type": "hwtypes.MACAddress",
         "description": "The source MAC address of the firewall rule."
       },
-      "disposition": "managed",
       "structural_name": "src_mac_address",
       "terraform_name": "src_mac"
     },
@@ -288,19 +198,15 @@
         "computed_optional_required": "optional",
         "description": "The source network ID for the firewall rule."
       },
-      "disposition": "managed",
       "structural_name": "src_networkconf_id",
       "terraform_name": "src_network_id"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "NETv4"
-        },
+        "default": "NETv4",
         "description": "The source network type of the firewall rule. Can be one of `ADDRv4` or `NETv4`."
       },
-      "disposition": "managed",
       "structural_name": "src_networkconf_type",
       "terraform_name": "src_network_type"
     },
@@ -309,110 +215,39 @@
         "computed_optional_required": "optional",
         "description": "The source port of the firewall rule."
       },
-      "disposition": "managed",
-      "structural_name": "src_port",
-      "terraform_name": "src_port"
+      "structural_name": "src_port"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Match where the state is established."
       },
-      "disposition": "managed",
-      "structural_name": "state_established",
-      "terraform_name": "state_established"
+      "structural_name": "state_established"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Match where the state is invalid."
       },
-      "disposition": "managed",
-      "structural_name": "state_invalid",
-      "terraform_name": "state_invalid"
+      "structural_name": "state_invalid"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Match where the state is new."
       },
-      "disposition": "managed",
-      "structural_name": "state_new",
-      "terraform_name": "state_new"
+      "structural_name": "state_new"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Match where the state is related."
       },
-      "disposition": "managed",
-      "structural_name": "state_related",
-      "terraform_name": "state_related"
+      "structural_name": "state_related"
     }
-  ],
-  "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "firewall_rule",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the firewall rule with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_firewall_rule",
-  "sdk_structs": [
-    "FirewallRule"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

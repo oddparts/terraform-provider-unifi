@@ -1,156 +1,52 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_ap_group",
+  "sdk_structs": [
+    "APGroup"
+  ],
   "controller": {
     "endpoint": "v2/api/site/{site}/apgroups"
   },
   "description": "`unifi_ap_group` manages a group of access points, which can be referenced from wireless networks (`unifi_wlan`) to control where an SSID is broadcast. The controller's built-in default group (\"All APs\") is read-only; updating or deleting it through this resource fails with a controller error.",
+  "id_description": "The ID of the AP group.",
+  "site_description": "The name of the site to associate the AP group with.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the AP group.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "The MAC addresses of the access points that are members of the group. May be empty \u2014 the controller accepts a group with no members. Omit it to leave the membership as the controller has it.",
+        "description": "The MAC addresses of the access points that are members of the group. May be empty — the controller accepts a group with no members. Omit it to leave the membership as the controller has it.",
         "element_type": {
           "string": {
-            "custom_type": {
-              "import": {
-                "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-              },
-              "type": "hwtypes.MACAddressType{}",
-              "value_type": "hwtypes.MACAddress"
-            }
+            "custom_type": "hwtypes.MACAddress"
           }
         },
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/planmodifiers"
-                }
-              ],
-              "schema_definition": "planmodifiers.KeepEquivalentMACs{}"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
-                }
-              ],
-              "schema_definition": "setplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "planmodifiers.KeepEquivalentMACs{}",
+          "setplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "device_macs",
-      "terraform_name": "device_macs",
       "terraform_type": "set"
     },
     {
       "attribute": {
         "description": "The controller's `external_id` for this AP group."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "external_id",
-      "terraform_name": "external_id"
+      "structural_name": "external_id"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the AP group. Must not be empty.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                }
-              ],
-              "schema_definition": "stringvalidator.LengthAtLeast(1)"
-            }
-          }
+          "stringvalidator.LengthAtLeast(1)"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "for_wlanconf",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "ap_group",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the AP group with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_ap_group",
-  "sdk_structs": [
-    "APGroup"
-  ],
-  "surface_kind": "managed_resource"
+    "for_wlanconf"
+  ]
 }

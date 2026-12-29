@@ -1,31 +1,18 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_wireguard_peer",
+  "sdk_structs": [
+    "WireGuardPeer"
+  ],
   "controller": {
     "endpoint": "v2/api/site/{site}/wireguard/{network_id}/users",
     "import_id": "{network_id}:{id}"
   },
   "description": "Manages a WireGuard peer (client) of a WireGuard VPN server. The server is a `unifi_vpn_server` resource (or a network with `vpn_type = \"wireguard-server\"`); its network ID is referenced via `network_id`.",
+  "id_description": "The ID of the WireGuard peer.",
+  "site_description": "The name of the site the WireGuard server belongs to.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the WireGuard peer.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
@@ -46,28 +33,11 @@
           }
         },
         "description": "Additional CIDRs routed to this peer beyond its tunnel IP.",
-        "element_type": {
-          "string": {}
-        },
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                },
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                }
-              ],
-              "schema_definition": "listvalidator.ValueStringsAre(validators.CIDRValidator())"
-            }
-          }
+          "listvalidator.ValueStringsAre(validators.CIDRValidator())"
         ]
       },
-      "disposition": "managed",
       "structural_name": "allowed_ips",
-      "terraform_name": "allowed_ips",
       "terraform_type": "list"
     },
     {
@@ -75,142 +45,58 @@
         "computed_optional_required": "required",
         "description": "The tunnel IP assigned to the peer, without mask (e.g. `192.0.2.10`). Must be within the WireGuard server's subnet.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                }
-              ],
-              "schema_definition": "validators.IPv4Validator()"
-            }
-          }
+          "validators.IPv4Validator()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "interface_ip",
-      "terraform_name": "interface_ip"
+      "structural_name": "interface_ip"
     },
     {
       "attribute": {
         "description": "The peer's IPv6 tunnel address, as the controller reports it."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "interface_ipv6",
-      "terraform_name": "interface_ipv6"
+      "structural_name": "interface_ipv6"
     },
     {
       "attribute": {
         "description": "The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "legacy_id",
-      "terraform_name": "legacy_id"
+      "structural_name": "legacy_id"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the WireGuard peer."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The ID of the WireGuard server network the peer connects to.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          }
+          "stringplanmodifier.RequiresReplace()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "network_id",
-      "terraform_name": "network_id"
+      "structural_name": "network_id"
     },
     {
       "attribute": {
         "description": "The WireGuard pre-shared key for this peer, base64-encoded. Leave unset to keep whatever key the controller holds."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "preshared_key",
-      "terraform_name": "preshared_key"
+      "structural_name": "preshared_key"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The WireGuard public key of the peer."
       },
-      "disposition": "managed",
-      "structural_name": "public_key",
-      "terraform_name": "public_key"
+      "structural_name": "public_key"
     },
     {
       "attribute": {
         "description": "The controller's `ulp_user_id` for this peer."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "ulp_user_id",
-      "terraform_name": "ulp_user_id"
+      "structural_name": "ulp_user_id"
     }
-  ],
-  "format_version": 1,
-  "generator_name": "wireguard_peer",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the WireGuard server belongs to.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_wireguard_peer",
-  "sdk_structs": [
-    "WireGuardPeer"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

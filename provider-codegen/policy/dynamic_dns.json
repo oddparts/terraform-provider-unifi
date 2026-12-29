@@ -1,165 +1,70 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_dynamic_dns",
+  "sdk_structs": [
+    "DynamicDNS"
+  ],
   "controller": {
     "endpoint": "rest/dynamicdns"
   },
   "description": "Manages dynamic DNS settings for different providers.",
+  "id_description": "The ID of the dynamic DNS.",
+  "site_description": "The name of the site to associate with the dynamic DNS resource.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the dynamic DNS.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The host name to update in the dynamic DNS service."
       },
-      "disposition": "managed",
-      "structural_name": "host_name",
-      "terraform_name": "host_name"
+      "structural_name": "host_name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "wan"
-        },
+        "default": "wan",
         "description": "The WAN interface for the dynamic DNS. One of `wan`, or `wan2` through `wan9`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          }
+          "stringplanmodifier.RequiresReplace()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "interface",
-      "terraform_name": "interface"
+      "structural_name": "interface"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The login for the dynamic DNS service."
       },
-      "disposition": "managed",
-      "structural_name": "login",
-      "terraform_name": "login"
+      "structural_name": "login"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The server for the dynamic DNS service."
       },
-      "disposition": "managed",
-      "structural_name": "server",
-      "terraform_name": "server"
+      "structural_name": "server"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The Dynamic DNS service provider, various values are supported (for example `dyndns`, etc.).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          }
+          "stringplanmodifier.RequiresReplace()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "service",
-      "terraform_name": "service"
+      "structural_name": "service"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The password for the dynamic DNS service."
       },
-      "disposition": "managed",
       "structural_name": "x_password",
       "terraform_name": "password"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "custom_service",
-    "options",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "dynamic_dns",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate with the dynamic DNS resource.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_dynamic_dns",
-  "sdk_structs": [
-    "DynamicDNS"
-  ],
-  "surface_kind": "managed_resource"
+    "options"
+  ]
 }

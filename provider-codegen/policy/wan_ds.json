@@ -1,12 +1,18 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_wan",
+  "sdk_structs": [
+    "Network"
+  ],
   "description": "Looks up a WAN network (Settings > Internet) by name, network group or ID. The PPPoE password is not returned.",
+  "site_description": "The name of the site.",
   "fields": [
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The ID of the object to look up."
       },
-      "disposition": "managed",
       "structural_name": "_id",
       "terraform_name": "id"
     },
@@ -15,71 +21,51 @@
         "computed_optional_required": "computed_optional",
         "description": "The name of the WAN network to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The WAN network group to look up, such as `WAN` (the primary uplink) or `WAN2`."
       },
-      "disposition": "managed",
       "structural_name": "wan_networkgroup",
       "terraform_name": "networkgroup"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether the WAN network is enabled"
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The WAN type (`dhcp`, `static` or `pppoe`)."
       },
-      "disposition": "managed",
       "structural_name": "wan_type",
       "terraform_name": "type"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The IPv6 WAN type."
       },
-      "disposition": "managed",
       "structural_name": "wan_type_v6",
       "terraform_name": "type_v6"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether WAN settings are managed automatically by the controller or manually. Can be one of `auto` or `manual`."
       },
-      "disposition": "managed",
-      "structural_name": "setting_preference",
-      "terraform_name": "setting_preference"
+      "structural_name": "setting_preference"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "IP aliases",
-        "element_type": {
-          "string": {}
-        }
+        "description": "IP aliases"
       },
-      "disposition": "managed",
       "structural_name": "wan_ip_aliases",
       "terraform_name": "ip_aliases",
       "terraform_type": "list"
     }
   ],
-  "format_version": 1,
-  "generator_name": "wan_ds",
   "groupings": [
     {
       "attribute": {
@@ -89,19 +75,15 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Whether VLAN is enabled"
           },
-          "disposition": "managed",
           "structural_name": "wan_vlan_enabled",
           "terraform_name": "enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The VLAN ID. From 0 to 4094."
           },
-          "disposition": "managed",
           "structural_name": "wan_vlan",
           "terraform_name": "id"
         }
@@ -117,55 +99,43 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Primary DNS server"
           },
-          "disposition": "managed",
           "structural_name": "wan_dns1",
           "terraform_name": "primary"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Secondary DNS server"
           },
-          "disposition": "managed",
           "structural_name": "wan_dns2",
           "terraform_name": "secondary"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Primary IPv6 DNS server"
           },
-          "disposition": "managed",
           "structural_name": "wan_ipv6_dns1",
           "terraform_name": "ipv6_primary"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Secondary IPv6 DNS server"
           },
-          "disposition": "managed",
           "structural_name": "wan_ipv6_dns2",
           "terraform_name": "ipv6_secondary"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "DNS preference (auto, manual)"
           },
-          "disposition": "managed",
           "structural_name": "wan_dns_preference",
           "terraform_name": "preference"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "IPv6 DNS preference (auto, manual)"
           },
-          "disposition": "managed",
           "structural_name": "wan_ipv6_dns_preference",
           "terraform_name": "ipv6_preference"
         }
@@ -181,28 +151,22 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Load balance type (`failover-only` or `weighted`)."
           },
-          "disposition": "managed",
           "structural_name": "wan_load_balance_type",
           "terraform_name": "type"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Load balance weight."
           },
-          "disposition": "managed",
           "structural_name": "wan_load_balance_weight",
           "terraform_name": "weight"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Failover priority."
           },
-          "disposition": "managed",
           "structural_name": "wan_failover_priority",
           "terraform_name": "failover_priority"
         }
@@ -212,10 +176,6 @@
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "auto_scale_enabled",
     "dhcp_relay_enabled",
     "dhcp_relay_servers",
@@ -227,25 +187,20 @@
     "dhcpd_dns_2",
     "dhcpd_dns_3",
     "dhcpd_dns_4",
-    "dhcpd_dns_enabled",
     "dhcpd_enabled",
     "dhcpd_gateway",
-    "dhcpd_gateway_enabled",
     "dhcpd_ip_1",
     "dhcpd_ip_2",
     "dhcpd_ip_3",
-    "dhcpd_leasetime",
     "dhcpd_mac_1",
     "dhcpd_mac_2",
     "dhcpd_mac_3",
     "dhcpd_ntp_1",
     "dhcpd_ntp_2",
-    "dhcpd_ntp_enabled",
     "dhcpd_start",
     "dhcpd_stop",
     "dhcpd_tftp_server",
     "dhcpd_time_offset",
-    "dhcpd_time_offset_enabled",
     "dhcpd_unifi_controller",
     "dhcpd_wins_1",
     "dhcpd_wins_2",
@@ -262,23 +217,19 @@
     "dhcpdv6_start",
     "dhcpdv6_stop",
     "dhcpguard_enabled",
-    "domain_name",
     "dpi_enabled",
     "dpigroup_id",
     "exposed_to_site_vpn",
     "firewall_zone_id",
-    "gateway_device",
     "gateway_type",
     "igmp_fastleave",
     "igmp_flood_unknown_multicast",
     "igmp_groupmembership",
     "igmp_maxresponse",
     "igmp_mcrtrexpiretime",
-    "igmp_proxy_downstream_networkconf_ids",
     "igmp_proxy_for",
     "igmp_proxy_upstream",
     "igmp_querier_switches",
-    "igmp_snooping",
     "igmp_supression",
     "interface_mtu",
     "interface_mtu_enabled",
@@ -310,12 +261,9 @@
     "ipsec_separate_ikev2_networks",
     "ipsec_tunnel_ip",
     "ipsec_tunnel_ip_enabled",
-    "ipv6_aliases",
     "ipv6_client_address_assignment",
-    "ipv6_interface_type",
     "ipv6_pd_auto_prefixid_enabled",
     "ipv6_pd_interface",
-    "ipv6_pd_prefixid",
     "ipv6_pd_start",
     "ipv6_pd_stop",
     "ipv6_ra_enabled",
@@ -324,10 +272,8 @@
     "ipv6_ra_valid_lifetime",
     "ipv6_setting_preference",
     "ipv6_single_network_interface",
-    "ipv6_subnet",
     "ipv6_wan_delegation_type",
     "is_nat",
-    "is_wifi_tethering",
     "l2tp_allow_weak_ciphers",
     "l2tp_interface",
     "l2tp_local_wan_ip",
@@ -380,7 +326,6 @@
     "sdwan_remote_site_id",
     "sdwan_underlay",
     "single_network_lan",
-    "site_id",
     "tagged_networkconf_ids",
     "uid_policy_enabled",
     "uid_policy_name",
@@ -399,7 +344,6 @@
     "uplink_security",
     "uplink_ssid",
     "upnp_enabled",
-    "upnp_lan_enabled",
     "upnp_nat_pmp_enabled",
     "upnp_secure_mode",
     "upnp_wan_interface",
@@ -475,27 +419,5 @@
     "x_wan_ipip_password",
     "x_wan_password",
     "x_wireguard_private_key"
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_wan",
-  "sdk_structs": [
-    "Network"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

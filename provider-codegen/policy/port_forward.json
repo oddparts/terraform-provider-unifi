@@ -1,108 +1,78 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_port_forward",
+  "sdk_structs": [
+    "PortForward"
+  ],
   "controller": {
     "endpoint": "rest/portforward"
   },
   "description": "Manages a port forwarding rule on the gateway.",
+  "site_description": "The name of the site to associate the port forwarding rule with.",
   "fields": [
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The name of the port forwarding rule. 1 to 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "tcp_udp"
-        },
+        "default": "tcp_udp",
         "description": "The protocol for the port forwarding rule. Can be `tcp`, `udp`, or `tcp_udp`."
       },
-      "disposition": "managed",
       "structural_name": "proto",
       "terraform_name": "protocol"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether to enable syslog logging for forwarded traffic."
       },
-      "disposition": "managed",
       "structural_name": "log",
       "terraform_name": "logging"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "deprecation_message": "This attribute will be removed in a future release. Instead of disabling a port forwarding rule you can remove it from your configuration.",
         "description": "Specifies whether the port forwarding rule is enabled or not."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "Additional destination IP/interface pairs for the port forwarding rule, used for multi-WAN setups."
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The destination IPv4 address. Use `any` for all addresses.",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    }
-                  ],
-                  "schema_definition": "validators.IPv4OrAnyValidator()"
-                }
-              }
+              "validators.IPv4OrAnyValidator()"
             ]
           },
-          "disposition": "managed",
-          "structural_name": "destination_ip",
-          "terraform_name": "destination_ip"
+          "structural_name": "destination_ip"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The WAN interface for this destination. One of `wan`, or `wan2` through `wan9`."
           },
-          "disposition": "managed",
-          "structural_name": "interface",
-          "terraform_name": "interface"
+          "structural_name": "interface"
         }
       ],
       "structural_name": "destination_ips",
-      "terraform_name": "destination_ips",
       "terraform_type": "list_nested"
     }
   ],
-  "omitted": [
-    "_id",
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "port_forward",
   "groupings": [
     {
       "attribute": {
@@ -115,7 +85,6 @@
             "computed_optional_required": "optional",
             "description": "The WAN interface. One of `wan`, `wan2` through `wan9`, `both`, or `all`."
           },
-          "disposition": "managed",
           "structural_name": "pfwd_interface",
           "terraform_name": "interface"
         },
@@ -124,19 +93,9 @@
             "computed_optional_required": "optional",
             "description": "The WAN IP address for the port forwarding rule. Use `any` for all addresses.",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    }
-                  ],
-                  "schema_definition": "validators.IPv4OrAnyValidator()"
-                }
-              }
+              "validators.IPv4OrAnyValidator()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "destination_ip",
           "terraform_name": "ip_address"
         },
@@ -145,7 +104,6 @@
             "computed_optional_required": "optional",
             "description": "The WAN port or port range (e.g. `1-10,11,12`)."
           },
-          "disposition": "managed",
           "structural_name": "dst_port",
           "terraform_name": "port"
         }
@@ -164,19 +122,9 @@
             "computed_optional_required": "optional",
             "description": "The forward IPv4 address to send traffic to.",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    }
-                  ],
-                  "schema_definition": "validators.IPv4Validator()"
-                }
-              }
+              "validators.IPv4Validator()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "fwd",
           "terraform_name": "ip"
         },
@@ -185,7 +133,6 @@
             "computed_optional_required": "optional",
             "description": "The forward port or port range (e.g. `1-10,11,12`)."
           },
-          "disposition": "managed",
           "structural_name": "fwd_port",
           "terraform_name": "port"
         }
@@ -202,12 +149,9 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": "any"
-            },
+            "default": "any",
             "description": "The source IPv4 address (or CIDR) of the port forwarding rule. For all traffic, specify `any`."
           },
-          "disposition": "managed",
           "structural_name": "src",
           "terraform_name": "ip"
         },
@@ -216,19 +160,15 @@
             "computed_optional_required": "optional",
             "description": "The ID of the firewall group to use for source limiting."
           },
-          "disposition": "managed",
           "structural_name": "src_firewall_group_id",
           "terraform_name": "firewall_group_id"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": false
-            },
+            "default": false,
             "description": "Specifies whether source limiting is enabled."
           },
-          "disposition": "managed",
           "structural_name": "src_limiting_enabled",
           "terraform_name": "enabled"
         },
@@ -237,7 +177,6 @@
             "computed_optional_required": "computed_optional",
             "description": "The source limiting type. Can be `ip` or `firewall_group`. Inferred automatically when only one of `ip` or `firewall_group_id` is set."
           },
-          "disposition": "managed",
           "structural_name": "src_limiting_type",
           "terraform_name": "type"
         }
@@ -252,65 +191,15 @@
         "computed_optional_required": "computed",
         "description": "The ID of the port forwarding rule.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "disposition": "computed",
-      "generated": true,
-      "wire": ["_id"],
+      "wire": [
+        "_id"
+      ],
       "terraform_name": "id",
       "terraform_type": "string"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the port forwarding rule with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
     }
-  ],
-  "resource": "unifi_port_forward",
-  "sdk_structs": [
-    "PortForward"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

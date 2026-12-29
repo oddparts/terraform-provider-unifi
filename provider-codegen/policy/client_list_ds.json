@@ -1,4 +1,13 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_client_list",
+  "sdk_structs": [
+    "Client",
+    "ClientInfo"
+  ],
+  "description": "Retrieves a list of clients (users) on the network with optional filtering. Merges client configuration data with active and historical connection information for network discovery within Terraform.",
+  "site_description": "The name of the site to retrieve clients from.",
   "claims": [
     {
       "mapping": {
@@ -15,10 +24,6 @@
       ]
     }
   ],
-  "description": "Retrieves a list of clients (users) on the network with optional filtering. Merges client configuration data with active and historical connection information for network discovery within Terraform.",
-  "fields": [],
-  "format_version": 1,
-  "generator_name": "client_list_ds",
   "groupings": [
     {
       "attribute": {
@@ -28,1039 +33,445 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Whether the client is blocked from the network."
           },
-          "disposition": "managed",
-          "structural_name": "blocked",
-          "terraform_name": "blocked"
+          "structural_name": "blocked"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The display name of the client."
           },
-          "disposition": "managed",
-          "structural_name": "display_name",
-          "terraform_name": "display_name"
+          "structural_name": "display_name"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The MAC address of the access point to which this client is fixed."
           },
-          "disposition": "managed",
-          "structural_name": "fixed_ap_mac",
-          "terraform_name": "fixed_ap_mac"
+          "structural_name": "fixed_ap_mac"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "A fixed IPv4 address for this client."
           },
-          "disposition": "managed",
-          "structural_name": "fixed_ip",
-          "terraform_name": "fixed_ip"
+          "structural_name": "fixed_ip"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The user group ID for the client."
           },
-          "disposition": "managed",
           "structural_name": "usergroup_id",
           "terraform_name": "group_id"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The hostname of the client."
           },
-          "disposition": "managed",
-          "structural_name": "hostname",
-          "terraform_name": "hostname"
+          "structural_name": "hostname"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The ID of the client."
           },
-          "disposition": "managed",
           "structural_name": "_id",
           "terraform_name": "id"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The local DNS record for this client."
           },
-          "disposition": "managed",
-          "structural_name": "local_dns_record",
-          "terraform_name": "local_dns_record"
+          "structural_name": "local_dns_record"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The MAC address of the client."
           },
-          "disposition": "managed",
-          "structural_name": "mac",
-          "terraform_name": "mac"
+          "structural_name": "mac"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The name of the client."
           },
-          "disposition": "managed",
-          "structural_name": "name",
-          "terraform_name": "name"
+          "structural_name": "name"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
-            "description": "List of network member group IDs for this client.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "List of network member group IDs for this client."
           },
-          "disposition": "managed",
           "structural_name": "network_members_group_ids",
-          "terraform_name": "network_members_group_ids",
           "terraform_type": "list"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "A note with additional information for the client."
           },
-          "disposition": "managed",
-          "structural_name": "note",
-          "terraform_name": "note"
+          "structural_name": "note"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The MAC address of the access point the client is connected to."
           },
-          "disposition": "managed",
           "structural_name": "ap_mac",
-          "structural_source": "ClientInfo",
-          "terraform_name": "ap_mac"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Whether the client is authorized."
           },
-          "disposition": "managed",
           "structural_name": "authorized",
-          "structural_source": "ClientInfo",
-          "terraform_name": "authorized"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The BSSID of the access point."
           },
-          "disposition": "managed",
           "structural_name": "bssid",
-          "structural_source": "ClientInfo",
-          "terraform_name": "bssid"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The WiFi channel the client is connected on."
           },
-          "disposition": "managed",
           "structural_name": "channel",
-          "structural_source": "ClientInfo",
-          "terraform_name": "channel"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The ESSID (network name) the client is connected to."
           },
-          "disposition": "managed",
           "structural_name": "essid",
-          "structural_source": "ClientInfo",
-          "terraform_name": "essid"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Unix timestamp when the client was first seen."
           },
-          "disposition": "managed",
           "structural_name": "first_seen",
-          "structural_source": "ClientInfo",
-          "terraform_name": "first_seen"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The IP address of the client."
           },
-          "disposition": "managed",
           "structural_name": "ip",
-          "structural_source": "ClientInfo",
-          "terraform_name": "ip"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Whether the client is a guest."
           },
-          "disposition": "managed",
           "structural_name": "is_guest",
-          "structural_source": "ClientInfo",
-          "terraform_name": "is_guest"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Whether the client is connected via wired connection."
           },
-          "disposition": "managed",
           "structural_name": "is_wired",
-          "structural_source": "ClientInfo",
-          "terraform_name": "is_wired"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The network ID of the last connection."
           },
-          "disposition": "managed",
           "structural_name": "last_connection_network_id",
-          "structural_source": "ClientInfo",
-          "terraform_name": "last_connection_network_id"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The network name of the last connection."
           },
-          "disposition": "managed",
           "structural_name": "last_connection_network_name",
-          "structural_source": "ClientInfo",
-          "terraform_name": "last_connection_network_name"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Unix timestamp when the client was last seen."
           },
-          "disposition": "managed",
           "structural_name": "last_seen",
-          "structural_source": "ClientInfo",
-          "terraform_name": "last_seen"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The MAC address of the last uplink device."
           },
-          "disposition": "managed",
           "structural_name": "last_uplink_mac",
-          "structural_source": "ClientInfo",
-          "terraform_name": "last_uplink_mac"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The name of the last uplink device."
           },
-          "disposition": "managed",
           "structural_name": "last_uplink_name",
-          "structural_source": "ClientInfo",
-          "terraform_name": "last_uplink_name"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The network name for this client."
           },
-          "disposition": "managed",
           "structural_name": "network_name",
-          "structural_source": "ClientInfo",
-          "terraform_name": "network_name"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The noise level in dBm."
           },
-          "disposition": "managed",
           "structural_name": "noise",
-          "structural_source": "ClientInfo",
-          "terraform_name": "noise"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The OUI (vendor) of the client's MAC address."
           },
-          "disposition": "managed",
           "structural_name": "oui",
-          "structural_source": "ClientInfo",
-          "terraform_name": "oui"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The radio type (e.g., na, ng)."
           },
-          "disposition": "managed",
           "structural_name": "radio",
-          "structural_source": "ClientInfo",
-          "terraform_name": "radio"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The radio name (e.g., wifi0, wifi1)."
           },
-          "disposition": "managed",
           "structural_name": "radio_name",
-          "structural_source": "ClientInfo",
-          "terraform_name": "radio_name"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The RSSI value."
           },
-          "disposition": "managed",
           "structural_name": "rssi",
-          "structural_source": "ClientInfo",
-          "terraform_name": "rssi"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Total bytes received."
           },
-          "disposition": "managed",
           "structural_name": "rx_bytes",
-          "structural_source": "ClientInfo",
-          "terraform_name": "rx_bytes"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The receive rate in kbps."
           },
-          "disposition": "managed",
           "structural_name": "rx_rate",
-          "structural_source": "ClientInfo",
-          "terraform_name": "rx_rate"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The signal strength in dBm."
           },
-          "disposition": "managed",
           "structural_name": "signal",
-          "structural_source": "ClientInfo",
-          "terraform_name": "signal"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The connection status of the client."
           },
-          "disposition": "managed",
           "structural_name": "status",
-          "structural_source": "ClientInfo",
-          "terraform_name": "status"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The switch port number the client is connected to."
           },
-          "disposition": "managed",
           "structural_name": "sw_port",
-          "structural_source": "ClientInfo",
-          "terraform_name": "sw_port"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Total bytes transmitted."
           },
-          "disposition": "managed",
           "structural_name": "tx_bytes",
-          "structural_source": "ClientInfo",
-          "terraform_name": "tx_bytes"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The transmit rate in kbps."
           },
-          "disposition": "managed",
           "structural_name": "tx_rate",
-          "structural_source": "ClientInfo",
-          "terraform_name": "tx_rate"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The uptime of the client in seconds."
           },
-          "disposition": "managed",
           "structural_name": "uptime",
-          "structural_source": "ClientInfo",
-          "terraform_name": "uptime"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The wired connection rate in Mbps."
           },
-          "disposition": "managed",
           "structural_name": "wired_rate_mbps",
-          "structural_source": "ClientInfo",
-          "terraform_name": "wired_rate_mbps"
+          "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The network ID for this client."
           },
-          "disposition": "managed",
           "terraform_name": "network_id",
           "terraform_type": "string"
         },
         {
-          "disposition": "omitted",
-          "structural_name": "attr_hidden",
-          "terraform_name": "omitted_attr_hidden"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "attr_hidden_id",
-          "terraform_name": "omitted_attr_hidden_id"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "attr_no_delete",
-          "terraform_name": "omitted_attr_no_delete"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "attr_no_edit",
-          "terraform_name": "omitted_attr_no_edit"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "fixed_ap_enabled",
-          "terraform_name": "omitted_fixed_ap_enabled"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "last_ip",
-          "terraform_name": "omitted_last_ip"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "last_seen",
-          "terraform_name": "omitted_last_seen"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "local_dns_record_enabled",
-          "terraform_name": "omitted_local_dns_record_enabled"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "site_id",
-          "terraform_name": "omitted_site_id"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "use_fixedip",
-          "terraform_name": "omitted_use_fixedip"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "virtual_network_override_enabled",
-          "terraform_name": "omitted_virtual_network_override_enabled"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "anomalies",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_anomalies"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "assoc_time",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_assoc_time"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "blocked",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_blocked"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "ccq",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_ccq"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "channel_width",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_channel_width"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "detailed_states",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_detailed_states"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "dhcpend_time",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_dhcpend_time"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "display_name",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_display_name"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "fingerprint",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_fingerprint"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "fixed_ap_enabled",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_fixed_ap_enabled"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "fixed_ip",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_fixed_ip"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "gw_mac",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_gw_mac"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "hostname",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_hostname"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "id",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_id"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "idletime",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_idletime"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "ipv4_lease_expiration_timestamp_seconds",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_ipv4_lease_expiration_timestamp_seconds"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "ipv6_address",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_ipv6_address"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "is_allowed_in_visual_programming",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_is_allowed_in_visual_programming"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "is_mlo",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_is_mlo"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "last_ip",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_last_ip"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "last_ipv6",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_last_ipv6"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "last_radio",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_last_radio"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "last_uplink_remote_port",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_last_uplink_remote_port"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "latest_assoc_time",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_latest_assoc_time"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "local_dns_record",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_local_dns_record"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "local_dns_record_enabled",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_local_dns_record_enabled"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "mac",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_mac"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "mimo",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_mimo"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "model_name",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_model_name"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "name",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_name"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "network_id",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_network_id"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "noted",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_noted"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "powersave_enabled",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_powersave_enabled"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "radio_proto",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_radio_proto"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "rate_imbalance",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_rate_imbalance"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "rx_bytes-r",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_rx_bytes-r"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "rx_packets",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_rx_packets"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "site_id",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_site_id"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "tags",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_tags"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "tx_bytes-r",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_tx_bytes-r"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "tx_mcs_index",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_tx_mcs_index"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "tx_packets",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_tx_packets"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "type",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_type"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "unifi_device",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_unifi_device"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "unifi_device_info",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_unifi_device_info"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "uplink_mac",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_uplink_mac"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "use_fixedip",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_use_fixedip"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "user_id",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_user_id"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "usergroup_id",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_usergroup_id"
-        },
-        {
-          "structural_name": "network_members_group_ids",
-          "disposition": "omitted",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_network_members_group_ids"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "virtual_network_override_enabled",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_virtual_network_override_enabled"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "virtual_network_override_id",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_virtual_network_override_id"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "wifi_experience_average",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_wifi_experience_average"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "wifi_experience_score",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_wifi_experience_score"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "wifi_tx_attempts",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_wifi_tx_attempts"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "wifi_tx_retries_percentage",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_wifi_tx_retries_percentage"
-        },
-        {
-          "disposition": "omitted",
-          "structural_name": "wlanconf_id",
-          "structural_source": "ClientInfo",
-          "terraform_name": "omitted_info_wlanconf_id"
-        },
-        {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The 802.1X identity the client authenticated with."
           },
-          "disposition": "managed",
           "structural_name": "1x_identity",
           "terraform_name": "dot1x_identity",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The device icon the controller matched to the client. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "ai_icon",
-          "terraform_name": "ai_icon",
           "fields": [
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `assets`."
               },
-              "disposition": "managed",
               "structural_name": "assets",
-              "terraform_name": "assets",
               "terraform_type": "list_nested",
               "fields": [
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `height`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "height",
-                  "terraform_name": "height"
+                  "structural_name": "height"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `url`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "url",
-                  "terraform_name": "url"
+                  "structural_name": "url"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `width`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "width",
-                  "terraform_name": "width"
+                  "structural_name": "width"
                 }
               ]
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `icon_id`."
               },
-              "disposition": "managed",
-              "structural_name": "icon_id",
-              "terraform_name": "icon_id"
+              "structural_name": "icon_id"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `manufacturer`."
               },
-              "disposition": "managed",
-              "structural_name": "manufacturer",
-              "terraform_name": "manufacturer"
+              "structural_name": "manufacturer"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `model`."
               },
-              "disposition": "managed",
-              "structural_name": "model",
-              "terraform_name": "model"
+              "structural_name": "model"
             }
           ],
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The user the client is assigned to."
           },
-          "disposition": "managed",
           "structural_name": "assigned_user",
-          "terraform_name": "assigned_user",
           "fields": [
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `avatar_url`."
               },
-              "disposition": "managed",
-              "structural_name": "avatar_url",
-              "terraform_name": "avatar_url"
+              "structural_name": "avatar_url"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `name`."
               },
-              "disposition": "managed",
-              "structural_name": "name",
-              "terraform_name": "name"
+              "structural_name": "name"
             }
           ],
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The client's average RSSI. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "average_rssi",
-          "terraform_name": "average_rssi",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's device supervision state for the client. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "device_supervisor",
-          "terraform_name": "device_supervisor",
           "fields": [
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `consecutive_failures`."
               },
-              "disposition": "managed",
-              "structural_name": "consecutive_failures",
-              "terraform_name": "consecutive_failures"
+              "structural_name": "consecutive_failures"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `control_mode`."
               },
-              "disposition": "managed",
-              "structural_name": "control_mode",
-              "terraform_name": "control_mode"
+              "structural_name": "control_mode"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `last_action_timestamp`."
               },
-              "disposition": "managed",
-              "structural_name": "last_action_timestamp",
-              "terraform_name": "last_action_timestamp"
+              "structural_name": "last_action_timestamp"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `last_check_timestamp`."
               },
-              "disposition": "managed",
-              "structural_name": "last_check_timestamp",
-              "terraform_name": "last_check_timestamp"
+              "structural_name": "last_check_timestamp"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `next_allowed_action_timestamp`."
               },
-              "disposition": "managed",
-              "structural_name": "next_allowed_action_timestamp",
-              "terraform_name": "next_allowed_action_timestamp"
+              "structural_name": "next_allowed_action_timestamp"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `power_sources`."
               },
-              "disposition": "managed",
               "structural_name": "power_sources",
-              "terraform_name": "power_sources",
               "terraform_type": "list_nested",
               "fields": [
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `client_psu_index`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "client_psu_index",
-                  "terraform_name": "client_psu_index"
+                  "structural_name": "client_psu_index"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `power_source_index`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "power_source_index",
-                  "terraform_name": "power_source_index"
+                  "structural_name": "power_source_index"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `power_source_mac`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "power_source_mac",
-                  "terraform_name": "power_source_mac"
+                  "structural_name": "power_source_mac"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `power_source_type`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "power_source_type",
-                  "terraform_name": "power_source_type"
+                  "structural_name": "power_source_type"
                 }
               ]
             }
@@ -1069,705 +480,485 @@
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's device type ID for the client. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "device_type_id",
-          "terraform_name": "device_type_id",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's `eagerly_discovered` flag for the client."
           },
-          "disposition": "managed",
           "structural_name": "eagerly_discovered",
-          "terraform_name": "eagerly_discovered",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's external ID for the client. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "external_client_id",
-          "terraform_name": "external_client_id",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "When the controller triggered a graceful shutdown of the client."
           },
-          "disposition": "managed",
           "structural_name": "graceful_shutdown_triggered_at",
-          "terraform_name": "graceful_shutdown_triggered_at",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The client's most recent RSSI. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "last_rssi",
-          "terraform_name": "last_rssi",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The remote unit ID of the client's last uplink."
           },
-          "disposition": "managed",
           "structural_name": "last_uplink_remote_unit_id",
-          "terraform_name": "last_uplink_remote_unit_id",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The client's Matter device details. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "matter",
-          "terraform_name": "matter",
           "fields": [
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `basic_info`."
               },
-              "disposition": "managed",
               "structural_name": "basic_info",
-              "terraform_name": "basic_info",
               "fields": [
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `hardware_version`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "hardware_version",
-                  "terraform_name": "hardware_version"
+                  "structural_name": "hardware_version"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `hardware_version_string`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "hardware_version_string",
-                  "terraform_name": "hardware_version_string"
+                  "structural_name": "hardware_version_string"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `node_label`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "node_label",
-                  "terraform_name": "node_label"
+                  "structural_name": "node_label"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `product_id`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "product_id",
-                  "terraform_name": "product_id"
+                  "structural_name": "product_id"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `product_name`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "product_name",
-                  "terraform_name": "product_name"
+                  "structural_name": "product_name"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `serial_number`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "serial_number",
-                  "terraform_name": "serial_number"
+                  "structural_name": "serial_number"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `software_version`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "software_version",
-                  "terraform_name": "software_version"
+                  "structural_name": "software_version"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `software_version_string`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "software_version_string",
-                  "terraform_name": "software_version_string"
+                  "structural_name": "software_version_string"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `unique_id`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "unique_id",
-                  "terraform_name": "unique_id"
+                  "structural_name": "unique_id"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `vendor_id`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "vendor_id",
-                  "terraform_name": "vendor_id"
+                  "structural_name": "vendor_id"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `vendor_name`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "vendor_name",
-                  "terraform_name": "vendor_name"
+                  "structural_name": "vendor_name"
                 }
               ]
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `connection`."
               },
-              "disposition": "managed",
-              "structural_name": "connection",
-              "terraform_name": "connection"
+              "structural_name": "connection"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `device_name`."
               },
-              "disposition": "managed",
-              "structural_name": "device_name",
-              "terraform_name": "device_name"
+              "structural_name": "device_name"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `endpoints`."
               },
-              "disposition": "managed",
               "structural_name": "endpoints",
-              "terraform_name": "endpoints",
               "terraform_type": "list_nested",
               "fields": [
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `battery`."
                   },
-                  "disposition": "managed",
                   "structural_name": "battery",
-                  "terraform_name": "battery",
                   "fields": [
                     {
                       "attribute": {
-                        "computed_optional_required": "computed",
                         "description": "The controller's `charge_level`."
                       },
-                      "disposition": "managed",
-                      "structural_name": "charge_level",
-                      "terraform_name": "charge_level"
+                      "structural_name": "charge_level"
                     },
                     {
                       "attribute": {
-                        "computed_optional_required": "computed",
                         "description": "The controller's `percent_remaining`."
                       },
-                      "disposition": "managed",
-                      "structural_name": "percent_remaining",
-                      "terraform_name": "percent_remaining"
+                      "structural_name": "percent_remaining"
                     }
                   ]
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
-                    "description": "The controller's `clusters`.",
-                    "element_type": {
-                      "string": {}
-                    }
+                    "description": "The controller's `clusters`."
                   },
-                  "disposition": "managed",
                   "structural_name": "clusters",
-                  "terraform_name": "clusters",
                   "terraform_type": "list"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `device_type_name`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "device_type_name",
-                  "terraform_name": "device_type_name"
+                  "structural_name": "device_type_name"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `endpoint_id`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "endpoint_id",
-                  "terraform_name": "endpoint_id"
+                  "structural_name": "endpoint_id"
                 }
               ]
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `fabrics`."
               },
-              "disposition": "managed",
               "structural_name": "fabrics",
-              "terraform_name": "fabrics",
               "terraform_type": "list_nested",
               "fields": [
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `label`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "label",
-                  "terraform_name": "label"
+                  "structural_name": "label"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `vendor_id`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "vendor_id",
-                  "terraform_name": "vendor_id"
+                  "structural_name": "vendor_id"
                 },
                 {
                   "attribute": {
-                    "computed_optional_required": "computed",
                     "description": "The controller's `vendor_name`."
                   },
-                  "disposition": "managed",
-                  "structural_name": "vendor_name",
-                  "terraform_name": "vendor_name"
+                  "structural_name": "vendor_name"
                 }
               ]
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `node_id`."
               },
-              "disposition": "managed",
-              "structural_name": "node_id",
-              "terraform_name": "node_id"
+              "structural_name": "node_id"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `status`."
               },
-              "disposition": "managed",
-              "structural_name": "status",
-              "terraform_name": "status"
+              "structural_name": "status"
             }
           ],
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The client's multi-link device MAC address."
           },
-          "disposition": "managed",
           "structural_name": "mld_mac",
-          "terraform_name": "mld_mac",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Per-link details of the client's multi-link connection."
           },
-          "disposition": "managed",
           "structural_name": "mlo_details",
-          "terraform_name": "mlo_details",
           "terraform_type": "list_nested",
           "fields": [
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `channel`."
               },
-              "disposition": "managed",
-              "structural_name": "channel",
-              "terraform_name": "channel"
+              "structural_name": "channel"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `channel_width`."
               },
-              "disposition": "managed",
-              "structural_name": "channel_width",
-              "terraform_name": "channel_width"
+              "structural_name": "channel_width"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `mac`."
               },
-              "disposition": "managed",
-              "structural_name": "mac",
-              "terraform_name": "mac"
+              "structural_name": "mac"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `mimo`."
               },
-              "disposition": "managed",
-              "structural_name": "mimo",
-              "terraform_name": "mimo"
+              "structural_name": "mimo"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `noise`."
               },
-              "disposition": "managed",
-              "structural_name": "noise",
-              "terraform_name": "noise"
+              "structural_name": "noise"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `radio`."
               },
-              "disposition": "managed",
-              "structural_name": "radio",
-              "terraform_name": "radio"
+              "structural_name": "radio"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `radio_name`."
               },
-              "disposition": "managed",
-              "structural_name": "radio_name",
-              "terraform_name": "radio_name"
+              "structural_name": "radio_name"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `radio_proto`."
               },
-              "disposition": "managed",
-              "structural_name": "radio_proto",
-              "terraform_name": "radio_proto"
+              "structural_name": "radio_proto"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `rate_imbalance`."
               },
-              "disposition": "managed",
-              "structural_name": "rate_imbalance",
-              "terraform_name": "rate_imbalance"
+              "structural_name": "rate_imbalance"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `rssi`."
               },
-              "disposition": "managed",
-              "structural_name": "rssi",
-              "terraform_name": "rssi"
+              "structural_name": "rssi"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `rx_bytes`."
               },
-              "disposition": "managed",
-              "structural_name": "rx_bytes",
-              "terraform_name": "rx_bytes"
+              "structural_name": "rx_bytes"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `rx_bytes-r`."
               },
-              "disposition": "managed",
               "structural_name": "rx_bytes-r",
               "terraform_name": "rx_bytes_r"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `rx_packets`."
               },
-              "disposition": "managed",
-              "structural_name": "rx_packets",
-              "terraform_name": "rx_packets"
+              "structural_name": "rx_packets"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `rx_rate`."
               },
-              "disposition": "managed",
-              "structural_name": "rx_rate",
-              "terraform_name": "rx_rate"
+              "structural_name": "rx_rate"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `signal`."
               },
-              "disposition": "managed",
-              "structural_name": "signal",
-              "terraform_name": "signal"
+              "structural_name": "signal"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `tx_bytes`."
               },
-              "disposition": "managed",
-              "structural_name": "tx_bytes",
-              "terraform_name": "tx_bytes"
+              "structural_name": "tx_bytes"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `tx_bytes-r`."
               },
-              "disposition": "managed",
               "structural_name": "tx_bytes-r",
               "terraform_name": "tx_bytes_r"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `tx_mcs_index`."
               },
-              "disposition": "managed",
-              "structural_name": "tx_mcs_index",
-              "terraform_name": "tx_mcs_index"
+              "structural_name": "tx_mcs_index"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `tx_packets`."
               },
-              "disposition": "managed",
-              "structural_name": "tx_packets",
-              "terraform_name": "tx_packets"
+              "structural_name": "tx_packets"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `tx_rate`."
               },
-              "disposition": "managed",
-              "structural_name": "tx_rate",
-              "terraform_name": "tx_rate"
+              "structural_name": "tx_rate"
             }
           ],
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's peer ID for the client."
           },
-          "disposition": "managed",
           "structural_name": "peer_id",
-          "terraform_name": "peer_id",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The client's remote IP address."
           },
-          "disposition": "managed",
           "structural_name": "remote_ip",
-          "terraform_name": "remote_ip",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "How many times the client has roamed."
           },
-          "disposition": "managed",
           "structural_name": "roam_count",
-          "terraform_name": "roam_count",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The unit ID of the switch port the client is connected to."
           },
-          "disposition": "managed",
           "structural_name": "sw_port_unit_id",
-          "terraform_name": "sw_port_unit_id",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's token ID for the client. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "token_id",
-          "terraform_name": "token_id",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's `uplink_confident` flag for the client. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "uplink_confident",
-          "terraform_name": "uplink_confident",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The ID of the client's uplink. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "uplink_id",
-          "terraform_name": "uplink_id",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The name of the client's uplink. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "uplink_name",
-          "terraform_name": "uplink_name",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's `uplink_tbr_mac` for the client. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "uplink_tbr_mac",
-          "terraform_name": "uplink_tbr_mac",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The controller's `uplink_tbr_name` for the client. UniFi Network 11.0 and later only."
           },
-          "disposition": "managed",
           "structural_name": "uplink_tbr_name",
-          "terraform_name": "uplink_tbr_name",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The UPS the client draws power from."
           },
-          "disposition": "managed",
           "structural_name": "ups_device",
-          "terraform_name": "ups_device",
           "fields": [
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `mac`."
               },
-              "disposition": "managed",
-              "structural_name": "mac",
-              "terraform_name": "mac"
+              "structural_name": "mac"
             },
             {
               "attribute": {
-                "computed_optional_required": "computed",
                 "description": "The controller's `name`."
               },
-              "disposition": "managed",
-              "structural_name": "name",
-              "terraform_name": "name"
+              "structural_name": "name"
             }
           ],
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The client's data usage, in bytes."
           },
-          "disposition": "managed",
           "structural_name": "usage_bytes",
-          "terraform_name": "usage_bytes",
-          "terraform_type": "float64",
-          "structural_source": "ClientInfo"
+          "structural_source": "ClientInfo",
+          "terraform_type": "float64"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The client's VLAN."
           },
-          "disposition": "managed",
           "structural_name": "vlan",
-          "terraform_name": "vlan",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The VPN interface the client connects through."
           },
-          "disposition": "managed",
           "structural_name": "vpn_interface",
-          "terraform_name": "vpn_interface",
           "structural_source": "ClientInfo"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The VPN type the client connects through."
           },
-          "disposition": "managed",
           "structural_name": "vpn_type",
-          "terraform_name": "vpn_type",
           "structural_source": "ClientInfo"
         }
       ],
@@ -1782,26 +973,82 @@
     "ClientInfo.shared_usage_bytes",
     "ClientInfo.support_wol",
     "ClientInfo.traffic_shares",
-    "ClientInfo.wan_usage_bytes"
+    "ClientInfo.wan_usage_bytes",
+    "attr_hidden",
+    "attr_hidden_id",
+    "attr_no_delete",
+    "attr_no_edit",
+    "fixed_ap_enabled",
+    "last_ip",
+    "last_seen",
+    "local_dns_record_enabled",
+    "site_id",
+    "use_fixedip",
+    "virtual_network_override_enabled",
+    "ClientInfo.anomalies",
+    "ClientInfo.assoc_time",
+    "ClientInfo.blocked",
+    "ClientInfo.ccq",
+    "ClientInfo.channel_width",
+    "ClientInfo.detailed_states",
+    "ClientInfo.dhcpend_time",
+    "ClientInfo.display_name",
+    "ClientInfo.fingerprint",
+    "ClientInfo.fixed_ap_enabled",
+    "ClientInfo.fixed_ip",
+    "ClientInfo.gw_mac",
+    "ClientInfo.hostname",
+    "ClientInfo.id",
+    "ClientInfo.idletime",
+    "ClientInfo.ipv4_lease_expiration_timestamp_seconds",
+    "ClientInfo.ipv6_address",
+    "ClientInfo.is_allowed_in_visual_programming",
+    "ClientInfo.is_mlo",
+    "ClientInfo.last_ip",
+    "ClientInfo.last_ipv6",
+    "ClientInfo.last_radio",
+    "ClientInfo.last_uplink_remote_port",
+    "ClientInfo.latest_assoc_time",
+    "ClientInfo.local_dns_record",
+    "ClientInfo.local_dns_record_enabled",
+    "ClientInfo.mac",
+    "ClientInfo.mimo",
+    "ClientInfo.model_name",
+    "ClientInfo.name",
+    "ClientInfo.network_id",
+    "ClientInfo.noted",
+    "ClientInfo.powersave_enabled",
+    "ClientInfo.radio_proto",
+    "ClientInfo.rate_imbalance",
+    "ClientInfo.rx_bytes-r",
+    "ClientInfo.rx_packets",
+    "ClientInfo.site_id",
+    "ClientInfo.tags",
+    "ClientInfo.tx_bytes-r",
+    "ClientInfo.tx_mcs_index",
+    "ClientInfo.tx_packets",
+    "ClientInfo.type",
+    "ClientInfo.unifi_device",
+    "ClientInfo.unifi_device_info",
+    "ClientInfo.uplink_mac",
+    "ClientInfo.use_fixedip",
+    "ClientInfo.user_id",
+    "ClientInfo.usergroup_id",
+    "ClientInfo.network_members_group_ids",
+    "ClientInfo.virtual_network_override_enabled",
+    "ClientInfo.virtual_network_override_id",
+    "ClientInfo.wifi_experience_average",
+    "ClientInfo.wifi_experience_score",
+    "ClientInfo.wifi_tx_attempts",
+    "ClientInfo.wifi_tx_retries_percentage",
+    "ClientInfo.wlanconf_id"
   ],
   "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to retrieve clients from."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "Filter clients by network members group name."
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "group",
       "terraform_type": "string"
     },
@@ -1810,8 +1057,6 @@
         "computed_optional_required": "optional",
         "description": "Filter clients by wired connection status."
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "wired",
       "terraform_type": "bool"
     },
@@ -1820,8 +1065,6 @@
         "computed_optional_required": "optional",
         "description": "Filter clients by blocked status."
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "blocked",
       "terraform_type": "bool"
     },
@@ -1830,21 +1073,8 @@
         "computed_optional_required": "optional",
         "description": "Filter clients by OUI (vendor prefix)."
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "oui",
       "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
     }
-  ],
-  "resource": "unifi_client_list",
-  "sdk_structs": [
-    "Client",
-    "ClientInfo"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

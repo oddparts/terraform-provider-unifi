@@ -1,36 +1,21 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_site",
+  "sdk_structs": [
+    "Site"
+  ],
   "controller": {
     "endpoint": "api/self/sites"
   },
   "description": "Manages Unifi sites",
+  "id_description": "The ID of the site.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the site.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The description of the site."
       },
-      "disposition": "managed",
       "structural_name": "desc",
       "terraform_name": "description"
     },
@@ -39,35 +24,10 @@
         "computed_optional_required": "computed",
         "description": "The name of the site.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     }
-  ],
-  "format_version": 1,
-  "generator_name": "site",
-  "provider_owned": [
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_site",
-  "sdk_structs": [
-    "Site"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

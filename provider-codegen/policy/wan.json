@@ -1,4 +1,10 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_wan",
+  "sdk_structs": [
+    "Network"
+  ],
   "controller": {
     "endpoint": "rest/networkconf",
     "match": {
@@ -8,49 +14,22 @@
     }
   },
   "description": "WAN network resource",
+  "id_description": "The ID of the WAN network",
+  "site_description": "The name of the site to associate the WAN network with",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the WAN network",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Whether the WAN network is enabled"
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "IP aliases",
-        "element_type": {
-          "string": {}
-        }
+        "description": "IP aliases"
       },
-      "disposition": "managed",
       "structural_name": "wan_ip_aliases",
       "terraform_name": "ip_aliases",
       "terraform_type": "list"
@@ -60,175 +39,86 @@
         "computed_optional_required": "computed_optional",
         "description": "Whether WAN IPv6 settings are managed automatically by the controller or manually. Can be one of `auto` or `manual`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "ipv6_setting_preference",
-      "terraform_name": "ipv6_setting_preference"
+      "structural_name": "ipv6_setting_preference"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether the WAN interface MAC address is overridden.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "mac_override_enabled",
-      "terraform_name": "mac_override_enabled"
+      "structural_name": "mac_override_enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the WAN network. 1 to 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether to report WAN events",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "report_wan_event",
-      "terraform_name": "report_wan_event"
+      "structural_name": "report_wan_event"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether WAN settings are managed automatically by the controller or manually. Can be one of `auto` or `manual`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "setting_preference",
-      "terraform_name": "setting_preference"
+      "structural_name": "setting_preference"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The LAN network used for IPv6 single-network prefix delegation (used when the IPv6 delegation type is `single_network`).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "single_network_lan",
-      "terraform_name": "single_network_lan"
+      "structural_name": "single_network_lan"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The DS-Lite AFTR remote host. Only used when `wan_dslite_remote_host_auto` is disabled.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "wan_dslite_remote_host",
-      "terraform_name": "wan_dslite_remote_host"
+      "structural_name": "wan_dslite_remote_host"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether the DS-Lite AFTR remote host is detected automatically.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "wan_dslite_remote_host_auto",
-      "terraform_name": "wan_dslite_remote_host_auto"
+      "structural_name": "wan_dslite_remote_host_auto"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "The WAN network group this interface belongs to (`WAN`, `WAN2`, \u2026). The primary uplink is `WAN`; a secondary/SFP uplink is `WAN2`. Computed from the controller when unset (so an imported `WAN2` is preserved), defaulting to `WAN` on create. Required to manage multi-WAN (WAN2+) setups, where a hard-coded `WAN` collides with the primary (`api.err.WanConfigurationForNetworkGroupAlreadyExists`).",
+        "description": "The WAN network group this interface belongs to (`WAN`, `WAN2`, …). The primary uplink is `WAN`; a secondary/SFP uplink is `WAN2`. Computed from the controller when unset (so an imported `WAN2` is preserved), defaulting to `WAN` on create. Required to manage multi-WAN (WAN2+) setups, where a hard-coded `WAN` collides with the primary (`api.err.WanConfigurationForNetworkGroupAlreadyExists`).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "wan_networkgroup",
       "terraform_name": "networkgroup"
     },
@@ -237,31 +127,12 @@
         "computed_optional_required": "computed_optional",
         "description": "The ID of the `unifi_wan_sla` profile that decides when this WAN is down. The controller may choose one itself. Removing the attribute keeps the profile the WAN has. Set another ID to change it; deleting the profile takes it off the WAN.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ],
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                }
-              ],
-              "schema_definition": "stringvalidator.LengthAtLeast(1)"
-            }
-          }
+          "stringvalidator.LengthAtLeast(1)"
         ]
       },
-      "disposition": "managed",
       "structural_name": "wan_sla",
       "terraform_name": "sla_profile_id"
     },
@@ -270,61 +141,29 @@
         "computed_optional_required": "computed_optional",
         "description": "WAN provider capabilities (line rate). Detected/populated by the controller; preserved when not set in config.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Download speed in kilobits per second",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                    }
-                  ],
-                  "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "int64planmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
-          "structural_name": "download_kilobits_per_second",
-          "terraform_name": "download_kilobits_per_second"
+          "structural_name": "download_kilobits_per_second"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Upload speed in kilobits per second",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                    }
-                  ],
-                  "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "int64planmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
-          "structural_name": "upload_kilobits_per_second",
-          "terraform_name": "upload_kilobits_per_second"
+          "structural_name": "upload_kilobits_per_second"
         }
       ],
       "structural_name": "wan_provider_capabilities",
@@ -335,49 +174,25 @@
         "computed_optional_required": "computed_optional",
         "description": "The WAN type (dhcp, static, pppoe). This provider cannot configure `static`, since it has no attributes for the WAN's address.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "wan_type",
       "terraform_name": "type"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "The IPv6 WAN type. One of `dhcpv6`, `slaac`, `static`, or `disabled`. Note: the controller requires `slaac` when the IPv6 delegation type is `single_network` (`api.err.SingleNetworkMustBeSLAAC` otherwise) \u2014 common with ISPs that deliver IPv6 by Router Advertisement, e.g. Free/Freebox in bridge mode.",
+        "description": "The IPv6 WAN type. One of `dhcpv6`, `slaac`, `static`, or `disabled`. Note: the controller requires `slaac` when the IPv6 delegation type is `single_network` (`api.err.SingleNetworkMustBeSLAAC` otherwise) — common with ISPs that deliver IPv6 by Router Advertisement, e.g. Free/Freebox in bridge mode.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "wan_type_v6",
       "terraform_name": "type_v6"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "auto_scale_enabled",
     "dhcp_relay_enabled",
     "dhcp_relay_servers",
@@ -389,25 +204,20 @@
     "dhcpd_dns_2",
     "dhcpd_dns_3",
     "dhcpd_dns_4",
-    "dhcpd_dns_enabled",
     "dhcpd_enabled",
     "dhcpd_gateway",
-    "dhcpd_gateway_enabled",
     "dhcpd_ip_1",
     "dhcpd_ip_2",
     "dhcpd_ip_3",
-    "dhcpd_leasetime",
     "dhcpd_mac_1",
     "dhcpd_mac_2",
     "dhcpd_mac_3",
     "dhcpd_ntp_1",
     "dhcpd_ntp_2",
-    "dhcpd_ntp_enabled",
     "dhcpd_start",
     "dhcpd_stop",
     "dhcpd_tftp_server",
     "dhcpd_time_offset",
-    "dhcpd_time_offset_enabled",
     "dhcpd_unifi_controller",
     "dhcpd_wins_1",
     "dhcpd_wins_2",
@@ -424,21 +234,17 @@
     "dhcpdv6_start",
     "dhcpdv6_stop",
     "dhcpguard_enabled",
-    "domain_name",
     "dpi_enabled",
     "dpigroup_id",
     "exposed_to_site_vpn",
     "firewall_zone_id",
-    "gateway_device",
     "gateway_type",
     "igmp_fastleave",
     "igmp_flood_unknown_multicast",
     "igmp_groupmembership",
     "igmp_maxresponse",
     "igmp_mcrtrexpiretime",
-    "igmp_proxy_downstream_networkconf_ids",
     "igmp_querier_switches",
-    "igmp_snooping",
     "igmp_supression",
     "interface_mtu",
     "interface_mtu_enabled",
@@ -470,12 +276,9 @@
     "ipsec_separate_ikev2_networks",
     "ipsec_tunnel_ip",
     "ipsec_tunnel_ip_enabled",
-    "ipv6_aliases",
     "ipv6_client_address_assignment",
-    "ipv6_interface_type",
     "ipv6_pd_auto_prefixid_enabled",
     "ipv6_pd_interface",
-    "ipv6_pd_prefixid",
     "ipv6_pd_start",
     "ipv6_pd_stop",
     "ipv6_ra_enabled",
@@ -483,9 +286,7 @@
     "ipv6_ra_priority",
     "ipv6_ra_valid_lifetime",
     "ipv6_single_network_interface",
-    "ipv6_subnet",
     "is_nat",
-    "is_wifi_tethering",
     "l2tp_allow_weak_ciphers",
     "l2tp_interface",
     "l2tp_local_wan_ip",
@@ -535,7 +336,6 @@
     "routed_port_idx",
     "sdwan_remote_site_id",
     "sdwan_underlay",
-    "site_id",
     "tagged_networkconf_ids",
     "uid_policy_enabled",
     "uid_policy_name",
@@ -553,7 +353,6 @@
     "uplink_identity",
     "uplink_security",
     "uplink_ssid",
-    "upnp_lan_enabled",
     "usergroup_id",
     "vlan",
     "vlan_enabled",
@@ -612,48 +411,31 @@
     "x_wan_password",
     "x_wireguard_private_key"
   ],
-  "format_version": 1,
-  "generator_name": "wan",
   "groupings": [
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "VLAN configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": false
-            },
+            "default": false,
             "description": "Whether VLAN is enabled"
           },
-          "disposition": "managed",
           "structural_name": "wan_vlan_enabled",
           "terraform_name": "enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": 0
-            },
+            "default": 0,
             "description": "The VLAN ID. From 0 to 4094."
           },
-          "disposition": "managed",
           "structural_name": "wan_vlan",
           "terraform_name": "id"
         }
@@ -666,40 +448,25 @@
         "computed_optional_required": "computed_optional",
         "description": "Egress QoS configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": false
-            },
+            "default": false,
             "description": "Whether egress QoS is enabled"
           },
-          "disposition": "managed",
           "structural_name": "wan_egress_qos_enabled",
           "terraform_name": "enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": 0
-            },
+            "default": 0,
             "description": "Egress QoS priority. From 1 to 7."
           },
-          "disposition": "managed",
           "structural_name": "wan_egress_qos",
           "terraform_name": "priority"
         }
@@ -712,16 +479,7 @@
         "computed_optional_required": "computed_optional",
         "description": "DNS configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
@@ -730,19 +488,9 @@
             "computed_optional_required": "optional",
             "description": "Primary DNS server",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    }
-                  ],
-                  "schema_definition": "validators.IPv4Validator()"
-                }
-              }
+              "validators.IPv4Validator()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_dns1",
           "terraform_name": "primary"
         },
@@ -751,19 +499,9 @@
             "computed_optional_required": "optional",
             "description": "Secondary DNS server",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    }
-                  ],
-                  "schema_definition": "validators.IPv4Validator()"
-                }
-              }
+              "validators.IPv4Validator()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_dns2",
           "terraform_name": "secondary"
         },
@@ -772,7 +510,6 @@
             "computed_optional_required": "optional",
             "description": "Primary IPv6 DNS server"
           },
-          "disposition": "managed",
           "structural_name": "wan_ipv6_dns1",
           "terraform_name": "ipv6_primary"
         },
@@ -781,7 +518,6 @@
             "computed_optional_required": "optional",
             "description": "Secondary IPv6 DNS server"
           },
-          "disposition": "managed",
           "structural_name": "wan_ipv6_dns2",
           "terraform_name": "ipv6_secondary"
         },
@@ -790,19 +526,9 @@
             "computed_optional_required": "computed_optional",
             "description": "DNS preference (auto, manual)",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_dns_preference",
           "terraform_name": "preference"
         },
@@ -811,19 +537,9 @@
             "computed_optional_required": "computed_optional",
             "description": "IPv6 DNS preference (auto, manual)",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_ipv6_dns_preference",
           "terraform_name": "ipv6_preference"
         }
@@ -836,16 +552,7 @@
         "computed_optional_required": "computed_optional",
         "description": "DHCP configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
@@ -854,19 +561,9 @@
             "computed_optional_required": "computed_optional",
             "description": "DHCP Class of Service. From 0 to 7.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                    }
-                  ],
-                  "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "int64planmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_dhcp_cos",
           "terraform_name": "cos"
         },
@@ -875,14 +572,12 @@
             "computed_optional_required": "optional",
             "description": "DHCP options"
           },
-          "disposition": "managed",
           "fields": [
             {
               "attribute": {
                 "computed_optional_required": "required",
                 "description": "DHCP option number. From 1 to 254."
               },
-              "disposition": "managed",
               "structural_name": "optionNumber",
               "terraform_name": "option_number"
             },
@@ -891,9 +586,7 @@
                 "computed_optional_required": "required",
                 "description": "DHCP option value"
               },
-              "disposition": "managed",
-              "structural_name": "value",
-              "terraform_name": "value"
+              "structural_name": "value"
             }
           ],
           "structural_name": "wan_dhcp_options",
@@ -909,16 +602,7 @@
         "computed_optional_required": "computed_optional",
         "description": "DHCPv6 configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
@@ -927,19 +611,9 @@
             "computed_optional_required": "computed_optional",
             "description": "DHCPv6 Class of Service. From 0 to 7.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                    }
-                  ],
-                  "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "int64planmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_dhcpv6_cos",
           "terraform_name": "cos"
         },
@@ -948,19 +622,9 @@
             "computed_optional_required": "computed_optional",
             "description": "DHCPv6 prefix delegation size. From 48 to 64.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                    }
-                  ],
-                  "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "int64planmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_dhcpv6_pd_size",
           "terraform_name": "pd_size"
         },
@@ -969,19 +633,9 @@
             "computed_optional_required": "computed_optional",
             "description": "Whether DHCPv6 PD size is automatic",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_dhcpv6_pd_size_auto",
           "terraform_name": "pd_size_auto"
         },
@@ -990,26 +644,15 @@
             "computed_optional_required": "optional",
             "description": "DHCPv6 options"
           },
-          "disposition": "managed",
           "fields": [
             {
               "attribute": {
                 "computed_optional_required": "required",
                 "description": "DHCPv6 option number (1, 11, 15, 16, or 17)",
                 "validators": [
-                  {
-                    "custom": {
-                      "imports": [
-                        {
-                          "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                        }
-                      ],
-                      "schema_definition": "int64validator.OneOf(1, 11, 15, 16, 17)"
-                    }
-                  }
+                  "int64validator.OneOf(1, 11, 15, 16, 17)"
                 ]
               },
-              "disposition": "managed",
               "structural_name": "optionNumber",
               "terraform_name": "option_number"
             },
@@ -1018,9 +661,7 @@
                 "computed_optional_required": "required",
                 "description": "DHCPv6 option value"
               },
-              "disposition": "managed",
-              "structural_name": "value",
-              "terraform_name": "value"
+              "structural_name": "value"
             }
           ],
           "structural_name": "wan_dhcpv6_options",
@@ -1032,19 +673,9 @@
             "computed_optional_required": "computed_optional",
             "description": "IPv6 WAN delegation type (pd, single_network, none)",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "ipv6_wan_delegation_type",
           "terraform_name": "wan_delegation_type"
         }
@@ -1057,28 +688,16 @@
         "computed_optional_required": "computed_optional",
         "description": "Smart Queue configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": false
-            },
+            "default": false,
             "description": "Whether Smart Queue is enabled"
           },
-          "disposition": "managed",
           "structural_name": "wan_smartq_enabled",
           "terraform_name": "enabled"
         },
@@ -1087,7 +706,6 @@
             "computed_optional_required": "optional",
             "description": "Smart Queue upload rate in kbps"
           },
-          "disposition": "managed",
           "structural_name": "wan_smartq_up_rate",
           "terraform_name": "up_rate"
         },
@@ -1096,7 +714,6 @@
             "computed_optional_required": "optional",
             "description": "Smart Queue download rate in kbps"
           },
-          "disposition": "managed",
           "structural_name": "wan_smartq_down_rate",
           "terraform_name": "down_rate"
         }
@@ -1109,16 +726,7 @@
         "computed_optional_required": "computed_optional",
         "description": "UPnP configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
@@ -1127,19 +735,9 @@
             "computed_optional_required": "computed_optional",
             "description": "Whether UPnP is enabled",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "upnp_enabled",
           "terraform_name": "enabled"
         },
@@ -1148,7 +746,6 @@
             "computed_optional_required": "optional",
             "description": "UPnP WAN interface"
           },
-          "disposition": "managed",
           "structural_name": "upnp_wan_interface",
           "terraform_name": "wan_interface"
         },
@@ -1157,19 +754,9 @@
             "computed_optional_required": "computed_optional",
             "description": "Whether UPnP NAT-PMP is enabled",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "upnp_nat_pmp_enabled",
           "terraform_name": "nat_pmp_enabled"
         },
@@ -1178,19 +765,9 @@
             "computed_optional_required": "computed_optional",
             "description": "Whether UPnP secure mode is enabled",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "upnp_secure_mode",
           "terraform_name": "secure_mode"
         }
@@ -1203,16 +780,7 @@
         "computed_optional_required": "computed_optional",
         "description": "Load balance configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
@@ -1221,19 +789,9 @@
             "computed_optional_required": "computed_optional",
             "description": "Load balance type (`failover-only`, `weighted`). On Network 11, a WAN created without `load_balance.type` is sent as `failover-only`, because 11 requires a type.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_load_balance_type",
           "terraform_name": "type"
         },
@@ -1242,19 +800,9 @@
             "computed_optional_required": "computed_optional",
             "description": "Load balance weight. From 1 to 99.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                    }
-                  ],
-                  "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "int64planmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_load_balance_weight",
           "terraform_name": "weight"
         },
@@ -1263,19 +811,9 @@
             "computed_optional_required": "computed_optional",
             "description": "Failover priority. From 1 to 9.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                    }
-                  ],
-                  "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "int64planmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "wan_failover_priority",
           "terraform_name": "failover_priority"
         }
@@ -1288,16 +826,7 @@
         "computed_optional_required": "computed_optional",
         "description": "IGMP proxy configuration",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
@@ -1306,19 +835,9 @@
             "computed_optional_required": "computed_optional",
             "description": "IGMP proxy downstream target (all, some, none)",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "igmp_proxy_for",
           "terraform_name": "downstream"
         },
@@ -1327,19 +846,9 @@
             "computed_optional_required": "computed_optional",
             "description": "Whether IGMP proxy upstream is enabled",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "igmp_proxy_upstream",
           "terraform_name": "upstream"
         }
@@ -1347,49 +856,5 @@
       "terraform_name": "igmp_proxy",
       "terraform_type": "single_nested"
     }
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the WAN network with",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_wan",
-  "sdk_structs": [
-    "Network"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

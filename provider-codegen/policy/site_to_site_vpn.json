@@ -1,4 +1,28 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_site_to_site_vpn",
+  "sdk_structs": [
+    "Network"
+  ],
+  "controller": {
+    "endpoint": "rest/networkconf",
+    "match": {
+      "purpose": [
+        "site-vpn"
+      ]
+    },
+    "write_only": [
+      {
+        "path": "pre_shared_key_wo",
+        "version": "pre_shared_key_wo_version",
+        "for": "pre_shared_key"
+      }
+    ]
+  },
+  "description": "Manages a manual site-to-site IPsec VPN (the UniFi `Settings → VPN → Site-to-Site` network, `purpose = site-vpn`, `vpn_type = ipsec-vpn`). The advanced IKE/ESP attributes only apply when `profile = customized`.",
+  "id_description": "The ID of the site-to-site VPN network.",
+  "site_description": "The name of the site to associate the VPN with.",
   "claims": [
     {
       "mapping": {
@@ -46,86 +70,26 @@
       ]
     }
   ],
-  "controller": {
-    "endpoint": "rest/networkconf",
-    "match": {
-      "purpose": [
-        "site-vpn"
-      ]
-    },
-    "write_only": [
-      {
-        "path": "pre_shared_key_wo",
-        "version": "pre_shared_key_wo_version",
-        "for": "pre_shared_key"
-      }
-    ]
-  },
-  "description": "Manages a manual site-to-site IPsec VPN (the UniFi `Settings \u2192 VPN \u2192 Site-to-Site` network, `purpose = site-vpn`, `vpn_type = ipsec-vpn`). The advanced IKE/ESP attributes only apply when `profile = customized`.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the site-to-site VPN network.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Whether the tunnel is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`. On UniFi OS gateways the default is 14.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                }
-              ],
-              "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "int64planmodifier.UseNonNullStateForUnknown()"
         ],
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                }
-              ],
-              "schema_definition": "int64validator.OneOf(2, 5, 14, 15, 16, 19, 20, 21, 25, 26)"
-            }
-          }
+          "int64validator.OneOf(2, 5, 14, 15, 16, 19, 20, 21, 25, 26)"
         ]
       },
-      "disposition": "managed",
       "terraform_name": "ike_dh_group",
       "terraform_type": "int64"
     },
@@ -134,19 +98,9 @@
         "computed_optional_required": "computed_optional",
         "description": "Whether IPsec dynamic routing is enabled.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_dynamic_routing",
       "terraform_name": "dynamic_routing"
     },
@@ -155,31 +109,12 @@
         "computed_optional_required": "computed_optional",
         "description": "IKE (phase 1) encryption. Only used when `profile = customized`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ],
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                }
-              ],
-              "schema_definition": "stringvalidator.OneOf(\"aes128\", \"aes192\", \"aes256\", \"3des\")"
-            }
-          }
+          "stringvalidator.OneOf(\"aes128\", \"aes192\", \"aes256\", \"3des\")"
         ]
       },
-      "disposition": "managed",
       "terraform_name": "ike_encryption",
       "terraform_type": "string"
     },
@@ -188,19 +123,9 @@
         "computed_optional_required": "computed_optional",
         "description": "ESP (phase 2) Diffie-Hellman group (PFS). Only used when `profile = customized`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                }
-              ],
-              "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "int64planmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_esp_dh_group",
       "terraform_name": "esp_dh_group"
     },
@@ -209,19 +134,9 @@
         "computed_optional_required": "computed_optional",
         "description": "ESP (phase 2) encryption. Only used when `profile = customized`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_esp_encryption",
       "terraform_name": "esp_encryption"
     },
@@ -230,75 +145,25 @@
         "computed_optional_required": "computed_optional",
         "description": "ESP (phase 2) hash. Only used when `profile = customized`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_esp_hash",
       "terraform_name": "esp_hash"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-          },
-          "type": "timetypes.GoDurationType{}",
-          "value_type": "timetypes.GoDuration"
-        },
+        "custom_type": "timetypes.GoDuration",
         "description": "ESP (phase 2) security-association lifetime, as a Go duration string (e.g. `1h`, `3600s`). Must be a whole number of seconds between `30s` and `86400s` (24h).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ],
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                },
-                {
-                  "path": "time"
-                }
-              ],
-              "schema_definition": "validators.GoDurationBetween(30*time.Second, 86400*time.Second)"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                },
-                {
-                  "path": "time"
-                }
-              ],
-              "schema_definition": "validators.GoDurationMultipleOf(time.Second)"
-            }
-          }
+          "validators.GoDurationBetween(30*time.Second, 86400*time.Second)",
+          "validators.GoDurationMultipleOf(time.Second)"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_esp_lifetime",
       "terraform_name": "esp_lifetime",
       "terraform_type": "string"
@@ -308,87 +173,28 @@
         "computed_optional_required": "computed_optional",
         "description": "IKE (phase 1) hash. Only used when `profile = customized`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ],
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                }
-              ],
-              "schema_definition": "stringvalidator.OneOf(\"sha1\", \"md5\", \"sha256\", \"sha384\", \"sha512\")"
-            }
-          }
+          "stringvalidator.OneOf(\"sha1\", \"md5\", \"sha256\", \"sha384\", \"sha512\")"
         ]
       },
-      "disposition": "managed",
       "terraform_name": "ike_hash",
       "terraform_type": "string"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-          },
-          "type": "timetypes.GoDurationType{}",
-          "value_type": "timetypes.GoDuration"
-        },
+        "custom_type": "timetypes.GoDuration",
         "description": "IKE (phase 1) security-association lifetime, as a Go duration string (e.g. `8h`, `28800s`). Must be a whole number of seconds between `30s` and `86400s` (24h).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ],
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                },
-                {
-                  "path": "time"
-                }
-              ],
-              "schema_definition": "validators.GoDurationBetween(30*time.Second, 86400*time.Second)"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                },
-                {
-                  "path": "time"
-                }
-              ],
-              "schema_definition": "validators.GoDurationMultipleOf(time.Second)"
-            }
-          }
+          "validators.GoDurationBetween(30*time.Second, 86400*time.Second)",
+          "validators.GoDurationMultipleOf(time.Second)"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_ike_lifetime",
       "terraform_name": "ike_lifetime",
       "terraform_type": "string"
@@ -396,92 +202,45 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "wan"
-        },
+        "default": "wan",
         "description": "The local WAN interface the tunnel binds to (e.g. `wan`, `wan2`).",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                }
-              ],
-              "schema_definition": "stringvalidator.OneOf(\"wan\", \"wan2\")"
-            }
-          }
+          "stringvalidator.OneOf(\"wan\", \"wan2\")"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_interface",
       "terraform_name": "interface"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "ikev2"
-        },
+        "default": "ikev2",
         "description": "IKE key-exchange version. One of `ikev1` or `ikev2`."
       },
-      "disposition": "managed",
       "structural_name": "ipsec_key_exchange",
       "terraform_name": "key_exchange"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
-          },
-          "type": "iptypes.IPv4AddressType{}",
-          "value_type": "iptypes.IPv4Address"
-        },
+        "custom_type": "iptypes.IPv4Address",
         "description": "The local IP used for the tunnel. Defaults to the WAN address when omitted.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_local_ip",
       "terraform_name": "local_ip"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
-          },
-          "type": "iptypes.IPv4AddressType{}",
-          "value_type": "iptypes.IPv4Address"
-        },
+        "custom_type": "iptypes.IPv4Address",
         "description": "The public IP address of the remote VPN gateway (peer).",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                }
-              ],
-              "schema_definition": "validators.IPv4Validator()"
-            }
-          }
+          "validators.IPv4Validator()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_peer_ip",
       "terraform_name": "peer_ip"
     },
@@ -490,19 +249,9 @@
         "computed_optional_required": "computed_optional",
         "description": "Whether Perfect Forward Secrecy is enabled.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_pfs",
       "terraform_name": "pfs"
     },
@@ -511,19 +260,9 @@
         "computed_optional_required": "computed_optional",
         "description": "IPsec profile. One of `customized`, `azure_dynamic`, or `azure_static`. Set to `customized` to tune the IKE/ESP attributes below; the controller may derive the ESP values from the IKE ones.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "ipsec_profile",
       "terraform_name": "profile"
     },
@@ -532,34 +271,16 @@
         "computed_optional_required": "required",
         "description": "The name of the site-to-site VPN. 1 to 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The remote site's subnets reachable through the tunnel (CIDR). Must hold at least one subnet unless dynamic_routing is true, enforced by a config-time validator rather than a plain list-length check: a dynamic-routing tunnel discovers subnets itself, so an empty list is legal only then.",
-        "element_type": {
-          "string": {}
-        },
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                },
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                }
-              ],
-              "schema_definition": "listvalidator.ValueStringsAre(validators.CIDRValidator())"
-            }
-          }
+          "listvalidator.ValueStringsAre(validators.CIDRValidator())"
         ]
       },
-      "disposition": "managed",
       "structural_name": "remote_vpn_subnets",
       "terraform_name": "remote_subnets",
       "terraform_type": "list"
@@ -569,37 +290,21 @@
         "computed_optional_required": "computed_optional",
         "description": "The route distance (administrative metric) for tunnel routes (1-255).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                }
-              ],
-              "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "int64planmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "route_distance",
-      "terraform_name": "route_distance"
+      "structural_name": "route_distance"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The IPsec pre-shared key. Stored in state \u2014 use `pre_shared_key_wo` to avoid persisting the secret."
+        "description": "The IPsec pre-shared key. Stored in state — use `pre_shared_key_wo` to avoid persisting the secret."
       },
-      "disposition": "managed",
       "structural_name": "x_ipsec_pre_shared_key",
       "terraform_name": "pre_shared_key"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "auto_scale_enabled",
     "dhcp_relay_enabled",
     "dhcp_relay_servers",
@@ -611,25 +316,20 @@
     "dhcpd_dns_2",
     "dhcpd_dns_3",
     "dhcpd_dns_4",
-    "dhcpd_dns_enabled",
     "dhcpd_enabled",
     "dhcpd_gateway",
-    "dhcpd_gateway_enabled",
     "dhcpd_ip_1",
     "dhcpd_ip_2",
     "dhcpd_ip_3",
-    "dhcpd_leasetime",
     "dhcpd_mac_1",
     "dhcpd_mac_2",
     "dhcpd_mac_3",
     "dhcpd_ntp_1",
     "dhcpd_ntp_2",
-    "dhcpd_ntp_enabled",
     "dhcpd_start",
     "dhcpd_stop",
     "dhcpd_tftp_server",
     "dhcpd_time_offset",
-    "dhcpd_time_offset_enabled",
     "dhcpd_unifi_controller",
     "dhcpd_wins_1",
     "dhcpd_wins_2",
@@ -646,23 +346,19 @@
     "dhcpdv6_start",
     "dhcpdv6_stop",
     "dhcpguard_enabled",
-    "domain_name",
     "dpi_enabled",
     "dpigroup_id",
     "exposed_to_site_vpn",
     "firewall_zone_id",
-    "gateway_device",
     "gateway_type",
     "igmp_fastleave",
     "igmp_flood_unknown_multicast",
     "igmp_groupmembership",
     "igmp_maxresponse",
     "igmp_mcrtrexpiretime",
-    "igmp_proxy_downstream_networkconf_ids",
     "igmp_proxy_for",
     "igmp_proxy_upstream",
     "igmp_querier_switches",
-    "igmp_snooping",
     "igmp_supression",
     "interface_mtu",
     "interface_mtu_enabled",
@@ -676,12 +372,9 @@
     "ipsec_separate_ikev2_networks",
     "ipsec_tunnel_ip",
     "ipsec_tunnel_ip_enabled",
-    "ipv6_aliases",
     "ipv6_client_address_assignment",
-    "ipv6_interface_type",
     "ipv6_pd_auto_prefixid_enabled",
     "ipv6_pd_interface",
-    "ipv6_pd_prefixid",
     "ipv6_pd_start",
     "ipv6_pd_stop",
     "ipv6_ra_enabled",
@@ -690,10 +383,8 @@
     "ipv6_ra_valid_lifetime",
     "ipv6_setting_preference",
     "ipv6_single_network_interface",
-    "ipv6_subnet",
     "ipv6_wan_delegation_type",
     "is_nat",
-    "is_wifi_tethering",
     "l2tp_allow_weak_ciphers",
     "l2tp_interface",
     "l2tp_local_wan_ip",
@@ -745,7 +436,6 @@
     "sdwan_underlay",
     "setting_preference",
     "single_network_lan",
-    "site_id",
     "tagged_networkconf_ids",
     "uid_policy_enabled",
     "uid_policy_name",
@@ -764,7 +454,6 @@
     "uplink_security",
     "uplink_ssid",
     "upnp_enabled",
-    "upnp_lan_enabled",
     "upnp_nat_pmp_enabled",
     "upnp_secure_mode",
     "upnp_wan_interface",
@@ -855,55 +544,9 @@
     "x_wan_password",
     "x_wireguard_private_key"
   ],
-  "format_version": 1,
-  "generator_name": "site_to_site_vpn",
   "provider_owned": [
     {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the VPN with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
       "terraform_name": "pre_shared_key_wo"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
     }
-  ],
-  "resource": "unifi_site_to_site_vpn",
-  "sdk_structs": [
-    "Network"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

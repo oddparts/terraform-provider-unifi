@@ -1,139 +1,45 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_client_qos_rate",
+  "sdk_structs": [
+    "ClientGroup"
+  ],
   "controller": {
     "endpoint": "rest/usergroup"
   },
   "description": "Manages a client QOS rate, which can be used to limit bandwidth for groups of clients.",
+  "id_description": "The ID of the client QOS rate.",
+  "site_description": "The name of the site to associate the client QOS rate with.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the client QOS rate.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the client QOS rate. 1 to 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": -1
-        },
+        "default": -1,
         "description": "The QOS maximum download rate. In kbps: `-1`, or from 2 to 100000.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                }
-              ],
-              "schema_definition": "int64validator.Any(int64validator.OneOf(-1), int64validator.Between(2, 100000))"
-            }
-          }
+          "int64validator.Any(int64validator.OneOf(-1), int64validator.Between(2, 100000))"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "qos_rate_max_down",
-      "terraform_name": "qos_rate_max_down"
+      "structural_name": "qos_rate_max_down"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": -1
-        },
+        "default": -1,
         "description": "The QOS maximum upload rate. In kbps: `-1`, or from 2 to 100000.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                }
-              ],
-              "schema_definition": "int64validator.Any(int64validator.OneOf(-1), int64validator.Between(2, 100000))"
-            }
-          }
+          "int64validator.Any(int64validator.OneOf(-1), int64validator.Between(2, 100000))"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "qos_rate_max_up",
-      "terraform_name": "qos_rate_max_up"
+      "structural_name": "qos_rate_max_up"
     }
-  ],
-  "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "client_qos_rate",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the client QOS rate with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_client_qos_rate",
-  "sdk_structs": [
-    "ClientGroup"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

@@ -1,87 +1,53 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_radius_profile",
+  "sdk_structs": [
+    "RADIUSProfile"
+  ],
   "controller": {
     "endpoint": "rest/radiusprofile"
   },
   "description": "Manages RADIUS profiles.",
+  "id_description": "The ID of the settings.",
+  "site_description": "The name of the site to associate the settings with.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the settings.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether to use RADIUS accounting."
       },
-      "disposition": "managed",
-      "structural_name": "accounting_enabled",
-      "terraform_name": "accounting_enabled"
+      "structural_name": "accounting_enabled"
     },
     {
       "attribute": {
         "description": "RADIUS accounting servers."
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "IP address of the accounting server. Optional: the controller-managed default profile returns a server entry without an IP, so importing it must not force one.",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    }
-                  ],
-                  "schema_definition": "validators.IPv4Validator()"
-                }
-              }
+              "validators.IPv4Validator()"
             ]
           },
-          "disposition": "managed",
-          "structural_name": "ip",
-          "terraform_name": "ip"
+          "structural_name": "ip"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": 1813
-            },
+            "default": 1813,
             "description": "Port of accounting service. From 1 to 65535."
           },
-          "disposition": "managed",
-          "structural_name": "port",
-          "terraform_name": "port"
+          "structural_name": "port"
         },
         {
           "attribute": {
             "computed_optional_required": "required",
             "description": "Shared secret for accounting server."
           },
-          "disposition": "managed",
           "structural_name": "x_secret",
           "terraform_name": "secret"
         }
@@ -94,47 +60,30 @@
       "attribute": {
         "description": "RADIUS authentication servers."
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "IP address of the authentication server. Optional: the controller-managed default profile (e.g. the one created when a gateway RADIUS/VPN service is enabled, with `use_usg_auth_server = true`) returns a server entry without an IP, so importing it must not force one.",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    }
-                  ],
-                  "schema_definition": "validators.IPv4Validator()"
-                }
-              }
+              "validators.IPv4Validator()"
             ]
           },
-          "disposition": "managed",
-          "structural_name": "ip",
-          "terraform_name": "ip"
+          "structural_name": "ip"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": 1812
-            },
+            "default": 1812,
             "description": "Port of authentication service. From 1 to 65535."
           },
-          "disposition": "managed",
-          "structural_name": "port",
-          "terraform_name": "port"
+          "structural_name": "port"
         },
         {
           "attribute": {
             "computed_optional_required": "required",
             "description": "Shared secret for authentication server."
           },
-          "disposition": "managed",
           "structural_name": "x_secret",
           "terraform_name": "secret"
         }
@@ -146,48 +95,22 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether to use interim_update."
       },
-      "disposition": "managed",
-      "structural_name": "interim_update_enabled",
-      "terraform_name": "interim_update_enabled"
+      "structural_name": "interim_update_enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-          },
-          "type": "timetypes.GoDurationType{}",
-          "value_type": "timetypes.GoDuration"
-        },
-        "default": {
-          "static": "1h0m0s"
-        },
+        "custom_type": "timetypes.GoDuration",
+        "default": "1h0m0s",
         "description": "Specifies the RADIUS interim update interval, as a Go duration string (e.g. `1h`, `3600s`). Defaults to `1h0m0s`.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                },
-                {
-                  "path": "time"
-                }
-              ],
-              "schema_definition": "validators.GoDurationMultipleOf(time.Second)"
-            }
-          }
+          "validators.GoDurationMultipleOf(time.Second)"
         ]
       },
-      "disposition": "managed",
       "structural_name": "interim_update_interval",
-      "terraform_name": "interim_update_interval",
       "terraform_type": "string"
     },
     {
@@ -195,83 +118,46 @@
         "computed_optional_required": "required",
         "description": "The name of the profile. 1 to 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether to use usg as a RADIUS accounting server."
       },
-      "disposition": "managed",
-      "structural_name": "use_usg_acct_server",
-      "terraform_name": "use_usg_acct_server"
+      "structural_name": "use_usg_acct_server"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Specifies whether to use usg as a RADIUS authentication server.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "use_usg_auth_server",
-      "terraform_name": "use_usg_auth_server"
+      "structural_name": "use_usg_auth_server"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether to use vlan on wired connections."
       },
-      "disposition": "managed",
-      "structural_name": "vlan_enabled",
-      "terraform_name": "vlan_enabled"
+      "structural_name": "vlan_enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Specifies whether to use vlan on wireless connections. Must be one of `disabled`, `optional`, or `required`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "vlan_wlan_mode",
-      "terraform_name": "vlan_wlan_mode"
+      "structural_name": "vlan_wlan_mode"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id",
     "tls_enabled",
     "x_ca_crts",
     "x_client_crt",
@@ -279,51 +165,5 @@
     "x_client_private_key",
     "x_client_private_key_filename",
     "x_client_private_key_password"
-  ],
-  "format_version": 1,
-  "generator_name": "radius_profile",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the settings with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_radius_profile",
-  "sdk_structs": [
-    "RADIUSProfile"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

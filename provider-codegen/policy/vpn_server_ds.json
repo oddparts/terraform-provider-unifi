@@ -1,4 +1,12 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_vpn_server",
+  "sdk_structs": [
+    "Network"
+  ],
+  "description": "Looks up a VPN server (Settings > VPN > VPN Server) by name or ID. The block of the server's type is set and the others are null. Private keys, pre-shared keys and certificates are not returned.",
+  "site_description": "The name of the site.",
   "claims": [
     {
       "mapping": {
@@ -61,14 +69,12 @@
       ]
     }
   ],
-  "description": "Looks up a VPN server (Settings > VPN > VPN Server) by name or ID. The block of the server's type is set and the others are null. Private keys, pre-shared keys and certificates are not returned.",
   "fields": [
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The ID of the object to look up."
       },
-      "disposition": "managed",
       "structural_name": "_id",
       "terraform_name": "id"
     },
@@ -77,47 +83,29 @@
         "computed_optional_required": "computed_optional",
         "description": "The name of the VPN server to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether the VPN server is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/cidrtypes"
-          },
-          "type": "cidrtypes.IPv4PrefixType{}",
-          "value_type": "cidrtypes.IPv4Prefix"
-        },
+        "custom_type": "cidrtypes.IPv4Prefix",
         "description": "The VPN server subnet in CIDR notation; the address is the server's tunnel IP."
       },
-      "disposition": "managed",
       "structural_name": "ip_subnet",
       "terraform_name": "subnet"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The ID of the RADIUS profile to use for authentication. Applicable to L2TP and OpenVPN server types."
       },
-      "disposition": "managed",
-      "structural_name": "radiusprofile_id",
-      "terraform_name": "radiusprofile_id"
+      "structural_name": "radiusprofile_id"
     }
   ],
-  "format_version": 1,
-  "generator_name": "vpn_server_ds",
   "groupings": [
     {
       "attribute": {
@@ -127,22 +115,18 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Whether custom DNS servers are pushed to VPN clients."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_dns_enabled",
           "terraform_name": "enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "DNS servers pushed to VPN clients.",
             "element_type": {
               "string": {}
             }
           },
-          "disposition": "managed",
           "terraform_name": "servers",
           "terraform_type": "list"
         }
@@ -158,19 +142,15 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Local WAN IP the server is bound to; `any` means all addresses."
           },
-          "disposition": "managed",
           "terraform_name": "ip",
           "terraform_type": "string"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "WAN interface the server uses."
           },
-          "disposition": "managed",
           "terraform_name": "interface",
           "terraform_type": "string"
         }
@@ -186,10 +166,8 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Allow weak ciphers for L2TP connections."
           },
-          "disposition": "managed",
           "structural_name": "l2tp_allow_weak_ciphers",
           "terraform_name": "allow_weak_ciphers"
         }
@@ -205,28 +183,22 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "OpenVPN mode."
           },
-          "disposition": "managed",
           "structural_name": "openvpn_mode",
           "terraform_name": "mode"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Encryption cipher for OpenVPN. One of `AES_256_CBC` or `BF_CBC`."
           },
-          "disposition": "managed",
           "structural_name": "openvpn_encryption_cipher",
           "terraform_name": "encryption_cipher"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Port for the OpenVPN server to listen on. From 1 to 65535."
           },
-          "disposition": "managed",
           "terraform_name": "port",
           "terraform_type": "int64"
         }
@@ -242,19 +214,15 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "WireGuard public key for this server. Computed from the private key."
           },
-          "disposition": "managed",
           "structural_name": "wireguard_public_key",
           "terraform_name": "public_key"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "UDP port for the WireGuard server to listen on. From 1 to 65535."
           },
-          "disposition": "managed",
           "terraform_name": "port",
           "terraform_type": "int64"
         }
@@ -264,10 +232,6 @@
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "auto_scale_enabled",
     "dhcp_relay_enabled",
     "dhcp_relay_servers",
@@ -277,22 +241,18 @@
     "dhcpd_conflict_checking",
     "dhcpd_enabled",
     "dhcpd_gateway",
-    "dhcpd_gateway_enabled",
     "dhcpd_ip_1",
     "dhcpd_ip_2",
     "dhcpd_ip_3",
-    "dhcpd_leasetime",
     "dhcpd_mac_1",
     "dhcpd_mac_2",
     "dhcpd_mac_3",
     "dhcpd_ntp_1",
     "dhcpd_ntp_2",
-    "dhcpd_ntp_enabled",
     "dhcpd_start",
     "dhcpd_stop",
     "dhcpd_tftp_server",
     "dhcpd_time_offset",
-    "dhcpd_time_offset_enabled",
     "dhcpd_unifi_controller",
     "dhcpd_wins_1",
     "dhcpd_wins_2",
@@ -309,23 +269,19 @@
     "dhcpdv6_start",
     "dhcpdv6_stop",
     "dhcpguard_enabled",
-    "domain_name",
     "dpi_enabled",
     "dpigroup_id",
     "exposed_to_site_vpn",
     "firewall_zone_id",
-    "gateway_device",
     "gateway_type",
     "igmp_fastleave",
     "igmp_flood_unknown_multicast",
     "igmp_groupmembership",
     "igmp_maxresponse",
     "igmp_mcrtrexpiretime",
-    "igmp_proxy_downstream_networkconf_ids",
     "igmp_proxy_for",
     "igmp_proxy_upstream",
     "igmp_querier_switches",
-    "igmp_snooping",
     "igmp_supression",
     "interface_mtu",
     "interface_mtu_enabled",
@@ -356,12 +312,9 @@
     "ipsec_separate_ikev2_networks",
     "ipsec_tunnel_ip",
     "ipsec_tunnel_ip_enabled",
-    "ipv6_aliases",
     "ipv6_client_address_assignment",
-    "ipv6_interface_type",
     "ipv6_pd_auto_prefixid_enabled",
     "ipv6_pd_interface",
-    "ipv6_pd_prefixid",
     "ipv6_pd_start",
     "ipv6_pd_stop",
     "ipv6_ra_enabled",
@@ -370,10 +323,8 @@
     "ipv6_ra_valid_lifetime",
     "ipv6_setting_preference",
     "ipv6_single_network_interface",
-    "ipv6_subnet",
     "ipv6_wan_delegation_type",
     "is_nat",
-    "is_wifi_tethering",
     "l3_interface_type",
     "local_vpn_networkconf_ids",
     "local_vpn_subnets",
@@ -418,7 +369,6 @@
     "sdwan_underlay",
     "setting_preference",
     "single_network_lan",
-    "site_id",
     "tagged_networkconf_ids",
     "uid_policy_enabled",
     "uid_policy_name",
@@ -437,7 +387,6 @@
     "uplink_security",
     "uplink_ssid",
     "upnp_enabled",
-    "upnp_lan_enabled",
     "upnp_nat_pmp_enabled",
     "upnp_secure_mode",
     "upnp_wan_interface",
@@ -525,27 +474,5 @@
     "x_wan_ipip_password",
     "x_wan_password",
     "x_wireguard_private_key"
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_vpn_server",
-  "sdk_structs": [
-    "Network"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

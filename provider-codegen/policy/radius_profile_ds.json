@@ -1,48 +1,32 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_radius_profile",
+  "sdk_structs": [
+    "RADIUSProfile"
+  ],
   "description": "Data source for RADIUS profiles.",
+  "id_description": "The ID of this RADIUS profile.",
+  "site_description": "The name of the site the RADIUS profile is associated with.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of this RADIUS profile."
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether RADIUS accounting is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "accounting_enabled",
-      "terraform_name": "accounting_enabled"
+      "structural_name": "accounting_enabled"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether interim updates are enabled."
       },
-      "disposition": "managed",
-      "structural_name": "interim_update_enabled",
-      "terraform_name": "interim_update_enabled"
+      "structural_name": "interim_update_enabled"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-          },
-          "type": "timetypes.GoDurationType{}",
-          "value_type": "timetypes.GoDuration"
-        },
+        "custom_type": "timetypes.GoDuration",
         "description": "The interim update interval, as a Go duration string."
       },
-      "disposition": "managed",
       "structural_name": "interim_update_interval",
-      "terraform_name": "interim_update_interval",
       "terraform_type": "string"
     },
     {
@@ -50,55 +34,36 @@
         "computed_optional_required": "required",
         "description": "The name of the RADIUS profile to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether to use USG as accounting server."
       },
-      "disposition": "managed",
-      "structural_name": "use_usg_acct_server",
-      "terraform_name": "use_usg_acct_server"
+      "structural_name": "use_usg_acct_server"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether to use USG as authentication server."
       },
-      "disposition": "managed",
-      "structural_name": "use_usg_auth_server",
-      "terraform_name": "use_usg_auth_server"
+      "structural_name": "use_usg_auth_server"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Whether VLAN is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "vlan_enabled",
-      "terraform_name": "vlan_enabled"
+      "structural_name": "vlan_enabled"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The VLAN WLAN mode."
       },
-      "disposition": "managed",
-      "structural_name": "vlan_wlan_mode",
-      "terraform_name": "vlan_wlan_mode"
+      "structural_name": "vlan_wlan_mode"
     }
   ],
   "omitted": [
     "acct_servers",
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "auth_servers",
-    "site_id",
     "tls_enabled",
     "x_ca_crts",
     "x_client_crt",
@@ -106,29 +71,5 @@
     "x_client_private_key",
     "x_client_private_key_filename",
     "x_client_private_key_password"
-  ],
-  "format_version": 1,
-  "generator_name": "radius_profile_ds",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the RADIUS profile is associated with."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_radius_profile",
-  "sdk_structs": [
-    "RADIUSProfile"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

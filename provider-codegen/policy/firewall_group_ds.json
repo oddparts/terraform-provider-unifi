@@ -1,12 +1,18 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_firewall_group",
+  "sdk_structs": [
+    "FirewallGroup"
+  ],
   "description": "Looks up a firewall group (an IP address or port list) by name or ID.",
+  "site_description": "The name of the site.",
   "fields": [
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The ID of the object to look up."
       },
-      "disposition": "managed",
       "structural_name": "_id",
       "terraform_name": "id"
     },
@@ -15,66 +21,28 @@
         "computed_optional_required": "computed_optional",
         "description": "The name of the firewall group to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The type of the firewall group: `address-group`, `port-group` or `ipv6-address-group`."
       },
-      "disposition": "managed",
       "structural_name": "group_type",
       "terraform_name": "type"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The members of the firewall group.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "The members of the firewall group."
       },
-      "disposition": "managed",
       "structural_name": "group_members",
       "terraform_name": "members",
       "terraform_type": "set"
     }
   ],
-  "format_version": 1,
-  "generator_name": "firewall_group_ds",
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "description",
-    "site_id",
     "source",
     "update_interval_seconds",
     "url"
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_firewall_group",
-  "sdk_structs": [
-    "FirewallGroup"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

@@ -1,90 +1,55 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_static_route",
+  "sdk_structs": [
+    "Routing"
+  ],
   "controller": {
     "endpoint": "rest/routing"
   },
   "description": "Manages a static route for the USG.",
+  "id_description": "The ID of the static route.",
+  "site_description": "The name of the site to associate the static route with.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the static route.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Whether the static route is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The MAC address of the gateway device, used when `gateway_type` is `switch`.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                }
-              ],
-              "schema_definition": "validators.MACAddressValidator()"
-            }
-          }
+          "validators.MACAddressValidator()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "gateway_device",
-      "terraform_name": "gateway_device"
+      "structural_name": "gateway_device"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "default"
-        },
+        "default": "default",
         "description": "The type of gateway for the static route. Can be `default` or `switch`."
       },
-      "disposition": "managed",
-      "structural_name": "gateway_type",
-      "terraform_name": "gateway_type"
+      "structural_name": "gateway_type"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the static route. 1 to 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The distance of the static route. From 1 to 255."
       },
-      "disposition": "managed",
       "structural_name": "static-route_distance",
       "terraform_name": "distance"
     },
@@ -93,7 +58,6 @@
         "computed_optional_required": "optional",
         "description": "The interface of the static route (only valid for `interface-route` type). This can be `WAN1`, `WAN2`, or a network ID."
       },
-      "disposition": "managed",
       "structural_name": "static-route_interface",
       "terraform_name": "interface"
     },
@@ -102,50 +66,21 @@
         "computed_optional_required": "required",
         "description": "The network subnet address. Must use the same IP version as `next_hop`.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                }
-              ],
-              "schema_definition": "validators.CIDRValidator()"
-            }
-          }
+          "validators.CIDRValidator()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "static-route_network",
       "terraform_name": "network"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
-          },
-          "type": "iptypes.IPAddressType{}",
-          "value_type": "iptypes.IPAddress"
-        },
+        "custom_type": "iptypes.IPAddress",
         "description": "The next hop of the static route (only valid for `nexthop-route` type). Accepts IPv4 or IPv6 addresses.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                },
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                }
-              ],
-              "schema_definition": "stringvalidator.Any(validators.IPv4Validator(), validators.IPv6Validator())"
-            }
-          }
+          "stringvalidator.Any(validators.IPv4Validator(), validators.IPv6Validator())"
         ]
       },
-      "disposition": "managed",
       "structural_name": "static-route_nexthop",
       "terraform_name": "next_hop"
     },
@@ -154,63 +89,11 @@
         "computed_optional_required": "required",
         "description": "The type of static route. Can be `interface-route`, `nexthop-route`, or `blackhole`."
       },
-      "disposition": "managed",
       "structural_name": "static-route_type",
       "terraform_name": "type"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id",
     "type"
-  ],
-  "format_version": 1,
-  "generator_name": "static_route",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the static route with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_static_route",
-  "sdk_structs": [
-    "Routing"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

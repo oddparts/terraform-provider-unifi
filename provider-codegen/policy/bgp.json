@@ -1,4 +1,17 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_bgp",
+  "sdk_structs": [
+    "BGPConfig"
+  ],
+  "controller": {
+    "endpoint": "v2/api/site/{site}/bgp/config",
+    "import_id": "{site}"
+  },
+  "description": "Manages BGP configuration for the UniFi Controller. Configuration can be provided either as a raw FRR config string via `config`, or via structured attributes (`asn`, `router_id`, `peers`) which render a config from a template.",
+  "id_description": "The ID of the BGP configuration.",
+  "site_description": "The name of the site to associate the BGP configuration with.",
   "provider_filled_wires": [
     {
       "structural_name": "frr_bgpd_config",
@@ -9,96 +22,43 @@
       "reason": "The controller refuses a create without uploaded_file_name, but the provider supplies it: policy declares a static schema default of \"frr.conf\" for upload_file_name, which the framework fills whenever a config omits it, so the attribute stays Optional+Computed rather than forced Required."
     }
   ],
-  "controller": {
-    "endpoint": "v2/api/site/{site}/bgp/config",
-    "import_id": "{site}"
-  },
-  "description": "Manages BGP configuration for the UniFi Controller. Configuration can be provided either as a raw FRR config string via `config`, or via structured attributes (`asn`, `router_id`, `peers`) which render a config from a template.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the BGP configuration.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "BGP Configuration"
-        },
+        "default": "BGP Configuration",
         "description": "Description of the BGP configuration."
       },
-      "disposition": "managed",
-      "structural_name": "description",
-      "terraform_name": "description"
+      "structural_name": "description"
     },
     {
       "attribute": {
         "description": "The MAC address of the device the controller associates with this BGP configuration."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "device_mac",
-      "terraform_name": "device_mac"
+      "structural_name": "device_mac"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Enable BGP routing."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "description": "Whether the controller reports an error with this BGP configuration."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "error",
-      "terraform_name": "error"
+      "structural_name": "error"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The raw FRRouting BGP daemon configuration. Conflicts with `asn`, `router_id`, and `peers`.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                },
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/path"
-                }
-              ],
-              "schema_definition": "stringvalidator.ConflictsWith(path.MatchRoot(\"asn\"), path.MatchRoot(\"router_id\"), path.MatchRoot(\"peers\"))"
-            }
-          }
+          "stringvalidator.ConflictsWith(path.MatchRoot(\"asn\"), path.MatchRoot(\"router_id\"), path.MatchRoot(\"peers\"))"
         ]
       },
-      "disposition": "managed",
       "structural_name": "frr_bgpd_config",
       "terraform_name": "config"
     },
@@ -106,85 +66,43 @@
       "attribute": {
         "description": "The most recent error the controller reports for this BGP configuration."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "last_error",
-      "terraform_name": "last_error"
+      "structural_name": "last_error"
     },
     {
       "attribute": {
         "description": "Whether the controller redistributes BGP routes to SD-WAN."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "redistribute_to_sd_wan",
-      "terraform_name": "redistribute_to_sd_wan"
+      "structural_name": "redistribute_to_sd_wan"
     },
     {
       "attribute": {
         "description": "How the controller redistributes BGP routes to SD-WAN."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "redistribute_to_sd_wan_type",
-      "terraform_name": "redistribute_to_sd_wan_type"
+      "structural_name": "redistribute_to_sd_wan_type"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": "frr.conf"
-        },
+        "default": "frr.conf",
         "description": "The name of the uploaded configuration file."
       },
-      "disposition": "managed",
       "structural_name": "uploaded_file_name",
       "terraform_name": "upload_file_name"
     }
   ],
-  "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "bgp",
   "provider_owned": [
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The BGP Autonomous System Number. Conflicts with `config`. From 1 to 4294967295. Requires `router_id` and `peers`.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                },
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/path"
-                }
-              ],
-              "schema_definition": "int64validator.AlsoRequires(path.MatchRoot(\"router_id\"), path.MatchRoot(\"peers\"))"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                }
-              ],
-              "schema_definition": "int64validator.Between(1, 4294967295)"
-            }
-          }
+          "int64validator.AlsoRequires(path.MatchRoot(\"router_id\"), path.MatchRoot(\"peers\"))",
+          "int64validator.Between(1, 4294967295)"
         ]
       },
-      "disposition": "managed",
-      "generated": true,
-      "wire": ["frr_bgpd_config"],
+      "wire": [
+        "frr_bgpd_config"
+      ],
       "terraform_name": "asn",
       "terraform_type": "int64"
     },
@@ -206,16 +124,7 @@
                 "computed_optional_required": "required",
                 "description": "The remote Autonomous System Number for this peer group. From 1 to 4294967295.",
                 "validators": [
-                  {
-                    "custom": {
-                      "imports": [
-                        {
-                          "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                        }
-                      ],
-                      "schema_definition": "int64validator.Between(1, 4294967295)"
-                    }
-                  }
+                  "int64validator.Between(1, 4294967295)"
                 ]
               },
               "name": "remote_as"
@@ -240,9 +149,9 @@
           ]
         }
       },
-      "disposition": "managed",
-      "generated": true,
-      "wire": ["frr_bgpd_config"],
+      "wire": [
+        "frr_bgpd_config"
+      ],
       "terraform_name": "peers",
       "terraform_type": "list_nested"
     },
@@ -251,68 +160,14 @@
         "computed_optional_required": "optional",
         "description": "The BGP router ID (typically an IP address). Conflicts with `config`. Requires `asn` and `peers`.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                },
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/path"
-                }
-              ],
-              "schema_definition": "stringvalidator.AlsoRequires(path.MatchRoot(\"asn\"), path.MatchRoot(\"peers\"))"
-            }
-          }
+          "stringvalidator.AlsoRequires(path.MatchRoot(\"asn\"), path.MatchRoot(\"peers\"))"
         ]
       },
-      "disposition": "managed",
-      "generated": true,
-      "wire": ["frr_bgpd_config"],
+      "wire": [
+        "frr_bgpd_config"
+      ],
       "terraform_name": "router_id",
       "terraform_type": "string"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the BGP configuration with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
     }
-  ],
-  "resource": "unifi_bgp",
-  "sdk_structs": [
-    "BGPConfig"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

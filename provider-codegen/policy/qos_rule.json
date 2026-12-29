@@ -2,7 +2,6 @@
   "format_version": 1,
   "surface_kind": "managed_resource",
   "resource": "unifi_qos_rule",
-  "generator_name": "qos_rule",
   "sdk_structs": [
     "QOSRule"
   ],
@@ -10,33 +9,11 @@
     "endpoint": "v2/api/site/{site}/qos-rules"
   },
   "description": "Manages a QoS rule, which limits the bandwidth of matching traffic, gives it priority, or both. The rules are in the policy table under Settings in the UniFi UI. The gateway applies them, so the site needs one that supports QoS rules.",
+  "id_description": "The ID of the QoS rule.",
+  "site_description": "The name of the UniFi site. Defaults to the site configured in the provider.",
   "fields": [
     {
-      "structural_name": "_id",
-      "terraform_name": "id",
-      "disposition": "managed",
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the QoS rule.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
       "structural_name": "destination",
-      "terraform_name": "destination",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "Which traffic the rule applies to."
@@ -44,58 +21,28 @@
       "fields": [
         {
           "structural_name": "app_category_ids",
-          "terraform_name": "app_category_ids",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "IDs of the application categories to match. Required when `matching_target` is `APP_CATEGORY`, and only used then.",
-            "element_type": {
-              "int64": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
         {
           "structural_name": "app_ids",
-          "terraform_name": "app_ids",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "IDs of the applications to match. Required when `matching_target` is `APP`, and only used then.",
-            "element_type": {
-              "int64": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
         {
           "structural_name": "iid",
-          "terraform_name": "iid",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The IPv6 interface identifier to match when `matching_target` is `IID`, with its mask, for example `::10/::ffff:ffff:ffff:ffff`."
@@ -103,8 +50,6 @@
         },
         {
           "structural_name": "ip_group_id",
-          "terraform_name": "ip_group_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The ID of a `unifi_firewall_group` of addresses to match when `matching_target` is `IP`. Set this or `ips`."
@@ -112,33 +57,17 @@
         },
         {
           "structural_name": "ips",
-          "terraform_name": "ips",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "IP addresses and subnets to match when `matching_target` is `IP`. Set this or `ip_group_id`.",
-            "element_type": {
-              "string": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
         {
           "structural_name": "matching_target",
-          "terraform_name": "matching_target",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "What to match: `ANY`, `APP`, `APP_CATEGORY`, `IP`, `IID`, `REGION` or `WEB`."
@@ -146,13 +75,10 @@
         },
         {
           "structural_name": "matching_target_type",
-          "terraform_name": "matching_target_type",
           "disposition": "omitted"
         },
         {
           "structural_name": "port",
-          "terraform_name": "port",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Port or ports to match: one port (`443`), or a comma-separated list of ports and ranges (`80,443,8000-8100`). Conflicts with `port_group_id`. Leave both unset to match any port."
@@ -160,8 +86,6 @@
         },
         {
           "structural_name": "port_group_id",
-          "terraform_name": "port_group_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The ID of a `unifi_firewall_group` of ports to match. Conflicts with `port`."
@@ -169,63 +93,32 @@
         },
         {
           "structural_name": "port_matching_type",
-          "terraform_name": "port_matching_type",
           "disposition": "omitted"
         },
         {
           "structural_name": "regions",
-          "terraform_name": "regions",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Countries to match, as two-letter codes such as `NZ`. Required when `matching_target` is `REGION`, and only used then.",
-            "element_type": {
-              "string": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
         {
           "structural_name": "web_domains",
-          "terraform_name": "web_domains",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Domains to match when `matching_target` is `WEB`. Set this or `web_group_id`.",
-            "element_type": {
-              "string": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
         {
           "structural_name": "web_group_id",
-          "terraform_name": "web_group_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The ID of a group of domains to match when `matching_target` is `WEB`. Set this or `web_domains`."
@@ -233,15 +126,12 @@
         },
         {
           "structural_name": "web_matching_type",
-          "terraform_name": "web_matching_type",
           "disposition": "omitted"
         }
       ]
     },
     {
       "structural_name": "download_burst",
-      "terraform_name": "download_burst",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "Whether downloads may briefly go over the limit: `OFF`, `SHORT` or `LONG`. `OFF` when unset."
@@ -249,8 +139,6 @@
     },
     {
       "structural_name": "download_limit_kbps",
-      "terraform_name": "download_limit_kbps",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "Download limit in kilobits per second. Not allowed when `objective` is `PRIORITIZE`."
@@ -258,20 +146,14 @@
     },
     {
       "structural_name": "enabled",
-      "terraform_name": "enabled",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether the rule is enabled. Defaults to `true`.",
-        "default": {
-          "static": true
-        }
+        "default": true
       }
     },
     {
       "structural_name": "index",
-      "terraform_name": "index",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed",
         "description": "The rule's position among the site's QoS rules, assigned by the controller. **Read-only:** the controller puts a new rule last and ignores an index sent to it. To create rules in a given order, chain them with `depends_on`; to move an existing rule, reorder the rules in the UniFi UI."
@@ -279,8 +161,6 @@
     },
     {
       "structural_name": "name",
-      "terraform_name": "name",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the rule."
@@ -288,8 +168,6 @@
     },
     {
       "structural_name": "objective",
-      "terraform_name": "objective",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "What the rule does with matching traffic: `LIMIT`, `PRIORITIZE` or `LIMIT_AND_PRIORITIZE`."
@@ -297,9 +175,6 @@
     },
     {
       "structural_name": "schedule",
-      "terraform_name": "schedule",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "When the rule is in force. A rule without a schedule is always in force."
@@ -307,8 +182,6 @@
       "fields": [
         {
           "structural_name": "date",
-          "terraform_name": "date",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The date a `ONE_TIME_ONLY` schedule runs on, as `YYYY-MM-DD`."
@@ -316,8 +189,6 @@
         },
         {
           "structural_name": "date_end",
-          "terraform_name": "date_end",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Last date a `CUSTOM` schedule is in force, as `YYYY-MM-DD`."
@@ -325,8 +196,6 @@
         },
         {
           "structural_name": "date_start",
-          "terraform_name": "date_start",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "First date a `CUSTOM` schedule is in force, as `YYYY-MM-DD`."
@@ -334,8 +203,6 @@
         },
         {
           "structural_name": "mode",
-          "terraform_name": "mode",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "How the schedule repeats: `ALWAYS`, `EVERY_DAY`, `EVERY_WEEK`, `ONE_TIME_ONLY` or `CUSTOM`."
@@ -343,54 +210,27 @@
         },
         {
           "structural_name": "repeat_on_days",
-          "terraform_name": "repeat_on_days",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Days an `EVERY_WEEK` or `CUSTOM` schedule runs on: `sun`, `mon`, `tue`, `wed`, `thu`, `fri` or `sat`.",
-            "element_type": {
-              "string": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
         {
           "structural_name": "time_all_day",
-          "terraform_name": "time_all_day",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Whether an `EVERY_WEEK` or `CUSTOM` schedule covers the whole day. The controller then ignores the time range. `false` when unset.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/planmodifiers"
-                    }
-                  ],
-                  "schema_definition": "planmodifiers.FalseWhenUnset{}"
-                }
-              }
+              "planmodifiers.FalseWhenUnset{}"
             ]
           }
         },
         {
           "structural_name": "time_range_end",
-          "terraform_name": "time_range_end",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "End of the daily time range, as `HH:MM` on a 24-hour clock. `24:00` is the end of the day."
@@ -398,8 +238,6 @@
         },
         {
           "structural_name": "time_range_start",
-          "terraform_name": "time_range_start",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Start of the daily time range, as `HH:MM` on a 24-hour clock."
@@ -409,9 +247,6 @@
     },
     {
       "structural_name": "source",
-      "terraform_name": "source",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "Which clients or networks the rule applies to."
@@ -419,33 +254,17 @@
       "fields": [
         {
           "structural_name": "client_macs",
-          "terraform_name": "client_macs",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "MAC addresses of the clients to match. Required when `matching_target` is `CLIENT`, and only used then.",
-            "element_type": {
-              "string": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
         {
           "structural_name": "matching_target",
-          "terraform_name": "matching_target",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "What to match: `ANY`, `CLIENT` or `NETWORK`."
@@ -453,26 +272,12 @@
         },
         {
           "structural_name": "network_ids",
-          "terraform_name": "network_ids",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "IDs of the networks to match. Required when `matching_target` is `NETWORK`, and only used then.",
-            "element_type": {
-              "string": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         }
@@ -480,8 +285,6 @@
     },
     {
       "structural_name": "upload_burst",
-      "terraform_name": "upload_burst",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "Whether uploads may briefly go over the limit: `OFF`, `SHORT` or `LONG`. `OFF` when unset."
@@ -489,8 +292,6 @@
     },
     {
       "structural_name": "upload_limit_kbps",
-      "terraform_name": "upload_limit_kbps",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "Upload limit in kilobits per second. Not allowed when `objective` is `PRIORITIZE`."
@@ -499,7 +300,6 @@
     {
       "structural_name": "wan_or_vpn_network",
       "terraform_name": "wan_or_vpn_network_id",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The ID of the WAN, VPN client or site-to-site VPN network whose traffic the rule applies to. Leave unset for all of them."
@@ -507,53 +307,9 @@
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "cloud_template",
     "origin_id",
     "origin_type",
-    "predefined",
-    "site_id"
-  ],
-  "provider_owned": [
-    {
-      "terraform_name": "site",
-      "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the UniFi site. Defaults to the site configured in the provider.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "terraform_name": "timeouts",
-      "disposition": "managed",
-      "generated": false
-    }
+    "predefined"
   ]
 }

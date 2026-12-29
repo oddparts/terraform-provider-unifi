@@ -1,4 +1,14 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_client",
+  "sdk_structs": [
+    "Client",
+    "ClientGroup"
+  ],
+  "description": "Retrieves properties of a client of the network by MAC address.",
+  "id_description": "The ID of the client.",
+  "site_description": "The name of the site the client is associated with.",
   "claims": [
     {
       "mapping": {
@@ -15,163 +25,89 @@
       ]
     }
   ],
-  "description": "Retrieves properties of a client of the network by MAC address.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the client."
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether this client should be blocked from the network."
       },
-      "disposition": "managed",
-      "structural_name": "blocked",
-      "terraform_name": "blocked"
+      "structural_name": "blocked"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The display name of the client."
       },
-      "disposition": "managed",
-      "structural_name": "display_name",
-      "terraform_name": "display_name"
+      "structural_name": "display_name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-          },
-          "type": "hwtypes.MACAddressType{}",
-          "value_type": "hwtypes.MACAddress"
-        },
+        "custom_type": "hwtypes.MACAddress",
         "description": "The MAC address of the access point to which this client should be fixed."
       },
-      "disposition": "managed",
-      "structural_name": "fixed_ap_mac",
-      "terraform_name": "fixed_ap_mac"
+      "structural_name": "fixed_ap_mac"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
-          },
-          "type": "iptypes.IPv4AddressType{}",
-          "value_type": "iptypes.IPv4Address"
-        },
+        "custom_type": "iptypes.IPv4Address",
         "description": "A fixed IPv4 address for this client."
       },
-      "disposition": "managed",
-      "structural_name": "fixed_ip",
-      "terraform_name": "fixed_ip"
+      "structural_name": "fixed_ip"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The hostname of the client."
       },
-      "disposition": "managed",
-      "structural_name": "hostname",
-      "terraform_name": "hostname"
+      "structural_name": "hostname"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies the local DNS record for this client."
       },
-      "disposition": "managed",
-      "structural_name": "local_dns_record",
-      "terraform_name": "local_dns_record"
+      "structural_name": "local_dns_record"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-          },
-          "type": "hwtypes.MACAddressType{}",
-          "value_type": "hwtypes.MACAddress"
-        },
+        "custom_type": "hwtypes.MACAddress",
         "description": "The MAC address of the client."
       },
-      "disposition": "managed",
-      "structural_name": "mac",
-      "terraform_name": "mac"
+      "structural_name": "mac"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The name of the client."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The network ID for this client."
       },
-      "disposition": "managed",
       "terraform_name": "network_id",
       "terraform_type": "string"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "List of network members group names for this client.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "List of network members group names for this client."
       },
-      "disposition": "managed",
       "structural_name": "network_members_group_ids",
       "terraform_name": "groups",
       "terraform_type": "list"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "A note with additional information for the client."
       },
-      "disposition": "managed",
-      "structural_name": "note",
-      "terraform_name": "note"
+      "structural_name": "note"
     }
   ],
   "omitted": [
-    "ClientGroup._id",
-    "ClientGroup.attr_hidden",
-    "ClientGroup.attr_hidden_id",
-    "ClientGroup.attr_no_delete",
-    "ClientGroup.attr_no_edit",
-    "ClientGroup.site_id",
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "fixed_ap_enabled",
     "last_ip",
     "last_seen",
     "local_dns_record_enabled",
-    "site_id",
     "use_fixedip",
     "virtual_network_override_enabled"
   ],
-  "format_version": 1,
-  "generator_name": "client_ds",
   "groupings": [
     {
       "attribute": {
@@ -181,39 +117,30 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The ID of the client group."
           },
-          "disposition": "managed",
           "structural_name": "usergroup_id",
           "terraform_name": "id"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The name of the client group."
           },
-          "disposition": "managed",
           "structural_name": "name",
-          "structural_source": "ClientGroup",
-          "terraform_name": "name"
+          "structural_source": "ClientGroup"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Maximum upload rate in kbps."
           },
-          "disposition": "managed",
           "structural_name": "qos_rate_max_up",
           "structural_source": "ClientGroup",
           "terraform_name": "max_up"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Maximum download rate in kbps."
           },
-          "disposition": "managed",
           "structural_name": "qos_rate_max_down",
           "structural_source": "ClientGroup",
           "terraform_name": "max_down"
@@ -222,28 +149,5 @@
       "terraform_name": "qos_rate",
       "terraform_type": "single_nested"
     }
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the client is associated with."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_client",
-  "sdk_structs": [
-    "Client",
-    "ClientGroup"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

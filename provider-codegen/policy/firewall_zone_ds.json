@@ -1,95 +1,67 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_firewall_zone",
+  "sdk_structs": [
+    "FirewallZone"
+  ],
   "description": "Data source for UniFi firewall zones (zone-based firewall, UniFi Network 8.x+). Use this to look up zone IDs by name for use in `unifi_firewall_policy` resources.",
+  "id_description": "The ID of the firewall zone.",
+  "site_description": "The name of the UniFi site.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the firewall zone."
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
         "description": "The cloud template this zone was deployed from, as the controller records it."
       },
-      "disposition": "managed",
       "structural_name": "cloud_template",
-      "terraform_name": "cloud_template",
       "fields": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Whether the template allows local overrides."
           },
-          "disposition": "managed",
-          "structural_name": "allow_overrides",
-          "terraform_name": "allow_overrides"
+          "structural_name": "allow_overrides"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The template configuration ID."
           },
-          "disposition": "managed",
-          "structural_name": "config_id",
-          "terraform_name": "config_id"
+          "structural_name": "config_id"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Whether the object is detached from the template."
           },
-          "disposition": "managed",
-          "structural_name": "detached",
-          "terraform_name": "detached"
+          "structural_name": "detached"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The orchestration ID."
           },
-          "disposition": "managed",
-          "structural_name": "orchestration_id",
-          "terraform_name": "orchestration_id"
+          "structural_name": "orchestration_id"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The template order."
           },
-          "disposition": "managed",
-          "structural_name": "order",
-          "terraform_name": "order"
+          "structural_name": "order"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The organization ID."
           },
-          "disposition": "managed",
-          "structural_name": "organization_id",
-          "terraform_name": "organization_id"
+          "structural_name": "organization_id"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The template revision ID."
           },
-          "disposition": "managed",
-          "structural_name": "revision_id",
-          "terraform_name": "revision_id"
+          "structural_name": "revision_id"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The template ID."
           },
-          "disposition": "managed",
-          "structural_name": "template_id",
-          "terraform_name": "template_id"
+          "structural_name": "template_id"
         }
       ]
     },
@@ -98,64 +70,24 @@
         "computed_optional_required": "required",
         "description": "The display name of the firewall zone (e.g. `Internal`, `External`)."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "List of network IDs assigned to this zone.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "List of network IDs assigned to this zone."
       },
-      "disposition": "managed",
       "structural_name": "network_ids",
-      "terraform_name": "network_ids",
       "terraform_type": "list"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The internal key of the zone (e.g. `lan`, `wan`)."
       },
-      "disposition": "managed",
-      "structural_name": "zone_key",
-      "terraform_name": "zone_key"
+      "structural_name": "zone_key"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "default_zone",
-    "external_id",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "firewall_zone_ds",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the UniFi site."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_firewall_zone",
-  "sdk_structs": [
-    "FirewallZone"
-  ],
-  "surface_kind": "data_source"
+    "external_id"
+  ]
 }

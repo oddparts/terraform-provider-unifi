@@ -2,7 +2,6 @@
   "format_version": 1,
   "surface_kind": "managed_resource",
   "resource": "unifi_firewall_zone",
-  "generator_name": "firewall_zone",
   "sdk_structs": [
     "FirewallZone"
   ],
@@ -10,115 +9,67 @@
     "endpoint": "v2/api/site/{site}/firewall/zone"
   },
   "description": "Manages a zone-based firewall zone (UniFi OS 8.x+). Create a zone and attach networks to it, then reference its `id` from `unifi_firewall_policy`.",
+  "id_description": "The ID of the firewall zone.",
+  "site_description": "The name of the site the zone belongs to.",
   "fields": [
-    {
-      "structural_name": "_id",
-      "terraform_name": "id",
-      "disposition": "managed",
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the firewall zone.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
     {
       "attribute": {
         "description": "The cloud template this zone was deployed from, as the controller records it."
       },
-      "disposition": "managed",
-      "settability": "derived",
       "structural_name": "cloud_template",
-      "terraform_name": "cloud_template",
       "fields": [
         {
           "attribute": {
             "description": "Whether the template allows local overrides."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "allow_overrides",
-          "terraform_name": "allow_overrides"
+          "structural_name": "allow_overrides"
         },
         {
           "attribute": {
             "description": "The template configuration ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "config_id",
-          "terraform_name": "config_id"
+          "structural_name": "config_id"
         },
         {
           "attribute": {
             "description": "Whether the object is detached from the template."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "detached",
-          "terraform_name": "detached"
+          "structural_name": "detached"
         },
         {
           "attribute": {
             "description": "The orchestration ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "orchestration_id",
-          "terraform_name": "orchestration_id"
+          "structural_name": "orchestration_id"
         },
         {
           "attribute": {
             "description": "The template order."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "order",
-          "terraform_name": "order"
+          "structural_name": "order"
         },
         {
           "attribute": {
             "description": "The organization ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "organization_id",
-          "terraform_name": "organization_id"
+          "structural_name": "organization_id"
         },
         {
           "attribute": {
             "description": "The template revision ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "revision_id",
-          "terraform_name": "revision_id"
+          "structural_name": "revision_id"
         },
         {
           "attribute": {
             "description": "The template ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "template_id",
-          "terraform_name": "template_id"
+          "structural_name": "template_id"
         }
       ]
     },
     {
       "structural_name": "default_zone",
-      "terraform_name": "default_zone",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed",
         "description": "Whether this is a controller default zone."
@@ -126,8 +77,6 @@
     },
     {
       "structural_name": "name",
-      "terraform_name": "name",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the firewall zone."
@@ -135,84 +84,24 @@
     },
     {
       "structural_name": "network_ids",
-      "terraform_name": "network_ids",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "IDs of the networks assigned to this zone.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "IDs of the networks assigned to this zone."
       }
     },
     {
       "structural_name": "zone_key",
-      "terraform_name": "zone_key",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed",
         "description": "The controller-assigned key of the zone.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       }
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "external_id",
-    "site_id"
-  ],
-  "provider_owned": [
-    {
-      "terraform_name": "site",
-      "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the zone belongs to.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "terraform_name": "timeouts",
-      "disposition": "managed",
-      "generated": false
-    }
+    "external_id"
   ]
 }

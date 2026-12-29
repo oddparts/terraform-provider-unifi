@@ -1,4 +1,10 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_radius_user",
+  "sdk_structs": [
+    "Account"
+  ],
   "controller": {
     "endpoint": "rest/account",
     "aliases": [
@@ -6,43 +12,21 @@
     ]
   },
   "description": "Manages a RADIUS user account\n\nTo authenticate devices based on MAC address, use the MAC address as the username and password under client creation.\nConvert lowercase letters to uppercase, and also remove colons or periods from the MAC address.\n\nATTENTION: If the user profile does not include a VLAN, the client will fall back to the untagged VLAN.\n\nNOTE: MAC-based authentication accounts can only be used for wireless and wired clients. L2TP remote access does not apply.",
+  "id_description": "The ID of the account.",
+  "site_description": "The name of the site to associate the account with.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the account.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the account."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "ID of the network for this account. When set and `vlan` is omitted, the account inherits that network's VLAN (so RADIUS/MAB VLAN assignment is applied)."
       },
-      "disposition": "managed",
       "structural_name": "networkconf_id",
       "terraform_name": "network_id"
     },
@@ -51,131 +35,49 @@
         "computed_optional_required": "optional",
         "description": "The tunnel configuration type. Can be `vpn`, `802.1x`, or `custom`.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                }
-              ],
-              "schema_definition": "stringvalidator.OneOf(\"vpn\", \"802.1x\", \"custom\")"
-            }
-          }
+          "stringvalidator.OneOf(\"vpn\", \"802.1x\", \"custom\")"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "tunnel_config_type",
-      "terraform_name": "tunnel_config_type"
+      "structural_name": "tunnel_config_type"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": 6
-        },
+        "default": 6,
         "description": "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2. From 1 to 15."
       },
-      "disposition": "managed",
-      "structural_name": "tunnel_medium_type",
-      "terraform_name": "tunnel_medium_type"
+      "structural_name": "tunnel_medium_type"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": 3
-        },
+        "default": 3,
         "description": "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.1. Valid values are 1-13; `13` (VLAN) is the most common."
       },
-      "disposition": "managed",
-      "structural_name": "tunnel_type",
-      "terraform_name": "tunnel_type"
+      "structural_name": "tunnel_type"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN. From 2 to 4009.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                }
-              ],
-              "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "int64planmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "vlan",
-      "terraform_name": "vlan"
+      "structural_name": "vlan"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The password of the account."
       },
-      "disposition": "managed",
       "structural_name": "x_password",
       "terraform_name": "password"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "filter_ids",
     "ip",
-    "site_id",
     "ulp_user_id"
-  ],
-  "format_version": 1,
-  "generator_name": "radius_user",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the account with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_radius_user",
-  "sdk_structs": [
-    "Account"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

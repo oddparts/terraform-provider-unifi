@@ -1,200 +1,142 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_device",
+  "sdk_structs": [
+    "Device"
+  ],
   "controller": {
     "endpoint": "stat/device",
     "import_id": "{mac}"
   },
   "description": "`unifi_device` manages a device of the network.\n\nDevices are adopted by the controller, so it is not possible for this resource to be created through Terraform, the create operation instead will simply start managing the device specified by MAC address. It's safer to start this process with an explicit import of the device.",
+  "site_description": "The name of the site to associate the device with.",
   "fields": [
     {
       "attribute": {
         "computed_optional_required": "computed",
         "description": "Whether the device is adopted."
       },
-      "disposition": "managed",
-      "structural_name": "adopted",
-      "terraform_name": "adopted"
+      "structural_name": "adopted"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Band steering mode; valid values are `off`, `equal`, and `prefer_5g`."
       },
-      "disposition": "managed",
-      "structural_name": "bandsteering_mode",
-      "terraform_name": "bandsteering_mode"
+      "structural_name": "bandsteering_mode"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Network configuration for the device."
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable network bonding."
           },
-          "disposition": "managed",
-          "structural_name": "bonding_enabled",
-          "terraform_name": "bonding_enabled"
+          "structural_name": "bonding_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Primary DNS server."
           },
-          "disposition": "managed",
-          "structural_name": "dns1",
-          "terraform_name": "dns1"
+          "structural_name": "dns1"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Secondary DNS server."
           },
-          "disposition": "managed",
-          "structural_name": "dns2",
-          "terraform_name": "dns2"
+          "structural_name": "dns2"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "DNS suffix."
           },
-          "disposition": "managed",
-          "structural_name": "dnssuffix",
-          "terraform_name": "dnssuffix"
+          "structural_name": "dnssuffix"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Gateway address (for static configuration)."
           },
-          "disposition": "managed",
-          "structural_name": "gateway",
-          "terraform_name": "gateway"
+          "structural_name": "gateway"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "IP address (for static configuration)."
           },
-          "disposition": "managed",
-          "structural_name": "ip",
-          "terraform_name": "ip"
+          "structural_name": "ip"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Network mask (for static configuration)."
           },
-          "disposition": "managed",
-          "structural_name": "netmask",
-          "terraform_name": "netmask"
+          "structural_name": "netmask"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Network configuration type (dhcp or static)."
           },
-          "disposition": "managed",
-          "structural_name": "type",
-          "terraform_name": "type"
+          "structural_name": "type"
         }
       ],
-      "structural_name": "config_network",
-      "terraform_name": "config_network",
-      "terraform_type": "single_nested"
+      "structural_name": "config_network"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Specifies whether this device should be disabled."
       },
-      "disposition": "managed",
-      "structural_name": "disabled",
-      "terraform_name": "disabled"
+      "structural_name": "disabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Enable flow control."
       },
-      "disposition": "managed",
-      "structural_name": "flowctrl_enabled",
-      "terraform_name": "flowctrl_enabled"
+      "structural_name": "flowctrl_enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Enable jumbo frames."
       },
-      "disposition": "managed",
-      "structural_name": "jumboframe_enabled",
-      "terraform_name": "jumboframe_enabled"
+      "structural_name": "jumboframe_enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "LCM brightness (1-100)."
       },
-      "disposition": "managed",
-      "structural_name": "lcm_brightness",
-      "terraform_name": "lcm_brightness"
+      "structural_name": "lcm_brightness"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Override LCM brightness."
       },
-      "disposition": "managed",
-      "structural_name": "lcm_brightness_override",
-      "terraform_name": "lcm_brightness_override"
+      "structural_name": "lcm_brightness_override"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-          },
-          "type": "timetypes.GoDurationType{}",
-          "value_type": "timetypes.GoDuration"
-        },
+        "custom_type": "timetypes.GoDuration",
         "description": "LCM idle timeout, as a Go duration string (e.g. `10m`, `600s`).",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                },
-                {
-                  "path": "time"
-                }
-              ],
-              "schema_definition": "validators.GoDurationBetween(10*time.Second, 3600*time.Second)"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                },
-                {
-                  "path": "time"
-                }
-              ],
-              "schema_definition": "validators.GoDurationMultipleOf(time.Second)"
-            }
-          }
+          "validators.GoDurationBetween(10*time.Second, 3600*time.Second)",
+          "validators.GoDurationMultipleOf(time.Second)"
         ]
       },
-      "disposition": "managed",
       "structural_name": "lcm_idle_timeout",
-      "terraform_name": "lcm_idle_timeout",
       "terraform_type": "string"
     },
     {
@@ -202,203 +144,115 @@
         "computed_optional_required": "computed_optional",
         "description": "Override LCM idle timeout."
       },
-      "disposition": "managed",
-      "structural_name": "lcm_idle_timeout_override",
-      "terraform_name": "lcm_idle_timeout_override"
+      "structural_name": "lcm_idle_timeout_override"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "LCM night mode begin time (HH:MM format)."
       },
-      "disposition": "managed",
-      "structural_name": "lcm_night_mode_begins",
-      "terraform_name": "lcm_night_mode_begins"
+      "structural_name": "lcm_night_mode_begins"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "LCM night mode end time (HH:MM format)."
       },
-      "disposition": "managed",
-      "structural_name": "lcm_night_mode_ends",
-      "terraform_name": "lcm_night_mode_ends"
+      "structural_name": "lcm_night_mode_ends"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "LED override setting; valid values are `default`, `on`, and `off`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "led_override",
-      "terraform_name": "led_override"
+      "structural_name": "led_override"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "LED color override (hex color code).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "led_override_color",
-      "terraform_name": "led_override_color"
+      "structural_name": "led_override_color"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "LED brightness (0-100).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                }
-              ],
-              "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "int64planmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "led_override_color_brightness",
-      "terraform_name": "led_override_color_brightness"
+      "structural_name": "led_override_color_brightness"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Specifies whether the device is locked."
       },
-      "disposition": "managed",
-      "structural_name": "locked",
-      "terraform_name": "locked"
+      "structural_name": "locked"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-          },
-          "type": "hwtypes.MACAddressType{}",
-          "value_type": "hwtypes.MACAddress"
-        },
+        "custom_type": "hwtypes.MACAddress",
         "description": "The MAC address of the device. This can be specified so that the provider can take control of a device (since devices are created through adoption).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.RequiresReplace()",
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "mac",
-      "terraform_name": "mac"
+      "structural_name": "mac"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Enable the mesh station VAP (the UI \"Mesh Connect\" toggle), letting this AP uplink wirelessly to a mesh parent.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "mesh_sta_vap_enabled",
-      "terraform_name": "mesh_sta_vap_enabled"
+      "structural_name": "mesh_sta_vap_enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. port_override's tagged_networkconf_ids has no effect, so tag the VLAN with a unifi_port_profile or in the controller's own UI. Leave unset to manage on the uplink's native (untagged) network."
       },
-      "disposition": "managed",
-      "structural_name": "mgmt_network_id",
-      "terraform_name": "mgmt_network_id"
+      "structural_name": "mgmt_network_id"
     },
     {
       "attribute": {
         "computed_optional_required": "computed",
         "description": "Device model."
       },
-      "disposition": "managed",
-      "structural_name": "model",
-      "terraform_name": "model"
+      "structural_name": "model"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The name of the device. At most 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Outdoor mode override; valid values are `default`, `on`, and `off`."
       },
-      "disposition": "managed",
-      "structural_name": "outdoor_mode_override",
-      "terraform_name": "outdoor_mode_override"
+      "structural_name": "outdoor_mode_override"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Enable outlet control."
       },
-      "disposition": "managed",
-      "structural_name": "outlet_enabled",
-      "terraform_name": "outlet_enabled"
+      "structural_name": "outlet_enabled"
     },
     {
       "attribute": {
@@ -465,27 +319,19 @@
         "computed_optional_required": "computed_optional",
         "description": "PoE mode; valid values are `auto`, `pasv24`, `passthrough`, and `off`."
       },
-      "disposition": "managed",
-      "structural_name": "poe_mode",
-      "terraform_name": "poe_mode"
+      "structural_name": "poe_mode"
     },
     {
       "attribute": {
-        "description": "Per-port settings overrides, applied only to the ports you declare. Ports without a `port_override` block keep their existing controller-side configuration, and each declared block writes only the attributes it names \u2014 an attribute you never set, or later remove from the block, keeps whatever the controller currently holds rather than reverting to a default. To change a value set it explicitly; to clear one, set it to the value you want rather than deleting the line. Removing a block removes that port's override from the device, and the port returns to its default settings. The exception is a port that an import put in state and no apply has declared yet: leaving it out changes nothing on the device. An override deleted outside Terraform is planned again."
+        "description": "Per-port settings overrides, applied only to the ports you declare. Ports without a `port_override` block keep their existing controller-side configuration, and each declared block writes only the attributes it names — an attribute you never set, or later remove from the block, keeps whatever the controller currently holds rather than reverting to a default. To change a value set it explicitly; to clear one, set it to the value you want rather than deleting the line. Removing a block removes that port's override from the device, and the port returns to its default settings. The exception is a port that an import put in state and no apply has declared yet: leaving it out changes nothing on the device. An override deleted outside Terraform is planned again."
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port. Each index is from 1 to 56.",
-            "element_type": {
-              "int64": {}
-            }
+            "description": "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port. Each index is from 1 to 56."
           },
-          "disposition": "managed",
           "structural_name": "aggregate_members",
-          "terraform_name": "aggregate_members",
           "terraform_type": "list"
         },
         {
@@ -493,77 +339,38 @@
             "computed_optional_required": "computed_optional",
             "description": "Enable auto-negotiation for port speed."
           },
-          "disposition": "managed",
-          "structural_name": "autoneg",
-          "terraform_name": "autoneg"
+          "structural_name": "autoneg"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "802.1X control mode."
           },
-          "disposition": "managed",
-          "structural_name": "dot1x_ctrl",
-          "terraform_name": "dot1x_ctrl"
+          "structural_name": "dot1x_ctrl"
         },
         {
           "disposition": "omitted",
-          "structural_name": "dot1x_identity_scope",
-          "terraform_name": "dot1x_identity_scope"
+          "structural_name": "dot1x_identity_scope"
         },
         {
           "disposition": "omitted",
-          "structural_name": "dot1x_identity_ulp_user_group_ids",
-          "terraform_name": "dot1x_identity_ulp_user_group_ids"
+          "structural_name": "dot1x_identity_ulp_user_group_ids"
         },
         {
           "disposition": "omitted",
-          "structural_name": "dot1x_identity_ulp_user_ids",
-          "terraform_name": "dot1x_identity_ulp_user_ids"
+          "structural_name": "dot1x_identity_ulp_user_ids"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "custom_type": {
-              "import": {
-                "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-              },
-              "type": "timetypes.GoDurationType{}",
-              "value_type": "timetypes.GoDuration"
-            },
+            "custom_type": "timetypes.GoDuration",
             "description": "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`). From `0s` to `18h12m15s`.",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    },
-                    {
-                      "path": "time"
-                    }
-                  ],
-                  "schema_definition": "validators.GoDurationBetween(0, 65535*time.Second)"
-                }
-              },
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                    },
-                    {
-                      "path": "time"
-                    }
-                  ],
-                  "schema_definition": "validators.GoDurationMultipleOf(time.Second)"
-                }
-              }
+              "validators.GoDurationBetween(0, 65535*time.Second)",
+              "validators.GoDurationMultipleOf(time.Second)"
             ]
           },
-          "disposition": "managed",
           "structural_name": "dot1x_idle_timeout",
-          "terraform_name": "dot1x_idle_timeout",
           "terraform_type": "string"
         },
         {
@@ -571,30 +378,21 @@
             "computed_optional_required": "optional",
             "description": "Egress rate limit in kbps."
           },
-          "disposition": "managed",
-          "structural_name": "egress_rate_limit_kbps",
-          "terraform_name": "egress_rate_limit_kbps"
+          "structural_name": "egress_rate_limit_kbps"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable egress rate limiting."
           },
-          "disposition": "managed",
-          "structural_name": "egress_rate_limit_kbps_enabled",
-          "terraform_name": "egress_rate_limit_kbps_enabled"
+          "structural_name": "egress_rate_limit_kbps_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "List of network IDs to exclude from this port.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "List of network IDs to exclude from this port."
           },
-          "disposition": "managed",
           "structural_name": "excluded_networkconf_ids",
-          "terraform_name": "excluded_networkconf_ids",
           "terraform_type": "set"
         },
         {
@@ -602,43 +400,34 @@
             "computed_optional_required": "optional",
             "description": "Forward Error Correction mode."
           },
-          "disposition": "managed",
-          "structural_name": "fec_mode",
-          "terraform_name": "fec_mode"
+          "structural_name": "fec_mode"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable flow control."
           },
-          "disposition": "managed",
-          "structural_name": "flow_control_enabled",
-          "terraform_name": "flow_control_enabled"
+          "structural_name": "flow_control_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Forwarding mode."
           },
-          "disposition": "managed",
-          "structural_name": "forward",
-          "terraform_name": "forward"
+          "structural_name": "forward"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable full duplex mode."
           },
-          "disposition": "managed",
-          "structural_name": "full_duplex",
-          "terraform_name": "full_duplex"
+          "structural_name": "full_duplex"
         },
         {
           "attribute": {
             "computed_optional_required": "required",
             "description": "Switch port index. From 1 to 56."
           },
-          "disposition": "managed",
           "structural_name": "port_idx",
           "terraform_name": "index"
         },
@@ -647,48 +436,35 @@
             "computed_optional_required": "computed_optional",
             "description": "Enable port isolation."
           },
-          "disposition": "managed",
-          "structural_name": "isolation",
-          "terraform_name": "isolation"
+          "structural_name": "isolation"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable LLDP-MED."
           },
-          "disposition": "managed",
-          "structural_name": "lldpmed_enabled",
-          "terraform_name": "lldpmed_enabled"
+          "structural_name": "lldpmed_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable LLDP-MED notifications."
           },
-          "disposition": "managed",
-          "structural_name": "lldpmed_notify_enabled",
-          "terraform_name": "lldpmed_notify_enabled"
+          "structural_name": "lldpmed_notify_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Mirror port index. From 1 to 56."
           },
-          "disposition": "managed",
-          "structural_name": "mirror_port_idx",
-          "terraform_name": "mirror_port_idx"
+          "structural_name": "mirror_port_idx"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "List of network IDs for multicast router.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "List of network IDs for multicast router."
           },
-          "disposition": "managed",
           "structural_name": "multicast_router_networkconf_ids",
-          "terraform_name": "multicast_router_networkconf_ids",
           "terraform_type": "set"
         },
         {
@@ -696,52 +472,41 @@
             "computed_optional_required": "optional",
             "description": "Human-readable name of the port. At most 128 characters."
           },
-          "disposition": "managed",
-          "structural_name": "name",
-          "terraform_name": "name"
+          "structural_name": "name"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Native network ID (VLAN)."
           },
-          "disposition": "managed",
-          "structural_name": "native_networkconf_id",
-          "terraform_name": "native_networkconf_id"
+          "structural_name": "native_networkconf_id"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Operating mode of the port: `switch`, `mirror`, `aggregate`, `routed`, or `routed_aggregate`. Left out, the port keeps its mode. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. `switch` is sent only to a port in another mode, because gateway devices (UDM) reject it for a port already in that mode."
           },
-          "disposition": "managed",
-          "structural_name": "op_mode",
-          "terraform_name": "op_mode"
+          "structural_name": "op_mode"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "PoE mode of the port; valid values are `auto`, `pasv24`, `passthrough`, and `off`."
           },
-          "disposition": "managed",
-          "structural_name": "poe_mode",
-          "terraform_name": "poe_mode"
+          "structural_name": "poe_mode"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable port keepalive."
           },
-          "disposition": "managed",
-          "structural_name": "port_keepalive_enabled",
-          "terraform_name": "port_keepalive_enabled"
+          "structural_name": "port_keepalive_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "ID of the Port Profile used on this port."
           },
-          "disposition": "managed",
           "structural_name": "portconf_id",
           "terraform_name": "port_profile_id"
         },
@@ -750,21 +515,14 @@
             "computed_optional_required": "computed_optional",
             "description": "Enable port security."
           },
-          "disposition": "managed",
-          "structural_name": "port_security_enabled",
-          "terraform_name": "port_security_enabled"
+          "structural_name": "port_security_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "List of MAC addresses allowed when port security is enabled.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "List of MAC addresses allowed when port security is enabled."
           },
-          "disposition": "managed",
           "structural_name": "port_security_mac_address",
-          "terraform_name": "port_security_mac_address",
           "terraform_type": "list"
         },
         {
@@ -772,165 +530,126 @@
             "computed_optional_required": "optional",
             "description": "Priority queue 1 level. From 0 to 100."
           },
-          "disposition": "managed",
-          "structural_name": "priority_queue1_level",
-          "terraform_name": "priority_queue1_level"
+          "structural_name": "priority_queue1_level"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Priority queue 2 level. From 0 to 100."
           },
-          "disposition": "managed",
-          "structural_name": "priority_queue2_level",
-          "terraform_name": "priority_queue2_level"
+          "structural_name": "priority_queue2_level"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Priority queue 3 level. From 0 to 100."
           },
-          "disposition": "managed",
-          "structural_name": "priority_queue3_level",
-          "terraform_name": "priority_queue3_level"
+          "structural_name": "priority_queue3_level"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Priority queue 4 level. From 0 to 100."
           },
-          "disposition": "managed",
-          "structural_name": "priority_queue4_level",
-          "terraform_name": "priority_queue4_level"
+          "structural_name": "priority_queue4_level"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Setting preference."
           },
-          "disposition": "managed",
-          "structural_name": "setting_preference",
-          "terraform_name": "setting_preference"
+          "structural_name": "setting_preference"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Port speed in Mbps."
           },
-          "disposition": "managed",
-          "structural_name": "speed",
-          "terraform_name": "speed"
+          "structural_name": "speed"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable broadcast storm control."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_bcast_enabled",
-          "terraform_name": "stormctrl_bcast_enabled"
+          "structural_name": "stormctrl_bcast_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Broadcast storm control level. From 0 to 100."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_bcast_level",
-          "terraform_name": "stormctrl_bcast_level"
+          "structural_name": "stormctrl_bcast_level"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Broadcast storm control rate."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_bcast_rate",
-          "terraform_name": "stormctrl_bcast_rate"
+          "structural_name": "stormctrl_bcast_rate"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable multicast storm control."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_mcast_enabled",
-          "terraform_name": "stormctrl_mcast_enabled"
+          "structural_name": "stormctrl_mcast_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Multicast storm control level. From 0 to 100."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_mcast_level",
-          "terraform_name": "stormctrl_mcast_level"
+          "structural_name": "stormctrl_mcast_level"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Multicast storm control rate."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_mcast_rate",
-          "terraform_name": "stormctrl_mcast_rate"
+          "structural_name": "stormctrl_mcast_rate"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Storm control type."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_type",
-          "terraform_name": "stormctrl_type"
+          "structural_name": "stormctrl_type"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable unicast storm control."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_ucast_enabled",
-          "terraform_name": "stormctrl_ucast_enabled"
+          "structural_name": "stormctrl_ucast_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Unicast storm control level. From 0 to 100."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_ucast_level",
-          "terraform_name": "stormctrl_ucast_level"
+          "structural_name": "stormctrl_ucast_level"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Unicast storm control rate."
           },
-          "disposition": "managed",
-          "structural_name": "stormctrl_ucast_rate",
-          "terraform_name": "stormctrl_ucast_rate"
+          "structural_name": "stormctrl_ucast_rate"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "STP port mode."
           },
-          "disposition": "managed",
-          "structural_name": "stp_port_mode",
-          "terraform_name": "stp_port_mode"
+          "structural_name": "stp_port_mode"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Has no effect: UniFi Network does not store it on a port override, so the provider does not send it and warns when it is set. To choose a port's tagged networks, set `tagged_networkconf_ids` on a `unifi_port_profile` and name that profile in `port_profile_id`.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "Has no effect: UniFi Network does not store it on a port override, so the provider does not send it and warns when it is set. To choose a port's tagged networks, set `tagged_networkconf_ids` on a `unifi_port_profile` and name that profile in `port_profile_id`."
           },
-          "disposition": "managed",
           "structural_name": "tagged_networkconf_ids",
-          "terraform_name": "tagged_networkconf_ids",
           "terraform_type": "set"
         },
         {
@@ -938,98 +657,78 @@
             "computed_optional_required": "optional",
             "description": "Tagged VLAN management."
           },
-          "disposition": "managed",
-          "structural_name": "tagged_vlan_mgmt",
-          "terraform_name": "tagged_vlan_mgmt"
+          "structural_name": "tagged_vlan_mgmt"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Voice network ID."
           },
-          "disposition": "managed",
-          "structural_name": "voice_networkconf_id",
-          "terraform_name": "voice_networkconf_id"
+          "structural_name": "voice_networkconf_id"
         },
         {
           "disposition": "omitted",
-          "structural_name": "eee_enabled",
-          "terraform_name": "eee_enabled"
+          "structural_name": "eee_enabled"
         },
         {
           "disposition": "omitted",
-          "structural_name": "ld_status",
-          "terraform_name": "ld_status"
+          "structural_name": "ld_status"
         },
         {
           "disposition": "omitted",
-          "structural_name": "link_debounce",
-          "terraform_name": "link_debounce"
+          "structural_name": "link_debounce"
         },
         {
           "disposition": "omitted",
-          "structural_name": "link_debounce_auto",
-          "terraform_name": "link_debounce_auto"
+          "structural_name": "link_debounce_auto"
         },
         {
           "disposition": "omitted",
-          "structural_name": "multicast_router_mode",
-          "terraform_name": "multicast_router_mode"
+          "structural_name": "multicast_router_mode"
         },
         {
           "disposition": "omitted",
-          "structural_name": "precision_time_protocol_enabled",
-          "terraform_name": "precision_time_protocol_enabled"
+          "structural_name": "precision_time_protocol_enabled"
         },
         {
           "disposition": "omitted",
-          "structural_name": "qos_profile",
-          "terraform_name": "qos_profile"
+          "structural_name": "qos_profile"
         },
         {
           "disposition": "omitted",
-          "structural_name": "routed_networkconf_id",
-          "terraform_name": "routed_networkconf_id"
+          "structural_name": "routed_networkconf_id"
         },
         {
           "disposition": "omitted",
-          "structural_name": "sd_wan_underlay_port",
-          "terraform_name": "sd_wan_underlay_port"
+          "structural_name": "sd_wan_underlay_port"
         },
         {
           "disposition": "omitted",
-          "structural_name": "sd_wan_underlay_port_networkconf_id",
-          "terraform_name": "sd_wan_underlay_port_networkconf_id"
+          "structural_name": "sd_wan_underlay_port_networkconf_id"
         },
         {
           "disposition": "omitted",
-          "structural_name": "stable_port_enabled",
-          "terraform_name": "stable_port_enabled"
+          "structural_name": "stable_port_enabled"
         },
         {
           "disposition": "omitted",
-          "structural_name": "stp_bpdu_guard_enabled",
-          "terraform_name": "stp_bpdu_guard_enabled"
+          "structural_name": "stp_bpdu_guard_enabled"
         },
         {
           "disposition": "omitted",
-          "structural_name": "stp_edge_state",
-          "terraform_name": "stp_edge_state"
+          "structural_name": "stp_edge_state"
         },
         {
           "disposition": "omitted",
-          "structural_name": "stp_uplink",
-          "terraform_name": "stp_uplink"
+          "structural_name": "stp_uplink"
         },
         {
           "disposition": "omitted",
-          "structural_name": "trusted_port_mac",
-          "terraform_name": "trusted_port_mac"
+          "structural_name": "trusted_port_mac"
         },
         {
           "disposition": "omitted",
-          "structural_name": "unit_id",
-          "terraform_name": "unit_id"
+          "structural_name": "unit_id"
         }
       ],
       "element_key": "index",
@@ -1042,182 +741,136 @@
         "computed_optional_required": "computed_optional",
         "description": "Radio configuration table. An entry changes only the settings it names, and a radio left out keeps its own.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                }
-              ],
-              "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "listplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Antenna gain. From -99 to 99."
           },
-          "disposition": "managed",
-          "structural_name": "antenna_gain",
-          "terraform_name": "antenna_gain"
+          "structural_name": "antenna_gain"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Antenna ID. From -1 to 9."
           },
-          "disposition": "managed",
-          "structural_name": "antenna_id",
-          "terraform_name": "antenna_id"
+          "structural_name": "antenna_id"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Channel number or 'auto'."
           },
-          "disposition": "managed",
-          "structural_name": "channel",
-          "terraform_name": "channel"
+          "structural_name": "channel"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable DFS (Dynamic Frequency Selection)."
           },
-          "disposition": "managed",
-          "structural_name": "dfs",
-          "terraform_name": "dfs"
+          "structural_name": "dfs"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable hard noise floor."
           },
-          "disposition": "managed",
-          "structural_name": "hard_noise_floor_enabled",
-          "terraform_name": "hard_noise_floor_enabled"
+          "structural_name": "hard_noise_floor_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Channel width (20, 40, 80, 160)."
           },
-          "disposition": "managed",
-          "structural_name": "ht",
-          "terraform_name": "ht"
+          "structural_name": "ht"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable load balancing."
           },
-          "disposition": "managed",
-          "structural_name": "loadbalance_enabled",
-          "terraform_name": "loadbalance_enabled"
+          "structural_name": "loadbalance_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Maximum number of stations. From 1 to 200."
           },
-          "disposition": "managed",
-          "structural_name": "maxsta",
-          "terraform_name": "maxsta"
+          "structural_name": "maxsta"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Minimum RSSI value. From -90 to -67. Not sent while `min_rssi_enabled` is `false`."
           },
-          "disposition": "managed",
-          "structural_name": "min_rssi",
-          "terraform_name": "min_rssi"
+          "structural_name": "min_rssi"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable minimum RSSI."
           },
-          "disposition": "managed",
-          "structural_name": "min_rssi_enabled",
-          "terraform_name": "min_rssi_enabled"
+          "structural_name": "min_rssi_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Name of the radio the entry is for, such as `wifi0`. Every entry needs one, and each radio can have only one entry."
           },
-          "disposition": "managed",
-          "structural_name": "name",
-          "terraform_name": "name"
+          "structural_name": "name"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Radio band (ng, na, ad, 6e)."
           },
-          "disposition": "managed",
-          "structural_name": "radio",
-          "terraform_name": "radio"
+          "structural_name": "radio"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Sensitivity level. From -90 to -50. Not sent while `sens_level_enabled` is `false`."
           },
-          "disposition": "managed",
-          "structural_name": "sens_level",
-          "terraform_name": "sens_level"
+          "structural_name": "sens_level"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable sensitivity level."
           },
-          "disposition": "managed",
-          "structural_name": "sens_level_enabled",
-          "terraform_name": "sens_level_enabled"
+          "structural_name": "sens_level_enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Transmit power or 'auto'."
           },
-          "disposition": "managed",
-          "structural_name": "tx_power",
-          "terraform_name": "tx_power"
+          "structural_name": "tx_power"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Transmit power mode (auto, medium, high, low, custom)."
           },
-          "disposition": "managed",
-          "structural_name": "tx_power_mode",
-          "terraform_name": "tx_power_mode"
+          "structural_name": "tx_power_mode"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Enable virtual wire."
           },
-          "disposition": "managed",
-          "structural_name": "vwire_enabled",
-          "terraform_name": "vwire_enabled"
+          "structural_name": "vwire_enabled"
         },
         {
           "disposition": "omitted",
-          "structural_name": "radio_identifiers",
-          "terraform_name": "radio_identifiers"
+          "structural_name": "radio_identifiers"
         }
       ],
       "element_key": "name",
       "structural_name": "radio_table",
-      "terraform_name": "radio_table",
       "terraform_type": "list_nested"
     },
     {
@@ -1225,98 +878,61 @@
         "computed_optional_required": "computed",
         "description": "Device state."
       },
-      "disposition": "managed",
-      "structural_name": "state",
-      "terraform_name": "state"
+      "structural_name": "state"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "STP priority."
       },
-      "disposition": "managed",
-      "structural_name": "stp_priority",
-      "terraform_name": "stp_priority"
+      "structural_name": "stp_priority"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "STP version; valid values are `stp`, `rstp`, and `disabled`."
       },
-      "disposition": "managed",
-      "structural_name": "stp_version",
-      "terraform_name": "stp_version"
+      "structural_name": "stp_version"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Enable VLAN support on the switch.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "switch_vlan_enabled",
-      "terraform_name": "switch_vlan_enabled"
+      "structural_name": "switch_vlan_enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed",
         "description": "Device type."
       },
-      "disposition": "managed",
-      "structural_name": "type",
-      "terraform_name": "type"
+      "structural_name": "type"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Volume level (0-100)."
       },
-      "disposition": "managed",
-      "structural_name": "volume",
-      "terraform_name": "volume"
+      "structural_name": "volume"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Baresip password.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "x_baresip_password",
-      "terraform_name": "x_baresip_password"
+      "structural_name": "x_baresip_password"
     }
   ],
   "omitted": [
-    "_id",
     "afc_enabled",
     "alarm_relay_config",
     "atf_enabled",
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "audio_info",
     "baresip_auth_user",
     "baresip_enabled",
@@ -1375,7 +991,6 @@
     "radiusprofile_id",
     "resetbtn_enabled",
     "rps_override",
-    "site_id",
     "sma_port_config",
     "snmp_contact",
     "snmp_location",
@@ -1387,123 +1002,45 @@
     "vbms_override",
     "video_info"
   ],
-  "format_version": 1,
-  "generator_name": "device",
   "provider_owned": [
     {
       "attribute": {
         "computed_optional_required": "computed",
         "description": "The ID of the device.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "disposition": "computed",
-      "generated": true,
-      "wire": ["_id"],
+      "wire": [
+        "_id"
+      ],
       "terraform_name": "id",
       "terraform_type": "string"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the device with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Specifies whether this resource should tell the controller to adopt the device on create.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "allow_adoption",
       "terraform_type": "bool"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Specifies whether this resource should tell the controller to forget the device on destroy.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "forget_on_destroy",
       "terraform_type": "bool"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
     }
-  ],
-  "resource": "unifi_device",
-  "sdk_structs": [
-    "Device"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

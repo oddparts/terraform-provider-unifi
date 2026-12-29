@@ -1,12 +1,18 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_wlan",
+  "sdk_structs": [
+    "WLAN"
+  ],
   "description": "Looks up a WLAN (Settings > WiFi) by name or ID. Passphrases are not returned.",
+  "site_description": "The name of the site.",
   "fields": [
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The ID of the object to look up."
       },
-      "disposition": "managed",
       "structural_name": "_id",
       "terraform_name": "id"
     },
@@ -15,180 +21,118 @@
         "computed_optional_required": "computed_optional",
         "description": "The SSID to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Enable or disable the WLAN."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The type of WiFi security for this network."
       },
-      "disposition": "managed",
-      "structural_name": "security",
-      "terraform_name": "security"
+      "structural_name": "security"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "WPA mode. Can be one of `auto`, `wpa1`, or `wpa2`."
       },
-      "disposition": "managed",
-      "structural_name": "wpa_mode",
-      "terraform_name": "wpa_mode"
+      "structural_name": "wpa_mode"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "WPA encryption. Can be one of `auto`, `ccmp`, `gcmp`, `ccmp-256`, or `gcmp-256`."
       },
-      "disposition": "managed",
-      "structural_name": "wpa_enc",
-      "terraform_name": "wpa_enc"
+      "structural_name": "wpa_enc"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Enable WPA 3 support (security must be `wpapsk` and PMF must be turned on)."
       },
-      "disposition": "managed",
-      "structural_name": "wpa3_support",
-      "terraform_name": "wpa3_support"
+      "structural_name": "wpa3_support"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Enable WPA 3 and WPA 2 support (security must be `wpapsk` and `wpa3_support` must be true)."
       },
-      "disposition": "managed",
-      "structural_name": "wpa3_transition",
-      "terraform_name": "wpa3_transition"
+      "structural_name": "wpa3_transition"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Enable Protected Management Frames. This cannot be disabled if using WPA 3."
       },
-      "disposition": "managed",
-      "structural_name": "pmf_mode",
-      "terraform_name": "pmf_mode"
+      "structural_name": "pmf_mode"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "WLAN band."
       },
-      "disposition": "managed",
-      "structural_name": "wlan_band",
-      "terraform_name": "wlan_band"
+      "structural_name": "wlan_band"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "List of WLAN bands.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "List of WLAN bands."
       },
-      "disposition": "managed",
       "structural_name": "wlan_bands",
-      "terraform_name": "wlan_bands",
       "terraform_type": "set"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "ID of the network for this WLAN."
       },
-      "disposition": "managed",
       "structural_name": "networkconf_id",
       "terraform_name": "network_id"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Access point group mode."
       },
-      "disposition": "managed",
-      "structural_name": "ap_group_mode",
-      "terraform_name": "ap_group_mode"
+      "structural_name": "ap_group_mode"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "IDs of the AP groups the WLAN is applied to.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "IDs of the AP groups the WLAN is applied to."
       },
-      "disposition": "managed",
       "structural_name": "ap_group_ids",
-      "terraform_name": "ap_group_ids",
       "terraform_type": "set"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "ID of the user group to use for this network."
       },
-      "disposition": "managed",
       "structural_name": "usergroup_id",
       "terraform_name": "user_group_id"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "ID of the RADIUS profile to use when security `wpaeap`. The controller may assign a default profile, so this is computed when unset."
       },
-      "disposition": "managed",
       "structural_name": "radiusprofile_id",
       "terraform_name": "radius_profile_id"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Indicates whether or not to hide the SSID from broadcast."
       },
-      "disposition": "managed",
-      "structural_name": "hide_ssid",
-      "terraform_name": "hide_ssid"
+      "structural_name": "hide_ssid"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Indicates that this is a guest WLAN and should use guest behaviors."
       },
-      "disposition": "managed",
-      "structural_name": "is_guest",
-      "terraform_name": "is_guest"
+      "structural_name": "is_guest"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Isolates stations on layer 2 (ethernet) level."
       },
-      "disposition": "managed",
-      "structural_name": "l2_isolation",
-      "terraform_name": "l2_isolation"
+      "structural_name": "l2_isolation"
     }
   ],
-  "format_version": 1,
-  "generator_name": "wlan_ds",
   "omitted": [
     "advertise_device_name_in_beacon",
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "auth_cache",
     "b_supported",
     "bc_filter_enabled",
@@ -261,7 +205,6 @@
     "schedule_reversed",
     "schedule_with_duration",
     "setting_preference",
-    "site_id",
     "tdls_prohibit",
     "uapsd_enabled",
     "uid_workspace_url",
@@ -274,27 +217,5 @@
     "x_iapp_key",
     "x_passphrase",
     "x_wep"
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_wlan",
-  "sdk_structs": [
-    "WLAN"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

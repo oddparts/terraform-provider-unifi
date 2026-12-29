@@ -1,72 +1,32 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_client_qos_rate",
+  "sdk_structs": [
+    "ClientGroup"
+  ],
   "description": "Data source for client QOS rates.",
+  "id_description": "The ID of this client QOS rate.",
+  "site_description": "The name of the site the client QOS rate is associated with.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of this client QOS rate."
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the client QOS rate to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The maximum download rate. In kbps."
       },
-      "disposition": "managed",
-      "structural_name": "qos_rate_max_down",
-      "terraform_name": "qos_rate_max_down"
+      "structural_name": "qos_rate_max_down"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The maximum upload rate. In kbps."
       },
-      "disposition": "managed",
-      "structural_name": "qos_rate_max_up",
-      "terraform_name": "qos_rate_max_up"
+      "structural_name": "qos_rate_max_up"
     }
-  ],
-  "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "client_qos_rate_ds",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the client QOS rate is associated with."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_client_qos_rate",
-  "sdk_structs": [
-    "ClientGroup"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

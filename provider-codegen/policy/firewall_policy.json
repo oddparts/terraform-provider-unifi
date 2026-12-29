@@ -2,19 +2,16 @@
   "format_version": 1,
   "surface_kind": "managed_resource",
   "resource": "unifi_firewall_policy",
-  "generator_name": "firewall_policy",
   "sdk_structs": [
     "FirewallPolicy"
   ],
   "controller": {
     "endpoint": "v2/api/site/{site}/firewall-policies"
   },
-  "description": "Manages a UniFi zone-based firewall policy (UniFi Network 8.x+). Zone-based firewall policies replace the legacy firewall rules and are displayed under Settings \u2192 Security \u2192 Firewall Policies in the UniFi UI.",
+  "description": "Manages a UniFi zone-based firewall policy (UniFi Network 8.x+). Zone-based firewall policies replace the legacy firewall rules and are displayed under Settings → Security → Firewall Policies in the UniFi UI.",
   "fields": [
     {
       "structural_name": "action",
-      "terraform_name": "action",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The action to take when the policy matches: `ALLOW`, `BLOCK`, or `REJECT`."
@@ -24,160 +21,97 @@
       "attribute": {
         "description": "The cloud template this policy was deployed from, as the controller records it."
       },
-      "disposition": "managed",
-      "settability": "derived",
       "structural_name": "cloud_template",
-      "terraform_name": "cloud_template",
       "fields": [
         {
           "attribute": {
             "description": "Whether the template allows local overrides."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "allow_overrides",
-          "terraform_name": "allow_overrides"
+          "structural_name": "allow_overrides"
         },
         {
           "attribute": {
             "description": "The template configuration ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "config_id",
-          "terraform_name": "config_id"
+          "structural_name": "config_id"
         },
         {
           "attribute": {
             "description": "Whether the object is detached from the template."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "detached",
-          "terraform_name": "detached"
+          "structural_name": "detached"
         },
         {
           "attribute": {
             "description": "The orchestration ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "orchestration_id",
-          "terraform_name": "orchestration_id"
+          "structural_name": "orchestration_id"
         },
         {
           "attribute": {
             "description": "The template order."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "order",
-          "terraform_name": "order"
+          "structural_name": "order"
         },
         {
           "attribute": {
             "description": "The organization ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "organization_id",
-          "terraform_name": "organization_id"
+          "structural_name": "organization_id"
         },
         {
           "attribute": {
             "description": "The template revision ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "revision_id",
-          "terraform_name": "revision_id"
+          "structural_name": "revision_id"
         },
         {
           "attribute": {
             "description": "The template ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "template_id",
-          "terraform_name": "template_id"
+          "structural_name": "template_id"
         }
       ]
     },
     {
       "structural_name": "connection_state_type",
-      "terraform_name": "connection_state_type",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Connection-state matching mode: `ALL` (any state), `RESPOND_ONLY` (established/related returns), or `CUSTOM` (match the states listed in `connection_states`). Optional: if omitted the controller assigns it (defaults to `ALL`) and the provider round-trips the value so updates are accepted.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       }
     },
     {
       "structural_name": "connection_states",
-      "terraform_name": "connection_states",
-      "disposition": "managed",
       "terraform_type": "list",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Connection states matched when `connection_state_type` is `CUSTOM` (`NEW`, `ESTABLISHED`, `RELATED`, `INVALID`). Optional: leave unset for `ALL`/`RESPOND_ONLY` and the controller manages it; the provider round-trips the value so a `CUSTOM` policy's states are not dropped on update (which the firmware rejects with HTTP 400).",
-        "element_type": {
-          "string": {}
-        },
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                }
-              ],
-              "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "listplanmodifier.UseNonNullStateForUnknown()"
         ]
       }
     },
     {
       "structural_name": "create_allow_respond",
-      "terraform_name": "create_allow_respond",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "When `true`, UniFi automatically creates a matching rule to allow established/related return traffic. Recommended for `ALLOW` policies. Defaults to `false`.",
-        "default": {
-          "static": false
-        }
+        "default": false
       }
     },
     {
       "structural_name": "description",
-      "terraform_name": "description",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "A description for the policy.",
-        "default": {
-          "static": ""
-        }
+        "default": ""
       }
     },
     {
       "structural_name": "destination",
-      "terraform_name": "destination",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The destination endpoint of the policy."
@@ -185,57 +119,34 @@
       "fields": [
         {
           "structural_name": "app_category_ids",
-          "terraform_name": "app_category_ids",
           "disposition": "omitted"
         },
         {
           "structural_name": "app_ids",
-          "terraform_name": "app_ids",
           "disposition": "omitted"
         },
         {
           "attribute": {
             "description": "The controller's `iid` the destination matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "iid",
-          "terraform_name": "iid"
+          "structural_name": "iid"
         },
         {
           "structural_name": "ip_group_id",
-          "terraform_name": "ip_group_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "ID of a `unifi_firewall_group` (address-group type) to match. Used when `matching_target` is `IP` with `matching_target_type = OBJECT`.",
-            "default": {
-              "static": ""
-            }
+            "default": ""
           }
         },
         {
           "structural_name": "ips",
-          "terraform_name": "ips",
-          "disposition": "managed",
           "terraform_type": "list",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "List of IP addresses or CIDR ranges to match. Used when `matching_target` is `IP`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
@@ -243,81 +154,40 @@
           "attribute": {
             "description": "Whether the `iid` match is inverted."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "match_opposite_iid",
-          "terraform_name": "match_opposite_iid"
+          "structural_name": "match_opposite_iid"
         },
         {
           "structural_name": "match_opposite_ips",
-          "terraform_name": "match_opposite_ips",
-          "disposition": "managed",
-          "terraform_type": "bool",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "INVERT the IP match: the policy matches every address EXCEPT those in `ips` or `ip_group_id`. Meaningful only when `matching_target` is `IP`. Leave unset to keep whatever the controller holds -- setting it wrong reverses the rule rather than disabling it.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "match_opposite_networks",
-          "terraform_name": "match_opposite_networks",
-          "disposition": "managed",
-          "terraform_type": "bool",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "INVERT the network match: the policy matches every network EXCEPT those in `network_ids`. Meaningful only when `matching_target` selects networks.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "match_opposite_ports",
-          "terraform_name": "match_opposite_ports",
-          "disposition": "managed",
-          "terraform_type": "bool",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "INVERT the port match: the policy matches every port EXCEPT those in `port` or `port_group_id`. Meaningful only when `port_matching_type` selects specific ports.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "matching_target",
-          "terraform_name": "matching_target",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "What to match: `ANY`, `NETWORK` (`network_ids`), `IP` (`ips` or `ip_group_id`), `REGION` (`regions`), or `WEB` (`web_domains` or `web_group_id`). The controller has other targets whose lists are read-only here or not covered. Changing it removes what the policy matched for the old target."
@@ -325,157 +195,73 @@
         },
         {
           "structural_name": "matching_target_type",
-          "terraform_name": "matching_target_type",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed",
             "description": "How the matching target is specified (`ANY`, `SPECIFIC`, `LIST`, `OBJECT`). Managed by the UniFi controller; the provider round-trips it so updates are accepted.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "network_ids",
-          "terraform_name": "network_ids",
-          "disposition": "managed",
           "terraform_type": "list",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "List of UniFi network IDs to match. Used when `matching_target` is `NETWORK`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "port",
-          "terraform_name": "port",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Port(s) to match when `port_matching_type` is `SPECIFIC`. A single port (`161`) or a comma-separated list of ports/ranges (`80,443`, `8000-8100`). Leave unset for no port match.",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "regexp"
-                    },
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                    }
-                  ],
-                  "schema_definition": "stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]{1,5}(-[0-9]{1,5})?(,[0-9]{1,5}(-[0-9]{1,5})?)*$`), \"must be a port number or a comma-separated list of ports/ranges (e.g. \\\"80,443\\\" or \\\"8000-8100\\\")\")"
-                }
-              }
+              "stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]{1,5}(-[0-9]{1,5})?(,[0-9]{1,5}(-[0-9]{1,5})?)*$`), \"must be a port number or a comma-separated list of ports/ranges (e.g. \\\"80,443\\\" or \\\"8000-8100\\\")\")"
             ],
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "port_group_id",
-          "terraform_name": "port_group_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "ID of a `unifi_firewall_group` (port-group type) to match. Used when `port_matching_type` is `OBJECT`.",
-            "default": {
-              "static": ""
-            }
+            "default": ""
           }
         },
         {
           "structural_name": "port_matching_type",
-          "terraform_name": "port_matching_type",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "How to match ports: `ANY`, `SPECIFIC`, or `OBJECT` (port group).",
-            "default": {
-              "static": "ANY"
-            }
+            "default": "ANY"
           }
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "regions",
-          "terraform_name": "regions",
           "terraform_type": "list"
         },
         {
           "structural_name": "web_domains",
-          "terraform_name": "web_domains",
-          "disposition": "managed",
           "terraform_type": "list",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "List of domains/FQDNs to match. Used when `matching_target` is `WEB`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
@@ -484,35 +270,19 @@
             "computed_optional_required": "computed_optional",
             "description": "ID of a `unifi_firewall_group` of type `domain-group` to match, instead of `web_domains`. Used when `matching_target` is `WEB`.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
-          "structural_name": "web_group_id",
-          "terraform_name": "web_group_id"
+          "structural_name": "web_group_id"
         },
         {
           "attribute": {
             "description": "How the destination matches web traffic, for example `CUSTOM` for `web_domains`."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "web_matching_type",
-          "terraform_name": "web_matching_type"
+          "structural_name": "web_matching_type"
         },
         {
           "structural_name": "zone_id",
-          "terraform_name": "zone_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "The ID of the firewall zone this endpoint belongs to. Use the `unifi_firewall_zone` data source to look up zone IDs by name."
@@ -522,134 +292,78 @@
     },
     {
       "structural_name": "enabled",
-      "terraform_name": "enabled",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether the policy is enabled. Defaults to `true`.",
-        "default": {
-          "static": true
-        }
+        "default": true
       }
     },
     {
       "attribute": {
         "description": "How many times the policy has matched, as the controller counts it."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "hits",
-      "terraform_name": "hits"
+      "structural_name": "hits"
     },
     {
       "structural_name": "icmp_typename",
-      "terraform_name": "icmp_typename",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed",
         "description": "ICMP type matching mode. Managed by the UniFi controller; the provider round-trips it so updates are accepted.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       }
     },
     {
       "structural_name": "icmp_v6_typename",
-      "terraform_name": "icmp_v6_typename",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed",
         "description": "ICMPv6 type matching mode. Managed by the UniFi controller; the provider round-trips it so updates are accepted.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       }
     },
     {
       "structural_name": "index",
-      "terraform_name": "index",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed",
         "description": "The position of the policy in its zone pair, assigned by the controller. **Read-only:** a new policy goes to the end of its source and destination zone pair. Use `unifi_firewall_policy_order` to order policies. After a reorder the new value appears on the next refresh.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                }
-              ],
-              "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "int64planmodifier.UseNonNullStateForUnknown()"
         ]
       }
     },
     {
       "structural_name": "ip_version",
-      "terraform_name": "ip_version",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The IP version to match: `BOTH`, `IPV4`, or `IPV6`. Defaults to `IPV4`. Gates which `protocol` values are accepted at plan time: `BOTH` only accepts a protocol valid under both versions.",
-        "default": {
-          "static": "IPV4"
-        }
+        "default": "IPV4"
       }
     },
     {
       "attribute": {
         "description": "When the policy last matched, as the controller records it."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "last_hit",
-      "terraform_name": "last_hit"
+      "structural_name": "last_hit"
     },
     {
       "structural_name": "logging",
-      "terraform_name": "logging",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether to log packets matching this policy. Defaults to `false`.",
-        "default": {
-          "static": false
-        }
+        "default": false
       }
     },
     {
       "attribute": {
         "description": "Whether the policy matches IPsec traffic: `MATCH_IP_SEC` or `MATCH_NON_IP_SEC`."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "match_ip_sec_type",
-      "terraform_name": "match_ip_sec_type"
+      "structural_name": "match_ip_sec_type"
     },
     {
       "structural_name": "name",
-      "terraform_name": "name",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the firewall policy."
@@ -659,233 +373,111 @@
       "attribute": {
         "description": "The ID of the object this policy originates from, as the controller records it."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "origin_id",
-      "terraform_name": "origin_id"
+      "structural_name": "origin_id"
     },
     {
       "attribute": {
         "description": "The kind of object this policy originates from."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "origin_type",
-      "terraform_name": "origin_type"
+      "structural_name": "origin_type"
     },
     {
       "structural_name": "protocol",
-      "terraform_name": "protocol",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "The protocol to match: `all`, `tcp`, `udp`, `tcp_udp`, `icmp`, or `icmpv6`, or an IANA protocol name/number. Defaults to `all`. Checked against `ip_version` at plan time: some names are IPv4-only (e.g. `icmp`) or IPv6-only (e.g. `icmpv6`), while `all`/`tcp`/`udp`/`tcp_udp` and most numbered protocols work under any `ip_version`. Numeric protocol numbers are accepted for every `ip_version` even where the equivalent name is gated \u2014 `58` (icmpv6's protocol number) is accepted under `IPV4`, where the name `icmpv6` is not. Note: for `icmp`/`icmpv6` policies the controller rejects `create_allow_respond = true` (`FirewallPolicyCreateRespondTrafficPolicyNotAllowed`) \u2014 keep it `false` and add an explicit reverse policy if you need the reply.",
-        "default": {
-          "static": "all"
-        }
+        "description": "The protocol to match: `all`, `tcp`, `udp`, `tcp_udp`, `icmp`, or `icmpv6`, or an IANA protocol name/number. Defaults to `all`. Checked against `ip_version` at plan time: some names are IPv4-only (e.g. `icmp`) or IPv6-only (e.g. `icmpv6`), while `all`/`tcp`/`udp`/`tcp_udp` and most numbered protocols work under any `ip_version`. Numeric protocol numbers are accepted for every `ip_version` even where the equivalent name is gated — `58` (icmpv6's protocol number) is accepted under `IPV4`, where the name `icmpv6` is not. Note: for `icmp`/`icmpv6` policies the controller rejects `create_allow_respond = true` (`FirewallPolicyCreateRespondTrafficPolicyNotAllowed`) — keep it `false` and add an explicit reverse policy if you need the reply.",
+        "default": "all"
       }
     },
     {
       "structural_name": "schedule",
-      "terraform_name": "schedule",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "When the policy is in force. Omit it to leave the controller's schedule alone; a policy created without one is always in force.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "fields": [
         {
           "structural_name": "mode",
-          "terraform_name": "mode",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "How the schedule repeats. `ALWAYS` is always in force. `CUSTOM` is passed to the controller as is.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "date",
-          "terraform_name": "date",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "The single date a `ONE_TIME_ONLY` schedule runs on.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "date_start",
-          "terraform_name": "date_start",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "First date an `EVERY_DAY` or `EVERY_WEEK` schedule is in force.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "date_end",
-          "terraform_name": "date_end",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Last date an `EVERY_DAY` or `EVERY_WEEK` schedule is in force.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "repeat_on_days",
-          "terraform_name": "repeat_on_days",
-          "disposition": "managed",
           "terraform_type": "list",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Days an `EVERY_WEEK` schedule runs on, as `mon` through `sun`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "time_all_day",
-          "terraform_name": "time_all_day",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Whether the schedule covers the whole day rather than a time range. `false` when unset beside `time_range_start`.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/planmodifiers"
-                    }
-                  ],
-                  "schema_definition": "planmodifiers.FalseWhenTimeRangeSet{}"
-                }
-              },
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "planmodifiers.FalseWhenTimeRangeSet{}",
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "time_range_start",
-          "terraform_name": "time_range_start",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Start of the daily time range, as `HH:MM`.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "time_range_end",
-          "terraform_name": "time_range_end",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "End of the daily time range, as `HH:MM`.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         }
@@ -893,9 +485,6 @@
     },
     {
       "structural_name": "source",
-      "terraform_name": "source",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The source endpoint of the policy."
@@ -903,26 +492,12 @@
       "fields": [
         {
           "structural_name": "client_macs",
-          "terraform_name": "client_macs",
-          "disposition": "managed",
           "terraform_type": "list",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "List of client MAC addresses to match. Used when `matching_target` is `CLIENT`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
@@ -930,45 +505,24 @@
           "attribute": {
             "description": "The controller's `iid` the source matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "iid",
-          "terraform_name": "iid"
+          "structural_name": "iid"
         },
         {
           "structural_name": "ip_group_id",
-          "terraform_name": "ip_group_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "ID of a `unifi_firewall_group` (address-group type) to match. Used when `matching_target` is `IP` with `matching_target_type = OBJECT`.",
-            "default": {
-              "static": ""
-            }
+            "default": ""
           }
         },
         {
           "structural_name": "ips",
-          "terraform_name": "ips",
-          "disposition": "managed",
           "terraform_type": "list",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "List of IP addresses or CIDR ranges to match. Used when `matching_target` is `IP`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
@@ -976,64 +530,32 @@
           "attribute": {
             "description": "A client MAC address the source matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "mac",
-          "terraform_name": "mac"
+          "structural_name": "mac"
         },
         {
           "attribute": {
             "description": "The ID of a MAC address group the source matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "mac_group_id",
-          "terraform_name": "mac_group_id"
+          "structural_name": "mac_group_id"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "List of MAC addresses to match. Used when `matching_target` is `MAC`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           },
-          "disposition": "managed",
           "structural_name": "macs",
-          "terraform_name": "macs",
           "terraform_type": "list"
         },
         {
           "structural_name": "match_mac",
-          "terraform_name": "match_mac",
-          "disposition": "managed",
-          "terraform_type": "bool",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Match on the endpoint's MAC address rather than its network identity. Meaningful only when `matching_target` selects a client; an inversion or match flag with nothing to act on is reported as false by the controller.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
@@ -1041,81 +563,40 @@
           "attribute": {
             "description": "Whether the `iid` match is inverted."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "match_opposite_iid",
-          "terraform_name": "match_opposite_iid"
+          "structural_name": "match_opposite_iid"
         },
         {
           "structural_name": "match_opposite_ips",
-          "terraform_name": "match_opposite_ips",
-          "disposition": "managed",
-          "terraform_type": "bool",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "INVERT the IP match: the policy matches every address EXCEPT those in `ips` or `ip_group_id`. Meaningful only when `matching_target` is `IP`. Leave unset to keep whatever the controller holds -- setting it wrong reverses the rule rather than disabling it.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "match_opposite_networks",
-          "terraform_name": "match_opposite_networks",
-          "disposition": "managed",
-          "terraform_type": "bool",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "INVERT the network match: the policy matches every network EXCEPT those in `network_ids`. Meaningful only when `matching_target` selects networks.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "match_opposite_ports",
-          "terraform_name": "match_opposite_ports",
-          "disposition": "managed",
-          "terraform_type": "bool",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "INVERT the port match: the policy matches every port EXCEPT those in `port` or `port_group_id`. Meaningful only when `port_matching_type` selects specific ports.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "boolplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "matching_target",
-          "terraform_name": "matching_target",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target."
@@ -1123,194 +604,103 @@
         },
         {
           "structural_name": "matching_target_type",
-          "terraform_name": "matching_target_type",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed",
             "description": "How the matching target is specified (`ANY`, `SPECIFIC`, `LIST`, `OBJECT`). Managed by the UniFi controller; the provider round-trips it so updates are accepted.",
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "network_ids",
-          "terraform_name": "network_ids",
-          "disposition": "managed",
           "terraform_type": "list",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "List of UniFi network IDs to match. Used when `matching_target` is `NETWORK`.",
-            "element_type": {
-              "string": {}
-            },
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "listplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "port",
-          "terraform_name": "port",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "Port(s) to match when `port_matching_type` is `SPECIFIC`. A single port (`161`) or a comma-separated list of ports/ranges (`80,443`, `8000-8100`). Leave unset for no port match.",
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "regexp"
-                    },
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                    }
-                  ],
-                  "schema_definition": "stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]{1,5}(-[0-9]{1,5})?(,[0-9]{1,5}(-[0-9]{1,5})?)*$`), \"must be a port number or a comma-separated list of ports/ranges (e.g. \\\"80,443\\\" or \\\"8000-8100\\\")\")"
-                }
-              }
+              "stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]{1,5}(-[0-9]{1,5})?(,[0-9]{1,5}(-[0-9]{1,5})?)*$`), \"must be a port number or a comma-separated list of ports/ranges (e.g. \\\"80,443\\\" or \\\"8000-8100\\\")\")"
             ],
             "plan_modifiers": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                    }
-                  ],
-                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-                }
-              }
+              "stringplanmodifier.UseNonNullStateForUnknown()"
             ]
           }
         },
         {
           "structural_name": "port_group_id",
-          "terraform_name": "port_group_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "ID of a `unifi_firewall_group` (port-group type) to match. Used when `port_matching_type` is `OBJECT`.",
-            "default": {
-              "static": ""
-            }
+            "default": ""
           }
         },
         {
           "structural_name": "port_matching_type",
-          "terraform_name": "port_matching_type",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
             "description": "How to match ports: `ANY`, `SPECIFIC`, or `OBJECT` (port group).",
-            "default": {
-              "static": "ANY"
-            }
+            "default": "ANY"
           }
         },
         {
           "attribute": {
-            "description": "IDs of RADIUS users the source matches.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "IDs of RADIUS users the source matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
           "structural_name": "radius_user_ids",
-          "terraform_name": "radius_user_ids",
           "terraform_type": "list"
         },
         {
           "attribute": {
-            "description": "Regions the source matches.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "Regions the source matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
           "structural_name": "regions",
-          "terraform_name": "regions",
           "terraform_type": "list"
         },
         {
           "attribute": {
-            "description": "The controller's `ulp_user_group_ids` the source matches.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "The controller's `ulp_user_group_ids` the source matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
           "structural_name": "ulp_user_group_ids",
-          "terraform_name": "ulp_user_group_ids",
           "terraform_type": "list"
         },
         {
           "attribute": {
-            "description": "The controller's `ulp_user_ids` the source matches.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "The controller's `ulp_user_ids` the source matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
           "structural_name": "ulp_user_ids",
-          "terraform_name": "ulp_user_ids",
           "terraform_type": "list"
         },
         {
           "disposition": "omitted",
-          "structural_name": "web_domains",
-          "terraform_name": "web_domains"
+          "structural_name": "web_domains"
         },
         {
           "disposition": "omitted",
-          "structural_name": "web_group_id",
-          "terraform_name": "web_group_id"
+          "structural_name": "web_group_id"
         },
         {
           "disposition": "omitted",
-          "structural_name": "web_matching_type",
-          "terraform_name": "web_matching_type"
+          "structural_name": "web_matching_type"
         },
         {
           "attribute": {
-            "description": "IDs of WireGuard peers the source matches.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "IDs of WireGuard peers the source matches."
           },
-          "disposition": "managed",
-          "settability": "derived",
           "structural_name": "wireguard_user_ids",
-          "terraform_name": "wireguard_user_ids",
           "terraform_type": "list"
         },
         {
           "structural_name": "zone_id",
-          "terraform_name": "zone_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "The ID of the firewall zone this endpoint belongs to. Use the `unifi_firewall_zone` data source to look up zone IDs by name."
@@ -1320,17 +710,11 @@
     }
   ],
   "omitted": [
-    "_id",
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "match_ip_sec",
     "match_opposite_protocol",
     "predefined",
     "report_flow",
-    "report_flow_supported",
-    "site_id"
+    "report_flow_supported"
   ],
   "provider_owned": [
     {
@@ -1340,50 +724,24 @@
       "terraform_name": "id",
       "terraform_type": "string",
       "disposition": "computed",
-      "generated": true,
       "attribute": {
         "computed_optional_required": "computed",
         "description": "The ID of the firewall policy.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       }
     },
     {
       "terraform_name": "site",
       "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The name of the UniFi site. Defaults to the site configured in the provider.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       }
-    },
-    {
-      "terraform_name": "timeouts",
-      "disposition": "managed",
-      "generated": false
     }
   ]
 }

@@ -1,77 +1,36 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_ap_group",
+  "sdk_structs": [
+    "APGroup"
+  ],
   "description": "Data source for access point groups.",
+  "id_description": "The ID of this AP group.",
+  "site_description": "The name of the site the AP group is associated with.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of this AP group."
+        "description": "List of device MAC addresses in the AP group."
       },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "List of device MAC addresses in the AP group.",
-        "element_type": {
-          "string": {}
-        }
-      },
-      "disposition": "managed",
       "structural_name": "device_macs",
-      "terraform_name": "device_macs",
       "terraform_type": "list"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The controller's `external_id` for this AP group."
       },
-      "disposition": "managed",
-      "structural_name": "external_id",
-      "terraform_name": "external_id"
+      "structural_name": "external_id"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the AP group to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "for_wlanconf",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "ap_group_ds",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the AP group is associated with."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_ap_group",
-  "sdk_structs": [
-    "APGroup"
-  ],
-  "surface_kind": "data_source"
+    "for_wlanconf"
+  ]
 }

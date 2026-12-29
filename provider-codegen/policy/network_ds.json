@@ -1,4 +1,12 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_network",
+  "sdk_structs": [
+    "Network"
+  ],
+  "description": "`unifi_network` data source can be used to retrieve settings for a network by name or ID.",
+  "site_description": "The name of the site to associate the network with.",
   "claims": [
     {
       "mapping": {
@@ -122,105 +130,67 @@
       ]
     }
   ],
-  "description": "`unifi_network` data source can be used to retrieve settings for a network by name or ID.",
   "fields": [
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The ID of the network.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                },
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/path"
-                }
-              ],
-              "schema_definition": "stringvalidator.ConflictsWith(path.Expressions{path.MatchRoot(\"name\")}...)"
-            }
-          }
+          "stringvalidator.ConflictsWith(path.Expressions{path.MatchRoot(\"name\")}...)"
         ]
       },
-      "disposition": "managed",
       "structural_name": "_id",
       "terraform_name": "id"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether auto-scaling is enabled."
       },
-      "disposition": "managed",
       "structural_name": "auto_scale_enabled",
       "terraform_name": "auto_scale"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The domain name for the network."
       },
-      "disposition": "managed",
-      "structural_name": "domain_name",
-      "terraform_name": "domain_name"
+      "structural_name": "domain_name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether the network is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The gateway type."
       },
-      "disposition": "managed",
-      "structural_name": "gateway_type",
-      "terraform_name": "gateway_type"
+      "structural_name": "gateway_type"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether IGMP snooping is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "igmp_snooping",
-      "terraform_name": "igmp_snooping"
+      "structural_name": "igmp_snooping"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether internet access is enabled."
       },
-      "disposition": "managed",
       "structural_name": "internet_access_enabled",
       "terraform_name": "internet_access"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "List of IP aliases for the network.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "List of IP aliases for the network."
       },
-      "disposition": "managed",
       "structural_name": "ip_aliases",
-      "terraform_name": "ip_aliases",
       "terraform_type": "list"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The IP subnet of the network in CIDR notation."
       },
-      "disposition": "managed",
       "structural_name": "ip_subnet",
       "terraform_name": "subnet"
     },
@@ -232,125 +202,81 @@
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies which type of IPv6 connection to use."
       },
-      "disposition": "managed",
-      "structural_name": "ipv6_interface_type",
-      "terraform_name": "ipv6_interface_type"
+      "structural_name": "ipv6_interface_type"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies which WAN interface to use for IPv6 PD. One of `wan` or `wan2`."
       },
-      "disposition": "managed",
-      "structural_name": "ipv6_pd_interface",
-      "terraform_name": "ipv6_pd_interface"
+      "structural_name": "ipv6_pd_interface"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies the IPv6 Prefix ID."
       },
-      "disposition": "managed",
-      "structural_name": "ipv6_pd_prefixid",
-      "terraform_name": "ipv6_pd_prefixid"
+      "structural_name": "ipv6_pd_prefixid"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Start address of the DHCPv6 range when `ipv6_interface_type` is `pd`."
       },
-      "disposition": "managed",
-      "structural_name": "ipv6_pd_start",
-      "terraform_name": "ipv6_pd_start"
+      "structural_name": "ipv6_pd_start"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "End address of the DHCPv6 range when `ipv6_interface_type` is `pd`."
       },
-      "disposition": "managed",
-      "structural_name": "ipv6_pd_stop",
-      "terraform_name": "ipv6_pd_stop"
+      "structural_name": "ipv6_pd_stop"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether to enable IPv6 router advertisements."
       },
-      "disposition": "managed",
       "structural_name": "ipv6_ra_enabled",
       "terraform_name": "ipv6_ra"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-          },
-          "type": "timetypes.GoDurationType{}",
-          "value_type": "timetypes.GoDuration"
-        },
+        "custom_type": "timetypes.GoDuration",
         "description": "Preferred lifetime for IPv6 RA, as a Go duration string."
       },
-      "disposition": "managed",
       "structural_name": "ipv6_ra_preferred_lifetime",
-      "terraform_name": "ipv6_ra_preferred_lifetime",
       "terraform_type": "string"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "IPv6 router advertisement priority. One of `high`, `medium`, or `low`."
       },
-      "disposition": "managed",
-      "structural_name": "ipv6_ra_priority",
-      "terraform_name": "ipv6_ra_priority"
+      "structural_name": "ipv6_ra_priority"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-          },
-          "type": "timetypes.GoDurationType{}",
-          "value_type": "timetypes.GoDuration"
-        },
+        "custom_type": "timetypes.GoDuration",
         "description": "Total lifetime for the IPv6 RA address, as a Go duration string."
       },
-      "disposition": "managed",
       "structural_name": "ipv6_ra_valid_lifetime",
-      "terraform_name": "ipv6_ra_valid_lifetime",
       "terraform_type": "string"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The static IPv6 subnet (when `ipv6_interface_type` is `static`)."
       },
-      "disposition": "managed",
       "structural_name": "ipv6_subnet",
       "terraform_name": "ipv6_static_subnet"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether LTE LAN is enabled."
       },
-      "disposition": "managed",
       "structural_name": "lte_lan_enabled",
       "terraform_name": "lte_lan"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether mDNS is enabled."
       },
-      "disposition": "managed",
       "structural_name": "mdns_enabled",
       "terraform_name": "multicast_dns"
     },
@@ -359,230 +285,152 @@
         "computed_optional_required": "computed_optional",
         "description": "The name of the network.",
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                },
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/path"
-                }
-              ],
-              "schema_definition": "stringvalidator.ConflictsWith(path.Expressions{path.MatchRoot(\"id\")}...)"
-            }
-          }
+          "stringvalidator.ConflictsWith(path.Expressions{path.MatchRoot(\"id\")}...)"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "List of NAT outbound IP addresses."
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The IP address."
           },
-          "disposition": "managed",
-          "structural_name": "ip_address",
-          "terraform_name": "ip_address"
+          "structural_name": "ip_address"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
-            "description": "The IP address pool.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "The IP address pool."
           },
-          "disposition": "managed",
           "structural_name": "ip_address_pool",
-          "terraform_name": "ip_address_pool",
           "terraform_type": "list"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The mode."
           },
-          "disposition": "managed",
-          "structural_name": "mode",
-          "terraform_name": "mode"
+          "structural_name": "mode"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The WAN network group."
           },
-          "disposition": "managed",
-          "structural_name": "wan_network_group",
-          "terraform_name": "wan_network_group"
+          "structural_name": "wan_network_group"
         }
       ],
       "structural_name": "nat_outbound_ip_addresses",
-      "terraform_name": "nat_outbound_ip_addresses",
       "terraform_type": "list_nested"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether network isolation is enabled."
       },
-      "disposition": "managed",
       "structural_name": "network_isolation_enabled",
       "terraform_name": "network_isolation"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The group of the network."
       },
-      "disposition": "managed",
       "structural_name": "networkgroup",
       "terraform_name": "network_group"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Setting preference. One of `auto` or `manual`."
       },
-      "disposition": "managed",
-      "structural_name": "setting_preference",
-      "terraform_name": "setting_preference"
+      "structural_name": "setting_preference"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The VLAN ID for the network."
       },
-      "disposition": "managed",
-      "structural_name": "vlan",
-      "terraform_name": "vlan"
+      "structural_name": "vlan"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies the WAN egress quality of service."
       },
-      "disposition": "managed",
-      "structural_name": "wan_egress_qos",
-      "terraform_name": "wan_egress_qos"
+      "structural_name": "wan_egress_qos"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The IPv4 gateway of the WAN."
       },
-      "disposition": "managed",
-      "structural_name": "wan_gateway",
-      "terraform_name": "wan_gateway"
+      "structural_name": "wan_gateway"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The IPv6 gateway of the WAN."
       },
-      "disposition": "managed",
-      "structural_name": "wan_gateway_v6",
-      "terraform_name": "wan_gateway_v6"
+      "structural_name": "wan_gateway_v6"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The IPv4 address of the WAN."
       },
-      "disposition": "managed",
-      "structural_name": "wan_ip",
-      "terraform_name": "wan_ip"
+      "structural_name": "wan_ip"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The IPv4 netmask of the WAN."
       },
-      "disposition": "managed",
-      "structural_name": "wan_netmask",
-      "terraform_name": "wan_netmask"
+      "structural_name": "wan_netmask"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies the WAN network group. One of `WAN`, `WAN2` or `WAN_LTE_FAILOVER`."
       },
-      "disposition": "managed",
       "structural_name": "wan_networkgroup",
       "terraform_name": "wan_network_group"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies the IPv4 WAN connection type. One of `disabled`, `static`, `dhcp`, or `pppoe`."
       },
-      "disposition": "managed",
-      "structural_name": "wan_type",
-      "terraform_name": "wan_type"
+      "structural_name": "wan_type"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies the IPv6 WAN connection type. One of `disabled`, `static`, or `dhcpv6`."
       },
-      "disposition": "managed",
-      "structural_name": "wan_type_v6",
-      "terraform_name": "wan_type_v6"
+      "structural_name": "wan_type_v6"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies the IPv4 WAN username."
       },
-      "disposition": "managed",
-      "structural_name": "wan_username",
-      "terraform_name": "wan_username"
+      "structural_name": "wan_username"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The purpose of the network. One of `corporate`, `guest`, `wan`, or `vlan-only`."
       },
-      "disposition": "managed",
       "terraform_name": "purpose",
       "terraform_type": "string"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Specifies whether this network uses a third-party gateway."
       },
-      "disposition": "managed",
       "terraform_name": "third_party_gateway",
       "terraform_type": "bool"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "DNS server IPs of the WAN.",
         "element_type": {
           "string": {}
         }
       },
-      "disposition": "managed",
       "terraform_name": "wan_dns",
       "terraform_type": "list"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "dhcpd_gateway",
     "dhcpd_mac_1",
     "dhcpd_mac_2",
@@ -593,13 +441,11 @@
     "dpigroup_id",
     "exposed_to_site_vpn",
     "firewall_zone_id",
-    "gateway_device",
     "igmp_fastleave",
     "igmp_flood_unknown_multicast",
     "igmp_groupmembership",
     "igmp_maxresponse",
     "igmp_mcrtrexpiretime",
-    "igmp_proxy_downstream_networkconf_ids",
     "igmp_proxy_for",
     "igmp_proxy_upstream",
     "igmp_querier_switches",
@@ -637,7 +483,6 @@
     "ipv6_single_network_interface",
     "ipv6_wan_delegation_type",
     "is_nat",
-    "is_wifi_tethering",
     "l2tp_allow_weak_ciphers",
     "l2tp_interface",
     "l2tp_local_wan_ip",
@@ -684,7 +529,6 @@
     "sdwan_remote_site_id",
     "sdwan_underlay",
     "single_network_lan",
-    "site_id",
     "tagged_networkconf_ids",
     "uid_policy_enabled",
     "uid_policy_name",
@@ -703,7 +547,6 @@
     "uplink_security",
     "uplink_ssid",
     "upnp_enabled",
-    "upnp_lan_enabled",
     "upnp_nat_pmp_enabled",
     "upnp_secure_mode",
     "upnp_wan_interface",
@@ -781,8 +624,6 @@
     "x_wan_password",
     "x_wireguard_private_key"
   ],
-  "format_version": 1,
-  "generator_name": "network_ds",
   "groupings": [
     {
       "attribute": {
@@ -792,22 +633,18 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether DHCP guarding is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcpguard_enabled",
           "terraform_name": "enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "List of allowed DHCP server IP addresses.",
             "element_type": {
               "string": {}
             }
           },
-          "disposition": "managed",
           "terraform_name": "servers",
           "terraform_type": "list"
         }
@@ -823,22 +660,15 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether DHCP relay is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcp_relay_enabled",
           "terraform_name": "enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
-            "description": "List of DHCP relay server addresses.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "List of DHCP relay server addresses."
           },
-          "disposition": "managed",
           "structural_name": "dhcp_relay_servers",
           "terraform_name": "servers",
           "terraform_type": "list"
@@ -855,129 +685,97 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether DHCP server is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_enabled",
           "terraform_name": "enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The IPv4 address where the DHCP range starts."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_start",
           "terraform_name": "start"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "The IPv4 address where the DHCP range stops."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_stop",
           "terraform_name": "stop"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether DHCP gateway is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_gateway_enabled",
           "terraform_name": "gateway_enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether DHCP conflict checking is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_conflict_checking",
           "terraform_name": "conflict_checking"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether DHCP NTP is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_ntp_enabled",
           "terraform_name": "ntp_enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether DHCP time offset is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_time_offset_enabled",
           "terraform_name": "time_offset_enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether DHCP DNS is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_dns_enabled",
           "terraform_name": "dns_enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
-            "custom_type": {
-              "import": {
-                "path": "github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-              },
-              "type": "timetypes.GoDurationType{}",
-              "value_type": "timetypes.GoDuration"
-            },
+            "custom_type": "timetypes.GoDuration",
             "description": "Specifies the DHCP lease time, as a Go duration string."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_leasetime",
           "terraform_name": "leasetime",
           "terraform_type": "string"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "WPAD URL for proxy auto-configuration."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_wpad_url",
           "terraform_name": "wpad_url"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "TFTP server address."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_tftp_server",
           "terraform_name": "tftp_server"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "UniFi controller IP address."
           },
-          "disposition": "managed",
           "structural_name": "dhcpd_unifi_controller",
           "terraform_name": "unifi_controller"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "List of DNS server addresses for DHCP clients.",
             "element_type": {
               "string": {}
             }
           },
-          "disposition": "managed",
           "terraform_name": "dns_servers",
           "terraform_type": "list"
         },
@@ -1006,10 +804,8 @@
                 }
               }
             ],
-            "computed_optional_required": "computed",
             "description": "DHCP boot settings."
           },
-          "disposition": "managed",
           "terraform_name": "boot",
           "terraform_type": "single_nested"
         },
@@ -1034,22 +830,18 @@
                 "name": "addresses"
               }
             ],
-            "computed_optional_required": "computed",
             "description": "WINS server configuration."
           },
-          "disposition": "managed",
           "terraform_name": "wins",
           "terraform_type": "single_nested"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "List of NTP server addresses for DHCP clients (maximum 2).",
             "element_type": {
               "string": {}
             }
           },
-          "disposition": "managed",
           "terraform_name": "ntp_servers",
           "terraform_type": "list"
         }
@@ -1065,58 +857,46 @@
       "members": [
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Specifies whether stateful DHCPv6 is enabled."
           },
-          "disposition": "managed",
           "structural_name": "dhcpdv6_enabled",
           "terraform_name": "enabled"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "When true, upstream DNS entries are propagated. When false, `dns_servers` are used."
           },
-          "disposition": "managed",
           "structural_name": "dhcpdv6_dns_auto",
           "terraform_name": "dns_auto"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Lease time for DHCPv6 addresses in seconds."
           },
-          "disposition": "managed",
           "structural_name": "dhcpdv6_leasetime",
           "terraform_name": "lease"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "Start address of the DHCPv6 range."
           },
-          "disposition": "managed",
           "structural_name": "dhcpdv6_start",
           "terraform_name": "start"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "End address of the DHCPv6 range."
           },
-          "disposition": "managed",
           "structural_name": "dhcpdv6_stop",
           "terraform_name": "stop"
         },
         {
           "attribute": {
-            "computed_optional_required": "computed",
             "description": "IPv6 DNS server addresses for DHCPv6 clients.",
             "element_type": {
               "string": {}
             }
           },
-          "disposition": "managed",
           "terraform_name": "dns_servers",
           "terraform_type": "list"
         }
@@ -1128,36 +908,14 @@
   "provider_owned": [
     {
       "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the network with."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed",
         "description": "List of IPv6 aliases for the network.",
         "element_type": {
           "string": {}
         }
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "ipv6_aliases",
       "terraform_type": "list"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
     }
-  ],
-  "resource": "unifi_network",
-  "sdk_structs": [
-    "Network"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

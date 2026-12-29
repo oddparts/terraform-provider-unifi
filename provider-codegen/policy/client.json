@@ -1,4 +1,11 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_client",
+  "sdk_structs": [
+    "Client",
+    "ClientGroup"
+  ],
   "controller": {
     "endpoint": "rest/user",
     "import_id": "{mac}",
@@ -9,270 +16,113 @@
     }
   },
   "description": "Manages a client of the network, identified by unique MAC addresses.\n\nClients are created in the controller when observed on the network, so the resource defaults to allowing itself to just take over management of a MAC address, but this can be turned off.",
+  "id_description": "The ID of the client.",
+  "site_description": "The name of the site to associate the client with.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the client.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether this client should be blocked from the network.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "blocked",
-      "terraform_name": "blocked"
+      "structural_name": "blocked"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The display name of the client.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "display_name",
-      "terraform_name": "display_name"
+      "structural_name": "display_name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-          },
-          "type": "hwtypes.MACAddressType{}",
-          "value_type": "hwtypes.MACAddress"
-        },
+        "custom_type": "hwtypes.MACAddress",
         "description": "The MAC address of the access point to which this client should be fixed.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "fixed_ap_mac",
-      "terraform_name": "fixed_ap_mac"
+      "structural_name": "fixed_ap_mac"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "A fixed IPv4 address for this client. Set to an empty string to clear a previously assigned fixed IP.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ],
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-                },
-                {
-                  "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"
-                }
-              ],
-              "schema_definition": "stringvalidator.Any(stringvalidator.OneOf(\"\"), validators.IPv4Validator())"
-            }
-          }
+          "stringvalidator.Any(stringvalidator.OneOf(\"\"), validators.IPv4Validator())"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "fixed_ip",
-      "terraform_name": "fixed_ip"
+      "structural_name": "fixed_ip"
     },
     {
       "attribute": {
         "computed_optional_required": "computed",
         "description": "The hostname of the client.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "hostname",
-      "terraform_name": "hostname"
+      "structural_name": "hostname"
     },
     {
       "attribute": {
         "computed_optional_required": "computed",
         "description": "The most recent IP address the controller has seen for this client (read-only).",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "last_ip",
-      "terraform_name": "last_ip"
+      "structural_name": "last_ip"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Specifies the local DNS record for this client.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "local_dns_record",
-      "terraform_name": "local_dns_record"
+      "structural_name": "local_dns_record"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-          },
-          "type": "hwtypes.MACAddressType{}",
-          "value_type": "hwtypes.MACAddress"
-        },
+        "custom_type": "hwtypes.MACAddress",
         "description": "The MAC address of the client.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          }
+          "stringplanmodifier.RequiresReplace()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "mac",
-      "terraform_name": "mac"
+      "structural_name": "mac"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The name of the client.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "List of network members group names for this client.",
-        "element_type": {
-          "string": {}
-        },
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-                }
-              ],
-              "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "listplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "network_members_group_ids",
       "terraform_name": "groups",
       "terraform_type": "list"
@@ -282,81 +132,38 @@
         "computed_optional_required": "computed_optional",
         "description": "A note with additional information for the client.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "note",
-      "terraform_name": "note"
+      "structural_name": "note"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The network ID for this client.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
       "structural_name": "virtual_network_override_id",
       "terraform_name": "network_id"
     }
   ],
   "omitted": [
-    "ClientGroup._id",
-    "ClientGroup.attr_hidden",
-    "ClientGroup.attr_hidden_id",
-    "ClientGroup.attr_no_delete",
-    "ClientGroup.attr_no_edit",
-    "ClientGroup.site_id",
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "fixed_ap_enabled",
     "last_seen",
     "local_dns_record_enabled",
     "network_id",
-    "site_id",
     "use_fixedip",
     "virtual_network_override_enabled"
   ],
-  "format_version": 1,
-  "generator_name": "client",
   "groupings": [
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "QoS rate limiting configuration. Controls the client group (usergroup) used for bandwidth limits.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
-                }
-              ],
-              "schema_definition": "objectplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "objectplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
       "members": [
@@ -365,7 +172,6 @@
             "computed_optional_required": "computed_optional",
             "description": "The ID of the client group (usergroup). If set, this group is used directly."
           },
-          "disposition": "managed",
           "structural_name": "usergroup_id",
           "terraform_name": "id"
         },
@@ -374,7 +180,6 @@
             "computed_optional_required": "computed_optional",
             "description": "The name of the client group. If set, the group is looked up or created by name."
           },
-          "disposition": "managed",
           "terraform_name": "name",
           "terraform_type": "string"
         },
@@ -383,7 +188,6 @@
             "computed_optional_required": "computed_optional",
             "description": "Maximum upload rate in kbps."
           },
-          "disposition": "managed",
           "terraform_name": "max_up",
           "terraform_type": "int64"
         },
@@ -392,7 +196,6 @@
             "computed_optional_required": "computed_optional",
             "description": "Maximum download rate in kbps."
           },
-          "disposition": "managed",
           "terraform_name": "max_down",
           "terraform_type": "int64"
         }
@@ -405,97 +208,28 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the client with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Specifies whether this resource should just take over control of an existing client.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "allow_existing",
       "terraform_type": "bool"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether this resource should tell the controller to \"forget\" the client on destroy.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-                }
-              ],
-              "schema_definition": "boolplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "boolplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "skip_forget_on_destroy",
       "terraform_type": "bool"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
     }
   ],
-  "resource": "unifi_client",
-  "sdk_structs": [
-    "Client",
-    "ClientGroup"
-  ],
-  "surface_kind": "managed_resource",
   "claims": [
     {
       "mapping": {

@@ -2,7 +2,6 @@
   "format_version": 1,
   "surface_kind": "managed_resource",
   "resource": "unifi_firewall_policy_order",
-  "generator_name": "firewall_policy_order",
   "sdk_structs": [
     "FirewallPolicyOrder"
   ],
@@ -11,136 +10,56 @@
     "import_id": "{source_zone_id}:{destination_zone_id}"
   },
   "description": "Orders the firewall policies between two zones. The first policy that matches a packet decides. In the UniFi UI the order is under Settings > Policy Engine > Zones: select a zone pair, then Reorder.\n\nUse one `unifi_firewall_policy_order` for each source and destination zone, and list the policies whose order matters:\n\n- A policy that is not listed, because it was made in the UI or belongs to another module, is never deleted and keeps its position: the third policy stays third. Listed policies are arranged among the positions they already hold.\n- When someone reorders the listed policies in the UI, the next plan shows it and the apply restores the configured order. Moving only unlisted policies plans nothing.\n- When a listed policy is deleted outside Terraform, the next plan adds it back to the list. If the configuration refers to the `unifi_firewall_policy` resource, the policy is created again first. An ID written literally fails the apply until you remove it.\n- Destroying this resource changes nothing on the controller. The policies stay in the order they have.\n- Two of these resources for one zone pair do not see each other. If both list the same policy, or their lists disagree, each apply undoes the other.\n- The `index` of a `unifi_firewall_policy` follows the new order on the next refresh, and plans no change.",
+  "site_description": "The name of the site the policies belong to.",
   "fields": [
     {
       "structural_name": "source_zone_id",
-      "terraform_name": "source_zone_id",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The ID of the zone the traffic comes from. Changing it leaves the order of the old zone pair as it is.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          }
+          "stringplanmodifier.RequiresReplace()"
         ]
       }
     },
     {
       "structural_name": "destination_zone_id",
-      "terraform_name": "destination_zone_id",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The ID of the zone the traffic goes to. Changing it leaves the order of the old zone pair as it is.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          }
+          "stringplanmodifier.RequiresReplace()"
         ]
       }
     },
     {
       "structural_name": "before_predefined_ids",
-      "terraform_name": "before_predefined_ids",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The IDs of the policies that run before the predefined policies of this zone pair, first to last. Set this, `after_predefined_ids` or both. A policy can be listed once.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "The IDs of the policies that run before the predefined policies of this zone pair, first to last. Set this, `after_predefined_ids` or both. A policy can be listed once."
       }
     },
     {
       "structural_name": "after_predefined_ids",
-      "terraform_name": "after_predefined_ids",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The IDs of the policies that run after the predefined policies of this zone pair, first to last. Moving an ID here from `before_predefined_ids` moves the policy.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "The IDs of the policies that run after the predefined policies of this zone pair, first to last. Moving an ID here from `before_predefined_ids` moves the policy."
       }
     }
   ],
-  "omitted": [],
   "provider_owned": [
     {
       "terraform_name": "id",
       "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
       "attribute": {
         "computed_optional_required": "computed",
         "description": "The zone pair, as `source_zone_id:destination_zone_id`.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       }
-    },
-    {
-      "terraform_name": "site",
-      "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the policies belong to.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "terraform_name": "timeouts",
-      "disposition": "managed",
-      "generated": false
     }
   ]
 }

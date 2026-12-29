@@ -106,7 +106,6 @@ type fieldPolicy struct {
 	// the surface projects more than one; empty means the lead struct. It's
 	// per attribute rather than per group, since one group can span structs.
 	StructuralSource string          `json:"structural_source,omitempty"`
-	SemanticID       string          `json:"semantic_id,omitempty"`
 	TerraformName    string          `json:"terraform_name"`
 	TerraformType    string          `json:"terraform_type,omitempty"`
 	Disposition      string          `json:"disposition"`
@@ -299,7 +298,6 @@ type providerOwnedPolicy struct {
 	TerraformName string          `json:"terraform_name"`
 	TerraformType string          `json:"terraform_type,omitempty"`
 	Disposition   string          `json:"disposition,omitempty"`
-	Generated     bool            `json:"generated,omitempty"`
 	Attribute     json.RawMessage `json:"attribute,omitempty"`
 	// Wire names the controller fields a hand-written codec stores this in.
 	Wire []string `json:"wire,omitempty"`

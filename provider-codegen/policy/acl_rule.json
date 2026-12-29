@@ -2,7 +2,6 @@
   "format_version": 1,
   "surface_kind": "managed_resource",
   "resource": "unifi_acl_rule",
-  "generator_name": "acl_rule",
   "sdk_structs": [
     "ACLRule"
   ],
@@ -10,53 +9,22 @@
     "endpoint": "v2/api/site/{site}/acl-rules"
   },
   "description": "Manages an ACL rule, which switches apply to the traffic they forward, including traffic inside one network that never reaches the gateway. The rules are in the policy table under Settings in the UniFi UI. The site needs a switch that supports ACL rules.",
+  "id_description": "The ID of the ACL rule.",
+  "site_description": "The name of the UniFi site. Defaults to the site configured in the provider.",
   "fields": [
-    {
-      "structural_name": "_id",
-      "terraform_name": "id",
-      "disposition": "managed",
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the ACL rule.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
     {
       "structural_name": "acl_index",
       "terraform_name": "rule_index",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The rule's position among the site's ACL rules, from 0. The UniFi UI gives a new rule the highest. Left unset, the provider does the same, so rules created together land in no set order: set it on each of them, or chain them with `depends_on`. The controller accepts two rules with one index and does not say which comes first.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-                }
-              ],
-              "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "int64planmodifier.UseNonNullStateForUnknown()"
         ]
       }
     },
     {
       "structural_name": "action",
-      "terraform_name": "action",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "What the rule does with matching traffic: `ALLOW` or `BLOCK`."
@@ -64,8 +32,6 @@
     },
     {
       "structural_name": "description",
-      "terraform_name": "description",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "A description of the rule."
@@ -73,20 +39,15 @@
     },
     {
       "structural_name": "enabled",
-      "terraform_name": "enabled",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "Whether the rule is enabled. Defaults to `true`.",
-        "default": {
-          "static": true
-        }
+        "default": true
       }
     },
     {
       "structural_name": "ip_acl_protocol",
       "terraform_name": "protocol",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The protocol an `IPV4` rule matches: `ALL`, `TCP`, `UDP` or `TCP_AND_UDP`. `ALL` when unset."
@@ -95,7 +56,6 @@
     {
       "structural_name": "mac_acl_network_id",
       "terraform_name": "network_id",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The ID of the network a `MAC` rule applies in. Required for an enabled `MAC` rule."
@@ -103,8 +63,6 @@
     },
     {
       "structural_name": "name",
-      "terraform_name": "name",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the rule."
@@ -112,34 +70,18 @@
     },
     {
       "structural_name": "specific_enforcers",
-      "terraform_name": "specific_enforcers",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "MAC addresses of the switches that apply the rule. Leave unset for every switch that can.",
-        "element_type": {
-          "string": {}
-        },
         "validators": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                }
-              ],
-              "schema_definition": "listvalidator.SizeAtLeast(1)"
-            }
-          }
+          "listvalidator.SizeAtLeast(1)"
         ]
       }
     },
     {
       "structural_name": "traffic_destination",
       "terraform_name": "destination",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "Which traffic the rule matches by where it goes."
@@ -149,19 +91,13 @@
           "structural_name": "ips_or_subnets",
           "terraform_name": "ips",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "IP addresses and subnets to match. Required when `type` is `IP_OR_SUBNET`, and only used then. An empty list matches any address.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "IP addresses and subnets to match. Required when `type` is `IP_OR_SUBNET`, and only used then. An empty list matches any address."
           }
         },
         {
           "structural_name": "mac_mask",
-          "terraform_name": "mac_mask",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Mask applied to the address in `client_macs`, for example `ff:ff:ff:00:00:00` to match a vendor prefix. Leave unset to match whole addresses. The UniFi UI takes a mask only with a single address."
@@ -169,39 +105,20 @@
         },
         {
           "structural_name": "network_ids",
-          "terraform_name": "network_ids",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "IDs of the networks to match. Required when `type` is `NETWORK`, and only used then. An empty list matches any network.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "IDs of the networks to match. Required when `type` is `NETWORK`, and only used then. An empty list matches any network."
           }
         },
         {
           "structural_name": "ports",
-          "terraform_name": "ports",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Destination ports to match. Only allowed in an `IPV4` rule whose `protocol` is `TCP`, `UDP` or `TCP_AND_UDP`. Leave unset to match any port.",
-            "element_type": {
-              "int64": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
@@ -209,19 +126,13 @@
           "structural_name": "specific_mac_addresses",
           "terraform_name": "client_macs",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "MAC addresses to match. Required when `type` is `CLIENT_MAC`, and only used then. An empty list matches any address.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "MAC addresses to match. Required when `type` is `CLIENT_MAC`, and only used then. An empty list matches any address."
           }
         },
         {
           "structural_name": "type",
-          "terraform_name": "type",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "What to match: `CLIENT_MAC` in a `MAC` rule, `NETWORK` or `IP_OR_SUBNET` in an `IPV4` or `IPV6` rule."
@@ -232,8 +143,6 @@
     {
       "structural_name": "traffic_source",
       "terraform_name": "source",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "Which traffic the rule matches by where it comes from."
@@ -243,19 +152,13 @@
           "structural_name": "ips_or_subnets",
           "terraform_name": "ips",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "IP addresses and subnets to match. Required when `type` is `IP_OR_SUBNET`, and only used then. An empty list matches any address.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "IP addresses and subnets to match. Required when `type` is `IP_OR_SUBNET`, and only used then. An empty list matches any address."
           }
         },
         {
           "structural_name": "mac_mask",
-          "terraform_name": "mac_mask",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Mask applied to the address in `client_macs`, for example `ff:ff:ff:00:00:00` to match a vendor prefix. Leave unset to match whole addresses. The UniFi UI takes a mask only with a single address."
@@ -263,39 +166,20 @@
         },
         {
           "structural_name": "network_ids",
-          "terraform_name": "network_ids",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "IDs of the networks to match. Required when `type` is `NETWORK`, and only used then. An empty list matches any network.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "IDs of the networks to match. Required when `type` is `NETWORK`, and only used then. An empty list matches any network."
           }
         },
         {
           "structural_name": "ports",
-          "terraform_name": "ports",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Source ports to match. Only allowed in an `IPV4` rule whose `protocol` is `TCP`, `UDP` or `TCP_AND_UDP`. Leave unset to match any port.",
-            "element_type": {
-              "int64": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeAtLeast(1)"
-                }
-              }
+              "listvalidator.SizeAtLeast(1)"
             ]
           }
         },
@@ -303,19 +187,13 @@
           "structural_name": "specific_mac_addresses",
           "terraform_name": "client_macs",
           "terraform_type": "list",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "MAC addresses to match. Required when `type` is `CLIENT_MAC`, and only used then. An empty list matches any address.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "MAC addresses to match. Required when `type` is `CLIENT_MAC`, and only used then. An empty list matches any address."
           }
         },
         {
           "structural_name": "type",
-          "terraform_name": "type",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "What to match: `CLIENT_MAC` in a `MAC` rule, `NETWORK` or `IP_OR_SUBNET` in an `IPV4` or `IPV6` rule."
@@ -325,8 +203,6 @@
     },
     {
       "structural_name": "type",
-      "terraform_name": "type",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "What the rule matches on: `MAC`, `IPV4` or `IPV6`. Network 10.6 and 11.1 refuse an enabled `IPV6` rule that blocks."
@@ -334,53 +210,9 @@
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "external_id",
     "origin_id",
     "origin_type",
-    "predefined",
-    "site_id"
-  ],
-  "provider_owned": [
-    {
-      "terraform_name": "site",
-      "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the UniFi site. Defaults to the site configured in the provider.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "terraform_name": "timeouts",
-      "disposition": "managed",
-      "generated": false
-    }
+    "predefined"
   ]
 }

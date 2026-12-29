@@ -2,7 +2,6 @@
   "format_version": 1,
   "surface_kind": "managed_resource",
   "resource": "unifi_content_filtering",
-  "generator_name": "content_filtering",
   "sdk_structs": [
     "ContentFiltering"
   ],
@@ -10,179 +9,107 @@
     "endpoint": "v2/api/site/{site}/content-filtering"
   },
   "description": "Manages a content filtering policy: a set of blocked categories, allow/block lists, the clients and networks it applies to, and a schedule for when it is active.",
+  "id_description": "The ID of the content filtering policy.",
+  "site_description": "The name of the site to associate the content filtering policy with.",
   "fields": [
     {
-      "structural_name": "_id",
-      "terraform_name": "id",
-      "disposition": "managed",
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the content filtering policy.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
       "structural_name": "allow_list",
-      "terraform_name": "allow_list",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "Domains the policy always allows, regardless of the blocked categories.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "Domains the policy always allows, regardless of the blocked categories."
       }
     },
     {
       "structural_name": "block_list",
-      "terraform_name": "block_list",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "Domains the policy always blocks, in addition to the blocked categories.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "Domains the policy always blocks, in addition to the blocked categories."
       }
     },
     {
       "structural_name": "categories",
-      "terraform_name": "categories",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The content categories the policy blocks. The controller requires this on every create.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "The content categories the policy blocks. The controller requires this on every create."
       }
     },
     {
       "structural_name": "client_macs",
-      "terraform_name": "client_macs",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "MAC addresses of the clients the policy applies to.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "MAC addresses of the clients the policy applies to."
       }
     },
     {
       "attribute": {
         "description": "The cloud template this policy was deployed from, as the controller records it."
       },
-      "disposition": "managed",
-      "settability": "derived",
       "structural_name": "cloud_template",
-      "terraform_name": "cloud_template",
       "fields": [
         {
           "attribute": {
             "description": "Whether the template allows local overrides."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "allow_overrides",
-          "terraform_name": "allow_overrides"
+          "structural_name": "allow_overrides"
         },
         {
           "attribute": {
             "description": "The template configuration ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "config_id",
-          "terraform_name": "config_id"
+          "structural_name": "config_id"
         },
         {
           "attribute": {
             "description": "Whether the object is detached from the template."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "detached",
-          "terraform_name": "detached"
+          "structural_name": "detached"
         },
         {
           "attribute": {
             "description": "The orchestration ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "orchestration_id",
-          "terraform_name": "orchestration_id"
+          "structural_name": "orchestration_id"
         },
         {
           "attribute": {
             "description": "The template order."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "order",
-          "terraform_name": "order"
+          "structural_name": "order"
         },
         {
           "attribute": {
             "description": "The organization ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "organization_id",
-          "terraform_name": "organization_id"
+          "structural_name": "organization_id"
         },
         {
           "attribute": {
             "description": "The template revision ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "revision_id",
-          "terraform_name": "revision_id"
+          "structural_name": "revision_id"
         },
         {
           "attribute": {
             "description": "The template ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "template_id",
-          "terraform_name": "template_id"
+          "structural_name": "template_id"
         }
       ]
     },
     {
       "structural_name": "enabled",
-      "terraform_name": "enabled",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Whether the policy is enabled."
       }
     },
     {
       "structural_name": "name",
-      "terraform_name": "name",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The name of the content filtering policy. The controller requires this on every create."
@@ -190,35 +117,22 @@
     },
     {
       "structural_name": "network_ids",
-      "terraform_name": "network_ids",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "IDs of the `unifi_network`s the policy applies to.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "IDs of the `unifi_network`s the policy applies to."
       }
     },
     {
       "structural_name": "safe_search",
-      "terraform_name": "safe_search",
       "terraform_type": "list",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "Safe-search providers the policy enforces.",
-        "element_type": {
-          "string": {}
-        }
+        "description": "Safe-search providers the policy enforces."
       }
     },
     {
       "structural_name": "schedule",
-      "terraform_name": "schedule",
-      "terraform_type": "single_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "When the policy is active. The controller requires this on every create."
@@ -228,33 +142,22 @@
           "attribute": {
             "description": "The date a one-time schedule applies on."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "date",
-          "terraform_name": "date"
+          "structural_name": "date"
         },
         {
           "attribute": {
             "description": "The last date of a date-range schedule."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "date_end",
-          "terraform_name": "date_end"
+          "structural_name": "date_end"
         },
         {
           "attribute": {
             "description": "The first date of a date-range schedule."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "date_start",
-          "terraform_name": "date_start"
+          "structural_name": "date_start"
         },
         {
           "structural_name": "mode",
-          "terraform_name": "mode",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The content filtering schedule's mode."
@@ -262,91 +165,30 @@
         },
         {
           "attribute": {
-            "element_type": {
-              "string": {}
-            },
             "description": "The days of the week a weekly schedule repeats on: `mon` through `sun`."
           },
-          "disposition": "managed",
-          "settability": "derived",
           "structural_name": "repeat_on_days",
-          "terraform_name": "repeat_on_days",
           "terraform_type": "list"
         },
         {
           "attribute": {
             "description": "Whether the schedule covers the whole day."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "time_all_day",
-          "terraform_name": "time_all_day"
+          "structural_name": "time_all_day"
         },
         {
           "attribute": {
             "description": "The time of day the schedule ends."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "time_range_end",
-          "terraform_name": "time_range_end"
+          "structural_name": "time_range_end"
         },
         {
           "attribute": {
             "description": "The time of day the schedule starts."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "time_range_start",
-          "terraform_name": "time_range_start"
+          "structural_name": "time_range_start"
         }
       ]
-    }
-  ],
-  "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "provider_owned": [
-    {
-      "terraform_name": "site",
-      "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the content filtering policy with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "terraform_name": "timeouts",
-      "disposition": "managed",
-      "generated": false
     }
   ]
 }

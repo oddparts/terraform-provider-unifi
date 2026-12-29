@@ -1,70 +1,48 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_port_profile",
+  "sdk_structs": [
+    "PortProfile"
+  ],
   "description": "Data source for port profiles.",
+  "id_description": "The ID of this port profile.",
+  "site_description": "The name of the site the port profile is associated with.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of this port profile."
+        "description": "The controller-facing network exclusion set used by Custom mode."
       },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The controller-facing network exclusion set used by Custom mode.",
-        "element_type": {
-          "string": {}
-        }
-      },
-      "disposition": "managed",
       "structural_name": "excluded_networkconf_ids",
-      "terraform_name": "excluded_networkconf_ids",
       "terraform_type": "set"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The forwarding mode of the port profile. One of `all`, `native`, `customize` or `disabled`."
       },
-      "disposition": "managed",
-      "structural_name": "forward",
-      "terraform_name": "forward"
+      "structural_name": "forward"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the port profile to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The ID of the native (untagged) network for the port profile."
       },
-      "disposition": "managed",
-      "structural_name": "native_networkconf_id",
-      "terraform_name": "native_networkconf_id"
+      "structural_name": "native_networkconf_id"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "Tagged VLAN mode: `auto` (UI: Allow All), `block_all` (UI: Block All), or `custom` (UI: Custom)."
       },
-      "disposition": "managed",
-      "structural_name": "tagged_vlan_mgmt",
-      "terraform_name": "tagged_vlan_mgmt"
+      "structural_name": "tagged_vlan_mgmt"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "autoneg",
     "dot1x_ctrl",
     "dot1x_identity_scope",
@@ -74,7 +52,6 @@
     "eee_enabled",
     "egress_rate_limit_kbps",
     "egress_rate_limit_kbps_enabled",
-    "fec_mode",
     "flow_control_enabled",
     "full_duplex",
     "isolation",
@@ -97,7 +74,6 @@
     "priority_queue4_level",
     "qos_profile",
     "setting_preference",
-    "site_id",
     "speed",
     "stable_port_enabled",
     "stormctrl_bcast_enabled",
@@ -116,19 +92,7 @@
     "stp_uplink",
     "voice_networkconf_id"
   ],
-  "format_version": 1,
-  "generator_name": "port_profile_ds",
   "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the port profile is associated with."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
     {
       "attribute": {
         "computed_optional_required": "computed",
@@ -137,20 +101,8 @@
           "string": {}
         }
       },
-      "disposition": "managed",
-      "generated": true,
       "terraform_name": "tagged_networkconf_ids",
       "terraform_type": "set"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
     }
-  ],
-  "resource": "unifi_port_profile",
-  "sdk_structs": [
-    "PortProfile"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

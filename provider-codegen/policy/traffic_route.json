@@ -1,4 +1,16 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_traffic_route",
+  "sdk_structs": [
+    "TrafficRoute"
+  ],
+  "controller": {
+    "endpoint": "v2/api/site/{site}/trafficroutes"
+  },
+  "description": "Manages a traffic route in the UniFi controller. Traffic routes allow you to steer traffic matching specific destinations through a chosen network or VPN.",
+  "id_description": "The ID of the traffic route.",
+  "site_description": "The name of the site to associate the traffic route with.",
   "provider_filled_wires": [
     {
       "structural_name": "network_id",
@@ -41,112 +53,60 @@
       ]
     }
   ],
-  "controller": {
-    "endpoint": "v2/api/site/{site}/trafficroutes"
-  },
-  "description": "Manages a traffic route in the UniFi controller. Traffic routes allow you to steer traffic matching specific destinations through a chosen network or VPN.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the traffic route.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "description": "The cloud template this route was deployed from, as the controller records it."
       },
-      "disposition": "managed",
-      "settability": "derived",
       "structural_name": "cloud_template",
-      "terraform_name": "cloud_template",
       "fields": [
         {
           "attribute": {
             "description": "Whether the template allows local overrides."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "allow_overrides",
-          "terraform_name": "allow_overrides"
+          "structural_name": "allow_overrides"
         },
         {
           "attribute": {
             "description": "The template configuration ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "config_id",
-          "terraform_name": "config_id"
+          "structural_name": "config_id"
         },
         {
           "attribute": {
             "description": "Whether the object is detached from the template."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "detached",
-          "terraform_name": "detached"
+          "structural_name": "detached"
         },
         {
           "attribute": {
             "description": "The orchestration ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "orchestration_id",
-          "terraform_name": "orchestration_id"
+          "structural_name": "orchestration_id"
         },
         {
           "attribute": {
             "description": "The template order."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "order",
-          "terraform_name": "order"
+          "structural_name": "order"
         },
         {
           "attribute": {
             "description": "The organization ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "organization_id",
-          "terraform_name": "organization_id"
+          "structural_name": "organization_id"
         },
         {
           "attribute": {
             "description": "The template revision ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "revision_id",
-          "terraform_name": "revision_id"
+          "structural_name": "revision_id"
         },
         {
           "attribute": {
             "description": "The template ID."
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "template_id",
-          "terraform_name": "template_id"
+          "structural_name": "template_id"
         }
       ]
     },
@@ -155,117 +115,70 @@
         "computed_optional_required": "optional",
         "description": "A description of the traffic route (max 128 characters)."
       },
-      "disposition": "managed",
-      "structural_name": "description",
-      "terraform_name": "description"
+      "structural_name": "description"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Whether the traffic route is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "description": "The controller's `hidden_id` for this route."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "hidden_id",
-      "terraform_name": "hidden_id"
+      "structural_name": "hidden_id"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Whether the kill switch is enabled. When enabled, traffic is blocked if the target network/VPN is unavailable."
       },
-      "disposition": "managed",
-      "structural_name": "kill_switch_enabled",
-      "terraform_name": "kill_switch_enabled"
+      "structural_name": "kill_switch_enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The ID of the network or VPN to route matching traffic through. Defaults to the primary WAN network.",
         "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
+          "stringplanmodifier.UseNonNullStateForUnknown()"
         ]
       },
-      "disposition": "managed",
-      "structural_name": "network_id",
-      "terraform_name": "network_id"
+      "structural_name": "network_id"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
-          },
-          "type": "iptypes.IPAddressType{}",
-          "value_type": "iptypes.IPAddress"
-        },
+        "custom_type": "iptypes.IPAddress",
         "description": "The next hop for the traffic route."
       },
-      "disposition": "managed",
-      "structural_name": "next_hop",
-      "terraform_name": "next_hop"
+      "structural_name": "next_hop"
     },
     {
       "attribute": {
         "description": "The ID of the object this route originates from, as the controller records it."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "origin_id",
-      "terraform_name": "origin_id"
+      "structural_name": "origin_id"
     },
     {
       "attribute": {
         "description": "The kind of object this route originates from."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "origin_type",
-      "terraform_name": "origin_type"
+      "structural_name": "origin_type"
     },
     {
       "attribute": {
         "description": "Whether the controller predefines this route."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "predefined",
-      "terraform_name": "predefined"
+      "structural_name": "predefined"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_no_delete",
-    "attr_no_edit",
-    "matching_target",
-    "site_id"
+    "matching_target"
   ],
-  "format_version": 1,
-  "generator_name": "traffic_route",
   "groupings": [
     {
       "attribute": {
@@ -281,22 +194,9 @@
               "string": {}
             },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    },
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/path"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName(\"region\"), path.MatchRelative().AtParent().AtName(\"ip\"))"
-                }
-              }
+              "listvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName(\"region\"), path.MatchRelative().AtParent().AtName(\"ip\"))"
             ]
           },
-          "disposition": "managed",
           "element_member": "domain",
           "fields": [
             {
@@ -304,19 +204,15 @@
                 "computed_optional_required": "required",
                 "description": "The domain."
               },
-              "disposition": "managed",
-              "structural_name": "domain",
-              "terraform_name": "domain"
+              "structural_name": "domain"
             },
             {
               "disposition": "omitted",
-              "structural_name": "port_ranges",
-              "terraform_name": "port_ranges"
+              "structural_name": "port_ranges"
             },
             {
               "disposition": "omitted",
-              "structural_name": "ports",
-              "terraform_name": "ports"
+              "structural_name": "ports"
             }
           ],
           "structural_name": "domains",
@@ -327,26 +223,10 @@
           "attribute": {
             "computed_optional_required": "optional",
             "description": "List of regions to match.",
-            "element_type": {
-              "string": {}
-            },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    },
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/path"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName(\"domain\"), path.MatchRelative().AtParent().AtName(\"ip\"))"
-                }
-              }
+              "listvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName(\"domain\"), path.MatchRelative().AtParent().AtName(\"ip\"))"
             ]
           },
-          "disposition": "managed",
           "structural_name": "regions",
           "terraform_name": "region",
           "terraform_type": "list"
@@ -377,29 +257,18 @@
               ]
             },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    },
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework/path"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName(\"domain\"), path.MatchRelative().AtParent().AtName(\"region\"))"
-                }
-              }
+              "listvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName(\"domain\"), path.MatchRelative().AtParent().AtName(\"region\"))"
             ]
           },
-          "disposition": "managed",
           "terraform_name": "ip",
           "terraform_type": "list_nested"
         }
       ],
       "terraform_name": "destination",
       "terraform_type": "single_nested",
-      "wire": ["matching_target"]
+      "wire": [
+        "matching_target"
+      ]
     },
     {
       "attribute": {
@@ -423,7 +292,6 @@
               ]
             }
           },
-          "disposition": "managed",
           "terraform_name": "clients",
           "terraform_type": "list_nested"
         },
@@ -443,7 +311,6 @@
               ]
             }
           },
-          "disposition": "managed",
           "terraform_name": "networks",
           "terraform_type": "list_nested"
         }
@@ -451,49 +318,5 @@
       "terraform_name": "source",
       "terraform_type": "single_nested"
     }
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the traffic route with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_traffic_route",
-  "sdk_structs": [
-    "TrafficRoute"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

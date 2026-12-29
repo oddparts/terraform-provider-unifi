@@ -2,7 +2,6 @@
   "format_version": 1,
   "surface_kind": "managed_resource",
   "resource": "unifi_wan_sla",
-  "generator_name": "wan_sla",
   "sdk_structs": [
     "WANSLA"
   ],
@@ -10,32 +9,11 @@
     "endpoint": "v2/api/site/{site}/wan-slas"
   },
   "description": "Manages a WAN SLA profile, a set of probes that decide when a WAN is unhealthy. The profiles are under Settings > Profiles > WAN SLA in the UniFi UI. Set `sla_profile_id` on a `unifi_wan` to use one.",
+  "id_description": "The ID of the WAN SLA profile.",
+  "site_description": "The name of the UniFi site. Defaults to the site configured in the provider.",
   "fields": [
     {
-      "structural_name": "_id",
-      "terraform_name": "id",
-      "disposition": "managed",
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the WAN SLA profile.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
       "structural_name": "monitor_down_threshold",
-      "terraform_name": "monitor_down_threshold",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
         "description": "How many monitors must fail when `monitor_health_type` is `CUSTOM`, from 1 to the number of monitors. Required with `CUSTOM`."
@@ -43,8 +21,6 @@
     },
     {
       "structural_name": "monitor_health_type",
-      "terraform_name": "monitor_health_type",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "Which monitors must fail before the WAN counts as down: `ANY`, `ALL`, `MAJORITY`, or `CUSTOM` to give a number in `monitor_down_threshold`."
@@ -52,9 +28,7 @@
     },
     {
       "structural_name": "monitors",
-      "terraform_name": "monitors",
       "terraform_type": "list_nested",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The probes, 1 to 10 of them. Two monitors of one type cannot share a target. The controller also limits the monitors of all profiles in use on WANs to 24 in total."
@@ -62,9 +36,6 @@
       "fields": [
         {
           "structural_name": "alert",
-          "terraform_name": "alert",
-          "terraform_type": "single_nested",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "When the monitor counts as failed."
@@ -72,8 +43,6 @@
           "fields": [
             {
               "structural_name": "jitter_threshold",
-              "terraform_name": "jitter_threshold",
-              "disposition": "managed",
               "attribute": {
                 "computed_optional_required": "optional",
                 "description": "Jitter above which the monitor fails, in milliseconds. The UniFi UI takes 3 to 1500."
@@ -81,8 +50,6 @@
             },
             {
               "structural_name": "latency_threshold",
-              "terraform_name": "latency_threshold",
-              "disposition": "managed",
               "attribute": {
                 "computed_optional_required": "optional",
                 "description": "Latency above which the monitor fails, in milliseconds. The UniFi UI takes 5 to 10000."
@@ -90,8 +57,6 @@
             },
             {
               "structural_name": "loss_threshold",
-              "terraform_name": "loss_threshold",
-              "disposition": "managed",
               "attribute": {
                 "computed_optional_required": "optional",
                 "description": "Packet loss above which the monitor fails, in percent. The UniFi UI takes 1 to 100."
@@ -99,8 +64,6 @@
             },
             {
               "structural_name": "threshold_policy",
-              "terraform_name": "threshold_policy",
-              "disposition": "managed",
               "attribute": {
                 "computed_optional_required": "required",
                 "description": "How the thresholds combine: `any`, `all`, `any-two`, `loss-or-all-others`, `latency-or-all-others`, `jitter-or-all-others`, `loss-plus-one`, `latency-plus-one` or `jitter-plus-one`."
@@ -110,8 +73,6 @@
         },
         {
           "structural_name": "domain",
-          "terraform_name": "domain",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The domain name a `DNS` monitor looks up. The UniFi UI requires one for `DNS` and sends none for `ICMP`."
@@ -119,8 +80,6 @@
         },
         {
           "structural_name": "interval",
-          "terraform_name": "interval",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "Seconds between probes, from 1 to 3600."
@@ -128,8 +87,6 @@
         },
         {
           "structural_name": "monitor_id",
-          "terraform_name": "monitor_id",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed",
             "description": "The controller's number for the monitor."
@@ -137,8 +94,6 @@
         },
         {
           "structural_name": "target",
-          "terraform_name": "target",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "What to probe. For `ICMP`, an IPv4 address or a domain name; for `DNS`, the IPv4 address of a DNS server."
@@ -146,8 +101,6 @@
         },
         {
           "structural_name": "time_period",
-          "terraform_name": "time_period",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "Seconds of probes the thresholds are measured over, up to 65535. It must be more than twice `interval` plus `latency_threshold` rounded up to whole seconds."
@@ -155,8 +108,6 @@
         },
         {
           "structural_name": "type",
-          "terraform_name": "type",
-          "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
             "description": "How the monitor probes its target: `ICMP` pings it, `DNS` asks it for `domain`."
@@ -166,58 +117,10 @@
     },
     {
       "structural_name": "name",
-      "terraform_name": "name",
-      "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the profile."
       }
-    }
-  ],
-  "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "provider_owned": [
-    {
-      "terraform_name": "site",
-      "terraform_type": "string",
-      "disposition": "managed",
-      "generated": true,
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the UniFi site. Defaults to the site configured in the provider.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "terraform_name": "timeouts",
-      "disposition": "managed",
-      "generated": false
     }
   ]
 }

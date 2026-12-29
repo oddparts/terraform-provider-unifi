@@ -1,95 +1,53 @@
 {
+  "format_version": 1,
+  "surface_kind": "data_source",
+  "resource": "unifi_radius_user",
+  "sdk_structs": [
+    "Account"
+  ],
   "description": "Data source for RADIUS users.",
+  "id_description": "The ID of this account.",
+  "site_description": "The name of the site the account is associated with.",
   "fields": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of this account."
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the account to look up."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "ID of the network for this account."
       },
-      "disposition": "managed",
       "structural_name": "networkconf_id",
       "terraform_name": "network_id"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "See RFC2868 section 3.2."
       },
-      "disposition": "managed",
-      "structural_name": "tunnel_medium_type",
-      "terraform_name": "tunnel_medium_type"
+      "structural_name": "tunnel_medium_type"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "See RFC2868 section 3.1."
       },
-      "disposition": "managed",
-      "structural_name": "tunnel_type",
-      "terraform_name": "tunnel_type"
+      "structural_name": "tunnel_type"
     },
     {
       "attribute": {
-        "computed_optional_required": "computed",
         "description": "The password of the account."
       },
-      "disposition": "managed",
       "structural_name": "x_password",
       "terraform_name": "password"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "filter_ids",
     "ip",
-    "site_id",
     "tunnel_config_type",
     "ulp_user_id",
     "vlan"
-  ],
-  "format_version": 1,
-  "generator_name": "radius_user_ds",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site the account is associated with."
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_radius_user",
-  "sdk_structs": [
-    "Account"
-  ],
-  "surface_kind": "data_source"
+  ]
 }

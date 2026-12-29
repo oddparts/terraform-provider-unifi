@@ -1,186 +1,131 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_ospf_router",
+  "sdk_structs": [
+    "OSPFRouter"
+  ],
   "controller": {
     "endpoint": "v2/api/site/{site}/ospf/router"
   },
   "description": "Manages an OSPF router in the UniFi controller. An OSPF router announces the networks assigned to its areas to neighbouring routers and can redistribute BGP, connected and static routes.",
+  "id_description": "The ID of the OSPF router.",
+  "site_description": "The name of the site to associate the OSPF router with.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the OSPF router.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Whether the router announces a default route to its neighbours."
       },
-      "disposition": "managed",
-      "structural_name": "announce_default_route",
-      "terraform_name": "announce_default_route"
+      "structural_name": "announce_default_route"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "OSPF areas this router participates in. The controller refuses a router with no areas."
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The OSPF area identifier, in dotted-quad form (`0.0.0.0` is the backbone area)."
           },
-          "disposition": "managed",
-          "structural_name": "area_id",
-          "terraform_name": "area_id"
+          "structural_name": "area_id"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The area's type."
           },
-          "disposition": "managed",
-          "structural_name": "area_type",
-          "terraform_name": "area_type"
+          "structural_name": "area_type"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "A human-readable name for the area."
           },
-          "disposition": "managed",
-          "structural_name": "name",
-          "terraform_name": "name"
+          "structural_name": "name"
         },
         {
           "attribute": {
             "computed_optional_required": "required",
-            "description": "IDs of the networks announced into this area. At least one.",
-            "element_type": {
-              "string": {}
-            }
+            "description": "IDs of the networks announced into this area. At least one."
           },
-          "disposition": "managed",
           "structural_name": "network_ids",
-          "terraform_name": "network_ids",
           "terraform_type": "list"
         }
       ],
       "structural_name": "areas",
-      "terraform_name": "areas",
       "terraform_type": "list_nested"
     },
     {
       "attribute": {
         "description": "The MAC address of the device the controller runs this OSPF router on."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "device_mac",
-      "terraform_name": "device_mac"
+      "structural_name": "device_mac"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Whether the OSPF router is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "Per-interface OSPF settings, keyed by the network the interface serves."
       },
-      "disposition": "managed",
       "fields": [
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The interface's OSPF authentication type."
           },
-          "disposition": "managed",
-          "structural_name": "authentication_type",
-          "terraform_name": "authentication_type"
+          "structural_name": "authentication_type"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The interface's OSPF cost."
           },
-          "disposition": "managed",
-          "structural_name": "cost",
-          "terraform_name": "cost"
+          "structural_name": "cost"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Seconds without a hello before a neighbour on this interface is declared down."
           },
-          "disposition": "managed",
-          "structural_name": "dead_interval",
-          "terraform_name": "dead_interval"
+          "structural_name": "dead_interval"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "Seconds between hello packets on this interface."
           },
-          "disposition": "managed",
-          "structural_name": "hello_interval",
-          "terraform_name": "hello_interval"
+          "structural_name": "hello_interval"
         },
         {
           "attribute": {
             "description": "The MD5 authentication keys configured on the interface."
           },
-          "disposition": "managed",
-          "settability": "derived",
           "structural_name": "md5_authentication_keys",
-          "terraform_name": "md5_authentication_keys",
           "terraform_type": "list_nested",
           "fields": [
             {
               "attribute": {
                 "description": "The key ID."
               },
-              "disposition": "managed",
-              "settability": "derived",
-              "structural_name": "id",
-              "terraform_name": "id"
+              "structural_name": "id"
             },
             {
               "attribute": {
                 "description": "The key.",
                 "sensitive": true
               },
-              "disposition": "managed",
-              "settability": "derived",
-              "structural_name": "key",
-              "terraform_name": "key"
+              "structural_name": "key"
             }
           ]
         },
@@ -189,170 +134,84 @@
             "computed_optional_required": "optional",
             "description": "The ID of the network whose interface these settings apply to."
           },
-          "disposition": "managed",
-          "structural_name": "network_id",
-          "terraform_name": "network_id"
+          "structural_name": "network_id"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": false
-            },
+            "default": false,
             "description": "Whether the interface is passive: its networks are announced but no OSPF packets are sent on it."
           },
-          "disposition": "managed",
-          "structural_name": "passive_interface",
-          "terraform_name": "passive_interface"
+          "structural_name": "passive_interface"
         },
         {
           "attribute": {
             "description": "The plain-text authentication key configured on the interface.",
             "sensitive": true
           },
-          "disposition": "managed",
-          "settability": "derived",
-          "structural_name": "plain_text_authentication_key",
-          "terraform_name": "plain_text_authentication_key"
+          "structural_name": "plain_text_authentication_key"
         },
         {
           "attribute": {
             "computed_optional_required": "optional",
             "description": "The router's priority in designated-router election on this interface."
           },
-          "disposition": "managed",
-          "structural_name": "priority",
-          "terraform_name": "priority"
+          "structural_name": "priority"
         }
       ],
       "structural_name": "interfaces",
-      "terraform_name": "interfaces",
       "terraform_type": "list_nested"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Whether routes learned over BGP are redistributed into OSPF."
       },
-      "disposition": "managed",
-      "structural_name": "redistribute_bgp_routes",
-      "terraform_name": "redistribute_bgp_routes"
+      "structural_name": "redistribute_bgp_routes"
     },
     {
       "attribute": {
         "description": "The OSPF metric type for redistributed BGP routes: `e1` or `e2`."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "redistribute_bgp_routes_metric_type",
-      "terraform_name": "redistribute_bgp_routes_metric_type"
+      "structural_name": "redistribute_bgp_routes_metric_type"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Whether directly connected routes are redistributed into OSPF."
       },
-      "disposition": "managed",
-      "structural_name": "redistribute_connected_routes",
-      "terraform_name": "redistribute_connected_routes"
+      "structural_name": "redistribute_connected_routes"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The OSPF metric type used when redistributing connected routes."
       },
-      "disposition": "managed",
-      "structural_name": "redistribute_connected_routes_metric_type",
-      "terraform_name": "redistribute_connected_routes_metric_type"
+      "structural_name": "redistribute_connected_routes_metric_type"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Whether static routes are redistributed into OSPF."
       },
-      "disposition": "managed",
-      "structural_name": "redistribute_static_routes",
-      "terraform_name": "redistribute_static_routes"
+      "structural_name": "redistribute_static_routes"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The OSPF metric type used when redistributing static routes."
       },
-      "disposition": "managed",
-      "structural_name": "redistribute_static_routes_metric_type",
-      "terraform_name": "redistribute_static_routes_metric_type"
+      "structural_name": "redistribute_static_routes_metric_type"
     },
     {
       "attribute": {
         "computed_optional_required": "optional",
         "description": "The router's OSPF identifier, in dotted-quad form. The controller refuses an empty one."
       },
-      "disposition": "managed",
-      "structural_name": "router_id",
-      "terraform_name": "router_id"
+      "structural_name": "router_id"
     }
-  ],
-  "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
-    "site_id"
-  ],
-  "format_version": 1,
-  "generator_name": "ospf_router",
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the OSPF router with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_ospf_router",
-  "sdk_structs": [
-    "OSPFRouter"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }

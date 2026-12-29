@@ -1,8 +1,27 @@
 {
+  "format_version": 1,
+  "surface_kind": "managed_resource",
+  "resource": "unifi_vpn_client",
+  "sdk_structs": [
+    "Network"
+  ],
+  "controller": {
+    "endpoint": "rest/networkconf",
+    "write_only": [
+      {
+        "path": "wireguard.private_key_wo",
+        "version": "wireguard.private_key_wo_version",
+        "for": "wireguard.private_key"
+      }
+    ]
+  },
   "branch": {
     "purpose": "vpn-client",
     "vpn_type": "wireguard-client"
   },
+  "description": "`unifi_vpn_client` manages WireGuard VPN client connections in the UniFi controller.",
+  "id_description": "The ID of the VPN client.",
+  "site_description": "The name of the site to associate the VPN client with.",
   "claims": [
     {
       "mapping": {
@@ -37,64 +56,21 @@
       ]
     }
   ],
-  "controller": {
-    "endpoint": "rest/networkconf",
-    "write_only": [
-      {
-        "path": "wireguard.private_key_wo",
-        "version": "wireguard.private_key_wo_version",
-        "for": "wireguard.private_key"
-      }
-    ]
-  },
-  "description": "`unifi_vpn_client` manages WireGuard VPN client connections in the UniFi controller.",
   "fields": [
     {
       "attribute": {
-        "computed_optional_required": "computed",
-        "description": "The ID of the VPN client.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "structural_name": "_id",
-      "terraform_name": "id"
-    },
-    {
-      "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": true
-        },
+        "default": true,
         "description": "Specifies whether the VPN client is enabled."
       },
-      "disposition": "managed",
-      "structural_name": "enabled",
-      "terraform_name": "enabled"
+      "structural_name": "enabled"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
-        "custom_type": {
-          "import": {
-            "path": "github.com/hashicorp/terraform-plugin-framework-nettypes/cidrtypes"
-          },
-          "type": "cidrtypes.IPv4PrefixType{}",
-          "value_type": "cidrtypes.IPv4Prefix"
-        },
+        "custom_type": "cidrtypes.IPv4Prefix",
         "description": "The local IP address for the WireGuard tunnel in CIDR notation (e.g., `10.0.0.2/24`)."
       },
-      "disposition": "managed",
       "structural_name": "ip_subnet",
       "terraform_name": "subnet"
     },
@@ -102,41 +78,30 @@
       "attribute": {
         "description": "The controller's `mss_clamp_ipv6` for this VPN client."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "mss_clamp_ipv6",
-      "terraform_name": "mss_clamp_ipv6"
+      "structural_name": "mss_clamp_ipv6"
     },
     {
       "attribute": {
         "computed_optional_required": "required",
         "description": "The name of the VPN client. 1 to 128 characters."
       },
-      "disposition": "managed",
-      "structural_name": "name",
-      "terraform_name": "name"
+      "structural_name": "name"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether to use the VPN as the default route."
       },
-      "disposition": "managed",
       "structural_name": "vpn_client_default_route",
       "terraform_name": "default_route"
     },
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": {
-          "static": false
-        },
+        "default": false,
         "description": "Specifies whether to pull DNS servers from the VPN."
       },
-      "disposition": "managed",
       "structural_name": "vpn_client_pull_dns",
       "terraform_name": "pull_dns"
     },
@@ -144,17 +109,10 @@
       "attribute": {
         "description": "The controller's `wireguard_public_key` for this VPN client."
       },
-      "disposition": "managed",
-      "settability": "derived",
-      "structural_name": "wireguard_public_key",
-      "terraform_name": "wireguard_public_key"
+      "structural_name": "wireguard_public_key"
     }
   ],
   "omitted": [
-    "attr_hidden",
-    "attr_hidden_id",
-    "attr_no_delete",
-    "attr_no_edit",
     "auto_scale_enabled",
     "dhcp_relay_enabled",
     "dhcp_relay_servers",
@@ -164,25 +122,20 @@
     "dhcpd_conflict_checking",
     "dhcpd_dns_3",
     "dhcpd_dns_4",
-    "dhcpd_dns_enabled",
     "dhcpd_enabled",
     "dhcpd_gateway",
-    "dhcpd_gateway_enabled",
     "dhcpd_ip_1",
     "dhcpd_ip_2",
     "dhcpd_ip_3",
-    "dhcpd_leasetime",
     "dhcpd_mac_1",
     "dhcpd_mac_2",
     "dhcpd_mac_3",
     "dhcpd_ntp_1",
     "dhcpd_ntp_2",
-    "dhcpd_ntp_enabled",
     "dhcpd_start",
     "dhcpd_stop",
     "dhcpd_tftp_server",
     "dhcpd_time_offset",
-    "dhcpd_time_offset_enabled",
     "dhcpd_unifi_controller",
     "dhcpd_wins_1",
     "dhcpd_wins_2",
@@ -199,23 +152,19 @@
     "dhcpdv6_start",
     "dhcpdv6_stop",
     "dhcpguard_enabled",
-    "domain_name",
     "dpi_enabled",
     "dpigroup_id",
     "exposed_to_site_vpn",
     "firewall_zone_id",
-    "gateway_device",
     "gateway_type",
     "igmp_fastleave",
     "igmp_flood_unknown_multicast",
     "igmp_groupmembership",
     "igmp_maxresponse",
     "igmp_mcrtrexpiretime",
-    "igmp_proxy_downstream_networkconf_ids",
     "igmp_proxy_for",
     "igmp_proxy_upstream",
     "igmp_querier_switches",
-    "igmp_snooping",
     "igmp_supression",
     "interface_mtu",
     "interface_mtu_enabled",
@@ -246,12 +195,9 @@
     "ipsec_separate_ikev2_networks",
     "ipsec_tunnel_ip",
     "ipsec_tunnel_ip_enabled",
-    "ipv6_aliases",
     "ipv6_client_address_assignment",
-    "ipv6_interface_type",
     "ipv6_pd_auto_prefixid_enabled",
     "ipv6_pd_interface",
-    "ipv6_pd_prefixid",
     "ipv6_pd_start",
     "ipv6_pd_stop",
     "ipv6_ra_enabled",
@@ -260,10 +206,8 @@
     "ipv6_ra_valid_lifetime",
     "ipv6_setting_preference",
     "ipv6_single_network_interface",
-    "ipv6_subnet",
     "ipv6_wan_delegation_type",
     "is_nat",
-    "is_wifi_tethering",
     "l2tp_allow_weak_ciphers",
     "l2tp_interface",
     "l2tp_local_wan_ip",
@@ -316,7 +260,6 @@
     "sdwan_underlay",
     "setting_preference",
     "single_network_lan",
-    "site_id",
     "tagged_networkconf_ids",
     "uid_policy_enabled",
     "uid_policy_name",
@@ -335,7 +278,6 @@
     "uplink_security",
     "uplink_ssid",
     "upnp_enabled",
-    "upnp_lan_enabled",
     "upnp_nat_pmp_enabled",
     "upnp_secure_mode",
     "upnp_wan_interface",
@@ -416,8 +358,6 @@
     "x_wan_ipip_password",
     "x_wan_password"
   ],
-  "format_version": 1,
-  "generator_name": "vpn_client",
   "groupings": [
     {
       "attribute": {
@@ -430,19 +370,15 @@
             "computed_optional_required": "required",
             "description": "WireGuard private key for this client."
           },
-          "disposition": "managed",
           "structural_name": "x_wireguard_private_key",
           "terraform_name": "private_key"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": "wan"
-            },
+            "default": "wan",
             "description": "WAN interface to use for the VPN connection (e.g., `wan`, `wan2`)."
           },
-          "disposition": "managed",
           "structural_name": "wireguard_interface",
           "terraform_name": "interface"
         },
@@ -451,19 +387,15 @@
             "computed_optional_required": "optional",
             "description": "WireGuard preshared key. Required when preshared_key_enabled is true."
           },
-          "disposition": "managed",
           "structural_name": "wireguard_client_preshared_key",
           "terraform_name": "preshared_key"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": {
-              "static": false
-            },
+            "default": false,
             "description": "Specifies whether to use a preshared key for additional security."
           },
-          "disposition": "managed",
           "structural_name": "wireguard_client_preshared_key_enabled",
           "terraform_name": "preshared_key_enabled"
         },
@@ -475,19 +407,9 @@
               "string": {}
             },
             "validators": [
-              {
-                "custom": {
-                  "imports": [
-                    {
-                      "path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-                    }
-                  ],
-                  "schema_definition": "listvalidator.SizeBetween(1, 2)"
-                }
-              }
+              "listvalidator.SizeBetween(1, 2)"
             ]
           },
-          "disposition": "managed",
           "terraform_name": "dns_servers",
           "terraform_type": "list"
         },
@@ -506,16 +428,7 @@
                   "computed_optional_required": "required",
                   "description": "WireGuard peer endpoint port. From 1 to 65535.",
                   "validators": [
-                    {
-                      "custom": {
-                        "imports": [
-                          {
-                            "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                          }
-                        ],
-                        "schema_definition": "int64validator.Between(1, 65535)"
-                      }
-                    }
+                    "int64validator.Between(1, 65535)"
                   ]
                 },
                 "name": "port"
@@ -532,7 +445,6 @@
             "computed_optional_required": "optional",
             "description": "Manual WireGuard peer configuration. Specify peer endpoint and public key."
           },
-          "disposition": "managed",
           "terraform_name": "peer",
           "terraform_type": "single_nested"
         },
@@ -558,7 +470,6 @@
             "computed_optional_required": "optional",
             "description": "File-based WireGuard configuration. Provide a complete WireGuard .conf file."
           },
-          "disposition": "managed",
           "invented": "an alternative input form rather than a projection: the controller's own file mode is not supported consistently across versions, so the provider parses the base64 .conf in content with parseWireGuardBase64Config and fills the peer fields from it. No wire field carries content or filename, and `peer` is the schema home for what the parse produces.",
           "terraform_name": "configuration",
           "terraform_type": "single_nested"
@@ -567,49 +478,5 @@
       "terraform_name": "wireguard",
       "terraform_type": "single_nested"
     }
-  ],
-  "provider_owned": [
-    {
-      "attribute": {
-        "computed_optional_required": "computed_optional",
-        "description": "The name of the site to associate the VPN client with.",
-        "plan_modifiers": [
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.RequiresReplace()"
-            }
-          },
-          {
-            "custom": {
-              "imports": [
-                {
-                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-                }
-              ],
-              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
-            }
-          }
-        ]
-      },
-      "disposition": "managed",
-      "generated": true,
-      "terraform_name": "site",
-      "terraform_type": "string"
-    },
-    {
-      "disposition": "managed",
-      "generated": false,
-      "terraform_name": "timeouts"
-    }
-  ],
-  "resource": "unifi_vpn_client",
-  "sdk_structs": [
-    "Network"
-  ],
-  "surface_kind": "managed_resource"
+  ]
 }
