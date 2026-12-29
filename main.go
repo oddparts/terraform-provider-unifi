@@ -26,7 +26,7 @@ func main() {
 	flag.Parse()
 
 	opts := providerserver.ServeOpts{
-		Address: "registry.terraform.io/ubiquiti-community/unifi",
+		Address: "registry.terraform.io/oddparts/unifi",
 		Debug:   debug,
 	}
 
