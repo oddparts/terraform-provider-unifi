@@ -1,13 +1,9 @@
 package unifi
 
 import (
-	"context"
 	"encoding/base64"
 	"strings"
 	"testing"
-
-	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 func vpnClientCollections() []*wireCollection {
@@ -236,30 +232,4 @@ func TestVPNClientNeedsAPeerOrAFile(t *testing.T) {
 	if errors := validationErrors(t, r, config); len(errors) == 0 {
 		t.Error("a tunnel with neither a peer nor a configuration file is accepted")
 	}
-}
-
-// validationErrors is each error's attribute path, "" for one without.
-func validationErrors(t *testing.T, r *wireResource, config map[string]any) []string {
-	t.Helper()
-	resp, err := r.server.ValidateResourceConfig(context.Background(), &tfprotov6.ValidateResourceConfigRequest{
-		TypeName: r.typeName, Config: dynamicValue(t, r.typ, r.config(t, config)),
-		ClientCapabilities: &tfprotov6.ValidateResourceConfigClientCapabilities{WriteOnlyAttributesAllowed: true},
-	})
-	if err != nil {
-		t.Fatalf("ValidateResourceConfig: %v", err)
-	}
-	var out []string
-	for _, d := range resp.Diagnostics {
-		if d.Severity != tfprotov6.DiagnosticSeverityError {
-			continue
-		}
-		var names []string
-		for _, step := range d.Attribute.Steps() {
-			if name, ok := step.(tftypes.AttributeName); ok {
-				names = append(names, string(name))
-			}
-		}
-		out = append(out, strings.Join(names, "."))
-	}
-	return out
 }

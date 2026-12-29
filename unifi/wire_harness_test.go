@@ -44,6 +44,8 @@ type wireCollection struct {
 	idKey string
 	// singleton holds one document: a POST replaces it and a DELETE names no id.
 	singleton bool
+	// bare answers a GET of the collection with its one document, not a list.
+	bare bool
 	// batch takes writes as arrays at <path>/batch.
 	batch bool
 	// reorder takes a PUT to <path>/batch-reorder, which answers with every document.
@@ -140,6 +142,19 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 			index = i
 		}
 	}
+	if col.batch && id == "batch_delete" {
+		var ids []string
+		if err := json.NewDecoder(req.Body).Decode(&ids); err != nil {
+			t.Errorf("%s %s sent a body that is not an array of ids: %v", req.Method, req.URL.Path, err)
+		}
+		c.writes = append(c.writes, wireRequest{Method: req.Method, Path: strings.TrimPrefix(req.URL.Path, "/proxy/network")})
+		col.docs = slices.DeleteFunc(col.docs, func(doc map[string]any) bool {
+			held, _ := doc[idKey].(string)
+			return slices.Contains(ids, held)
+		})
+		reply(nil, false)
+		return
+	}
 	if col.batch && id == "batch" {
 		c.serveBatch(t, w, req, col, idKey)
 		return
@@ -156,11 +171,11 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 		reply(col.docs, false)
 		return
 	}
-	if col.singleton && id == "" && len(col.docs) > 0 {
+	if (col.singleton || col.bare) && id == "" && len(col.docs) > 0 {
 		index = 0
 	}
 	if req.Method == http.MethodGet && id == "" {
-		reply(col.docs, false)
+		reply(col.docs, col.bare)
 		return
 	}
 	if req.Method != http.MethodPost && index < 0 {

@@ -301,15 +301,16 @@ func TestSettingAdoptWritesOnlyTheConfigured(t *testing.T) {
 	}
 }
 
-// The sections that hide unconfigured members keep them out of state, and do
-// not send them with a later change.
+// settingHides names the sections that keep unconfigured members out of state.
+var settingHides = map[string]bool{
+	"doh": true, "guest_access": true, "ips": true, "mgmt": true, "radio_ai": true,
+	"radius": true, "snmp": true, "usg": true,
+}
+
+// A hidden member is not sent with a later change either.
 func TestSettingUnconfiguredMemberStaysOut(t *testing.T) {
-	hides := map[string]bool{
-		"doh": true, "guest_access": true, "ips": true, "mgmt": true, "radio_ai": true,
-		"radius": true, "snmp": true, "usg": true,
-	}
 	for _, s := range settingTraps() {
-		if !hides[s.section] || s.unset == "" {
+		if !settingHides[s.section] || s.unset == "" {
 			continue
 		}
 		t.Run(s.section, func(t *testing.T) {
