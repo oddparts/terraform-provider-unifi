@@ -1,21 +1,15 @@
 package unifi
 
-// ValidateConfig warns about the one attribute this resource accepts but,
-// measured against this controller generation, cannot make take effect:
-// port_override.tagged_networkconf_ids. The value is accepted (200/rc:ok)
-// and discarded, and forward is additionally reverted to "all" -- see the
-// tagged_networkconf_ids description in provider-codegen/policy/device.json
-// and the comment on devicePortPatch (device_patch.go) for the
-// full finding. Scoped to this controller generation deliberately: a
-// different or newer controller may honor it, so this is a warning, not an
-// error -- the configuration is not wrong.
-
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
+// ValidateConfig warns about tagged_networkconf_ids, which has no effect. It is
+// no error, as configurations that set it apply today.
 func (r *deviceKitResource) ValidateConfig(
 	ctx context.Context,
 	req resource.ValidateConfigRequest,
@@ -26,39 +20,25 @@ func (r *deviceKitResource) ValidateConfig(
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// Unknown at plan time (e.g. derived from another resource) can't be
-	// judged yet -- flagging it here would risk a false alarm on a value
-	// that resolves to null by apply.
-	if model.PortOverride.IsNull() || model.PortOverride.IsUnknown() {
-		return
-	}
-
-	var overrides []portOverrideModel
-	resp.Diagnostics.Append(model.PortOverride.ElementsAs(ctx, &overrides, false)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	for _, po := range overrides {
-		if po.TaggedNetworkIDs.IsNull() || po.TaggedNetworkIDs.IsUnknown() {
-			continue
-		}
-		if len(po.TaggedNetworkIDs.Elements()) == 0 {
-			continue
-		}
-		resp.Diagnostics.AddWarning(
-			"tagged_networkconf_ids Has No Effect On This Controller Generation",
-			"A port_override block sets tagged_networkconf_ids. Measured on this "+
-				"controller generation: the value is accepted (200/rc:ok) and discarded, "+
-				"and forward is additionally reverted to \"all\". The apply will succeed "+
-				"and this attribute will have no effect. This is scoped to this controller "+
-				"generation, not asserted as a permanent property of the field -- a "+
-				"different or newer controller may honor it.",
-		)
-	}
+	resp.Diagnostics.Append(validateDevicePorts(ctx, model)...)
 }
 
-// This assertion is the guard, not decoration: the framework only calls
-// ValidateConfig if the type satisfies this interface, so a mistyped
-// signature would otherwise silently drop the warning above.
+func validateDevicePorts(ctx context.Context, model deviceKitModel) diag.Diagnostics {
+	if !known(model.PortOverride) {
+		return nil
+	}
+	var ports []portOverrideModel
+	diags := model.PortOverride.ElementsAs(ctx, &ports, false)
+	for _, port := range ports {
+		if known(port.TaggedNetworkIDs) && len(port.TaggedNetworkIDs.Elements()) > 0 {
+			diags.AddAttributeWarning(path.Root("port_override"), "tagged_networkconf_ids Has No Effect",
+				"UniFi Network does not store tagged_networkconf_ids on a port override, so the provider does "+
+					"not send it. To choose a port's tagged networks, set tagged_networkconf_ids on a "+
+					"unifi_port_profile and name that profile in port_profile_id.")
+		}
+	}
+	return diags
+}
+
+// The framework calls ValidateConfig only on a type that satisfies this.
 var _ resource.ResourceWithValidateConfig = &deviceKitResource{}

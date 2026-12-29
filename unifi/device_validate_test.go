@@ -31,15 +31,8 @@ func deviceValidateConfigFor(
 	return tfsdk.Config{Schema: schema.Schema, Raw: staging.Raw}
 }
 
-// TestDeviceValidateConfigTaggedNetworkIDsWarns pins the plan-time warning
-// device_validate.go adds: a port_override block that sets
-// tagged_networkconf_ids must warn exactly once, naming the attribute --
-// measured against this controller generation, the value is accepted
-// (200/rc:ok) and discarded, and forward is additionally reverted to "all"
-// (see the comment on devicePortPatch in device_patch.go).
-// Leaving it unset -- no port_override block at all, or a block that
-// declares other members but not this one -- must produce no diagnostics:
-// the configuration is not wrong, so this is a warning, never an error.
+// tagged_networkconf_ids has no effect on a port, which a warning says. It is
+// no error, as configurations that set it apply.
 func TestDeviceValidateConfigTaggedNetworkIDsWarns(t *testing.T) {
 	ctx := context.Background()
 	r := newDeviceKitResource()
