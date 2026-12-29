@@ -447,14 +447,10 @@ func TestAccSettingResource_doh(t *testing.T) {
 }
 
 func TestAccSettingResource_dohCustomServers(t *testing.T) {
-	// custom_servers requires controller support beyond simulation/demo mode:
-	// the simulation controller returns DohCustomServersUnsupported (400).
-	if os.Getenv("UNIFI_SKIP_CONTAINER") == "" {
-		t.Skip("custom DoH servers require a real controller; set UNIFI_SKIP_CONTAINER to run")
-	}
-
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { preCheck(t) },
+		PreCheck: func() { preCheck(t) },
+		// Needs a gateway that reports DNS Shield support.
+		ErrorCheck:               skipOnRefusal(t, "app.err.DohCustomServersUnsupported"),
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
@@ -490,6 +486,7 @@ func TestAccSettingResource_dohCustomServers(t *testing.T) {
 					"doh.%",
 					"doh.state",
 					"doh.custom_servers.#",
+					"doh.custom_servers.0.%",
 					"doh.custom_servers.0.server_name",
 					"doh.custom_servers.0.sdns_stamp",
 					"doh.custom_servers.0.enabled",
