@@ -1,0 +1,274 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/radiusprofile",
+        "body": {
+          "accounting_enabled": false,
+          "interim_update_enabled": false,
+          "interim_update_interval": 3600,
+          "name": "corp",
+          "tls_enabled": false,
+          "use_usg_acct_server": false,
+          "use_usg_auth_server": false,
+          "vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "accounting_enabled": false,
+          "interim_update_enabled": false,
+          "interim_update_interval": 3600,
+          "name": "corp",
+          "use_usg_acct_server": false,
+          "use_usg_auth_server": false,
+          "vlan_enabled": true
+        }
+      }
+    ]
+  },
+  {
+    "step": "add the server blocks and set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "accounting_enabled": true,
+          "acct_servers": [
+            {
+              "ip": "10.0.0.5",
+              "port": 1813,
+              "x_secret": "correct-horse"
+            }
+          ],
+          "auth_servers": [
+            {
+              "ip": "10.0.0.5",
+              "port": 1812,
+              "x_secret": "correct-horse"
+            }
+          ],
+          "interim_update_enabled": true,
+          "interim_update_interval": 600,
+          "name": "corp",
+          "use_usg_acct_server": true,
+          "use_usg_auth_server": true,
+          "vlan_enabled": true,
+          "vlan_wlan_mode": "required"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add a second authentication server",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "accounting_enabled": true,
+          "acct_servers": [
+            {
+              "ip": "10.0.0.5",
+              "port": 1813,
+              "x_secret": "correct-horse"
+            }
+          ],
+          "auth_servers": [
+            {
+              "ip": "10.0.0.5",
+              "port": 1812,
+              "x_secret": "correct-horse"
+            },
+            {
+              "ip": "10.0.0.6",
+              "port": 1812,
+              "x_secret": "correct-horse"
+            }
+          ],
+          "interim_update_enabled": true,
+          "interim_update_interval": 600,
+          "name": "corp",
+          "use_usg_acct_server": true,
+          "use_usg_auth_server": true,
+          "vlan_enabled": true,
+          "vlan_wlan_mode": "required"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change a server",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "accounting_enabled": true,
+          "acct_servers": [
+            {
+              "ip": "10.0.0.5",
+              "port": 1813,
+              "x_secret": "correct-horse"
+            }
+          ],
+          "auth_servers": [
+            {
+              "ip": "10.0.0.5",
+              "port": 1812,
+              "x_secret": "correct-horse"
+            },
+            {
+              "ip": "10.0.0.6",
+              "port": 11812,
+              "x_secret": "battery-staple"
+            }
+          ],
+          "interim_update_enabled": true,
+          "interim_update_interval": 600,
+          "name": "corp",
+          "use_usg_acct_server": true,
+          "use_usg_auth_server": true,
+          "vlan_enabled": true,
+          "vlan_wlan_mode": "required"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove the first server",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "accounting_enabled": true,
+          "acct_servers": [
+            {
+              "ip": "10.0.0.5",
+              "port": 1813,
+              "x_secret": "correct-horse"
+            }
+          ],
+          "auth_servers": [
+            {
+              "ip": "10.0.0.6",
+              "port": 11812,
+              "x_secret": "battery-staple"
+            }
+          ],
+          "interim_update_enabled": true,
+          "interim_update_interval": 600,
+          "name": "corp",
+          "use_usg_acct_server": true,
+          "use_usg_auth_server": true,
+          "vlan_enabled": true,
+          "vlan_wlan_mode": "required"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the accounting server",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "accounting_enabled": true,
+          "acct_servers": [
+            {
+              "ip": "10.0.0.6",
+              "port": 1813,
+              "x_secret": "correct-horse"
+            }
+          ],
+          "auth_servers": [
+            {
+              "ip": "10.0.0.6",
+              "port": 11812,
+              "x_secret": "battery-staple"
+            }
+          ],
+          "interim_update_enabled": true,
+          "interim_update_interval": 600,
+          "name": "corp",
+          "use_usg_acct_server": true,
+          "use_usg_auth_server": true,
+          "vlan_enabled": true,
+          "vlan_wlan_mode": "required"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every false and zero interval",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "accounting_enabled": false,
+          "acct_servers": [
+            {
+              "ip": "10.0.0.5",
+              "port": 1813,
+              "x_secret": "correct-horse"
+            }
+          ],
+          "auth_servers": [
+            {
+              "ip": "10.0.0.6",
+              "port": 11812,
+              "x_secret": "battery-staple"
+            }
+          ],
+          "interim_update_enabled": false,
+          "interim_update_interval": 0,
+          "name": "corp",
+          "use_usg_acct_server": false,
+          "use_usg_auth_server": false,
+          "vlan_enabled": false,
+          "vlan_wlan_mode": "required"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove every server block",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "accounting_enabled": false,
+          "interim_update_enabled": false,
+          "interim_update_interval": 0,
+          "name": "corp",
+          "use_usg_acct_server": false,
+          "use_usg_auth_server": false,
+          "vlan_enabled": false,
+          "vlan_wlan_mode": "required"
+        }
+      }
+    ]
+  }
+]

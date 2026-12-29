@@ -1,0 +1,28 @@
+[
+  {
+    "step": "create with every false, zero interval and an empty server secret",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/radiusprofile",
+        "body": {
+          "accounting_enabled": false,
+          "auth_servers": [
+            {
+              "ip": "",
+              "port": 1812,
+              "x_secret": ""
+            }
+          ],
+          "interim_update_enabled": false,
+          "interim_update_interval": 0,
+          "name": "corp",
+          "tls_enabled": false,
+          "use_usg_acct_server": false,
+          "use_usg_auth_server": false,
+          "vlan_enabled": false
+        }
+      }
+    ]
+  }
+]
