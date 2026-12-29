@@ -1,0 +1,272 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/content-filtering/create",
+        "body": {
+          "allow_list": [],
+          "block_list": [],
+          "categories": [
+            "GAMBLING"
+          ],
+          "client_macs": [],
+          "enabled": true,
+          "name": "kids",
+          "network_ids": [],
+          "safe_search": [],
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/content-filtering/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "allow_list": [],
+          "block_list": [],
+          "categories": [
+            "GAMBLING"
+          ],
+          "client_macs": [],
+          "cloud_template": {
+            "allow_overrides": false,
+            "detached": false,
+            "template_id": "tpl1"
+          },
+          "enabled": true,
+          "future_key": "kept",
+          "name": "teens",
+          "network_ids": [],
+          "safe_search": [],
+          "schedule": {
+            "date": "2027-01-01",
+            "date_end": "2027-01-31",
+            "date_start": "2027-01-01",
+            "mode": "ALWAYS",
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "08:00"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/content-filtering/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "allow_list": [
+            "school.example"
+          ],
+          "block_list": [
+            "games.example"
+          ],
+          "categories": [
+            "GAMBLING",
+            "PORNOGRAPHY"
+          ],
+          "client_macs": [
+            "aa:bb:cc:00:00:01"
+          ],
+          "cloud_template": {
+            "allow_overrides": false,
+            "detached": false,
+            "template_id": "tpl1"
+          },
+          "enabled": true,
+          "future_key": "kept",
+          "name": "kids",
+          "network_ids": [
+            "net1"
+          ],
+          "safe_search": [
+            "GOOGLE",
+            "YOUTUBE"
+          ],
+          "schedule": {
+            "date": "2027-01-01",
+            "date_end": "2027-01-31",
+            "date_start": "2027-01-01",
+            "mode": "EVERY_WEEK",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "08:00"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "disable",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/content-filtering/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "allow_list": [
+            "school.example"
+          ],
+          "block_list": [
+            "games.example"
+          ],
+          "categories": [
+            "GAMBLING",
+            "PORNOGRAPHY"
+          ],
+          "client_macs": [
+            "aa:bb:cc:00:00:01"
+          ],
+          "cloud_template": {
+            "allow_overrides": false,
+            "detached": false,
+            "template_id": "tpl1"
+          },
+          "enabled": false,
+          "future_key": "kept",
+          "name": "kids",
+          "network_ids": [
+            "net1"
+          ],
+          "safe_search": [
+            "GOOGLE",
+            "YOUTUBE"
+          ],
+          "schedule": {
+            "date": "2027-01-01",
+            "date_end": "2027-01-31",
+            "date_start": "2027-01-01",
+            "mode": "EVERY_WEEK",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "08:00"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "change each list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/content-filtering/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "allow_list": [
+            "a.example",
+            "b.example"
+          ],
+          "block_list": [
+            "c.example"
+          ],
+          "categories": [
+            "ALCOHOL"
+          ],
+          "client_macs": [
+            "aa:bb:cc:00:00:02"
+          ],
+          "cloud_template": {
+            "allow_overrides": false,
+            "detached": false,
+            "template_id": "tpl1"
+          },
+          "enabled": true,
+          "future_key": "kept",
+          "name": "kids",
+          "network_ids": [
+            "net2"
+          ],
+          "safe_search": [
+            "BING"
+          ],
+          "schedule": {
+            "date": "2027-01-01",
+            "date_end": "2027-01-31",
+            "date_start": "2027-01-01",
+            "mode": "EVERY_WEEK",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "08:00"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the categories and leave out the days",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/content-filtering/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "allow_list": [
+            "school.example"
+          ],
+          "block_list": [
+            "games.example"
+          ],
+          "categories": [],
+          "client_macs": [
+            "aa:bb:cc:00:00:01"
+          ],
+          "cloud_template": {
+            "allow_overrides": false,
+            "detached": false,
+            "template_id": "tpl1"
+          },
+          "enabled": true,
+          "future_key": "kept",
+          "name": "kids",
+          "network_ids": [
+            "net1"
+          ],
+          "safe_search": [
+            "GOOGLE",
+            "YOUTUBE"
+          ],
+          "schedule": {
+            "date": "2027-01-01",
+            "date_end": "2027-01-31",
+            "date_start": "2027-01-01",
+            "mode": "ALWAYS",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "08:00"
+          }
+        }
+      }
+    ]
+  }
+]
