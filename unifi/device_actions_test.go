@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -138,26 +139,10 @@ func TestPortPowerCycleRefusesPortZero(t *testing.T) {
 	}
 }
 
-// TestAccDeviceActions_locateAndRestart adopts the pending switch and runs the
-// actions that need neither firmware nor PoE.
-func TestAccDeviceActions_locateAndRestart(t *testing.T) {
-	mac := os.Getenv(acctestenv.EnvAccDeviceMAC)
-	if mac == "" {
-		t.Skipf("%s not set; skipping device action acceptance test", acctestenv.EnvAccDeviceMAC)
-	}
-	preCheck(t)
-	if !testAccDeviceConnected(t, mac) {
-		t.Skip("the controller refuses commands to an offline device")
-	}
-
-	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { preCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
-			tfversion.SkipBelow(tfversion.Version1_14_0),
-		},
-		Steps: []resource.TestStep{{
-			Config: fmt.Sprintf(`
+// testAccDeviceActionConfig adopts mac and runs actions, a list of action
+// blocks by address, in order.
+func testAccDeviceActionConfig(mac, actions, blocks string) string {
+	return fmt.Sprintf(`
 resource "unifi_device" "action_target" {
   mac               = %[1]q
   name              = "Device Action Target"
@@ -166,16 +151,70 @@ resource "unifi_device" "action_target" {
 
   lifecycle {
     action_trigger {
-      events = [after_create]
-      actions = [
-        action.unifi_device_locate.start,
-        action.unifi_device_locate.stop,
-        action.unifi_device_restart.test,
-      ]
+      events  = [after_create]
+      actions = [%[2]s]
     }
   }
 }
+%[3]s
+`, mac, actions, blocks)
+}
 
+func testAccDeviceActions(t *testing.T, step func(mac string) resource.TestStep) {
+	t.Helper()
+	mac := os.Getenv(acctestenv.EnvAccLiveSwitchMAC)
+	if mac == "" {
+		t.Skipf("%s not set; the lane has no device that answers commands", acctestenv.EnvAccLiveSwitchMAC)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { preCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(tfversion.Version1_14_0),
+		},
+		Steps: []resource.TestStep{step(mac)},
+	})
+}
+
+// testAccRawDevice is the controller's own document for mac, or nil.
+func testAccRawDevice(t *testing.T, mac string) map[string]any {
+	t.Helper()
+	base, client := rawWireSession(t)
+	devices, _ := rawDocuments(t, base, client, "/api/s/"+testAccDeviceSite()+"/stat/device")
+	for _, device := range devices {
+		if device["mac"] == mac {
+			return device
+		}
+	}
+	return nil
+}
+
+// testAccWaitRebooted waits until the device is connected again with less
+// uptime than has passed since start, when it was already running.
+func testAccWaitRebooted(t *testing.T, mac string, start time.Time) map[string]any {
+	t.Helper()
+	var seen map[string]any
+	for deadline := time.Now().Add(3 * time.Minute); time.Now().Before(deadline); time.Sleep(2 * time.Second) {
+		seen = testAccRawDevice(t, mac)
+		uptime, ok := seen["uptime"].(float64)
+		if ok && uptime < time.Since(start).Seconds() && seen["state"] == float64(ui.DeviceStateConnected) {
+			return seen
+		}
+	}
+	t.Fatalf("%s never came back from a restart: state %v, uptime %v, version %v",
+		mac, seen["state"], seen["uptime"], seen["version"])
+	return nil
+}
+
+func TestAccDeviceActions_locateAndRestart(t *testing.T) {
+	testAccDeviceActions(t, func(mac string) resource.TestStep {
+		start := time.Now()
+		return resource.TestStep{
+			Config: testAccDeviceActionConfig(mac, `
+        action.unifi_device_locate.start,
+        action.unifi_device_locate.stop,
+        action.unifi_device_restart.test,
+      `, fmt.Sprintf(`
 action "unifi_device_locate" "start" {
   config {
     device_mac = %[1]q
@@ -195,7 +234,53 @@ action "unifi_device_restart" "test" {
     device_mac = %[1]q
   }
 }
-`, mac),
-		}},
+`, mac)),
+			PostApplyFunc: func() { testAccWaitRebooted(t, mac, start) },
+		}
+	})
+}
+
+func TestAccDeviceActions_portPowerCycle(t *testing.T) {
+	testAccDeviceActions(t, func(mac string) resource.TestStep {
+		return resource.TestStep{
+			Config: testAccDeviceActionConfig(mac, "action.unifi_port_power_cycle.test", fmt.Sprintf(`
+action "unifi_port_power_cycle" "test" {
+  config {
+    device_mac  = %q
+    port_number = 3
+  }
+}
+`, mac)),
+			// The controller has to know the ports: one without PoE is refused.
+			PostApplyFunc: func() {
+				client, err := testAccRawClient(t.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := client.PowerCyclePort(t.Context(), testAccDeviceSite(), mac, 9); err == nil {
+					t.Error("the controller power-cycled port 9, an SFP port")
+				}
+			},
+		}
+	})
+}
+
+func TestAccDeviceActions_upgrade(t *testing.T) {
+	testAccDeviceActions(t, func(mac string) resource.TestStep {
+		start, before := time.Now(), testAccRawDevice(t, mac)["version"]
+		return resource.TestStep{
+			Config: testAccDeviceActionConfig(mac, "action.unifi_device_upgrade.test", fmt.Sprintf(`
+action "unifi_device_upgrade" "test" {
+  config {
+    device_mac = %q
+  }
+}
+`, mac)),
+			PostApplyFunc: func() {
+				if after := testAccWaitRebooted(t, mac, start)["version"]; after == before {
+					t.Errorf("the device still runs %v", after)
+				}
+			},
+		}
 	})
 }
