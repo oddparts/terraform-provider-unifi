@@ -81,11 +81,12 @@ var ospfRouterInterfacesAttrTypes = map[string]attr.Type{
 // over these with resourcekit.Override.
 func ospfRouterGenFields() []resourcekit.Field[ospfRouterKitModel, ui.OSPFRouter] {
 	return []resourcekit.Field[ospfRouterKitModel, ui.OSPFRouter]{
-		resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "announce_default_route",
-			Model: func(m *ospfRouterKitModel) *types.Bool { return &m.AnnounceDefaultRoute },
-			SDK:   func(s *ui.OSPFRouter) *bool { return &s.AnnounceDefaultRoute },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "announce_default_route",
+				Model: func(m *ospfRouterKitModel) *types.Bool { return &m.AnnounceDefaultRoute },
+				SDK:   func(s *ui.OSPFRouter) *bool { return &s.AnnounceDefaultRoute },
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[bool] { return &p.AnnounceDefaultRoute }),
 		resourcekit.ReadOnly[ospfRouterKitModel, ui.OSPFRouter](
 			resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
 				Wire:  "device_mac",
@@ -93,49 +94,57 @@ func ospfRouterGenFields() []resourcekit.Field[ospfRouterKitModel, ui.OSPFRouter
 				SDK:   func(s *ui.OSPFRouter) *string { return &s.DeviceMAC },
 				Elide: resourcekit.KeepZero,
 			}),
-		resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "enabled",
-			Model: func(m *ospfRouterKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.OSPFRouter) *bool { return &s.Enabled },
-		},
-		resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "redistribute_bgp_routes",
-			Model: func(m *ospfRouterKitModel) *types.Bool { return &m.RedistributeBgpRoutes },
-			SDK:   func(s *ui.OSPFRouter) *bool { return &s.RedistributeBgpRoutes },
-		},
-		resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "redistribute_bgp_routes_metric_type",
-			Model: func(m *ospfRouterKitModel) *types.String { return &m.RedistributeBgpRoutesMetricType },
-			SDK:   func(s *ui.OSPFRouter) *string { return &s.RedistributeBgpRoutesMetricType },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "redistribute_connected_routes",
-			Model: func(m *ospfRouterKitModel) *types.Bool { return &m.RedistributeConnectedRoutes },
-			SDK:   func(s *ui.OSPFRouter) *bool { return &s.RedistributeConnectedRoutes },
-		},
-		resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "redistribute_connected_routes_metric_type",
-			Model: func(m *ospfRouterKitModel) *types.String { return &m.RedistributeConnectedRoutesMetricType },
-			SDK:   func(s *ui.OSPFRouter) *string { return &s.RedistributeConnectedRoutesMetricType },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "redistribute_static_routes",
-			Model: func(m *ospfRouterKitModel) *types.Bool { return &m.RedistributeStaticRoutes },
-			SDK:   func(s *ui.OSPFRouter) *bool { return &s.RedistributeStaticRoutes },
-		},
-		resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "redistribute_static_routes_metric_type",
-			Model: func(m *ospfRouterKitModel) *types.String { return &m.RedistributeStaticRoutesMetricType },
-			SDK:   func(s *ui.OSPFRouter) *string { return &s.RedistributeStaticRoutesMetricType },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
-			Wire:  "router_id",
-			Model: func(m *ospfRouterKitModel) *types.String { return &m.RouterID },
-			SDK:   func(s *ui.OSPFRouter) *string { return &s.RouterID },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "enabled",
+				Model: func(m *ospfRouterKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.OSPFRouter) *bool { return &s.Enabled },
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "redistribute_bgp_routes",
+				Model: func(m *ospfRouterKitModel) *types.Bool { return &m.RedistributeBgpRoutes },
+				SDK:   func(s *ui.OSPFRouter) *bool { return &s.RedistributeBgpRoutes },
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[bool] { return &p.RedistributeBgpRoutes }),
+		resourcekit.Patched(
+			resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "redistribute_bgp_routes_metric_type",
+				Model: func(m *ospfRouterKitModel) *types.String { return &m.RedistributeBgpRoutesMetricType },
+				SDK:   func(s *ui.OSPFRouter) *string { return &s.RedistributeBgpRoutesMetricType },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[string] { return &p.RedistributeBgpRoutesMetricType }),
+		resourcekit.Patched(
+			resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "redistribute_connected_routes",
+				Model: func(m *ospfRouterKitModel) *types.Bool { return &m.RedistributeConnectedRoutes },
+				SDK:   func(s *ui.OSPFRouter) *bool { return &s.RedistributeConnectedRoutes },
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[bool] { return &p.RedistributeConnectedRoutes }),
+		resourcekit.Patched(
+			resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "redistribute_connected_routes_metric_type",
+				Model: func(m *ospfRouterKitModel) *types.String { return &m.RedistributeConnectedRoutesMetricType },
+				SDK:   func(s *ui.OSPFRouter) *string { return &s.RedistributeConnectedRoutesMetricType },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[string] { return &p.RedistributeConnectedRoutesMetricType }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.BoolField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "redistribute_static_routes",
+				Model: func(m *ospfRouterKitModel) *types.Bool { return &m.RedistributeStaticRoutes },
+				SDK:   func(s *ui.OSPFRouter) *bool { return &s.RedistributeStaticRoutes },
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[bool] { return &p.RedistributeStaticRoutes }),
+		resourcekit.Patched(
+			resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "redistribute_static_routes_metric_type",
+				Model: func(m *ospfRouterKitModel) *types.String { return &m.RedistributeStaticRoutesMetricType },
+				SDK:   func(s *ui.OSPFRouter) *string { return &s.RedistributeStaticRoutesMetricType },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[string] { return &p.RedistributeStaticRoutesMetricType }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.StringField[ospfRouterKitModel, ui.OSPFRouter]{
+				Wire:  "router_id",
+				Model: func(m *ospfRouterKitModel) *types.String { return &m.RouterID },
+				SDK:   func(s *ui.OSPFRouter) *string { return &s.RouterID },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.OSPFRouterPatch) *ui.Opt[string] { return &p.RouterID }),
 	}
 }

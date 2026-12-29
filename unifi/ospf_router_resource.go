@@ -39,6 +39,7 @@ func (r *ospfRouterKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = ospfRouterKitBackend(client.ApiClient)
+	r.Spec.Patch = ospfRouterPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

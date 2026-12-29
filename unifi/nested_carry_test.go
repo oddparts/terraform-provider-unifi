@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
 	"reflect"
 	"testing"
 
@@ -218,16 +219,7 @@ func TestOspfInterfaceUpdateKeepsAuthenticationKeys(t *testing.T) {
 	}{"net-a": {"plain-a", 1, "md5-a"}, "net-b": {"plain-b", 2, "md5-b"}}
 	for name, elements := range tests {
 		t.Run(name, func(t *testing.T) {
-			spec := ospfRouterKitSpec()
-			effective := ospfRouterKitModel{Interfaces: types.ListValueMust(elementType, elements)}
-			sdk, diags := spec.ToSDK(ctx, &effective)
-			if diags.HasError() {
-				t.Fatalf("encode: %v", diags)
-			}
-			if diags := spec.BeforeSend(ctx, &effective, &effective, prior, sdk, nil); diags.HasError() {
-				t.Fatalf("BeforeSend: %v", diags)
-			}
-			for _, sent := range sdk.Interfaces {
+			for _, sent := range sentInterfaces(t, &prior, elements) {
 				w := want[sent.NetworkID]
 				if sent.PlainTextAuthenticationKey != w.plain {
 					t.Errorf("%s: plain_text_authentication_key sent as %q, want %q",
@@ -247,22 +239,30 @@ func TestOspfInterfaceUpdateKeepsAuthenticationKeys(t *testing.T) {
 
 	// An interface whose network had no stored interface carries nothing.
 	t.Run("new network", func(t *testing.T) {
-		spec := ospfRouterKitSpec()
-		fresh := stored("net-c", "", 3, "")
-		effective := ospfRouterKitModel{Interfaces: types.ListValueMust(elementType,
-			[]attr.Value{planned(fresh, priorA)})}
-		sdk, diags := spec.ToSDK(ctx, &effective)
-		if diags.HasError() {
-			t.Fatalf("encode: %v", diags)
-		}
-		if diags := spec.BeforeSend(ctx, &effective, &effective, prior, sdk, nil); diags.HasError() {
-			t.Fatalf("BeforeSend: %v", diags)
-		}
-		sent := sdk.Interfaces[0]
+		sent := sentInterfaces(t, &prior, []attr.Value{planned(stored("net-c", "", 3, ""), priorA)})[0]
 		if sent.PlainTextAuthenticationKey != "" || len(sent.Md5AuthenticationKeys) != 0 {
 			t.Errorf("net-c carried %q and %+v, want nothing", sent.PlainTextAuthenticationKey, sent.Md5AuthenticationKeys)
 		}
 	})
+}
+
+func sentInterfaces(t *testing.T, prior *ospfRouterKitModel, planned []attr.Value) []ui.OSPFRouterInterfaces {
+	t.Helper()
+	plan := ospfRouterKitModel{Interfaces: types.ListValueMust(
+		types.ObjectType{AttrTypes: ospfRouterInterfacesAttrTypes}, planned)}
+	body, diags := ospfRouterKitSpec().PatchBody(t.Context(), &plan, prior)
+	if diags.HasError() {
+		t.Fatal(diags)
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sent ui.OSPFRouter
+	if err := json.Unmarshal(raw, &sent); err != nil {
+		t.Fatal(err)
+	}
+	return sent.Interfaces
 }
 
 // A firewall policy endpoint's v1.117 members, set in the controller's UI,

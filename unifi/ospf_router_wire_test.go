@@ -68,7 +68,6 @@ func TestOSPFRouterWire(t *testing.T) {
 	})
 }
 
-// Interfaces keep their number here: adding or removing one is skipped below.
 func TestOSPFRouterInterfacesWire(t *testing.T) {
 	c := newWireController(t, ospfRouterCollection())
 	r := newWireResource(t, c.url, "unifi_ospf_router")
@@ -159,9 +158,7 @@ func TestOSPFRouterWithheldKeysAreSentBack(t *testing.T) {
 	ospfRouterRequireKeys(t, col)
 }
 
-// Removing the interfaces block leaves no way to say so to a merging write.
 func TestOSPFRouterRemovedInterfacesAreCleared(t *testing.T) {
-	t.Skip("known: removing interfaces fails the apply as an inconsistent result, the stored list is kept")
 	col, _, r := ospfRouterStored(t)
 	r.apply(t, ospfRouterBase())
 	if got, ok := col.docs[0]["interfaces"]; ok {
@@ -171,7 +168,6 @@ func TestOSPFRouterRemovedInterfacesAreCleared(t *testing.T) {
 }
 
 func TestOSPFRouterRemovedMetricTypeIsCleared(t *testing.T) {
-	t.Skip("known: removing a metric type fails the apply as an inconsistent result")
 	col := ospfRouterCollection()
 	c := newWireController(t, col)
 	r := newWireResource(t, c.url, "unifi_ospf_router")
@@ -185,7 +181,6 @@ func TestOSPFRouterAddedInterfaceIsSent(t *testing.T) {
 		"to none": ospfRouterBase(), "to two": ospfRouterConfig(),
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Skip("known: an update that changes the number of interfaces sends the list held before it")
 			col := ospfRouterCollection()
 			c := newWireController(t, col)
 			r := newWireResource(t, c.url, "unifi_ospf_router")
@@ -202,17 +197,14 @@ func TestOSPFRouterAddedInterfaceIsSent(t *testing.T) {
 }
 
 func TestOSPFRouterEmptyInterfacesPlanNothing(t *testing.T) {
-	t.Skip("known: interfaces = [] reads back as null, so every plan adds it again")
 	_, _, r := ospfRouterStored(t)
 	config := merged(ospfRouterBase(), map[string]any{"interfaces": []any{}})
 	r.apply(t, config)
 	r.requireNoChanges(t, config)
 }
 
-// The same positional pairing gives an interface moved to another network the
-// keys of the old one.
+// An interface moved to another network leaves the old one's keys behind.
 func TestOSPFRouterRepointedInterfaceTakesNoKeys(t *testing.T) {
-	t.Skip("known: an interface pointed at another network is sent the previous network's keys")
 	col, _, r := ospfRouterStored(t)
 	col.store = nil
 	r.apply(t, merged(ospfRouterBase(), map[string]any{"interfaces": []any{
@@ -226,7 +218,6 @@ func TestOSPFRouterRepointedInterfaceTakesNoKeys(t *testing.T) {
 
 // Keys are documented as following their network when the list is reordered.
 func TestOSPFRouterReorderedInterfacesKeepTheirKeys(t *testing.T) {
-	t.Skip("known: a reorder sends each interface the keys of the one that held its position")
 	col, _, r := ospfRouterStored(t)
 	col.store = nil
 	r.apply(t, merged(ospfRouterBase(), map[string]any{"interfaces": []any{

@@ -30,7 +30,7 @@ All notable changes to this project will be documented in this file.
 - **The same now holds for `unifi_firewall_zone` and `unifi_ap_group`.**
 - **The same now holds for `unifi_firewall_zone`, `unifi_ap_group`,
   `unifi_content_filtering`, `unifi_nat`, `unifi_power_supervisor`,
-  `unifi_port_forward` and `unifi_site_to_site_vpn`.**
+  `unifi_port_forward`, `unifi_site_to_site_vpn` and `unifi_ospf_router`.**
 - **`unifi_site_to_site_vpn` reads `pre_shared_key` back.** A key changed on
   the controller is now shown as a change, and an import finds the key.
   With `pre_shared_key_wo`, the first apply after an import takes the key
@@ -92,8 +92,14 @@ All notable changes to this project will be documented in this file.
   controller.** The apply failed with "Provider produced inconsistent
   result".
 - **An empty list in a `unifi_content_filtering`, its `schedule`, a
-  `unifi_nat` filter or the `destination_ips` of a `unifi_port_forward` no
-  longer plans a change forever.** State held null for it.
+  `unifi_nat` filter, the `destination_ips` of a `unifi_port_forward` or
+  the `interfaces` of a `unifi_ospf_router` no longer plans a change
+  forever.** State held null for it.
+- **The `interfaces` of a `unifi_ospf_router` can be added, removed and
+  reordered.** Adding or removing one wrote the old list. After a reorder,
+  or when an interface was pointed at another network, an interface was
+  sent the authentication keys of the one that had its place. The keys now
+  follow the network. Removing the whole list, or a metric type, clears it.
 - **`source_limiting` of a `unifi_port_forward` can go back from a firewall
   group to an address.** The apply failed, because the rule still stores
   the group it no longer uses.
