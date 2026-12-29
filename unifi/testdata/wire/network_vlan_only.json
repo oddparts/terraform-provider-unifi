@@ -38,7 +38,7 @@
           "enabled": true,
           "igmp_snooping": false,
           "mdns_enabled": false,
-          "name": "transit",
+          "name": "transit-2",
           "network_isolation_enabled": false,
           "networkgroup": "LAN",
           "purpose": "vlan-only",

@@ -36,7 +36,7 @@ func wanFlatSteps() []wireStep {
 		{"what the WAN encoder drops", wanWith(map[string]any{
 			"networkgroup": "WAN2", "mac_override_enabled": true, "single_network_lan": "net1",
 		})},
-		{"remove the aliases", wanWith(map[string]any{"networkgroup": "WAN2"})},
+		{"remove the aliases", wanWith(map[string]any{"networkgroup": "WAN2", "name": "uplink-2"})},
 	}
 }
 
@@ -131,7 +131,7 @@ func wanBlockSteps() []wireStep {
 			"dns": wanFullBlocks()["dns"], "smartq": map[string]any{"enabled": false, "up_rate": 0, "down_rate": 0},
 			"upnp": map[string]any{"wan_interface": "WAN"},
 		})},
-		{"remove every block", wanWith(nil)},
+		{"remove every block", wanWith(map[string]any{"name": "uplink-2"})},
 	}
 }
 
@@ -157,6 +157,7 @@ func wanSparseBlockSteps() []wireStep {
 			"provider_capabilities": map[string]any{"upload_kilobits_per_second": 1000},
 		})},
 		{"empty blocks", wanWith(map[string]any{
+			"name": "uplink-2",
 			"vlan": map[string]any{}, "egress_qos": map[string]any{}, "dns": map[string]any{"primary": "10.0.0.53", "secondary": "10.0.0.54"},
 			"dhcp":   map[string]any{"options": []any{map[string]any{"option_number": 60, "value": "vendor"}}},
 			"dhcpv6": map[string]any{}, "smartq": map[string]any{"up_rate": 1000}, "upnp": map[string]any{},

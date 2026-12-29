@@ -202,7 +202,7 @@
           "attr_hidden_id": "WAN2",
           "enabled": false,
           "ipv6_setting_preference": "manual",
-          "name": "Internet 1",
+          "name": "uplink-2",
           "purpose": "wan",
           "report_wan_event": true,
           "setting_preference": "manual",

@@ -402,7 +402,7 @@
           "ipv6_ra_enabled": false,
           "lte_lan_enabled": false,
           "mdns_enabled": false,
-          "name": "lab",
+          "name": "lab-2",
           "nat_outbound_ip_addresses": [],
           "network_isolation_enabled": false,
           "networkgroup": "LAN",

@@ -264,7 +264,7 @@
           "igmp_proxy_for": "none",
           "igmp_proxy_upstream": false,
           "ipv6_wan_delegation_type": "none",
-          "name": "Internet 1",
+          "name": "uplink-2",
           "purpose": "wan",
           "report_wan_event": false,
           "upnp_enabled": false,

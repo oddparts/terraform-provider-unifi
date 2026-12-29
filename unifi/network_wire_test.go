@@ -96,6 +96,7 @@ func networkIPv6Steps() []wireStep {
 			},
 		})},
 		{"remove the DHCPv6 server", networkWith(map[string]any{
+			"name":                "lab-2",
 			"ipv6_interface_type": "static", "ipv6_static_subnet": "fd00:20::1/64",
 		})},
 		{"prefix delegation", networkWith(map[string]any{
@@ -136,7 +137,7 @@ func networkDHCPSteps() []wireStep {
 			"ntp_enabled": false, "time_offset_enabled": false,
 			"boot": map[string]any{"enabled": false}, "wins": map[string]any{"enabled": false},
 		}})},
-		{"remove the DHCP server block", networkBase()},
+		{"remove the DHCP server block", networkWith(map[string]any{"name": "lab-2"})},
 	}
 }
 
@@ -166,7 +167,7 @@ func networkGuardingAndRelaySteps() []wireStep {
 			"dhcp_guarding": map[string]any{"enabled": false, "servers": []any{}},
 		})},
 		{"guarding off", networkWith(map[string]any{"dhcp_guarding": map[string]any{"enabled": false}})},
-		{"remove guarding", networkBase()},
+		{"remove guarding", networkWith(map[string]any{"name": "lab-2"})},
 	}
 }
 
@@ -183,14 +184,14 @@ func networkGuestSteps() []wireStep {
 			"ipv6_interface_type": "static", "ipv6_static_subnet": "fd00:20::1/64",
 			"dhcp_v6_server": map[string]any{"enabled": true, "dns_servers": []any{"fd00:20::2"}},
 		})},
-		{"remove the blocks", guest(map[string]any{"vlan": 30})},
+		{"remove the blocks", guest(map[string]any{"vlan": 30, "name": "visitors-2"})},
 	}
 }
 
 func networkVLANOnlySteps() []wireStep {
 	return []wireStep{
 		{"create from third_party_gateway", map[string]any{"name": "transit", "vlan": 40, "third_party_gateway": true}},
-		{"say the same with purpose", map[string]any{"name": "transit", "vlan": 40, "purpose": "vlan-only"}},
+		{"say the same with purpose", map[string]any{"name": "transit-2", "vlan": 40, "purpose": "vlan-only"}},
 		{"set what a VLAN-only network carries", map[string]any{
 			"name": "transit-2", "vlan": 41, "purpose": "vlan-only", "enabled": false, "igmp_snooping": true,
 			"network_isolation": true,
@@ -215,11 +216,10 @@ func networkPurposeSteps() []wireStep {
 	return []wireStep{
 		{"create corporate", as("corporate")},
 		{"corporate to guest", as("guest")},
-		{"guest to vlan-only", as("vlan-only")},
-		{"vlan-only to corporate", as("corporate")},
-		{"corporate to vlan-only", as("vlan-only")},
-		{"vlan-only to guest", as("guest")},
 		{"guest to corporate", as("corporate")},
+		{"corporate to vlan-only", as("vlan-only")},
+		{"vlan-only to corporate", as("corporate")},
+		{"vlan-only to guest", as("guest")},
 	}
 }
 
@@ -300,7 +300,10 @@ func networkScenarios() map[string]wireScenario {
 		"network_purpose": {networkPurposeSteps(), map[string]string{
 			"vlan-only to corporate": networkStaysVLANOnly,
 			"vlan-only to guest":     networkStaysVLANOnly,
-			"guest to corporate":     networkStaysVLANOnly,
+		}},
+		"network_purpose_guest": {steps: []wireStep{
+			{"create guest", networkWith(map[string]any{"vlan": 50, "purpose": "guest"})},
+			{"guest to vlan-only", networkWith(map[string]any{"vlan": 50, "purpose": "vlan-only"})},
 		}},
 		"network_stated_purpose": {steps: networkStatedPurposeSteps()},
 		"network_preference":     {steps: networkPreferenceSteps()},

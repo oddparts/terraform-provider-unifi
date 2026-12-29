@@ -75,7 +75,7 @@ func clientQoSSteps() []wireStep {
 		{"zero rates", rate(map[string]any{"name": "zero", "max_up": 0, "max_down": 0})},
 		{"a group by id", rate(map[string]any{"id": "fffffffffffffffffffffff1"})},
 		{"an empty id and name", rate(map[string]any{"id": "", "name": "", "max_up": 100, "max_down": 200})},
-		{"remove the block", clientWith(nil)},
+		{"remove the block", clientWith(map[string]any{"note": "attic"})},
 	}
 }
 
@@ -86,7 +86,7 @@ func clientGroupsSteps() []wireStep {
 		{"add one that exists", groups("cameras", "printers")},
 		{"add two that do not", groups("cameras", "tablets", "phones")},
 		{"keep one", groups("tablets")},
-		{"remove the attribute", clientWith(nil)},
+		{"remove the attribute", clientWith(map[string]any{"note": "attic"})},
 		{"empty the list", groups()},
 	}
 }

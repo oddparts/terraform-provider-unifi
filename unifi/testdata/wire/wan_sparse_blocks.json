@@ -106,7 +106,7 @@
           "igmp_proxy_for": "all",
           "igmp_proxy_upstream": true,
           "ipv6_wan_delegation_type": "pd",
-          "name": "Internet 1",
+          "name": "uplink-2",
           "purpose": "wan",
           "report_wan_event": false,
           "upnp_enabled": true,
