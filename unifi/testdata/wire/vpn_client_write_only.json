@@ -1,0 +1,133 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.50.0.2/24",
+          "name": "tunnel",
+          "purpose": "vpn-client",
+          "vpn_client_default_route": false,
+          "vpn_client_pull_dns": false,
+          "vpn_type": "wireguard-client",
+          "wireguard_client_mode": "manual",
+          "wireguard_client_peer_ip": "10.99.0.1",
+          "wireguard_client_peer_port": 51820,
+          "wireguard_client_peer_public_key": "peer-public-key",
+          "wireguard_client_preshared_key_enabled": false,
+          "wireguard_interface": "wan",
+          "x_wireguard_private_key": "write-only-key"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change another attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ip_subnet": "10.50.0.2/24",
+          "name": "tunnel",
+          "purpose": "vpn-client",
+          "vpn_client_default_route": false,
+          "vpn_client_pull_dns": false,
+          "vpn_type": "wireguard-client",
+          "wireguard_client_mode": "manual",
+          "wireguard_client_peer_ip": "10.99.0.1",
+          "wireguard_client_peer_port": 51820,
+          "wireguard_client_peer_public_key": "peer-public-key",
+          "wireguard_client_preshared_key_enabled": false,
+          "wireguard_interface": "wan2",
+          "x_wireguard_private_key": "write-only-key"
+        }
+      }
+    ]
+  },
+  {
+    "step": "rotate",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ip_subnet": "10.50.0.2/24",
+          "name": "tunnel",
+          "purpose": "vpn-client",
+          "vpn_client_default_route": false,
+          "vpn_client_pull_dns": false,
+          "vpn_type": "wireguard-client",
+          "wireguard_client_mode": "manual",
+          "wireguard_client_peer_ip": "10.99.0.1",
+          "wireguard_client_peer_port": 51820,
+          "wireguard_client_peer_public_key": "peer-public-key",
+          "wireguard_client_preshared_key_enabled": false,
+          "wireguard_interface": "wan2",
+          "x_wireguard_private_key": "write-only-key-2"
+        }
+      }
+    ]
+  },
+  {
+    "step": "over a file's own key",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ip_subnet": "10.50.0.2/24",
+          "name": "tunnel",
+          "purpose": "vpn-client",
+          "vpn_client_default_route": false,
+          "vpn_client_pull_dns": false,
+          "vpn_type": "wireguard-client",
+          "wireguard_client_mode": "manual",
+          "wireguard_client_peer_ip": "10.99.0.2",
+          "wireguard_client_peer_port": 51821,
+          "wireguard_client_peer_public_key": "file-peer-key",
+          "wireguard_client_preshared_key": "file-preshared-key",
+          "wireguard_client_preshared_key_enabled": true,
+          "wireguard_interface": "wan2",
+          "x_wireguard_private_key": "write-only-key-2"
+        }
+      }
+    ]
+  },
+  {
+    "step": "back to the plain attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ip_subnet": "10.50.0.2/24",
+          "name": "tunnel",
+          "purpose": "vpn-client",
+          "vpn_client_default_route": false,
+          "vpn_client_pull_dns": false,
+          "vpn_type": "wireguard-client",
+          "wireguard_client_mode": "manual",
+          "wireguard_client_peer_ip": "10.99.0.2",
+          "wireguard_client_peer_port": 51821,
+          "wireguard_client_peer_public_key": "file-peer-key",
+          "wireguard_client_preshared_key_enabled": true,
+          "wireguard_interface": "wan2",
+          "x_wireguard_private_key": "client-private-key"
+        }
+      }
+    ]
+  }
+]

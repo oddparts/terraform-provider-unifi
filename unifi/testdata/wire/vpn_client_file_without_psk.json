@@ -1,0 +1,28 @@
+[
+  {
+    "step": "create from a file with neither DNS nor a preshared key",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "dhcpd_dns_enabled": false,
+          "enabled": true,
+          "ip_subnet": "10.50.0.2/24",
+          "name": "tunnel",
+          "purpose": "vpn-client",
+          "vpn_client_default_route": false,
+          "vpn_client_pull_dns": false,
+          "vpn_type": "wireguard-client",
+          "wireguard_client_mode": "manual",
+          "wireguard_client_peer_ip": "10.99.0.2",
+          "wireguard_client_peer_port": 51821,
+          "wireguard_client_peer_public_key": "file-peer-key",
+          "wireguard_client_preshared_key_enabled": false,
+          "wireguard_interface": "wan",
+          "x_wireguard_private_key": "client-private-key"
+        }
+      }
+    ]
+  }
+]
