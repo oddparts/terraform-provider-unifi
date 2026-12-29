@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/cmdio"
+	"oddparts.dev/go-unifi/meta"
 )
 
 var validDispositions = map[string]struct{}{
@@ -31,35 +32,18 @@ func Compile(input CompileInput) (Result, error) {
 	if err := expandOmittedFields(&rules); err != nil {
 		return Result{}, err
 	}
-	source, err := structuralSource(input)
+	if rules.FormatVersion != 1 {
+		return Result{}, fmt.Errorf("unsupported policy format %d", rules.FormatVersion)
+	}
+	source, err := input.SDK.project(rules)
 	if err != nil {
 		return Result{}, err
 	}
-	if err := verifyBootstrapSecretCandidates(source, rules); err != nil {
+	releases := input.SDK.releases
+	if err := verifySecretCandidates(source, rules); err != nil {
 		return Result{}, err
 	}
 
-	if source.FormatVersion != 1 || rules.FormatVersion != 1 {
-		return Result{}, fmt.Errorf("unsupported compiler input format")
-	}
-	if source.Resource.Name != rules.Resource {
-		return Result{}, fmt.Errorf("resource mismatch: bootstrap %q, policy %q", source.Resource.Name, rules.Resource)
-	}
-	// Both sides must name a source: comparing two empty strings would
-	// succeed and treat an omitted field on both as bound to each other.
-	if source.Source.SpecificationSHA256 == "" || rules.SourceSpecificationSHA256 == "" {
-		return Result{}, fmt.Errorf(
-			"bootstrap and policy must both record the source specification they were derived from; bootstrap %q, policy %q",
-			source.Source.SpecificationSHA256,
-			rules.SourceSpecificationSHA256,
-		)
-	}
-	if source.Source.SpecificationSHA256 != rules.SourceSpecificationSHA256 {
-		return Result{}, &DigestMismatchError{
-			Bootstrap: source.Source.SpecificationSHA256,
-			Policy:    rules.SourceSpecificationSHA256,
-		}
-	}
 	// Reject an unsupported surface kind up front, rather than downstream
 	// where the failure would look unrelated to the real cause.
 	if !emittableSurfaceKind(rules.SurfaceKind) {
@@ -73,40 +57,30 @@ func Compile(input CompileInput) (Result, error) {
 	// project more than one SDK struct with colliding field names. A field
 	// of the lead struct keys as its bare name, so a pre-companion policy is
 	// unaffected.
-	sourceFields := make(map[string]bootstrapField, len(source.Resource.Fields))
-	for _, field := range source.Resource.Fields {
-		if field.Name == "" || field.Type == "" {
-			return Result{}, fmt.Errorf("bootstrap field has empty name or type")
+	sourceFields := make(map[string]meta.FieldMeta, len(source.Lead.Fields))
+	for _, field := range source.Lead.Fields {
+		if _, exists := sourceFields[field.Wire]; exists {
+			return Result{}, fmt.Errorf("duplicate structural field %q", field.Wire)
 		}
-		if _, exists := sourceFields[field.Name]; exists {
-			return Result{}, fmt.Errorf("duplicate structural field %q", field.Name)
-		}
-		sourceFields[field.Name] = field
+		sourceFields[field.Wire] = field
 	}
 	companionStructs := map[string]struct{}{}
 	for _, companion := range source.Companions {
-		if companion.Struct == "" {
-			return Result{}, fmt.Errorf("bootstrap companion has no struct name")
-		}
-		if _, exists := companionStructs[companion.Struct]; exists {
-			return Result{}, fmt.Errorf("bootstrap names companion struct %q twice", companion.Struct)
+		if _, exists := companionStructs[companion.GoType]; exists || companion.GoType == source.Lead.GoType {
+			return Result{}, fmt.Errorf("policy names SDK struct %q twice", companion.GoType)
 		}
 		// A companion named like a field of the lead struct would make
 		// "X.member" ambiguous between a companion field and a flattening of
 		// the lead's X.
-		if _, collides := sourceFields[companion.Struct]; collides {
+		if _, collides := sourceFields[companion.GoType]; collides {
 			return Result{}, fmt.Errorf(
 				"companion struct %q has the same name as an observed field of the lead struct; "+
 					"a qualified name would then be ambiguous with a flattening of that field",
-				companion.Struct)
+				companion.GoType)
 		}
-		companionStructs[companion.Struct] = struct{}{}
+		companionStructs[companion.GoType] = struct{}{}
 		for _, field := range companion.Fields {
-			if field.Name == "" || field.Type == "" {
-				return Result{}, fmt.Errorf(
-					"bootstrap field of companion %q has empty name or type", companion.Struct)
-			}
-			key := qualifyField(companion.Struct, field.Name)
+			key := qualifyField(companion.GoType, field.Wire)
 			if _, exists := sourceFields[key]; exists {
 				return Result{}, fmt.Errorf("duplicate structural field %q", key)
 			}
@@ -114,12 +88,9 @@ func Compile(input CompileInput) (Result, error) {
 		}
 	}
 
-	// A source the bootstrap does not carry is a typo; refuse it here rather
+	// A source the surface does not project is a typo; refuse it here rather
 	// than let it surface as an unrelated unclassified-field error.
 	if err := declaredSourcesExist(rules, companionStructs); err != nil {
-		return Result{}, err
-	}
-	if err := checkBehaviorKeys(input.Behavior, source); err != nil {
 		return Result{}, err
 	}
 
@@ -127,7 +98,7 @@ func Compile(input CompileInput) (Result, error) {
 	// hand-transcribed: policy may still omit such a field (a decision), but
 	// where it is exposed as a managed attribute, requiredness follows the
 	// measurement.
-	requiredWires, err := behaviorRequiredWires(input.Behavior, rules.SurfaceKind, source, sourceFields)
+	requiredWires, err := behaviorRequiredWires(releases, rules.SurfaceKind, source, sourceFields)
 	if err != nil {
 		return Result{}, err
 	}
@@ -150,7 +121,7 @@ func Compile(input CompileInput) (Result, error) {
 	// Wires the controller refuses an empty write on but clears on omission.
 	// Derived, never hand-transcribed: the descriptor a managed field of this
 	// kind emits carries a WriteWhen that omits "" rather than sending it.
-	suppressedEmptyWires, err := behaviorEmptySuppressedWires(input.Behavior, rules.SurfaceKind, source)
+	suppressedEmptyWires, err := behaviorEmptySuppressedWires(releases, rules.SurfaceKind, source)
 	if err != nil {
 		return Result{}, err
 	}
@@ -158,7 +129,7 @@ func Compile(input CompileInput) (Result, error) {
 	// Wires whose omit disposition varies by a discriminator (OMIT-VARIES-BY-TYPE):
 	// resolved through the artifact's empty_when branch into a
 	// discriminator-conditional write guard, not a flat suppression.
-	conditionalOmitWires, err := behaviorConditionalOmitWires(input.Behavior, rules.SurfaceKind, source)
+	conditionalOmitWires, err := behaviorConditionalOmitWires(releases, rules.SurfaceKind, source)
 	if err != nil {
 		return Result{}, err
 	}
@@ -167,7 +138,7 @@ func Compile(input CompileInput) (Result, error) {
 	// Derived into a plan-time size validator on the matching attribute, laid
 	// into the policy field's own validators before the build reads it -- the
 	// same shape the SDK constraint table's validators take.
-	minItems, err := behaviorMinItems(input.Behavior, rules.SurfaceKind, source, sourceFields)
+	minItems, err := behaviorMinItems(releases, rules.SurfaceKind, source, sourceFields)
 	if err != nil {
 		return Result{}, err
 	}
@@ -194,14 +165,14 @@ func Compile(input CompileInput) (Result, error) {
 	// Measured integer ranges, derived into a Between validator on the
 	// matching number attribute and laid into the policy field before the
 	// build reads it, as the min_items validators are.
-	ranges, rangeArtifactNotices, err := behaviorRanges(input.Behavior, rules.SurfaceKind, rules.Resource, source, sourceFields)
+	ranges, rangeArtifactNotices, err := behaviorRanges(releases, rules.SurfaceKind, rules.Resource, source, sourceFields)
 	if err != nil {
 		return Result{}, err
 	}
 	notices = append(notices, rangeArtifactNotices...)
 	if len(ranges) > 0 {
 		walk := rangeWalk{surface: rules.Resource, ranges: ranges, settled: map[string]bool{}, notices: &notices}
-		if err := applyRangeValidators(walk, rules.Fields, source.Resource.Fields, ""); err != nil {
+		if err := applyRangeValidators(walk, rules.Fields, source.Lead.Fields, ""); err != nil {
 			return Result{}, err
 		}
 		notices = append(notices, rangeNotices(rules.Resource, ranges, walk.settled)...)
@@ -210,19 +181,19 @@ func Compile(input CompileInput) (Result, error) {
 	// Whether a field the policy marks settability "derived" can be written
 	// follows the published evidence, laid into its attribute body before the
 	// build reads it, as the min_items validators are.
-	oneWriter, err := behaviorOneWriterFacts(input.Behavior, rules.SurfaceKind, source, input.MappingReports, rules.Resource)
+	oneWriter, err := behaviorOneWriterFacts(input.SDK, rules.SurfaceKind, source, input.MappingReports, rules.Resource)
 	if err != nil {
 		return Result{}, err
 	}
-	computedOnly, err := deriveSurfaceSettability(input.Behavior, rules.SurfaceKind, rules.Resource, source,
+	computedOnly, err := deriveSurfaceSettability(releases, rules.SurfaceKind, rules.Resource, source,
 		rules.Fields, rules.Groupings, oneWriter)
 	if err != nil {
 		return Result{}, err
 	}
-	if err := refuseWritableReadOnly(input.Behavior, rules.SurfaceKind, rules.Resource, source, rules); err != nil {
+	if err := refuseWritableReadOnly(releases, rules.SurfaceKind, rules.Resource, source, rules); err != nil {
 		return Result{}, err
 	}
-	if err := refuseWritableRefused(input.Behavior, rules.SurfaceKind, rules.Resource, source, rules); err != nil {
+	if err := refuseWritableRefused(releases, rules.SurfaceKind, rules.Resource, source, rules); err != nil {
 		return Result{}, err
 	}
 	sharedWrites, unmodelledTargets, err := applyOneWriterRule(oneWriter, rules, source, requiredWires)
@@ -407,8 +378,8 @@ func Compile(input CompileInput) (Result, error) {
 		SurfaceKind:       rules.SurfaceKind,
 		SurfaceName:       rules.Resource,
 		Resource:          rules.Resource,
-		Collection:        source.Resource.Collection,
-		SDKStruct:         source.Resource.Struct,
+		Collection:        source.Lead.Collection,
+		SDKStruct:         source.Lead.GoType,
 		Branch:            rules.Branch,
 		Fields:            make([]mappingField, 0, len(fieldNames)),
 		ProviderOwned:     make([]providerOwnedMapping, 0, len(providerOwned)),
@@ -526,9 +497,9 @@ func Compile(input CompileInput) (Result, error) {
 		members := append([]flattenedMember(nil), flattening.Members...)
 		sort.Slice(members, func(i, j int) bool { return members[i].TerraformName < members[j].TerraformName })
 		for _, member := range members {
-			inner := bootstrapField{}
+			inner := meta.FieldMeta{}
 			for _, candidate := range structural.Fields {
-				if candidate.Name == member.StructuralName {
+				if candidate.Wire == member.StructuralName {
 					inner = candidate
 					break
 				}
@@ -638,10 +609,6 @@ func Compile(input CompileInput) (Result, error) {
 	// omitted row leaves fields only once its reason is recorded. A list
 	// resource omits its whole lead struct by design, so a per-field reason
 	// would describe the surface kind, not the controller; it gets none.
-	releases, err := decodeBehaviorReleases(input.Behavior)
-	if err != nil {
-		return Result{}, err
-	}
 	if err := checkSurfaceBranch(rules.Branch, source, releases); err != nil {
 		return Result{}, err
 	}
@@ -956,7 +923,7 @@ func groupedStructuralFields(
 // without someone deciding to drop it, and cannot be promoted twice.
 func flattenedStructuralFields(
 	flattenings []flatteningPolicy,
-	sourceFields map[string]bootstrapField,
+	sourceFields map[string]meta.FieldMeta,
 	policyFields map[string]fieldPolicy,
 	grouped map[string]string,
 	terraformNames map[string]string,
@@ -1032,10 +999,10 @@ func flattenedStructuralFields(
 			}
 		}
 		for _, member := range structural.Fields {
-			if _, ok := decided[member.Name]; !ok {
+			if _, ok := decided[member.Wire]; !ok {
 				return nil, fmt.Errorf(
 					"flattening of %q leaves member %q undecided: promote it or omit it",
-					flattening.StructuralName, member.Name,
+					flattening.StructuralName, member.Wire,
 				)
 			}
 		}
@@ -1046,7 +1013,7 @@ func flattenedStructuralFields(
 // groupedStructuralType reports the observed type behind one row of the
 // mapping report. An invented member consumes nothing, and the report says
 // so rather than borrowing a type it does not have.
-func groupedStructuralType(sourceFields map[string]bootstrapField, member groupedMember) string {
+func groupedStructuralType(sourceFields map[string]meta.FieldMeta, member groupedMember) string {
 	if member.Invented != "" {
 		return "invented"
 	}
@@ -1063,7 +1030,7 @@ func groupedStructuralType(sourceFields map[string]bootstrapField, member groupe
 // spurious error over a row withoutOmittedRows discards regardless. An
 // invented or collapsed-element member has no fallback to resolve: each
 // requires its own declared type, checked before this ever runs.
-func groupedMemberTerraformType(sourceFields map[string]bootstrapField, member groupedMember) (string, error) {
+func groupedMemberTerraformType(sourceFields map[string]meta.FieldMeta, member groupedMember) (string, error) {
 	if member.Disposition == "omitted" || member.Invented != "" || member.ElementMember != "" {
 		return member.TerraformType, nil
 	}
@@ -1089,7 +1056,7 @@ func groupedMemberTerraformType(sourceFields map[string]bootstrapField, member g
 // artifact the exactly-once accounting is reviewed from. The terraform side
 // names every member together: the field relates to the set, not to any one
 // member of it.
-func claimMappingRows(claim claimPolicy, sourceFields map[string]bootstrapField) []mappingField {
+func claimMappingRows(claim claimPolicy, sourceFields map[string]meta.FieldMeta) []mappingField {
 	members := append([]string(nil), claim.TerraformMembers...)
 	sort.Strings(members)
 	joined := strings.Join(members, ", ")
@@ -1130,7 +1097,7 @@ func withoutOmittedRows(fields []mappingField) []mappingField {
 // this compares against a constructed expectation rather than counting rows.
 func mappingCoversEveryObservedField(
 	mapping mappingReport,
-	sourceFields map[string]bootstrapField,
+	sourceFields map[string]meta.FieldMeta,
 	flattened map[string]string,
 	flattenings []flatteningPolicy,
 ) error {
@@ -1184,7 +1151,7 @@ func mappingCoversEveryObservedField(
 }
 
 // declaredSourcesExist refuses a structural_source naming a struct the
-// bootstrap does not carry, wherever a policy may name one.
+// surface does not project, wherever a policy may name one.
 func declaredSourcesExist(rules policy, companions map[string]struct{}) error {
 	known := func(source, where string) error {
 		if source == "" {
@@ -1194,7 +1161,7 @@ func declaredSourcesExist(rules policy, companions map[string]struct{}) error {
 			return nil
 		}
 		return fmt.Errorf(
-			"%s declares structural_source %q, which the bootstrap does not carry; "+
+			"%s declares structural_source %q, which is not in the policy's sdk_structs; "+
 				"it names %s",
 			where, source, describeCompanions(companions))
 	}
@@ -1225,7 +1192,7 @@ func declaredSourcesExist(rules policy, companions map[string]struct{}) error {
 	return nil
 }
 
-// describeCompanions names what the bootstrap does carry, because "not carried"
+// describeCompanions names what the policy does project, because "not carried"
 // without the alternatives sends the reader to the wrong file.
 func describeCompanions(companions map[string]struct{}) string {
 	if len(companions) == 0 {
@@ -1264,7 +1231,7 @@ func unqualifyField(entry string) (source, name string) {
 
 // expandOmittedFields turns the policy's compact omitted list into the same
 // fieldPolicy shape "fields" declares inline, before anything reads
-// rules.Fields: verifyBootstrapSecretCandidates and the classification pass
+// rules.Fields: verifySecretCandidates and the classification pass
 // below both key off it, and neither should need a second, compact-aware
 // path through the same decision.
 func expandOmittedFields(rules *policy) error {
@@ -1308,7 +1275,7 @@ func sortedCountKeys(values map[string]int) []string {
 func collapsedElementAttribute(
 	owner string,
 	member groupedMember,
-	structural bootstrapField,
+	structural meta.FieldMeta,
 ) (codeAttribute, error) {
 	if structural.Type != structuralObjectArray {
 		return codeAttribute{}, fmt.Errorf(
@@ -1316,13 +1283,13 @@ func collapsedElementAttribute(
 				"rather than %s",
 			owner, member.ElementMember, member.StructuralName, structural.Type, structuralObjectArray)
 	}
-	var element bootstrapField
+	var element meta.FieldMeta
 	for _, candidate := range structural.Fields {
-		if candidate.Name == member.ElementMember {
+		if candidate.Wire == member.ElementMember {
 			element = candidate
 		}
 	}
-	if element.Name == "" {
+	if element.Wire == "" {
 		return codeAttribute{}, fmt.Errorf(
 			"member %q declares element_member %q, which %q does not carry",
 			owner, member.ElementMember, member.StructuralName)
@@ -1340,11 +1307,11 @@ func collapsedElementAttribute(
 		}
 	}
 	for _, candidate := range structural.Fields {
-		if _, ok := decided[candidate.Name]; !ok {
+		if _, ok := decided[candidate.Wire]; !ok {
 			return codeAttribute{}, fmt.Errorf(
 				"member %q collapses %q to element_member %q and leaves member %q undecided: "+
 					"promote it or omit it",
-				owner, member.StructuralName, member.ElementMember, candidate.Name)
+				owner, member.StructuralName, member.ElementMember, candidate.Wire)
 		}
 	}
 	sort.Strings(live)
@@ -1393,7 +1360,7 @@ func collapsedElementAttribute(
 func buildGroupingAttribute(
 	surface string,
 	grouping groupingPolicy,
-	sourceFields map[string]bootstrapField,
+	sourceFields map[string]meta.FieldMeta,
 	names map[string]string,
 	claimedMembers map[string]string,
 	requiredWires map[string]struct{},
@@ -1539,14 +1506,6 @@ func emittableSurfaceKind(kind SurfaceKind) bool {
 	}
 }
 
-func structuralSource(input CompileInput) (bootstrap, error) {
-	var source bootstrap
-	if err := decodeJSON("bootstrap", input.Bootstrap, &source, true); err != nil {
-		return bootstrap{}, err
-	}
-	return source, nil
-}
-
 // Collection element types deliberately stop at the two the estate actually
 // uses. A custom type over string, such as a MAC address, travels in the
 // policy's attribute definition rather than in this vocabulary.
@@ -1555,7 +1514,7 @@ var structuralElementTypes = map[string]string{
 	"array<int64>":  "int64",
 }
 
-// Object structural types carry their members in bootstrapField.Fields
+// Object structural types carry their members in meta.FieldMeta.Fields
 // rather than in the type string: struct-vs-slice is observable, so it
 // lives here, but list-vs-set is not, so policy decides that.
 const (
@@ -1645,7 +1604,7 @@ func objectTerraformType(field fieldPolicy, structuralType string) (string, erro
 func nestedDefinition(
 	surface string,
 	field fieldPolicy,
-	structural bootstrapField,
+	structural meta.FieldMeta,
 	terraformType string,
 	names map[string]string,
 	notices *[]string,
@@ -1704,7 +1663,7 @@ func nestedDefinition(
 func nestedAttributes(
 	surface string,
 	field fieldPolicy,
-	structural bootstrapField,
+	structural meta.FieldMeta,
 	names map[string]string,
 	notices *[]string,
 ) ([]codeAttribute, error) {
@@ -1730,8 +1689,8 @@ func nestedAttributes(
 	// members.
 	var unclassifiedMembers []string
 	for _, member := range structural.Fields {
-		if _, classified := decisions[member.Name]; !classified {
-			unclassifiedMembers = append(unclassifiedMembers, fmt.Sprintf("%q", member.Name))
+		if _, classified := decisions[member.Wire]; !classified {
+			unclassifiedMembers = append(unclassifiedMembers, fmt.Sprintf("%q", member.Wire))
 		}
 	}
 	if len(unclassifiedMembers) > 0 {
@@ -1743,14 +1702,14 @@ func nestedAttributes(
 
 	members := make([]codeAttribute, 0, len(structural.Fields))
 	for _, member := range structural.Fields {
-		decision := decisions[member.Name]
+		decision := decisions[member.Wire]
 		if err := validateDisposition(decision.Disposition, decision.TerraformName); err != nil {
 			return nil, err
 		}
 		if decision.Disposition == "omitted" {
 			continue
 		}
-		owner := field.StructuralName + "." + member.Name
+		owner := field.StructuralName + "." + member.Wire
 		if err := claimTerraformName(names, owner+"/"+decision.TerraformName, owner); err != nil {
 			return nil, err
 		}
@@ -1786,9 +1745,9 @@ func nestedAttributes(
 	return members, nil
 }
 
-func structuralHasMember(structural bootstrapField, name string) bool {
+func structuralHasMember(structural meta.FieldMeta, name string) bool {
 	for _, member := range structural.Fields {
-		if member.Name == name {
+		if member.Wire == name {
 			return true
 		}
 	}
@@ -1800,7 +1759,7 @@ func structuralHasMember(structural bootstrapField, name string) bool {
 func buildCodeAttribute(
 	surface string,
 	field fieldPolicy,
-	structural bootstrapField,
+	structural meta.FieldMeta,
 	names map[string]string,
 	notices *[]string,
 ) (codeAttribute, error) {
@@ -2180,22 +2139,22 @@ func claimedStructuralFields(
 	return fields, members, nil
 }
 
-// verifyBootstrapSecretCandidates runs the secret-candidate check against
-// the bootstrap: every SDK field cmd/sdk-bootstrap marked x_-prefixed must
-// have a safe disposition somewhere in the policy, or the compiler refuses
-// rather than silently emitting it unmasked.
+// verifySecretCandidates runs the secret-candidate check against the lead
+// struct: every x_-prefixed field must have a safe disposition somewhere in
+// the policy, or the compiler refuses rather than silently emitting it
+// unmasked.
 //
 // It searches all four places a policy dispositions a field: fields,
 // groupings, flattenings and claims. A claim fails closed -- it names the
 // fields it consumes but carries no disposition of its own, so a claimed
 // secret candidate is refused rather than silently passed.
-func verifyBootstrapSecretCandidates(source bootstrap, rules policy) error {
+func verifySecretCandidates(source projection, rules policy) error {
 	var unsafe []string
-	for _, observed := range source.Resource.Fields {
-		if !observed.SecretCandidate {
+	for _, observed := range source.Lead.Fields {
+		if !observed.SecretCandidate() {
 			continue
 		}
-		if err := secretCandidateDispositioned(observed.Name, observed.Sensitive, rules); err != nil {
+		if err := secretCandidateDispositioned(observed.Wire, observed.Sensitive, rules); err != nil {
 			unsafe = append(unsafe, err.Error())
 		}
 	}

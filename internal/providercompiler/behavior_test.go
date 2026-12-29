@@ -4,41 +4,16 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
-// testBehavior builds the wrapper cmd/sdk-bootstrap writes, carrying one
-// writes entry per named struct.
-func testBehavior(t *testing.T, writes map[string][]string) []byte {
-	t.Helper()
-	entries := map[string]any{}
-	for structName, wires := range writes {
-		entries[structName] = map[string]any{
-			"create_verb":        "POST",
-			"required_on_create": wires,
-		}
-	}
-	return mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "github.com/jamesbraid/go-unifi",
-			"version":              "v1.113.1",
-			"commit":               "7d5c1431100a8b9de18858a6258e06e82c1ac175",
-			"specification_sha256": strings.Repeat("a", 64),
-		},
-		"behavior": map[string]any{
-			"controller_version": "10.6.101",
-			"ownership":          map[string]any{},
-			"writes":             entries,
-		},
-	})
-}
-
-// dnsBootstrapWithLeadStruct is testBootstrap plus the recorded lead struct
-// name ("DNSRecord") the behaviour derivation matches writes entries against.
-func dnsBootstrapWithLeadStruct(t *testing.T, fieldNames []string) []byte {
+// dnsStructs is testStructs with the lead struct named DNSRecord, the type the
+// behaviour facts are filed under.
+func dnsStructs(t *testing.T) []byte {
 	t.Helper()
 	var document map[string]any
-	if err := json.Unmarshal(testBootstrap(t, fieldNames), &document); err != nil {
+	if err := json.Unmarshal(testStructs(t, dnsFieldNames()), &document); err != nil {
 		t.Fatal(err)
 	}
 	jsonObject(document["resource"])["struct"] = "DNSRecord"
@@ -67,10 +42,10 @@ func attributeRequiredness(t *testing.T, spec []byte, name string) string {
 }
 
 func TestCompileDerivesRequiredOnCreateFromTheBehaviourArtifact(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    testPolicy(t, dnsFieldNames(), testSpecificationDigest),
-		Behavior:  testBehavior(t, map[string][]string{"DNSRecord": {"key", "priority"}}),
+	result, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   testPolicy(t, dnsFieldNames()),
+		Behavior: testBehavior(t, map[string][]string{"DNSRecord": {"key", "priority"}}),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -90,10 +65,10 @@ func TestCompileDerivesRequiredOnCreateFromTheBehaviourArtifact(t *testing.T) {
 // A writes entry for a struct this surface does not project is a fact about
 // some other resource; nothing here may move.
 func TestCompileIgnoresWritesForAStructTheSurfaceDoesNotProject(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    testPolicy(t, dnsFieldNames(), testSpecificationDigest),
-		Behavior:  testBehavior(t, map[string][]string{"Nat": {"protocol"}}),
+	result, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   testPolicy(t, dnsFieldNames()),
+		Behavior: testBehavior(t, map[string][]string{"Nat": {"protocol"}}),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -109,9 +84,9 @@ func TestCompileIgnoresWritesForAStructTheSurfaceDoesNotProject(t *testing.T) {
 // omits is not resurrected, and not an error.
 func TestCompileHonoursAnOmittedRequiredOnCreateWire(t *testing.T) {
 	input := omittedInput(t, "weight", nil)
-	input.Bootstrap = dnsBootstrapWithLeadStruct(t, dnsFieldNames())
+	input.Structs = dnsStructs(t)
 	input.Behavior = testBehavior(t, map[string][]string{"DNSRecord": {"weight"}})
-	result, err := Compile(input)
+	result, err := compileFixture(t, input)
 	if err != nil {
 		t.Fatalf("Compile() rejected an omitted required-on-create wire: %v", err)
 	}
@@ -136,13 +111,13 @@ func TestCompileHonoursAnOmittedRequiredOnCreateWire(t *testing.T) {
 	}
 }
 
-// The artifact and the bootstrap resolve from one module; a required wire
-// the catalog does not observe means one of them is stale.
+// A required wire the catalog does not observe means the SDK contradicts
+// itself.
 func TestCompileRefusesAnUnobservedRequiredOnCreateWire(t *testing.T) {
-	_, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    testPolicy(t, dnsFieldNames(), testSpecificationDigest),
-		Behavior:  testBehavior(t, map[string][]string{"DNSRecord": {"nonexistent"}}),
+	_, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   testPolicy(t, dnsFieldNames()),
+		Behavior: testBehavior(t, map[string][]string{"DNSRecord": {"nonexistent"}}),
 	})
 	if err == nil || !strings.Contains(err.Error(), `"nonexistent"`) ||
 		!strings.Contains(err.Error(), "DNSRecord") {
@@ -150,29 +125,10 @@ func TestCompileRefusesAnUnobservedRequiredOnCreateWire(t *testing.T) {
 	}
 }
 
-// A bootstrap from before the lead struct was recorded cannot be matched
-// against writes; guessing from the resource name would bind the wrong facts.
-func TestCompileRefusesABootstrapWithoutALeadStructWhenWritesArePresent(t *testing.T) {
-	_, err := Compile(CompileInput{
-		Bootstrap: testBootstrap(t, dnsFieldNames()),
-		Policy:    testPolicy(t, dnsFieldNames(), testSpecificationDigest),
-		Behavior:  testBehavior(t, map[string][]string{"Anything": {"whatever"}}),
-	})
-	if err == nil || !strings.Contains(err.Error(), "records no lead struct") {
-		t.Fatalf("Compile() error = %v, want a refusal naming the missing lead struct", err)
-	}
-}
-
 // A grouping member consumes a flat wire, so the measurement lands on the
 // nested attribute exactly as it would at the top level.
 func TestCompileDerivesRequiredOnCreateForAGroupingMember(t *testing.T) {
-	bootstrap := mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "oddparts.dev/go-unifi",
-			"commit":               "e255518385e0104eb838be56c2a491de158f3194",
-			"specification_sha256": testSpecificationDigest,
-		},
+	structs := mustJSON(t, map[string]any{
 		"resource": map[string]any{
 			"name":   "unifi_grouping_probe",
 			"struct": "Probe",
@@ -183,12 +139,11 @@ func TestCompileDerivesRequiredOnCreateForAGroupingMember(t *testing.T) {
 		},
 	})
 	policy := mustJSON(t, map[string]any{
-		"format_version":              1,
-		"surface_kind":                "managed_resource",
-		"resource":                    "unifi_grouping_probe",
-		"source_specification_sha256": testSpecificationDigest,
-		"description":                 "",
-		"fields":                      []any{},
+		"format_version": 1,
+		"surface_kind":   "managed_resource",
+		"resource":       "unifi_grouping_probe",
+		"description":    "",
+		"fields":         []any{},
 		"groupings": []any{
 			map[string]any{
 				"terraform_name": "pair",
@@ -208,10 +163,10 @@ func TestCompileDerivesRequiredOnCreateForAGroupingMember(t *testing.T) {
 		},
 		"provider_owned": []any{},
 	})
-	result, err := Compile(CompileInput{
-		Bootstrap: bootstrap,
-		Policy:    policy,
-		Behavior:  testBehavior(t, map[string][]string{"Probe": {"alpha"}}),
+	result, err := compileFixture(t, fixture{
+		Structs:  structs,
+		Policy:   policy,
+		Behavior: testBehavior(t, map[string][]string{"Probe": {"alpha"}}),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -248,12 +203,12 @@ func TestCompileDerivesRequiredOnCreateForAGroupingMember(t *testing.T) {
 // Only a managed resource creates; a data source mirroring the same struct
 // keeps its own dispositions.
 func TestCompileLeavesADataSourceAloneUnderTheBehaviourArtifact(t *testing.T) {
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	rules["surface_kind"] = "data_source"
-	result, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    mustJSON(t, rules),
-		Behavior:  testBehavior(t, map[string][]string{"DNSRecord": {"key"}}),
+	result, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   mustJSON(t, rules),
+		Behavior: testBehavior(t, map[string][]string{"DNSRecord": {"key"}}),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -296,7 +251,7 @@ func TestCompileLeavesADataSourceAloneUnderTheBehaviourArtifact(t *testing.T) {
 // A required wire behind a claim has no single attribute to mark; the
 // compile must say so rather than silently covering less than the artifact.
 func TestCompileNoticesARequiredWireConsumedByAClaim(t *testing.T) {
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	kept := []any{}
 	for _, raw := range jsonArray(rules["fields"]) {
 		name := jsonObject(raw)["structural_name"]
@@ -327,10 +282,10 @@ func TestCompileNoticesARequiredWireConsumedByAClaim(t *testing.T) {
 		},
 		"reason": "key and value travel as one record string on this fixture",
 	}}
-	result, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    mustJSON(t, rules),
-		Behavior:  testBehavior(t, map[string][]string{"DNSRecord": {"key"}}),
+	result, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   mustJSON(t, rules),
+		Behavior: testBehavior(t, map[string][]string{"DNSRecord": {"key"}}),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -348,15 +303,15 @@ func TestCompileNoticesARequiredWireConsumedByAClaim(t *testing.T) {
 // required wire is still forced, and the exception is recorded on the
 // mapping row for the agreement suite to read.
 func TestCompileProviderFilledWireStaysOptionalWhileOthersAreForced(t *testing.T) {
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	rules["provider_filled_wires"] = []any{map[string]any{
 		"structural_name": "key",
 		"reason":          "the provider fills key from a default before send on this fixture",
 	}}
-	result, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    mustJSON(t, rules),
-		Behavior:  testBehavior(t, map[string][]string{"DNSRecord": {"key", "priority"}}),
+	result, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   mustJSON(t, rules),
+		Behavior: testBehavior(t, map[string][]string{"DNSRecord": {"key", "priority"}}),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -394,15 +349,15 @@ func TestCompileProviderFilledWireStaysOptionalWhileOthersAreForced(t *testing.T
 // stale: it would lift a force that never fires, so the compile refuses it
 // rather than let it linger once the SDK stops requiring the wire.
 func TestCompileRefusesAStaleProviderFilledWire(t *testing.T) {
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	rules["provider_filled_wires"] = []any{map[string]any{
 		"structural_name": "ttl",
 		"reason":          "ttl is not required on create, so this opt-out is stale",
 	}}
-	_, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    mustJSON(t, rules),
-		Behavior:  testBehavior(t, map[string][]string{"DNSRecord": {"key"}}),
+	_, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   mustJSON(t, rules),
+		Behavior: testBehavior(t, map[string][]string{"DNSRecord": {"key"}}),
 	})
 	if err == nil || !strings.Contains(err.Error(), `"ttl"`) || !strings.Contains(err.Error(), "stale") {
 		t.Fatalf("Compile() error = %v, want a refusal naming the stale opt-out wire", err)
@@ -412,12 +367,12 @@ func TestCompileRefusesAStaleProviderFilledWire(t *testing.T) {
 // The compiler cannot check the fill an opt-out stands in for, so the reason
 // is required: a bare entry would assert the exception with nothing behind it.
 func TestCompileRefusesAProviderFilledWireWithoutAReason(t *testing.T) {
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	rules["provider_filled_wires"] = []any{map[string]any{"structural_name": "key"}}
-	_, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    mustJSON(t, rules),
-		Behavior:  testBehavior(t, map[string][]string{"DNSRecord": {"key"}}),
+	_, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   mustJSON(t, rules),
+		Behavior: testBehavior(t, map[string][]string{"DNSRecord": {"key"}}),
 	})
 	if err == nil || !strings.Contains(err.Error(), "reason") {
 		t.Fatalf("Compile() error = %v, want a refusal demanding a reason", err)
@@ -427,13 +382,7 @@ func TestCompileRefusesAProviderFilledWireWithoutAReason(t *testing.T) {
 // Requiredness is an attribute fact; a wire served as a block has nowhere to
 // carry it, and silently not carrying it would ship the measurement dropped.
 func TestCompileRefusesARequiredOnCreateWireDeclaredAsABlock(t *testing.T) {
-	bootstrap := mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "oddparts.dev/go-unifi",
-			"commit":               "e255518385e0104eb838be56c2a491de158f3194",
-			"specification_sha256": testSpecificationDigest,
-		},
+	structs := mustJSON(t, map[string]any{
 		"resource": map[string]any{
 			"name":   "unifi_block_probe",
 			"struct": "Probe",
@@ -446,11 +395,10 @@ func TestCompileRefusesARequiredOnCreateWireDeclaredAsABlock(t *testing.T) {
 		},
 	})
 	policy := mustJSON(t, map[string]any{
-		"format_version":              1,
-		"surface_kind":                "managed_resource",
-		"resource":                    "unifi_block_probe",
-		"source_specification_sha256": testSpecificationDigest,
-		"description":                 "",
+		"format_version": 1,
+		"surface_kind":   "managed_resource",
+		"resource":       "unifi_block_probe",
+		"description":    "",
 		"fields": []any{
 			map[string]any{
 				"structural_name": "rules",
@@ -467,10 +415,10 @@ func TestCompileRefusesARequiredOnCreateWireDeclaredAsABlock(t *testing.T) {
 		},
 		"provider_owned": []any{},
 	})
-	_, err := Compile(CompileInput{
-		Bootstrap: bootstrap,
-		Policy:    policy,
-		Behavior:  testBehavior(t, map[string][]string{"Probe": {"rules"}}),
+	_, err := compileFixture(t, fixture{
+		Structs:  structs,
+		Policy:   policy,
+		Behavior: testBehavior(t, map[string][]string{"Probe": {"rules"}}),
 	})
 	if err == nil || !strings.Contains(err.Error(), "block") || !strings.Contains(err.Error(), `"rules"`) {
 		t.Fatalf("Compile() error = %v, want a refusal naming the block-declared required wire", err)
@@ -484,17 +432,17 @@ func TestCompileRefusesARequiredOnCreateWireDeclaredAsABlock(t *testing.T) {
 // cannot see. A path whose leaf is not observed is refused, so a stale
 // artifact still fails the compile rather than silently forcing nothing.
 func TestRequiredWireObservedResolvesNestedPaths(t *testing.T) {
-	sourceFields := map[string]bootstrapField{
-		"router_id": {Name: "router_id", Type: "string"},
-		"areas": {Name: "areas", Type: "array<object>", Fields: []bootstrapField{
-			{Name: "area_id", Type: "string"},
-			{Name: "network_ids", Type: "array<string>"},
+	sourceFields := map[string]meta.FieldMeta{
+		"router_id": {Wire: "router_id", Type: "string"},
+		"areas": {Wire: "areas", Type: "array<object>", Fields: []meta.FieldMeta{
+			{Wire: "area_id", Type: "string"},
+			{Wire: "network_ids", Type: "array<string>"},
 		}},
-		"source": {Name: "source", Type: "object", Fields: []bootstrapField{
-			{Name: "zone_id", Type: "string"},
+		"source": {Wire: "source", Type: "object", Fields: []meta.FieldMeta{
+			{Wire: "zone_id", Type: "string"},
 		}},
 		// A companion field is stored under its qualified key.
-		"Companion.flag": {Name: "flag", Type: "bool"},
+		"Companion.flag": {Wire: "flag", Type: "bool"},
 	}
 	cases := []struct {
 		qualifier, wire string
@@ -517,57 +465,16 @@ func TestRequiredWireObservedResolvesNestedPaths(t *testing.T) {
 	}
 }
 
-// testBehaviorEmpty builds the artifact wrapper carrying a writes family (for
+// testBehaviorEmpty is one release carrying a writes family (for
 // its update paths) and an empty family, the two the empty-write suppression
 // derivation reads.
-func testBehaviorEmpty(t *testing.T, writes, empty map[string]any) []byte {
+func testBehaviorEmpty(t *testing.T, writes, empty map[string]any) []behaviorRelease {
 	t.Helper()
-	return mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "github.com/jamesbraid/go-unifi",
-			"version":              "v1.113.1",
-			"commit":               strings.Repeat("a", 40),
-			"specification_sha256": strings.Repeat("a", 64),
-		},
-		"behavior": map[string]any{
-			"controller_version": "10.6.101",
-			"writes":             writes,
-			"empty":              empty,
-		},
+	return testBehaviorReleases(t, map[string]any{
+		"controller_version": "10.6.101",
+		"writes":             writes,
+		"empty":              empty,
 	})
-}
-
-func TestPathCollectionExtractsTheCollectionSegment(t *testing.T) {
-	cases := []struct{ path, want string }{
-		{"v2/api/site/{site}/nat/{id}", "nat"},                // v2 API, id-terminated
-		{"api/s/{site}/rest/networkconf/{id}", "networkconf"}, // rest API
-		{"v2/api/site/{site}/nat", "nat"},                     // no trailing id
-		{"", ""},
-		{"{id}", ""}, // only placeholders
-	}
-	for _, tc := range cases {
-		if got := pathCollection(tc.path); got != tc.want {
-			t.Errorf("pathCollection(%q) = %q, want %q", tc.path, got, tc.want)
-		}
-	}
-}
-
-// The bootstrap collection is preferred; a v2-API surface without one (nat)
-// falls back to the collection segment of its measured update path.
-func TestEmptyFamilyCollectionPrefersBootstrapThenPath(t *testing.T) {
-	rest := bootstrap{Resource: bootstrapSchema{Struct: "Network", Collection: "networkconf"}}
-	if got := emptyFamilyCollection(rest, nil); got != "networkconf" {
-		t.Errorf("emptyFamilyCollection(rest) = %q, want networkconf", got)
-	}
-	v2 := bootstrap{Resource: bootstrapSchema{Struct: "Nat"}}
-	writes := map[string]behaviorWrites{"Nat": {UpdatePath: "v2/api/site/{site}/nat/{id}"}}
-	if got := emptyFamilyCollection(v2, writes); got != "nat" {
-		t.Errorf("emptyFamilyCollection(v2) = %q, want nat", got)
-	}
-	if got := emptyFamilyCollection(v2, nil); got != "" {
-		t.Errorf("emptyFamilyCollection(no writes) = %q, want empty", got)
-	}
 }
 
 // Only EMPTY-REJECTED with OMIT-CLEARS is suppressed: an EMPTY-CLEARS field
@@ -575,15 +482,15 @@ func TestEmptyFamilyCollectionPrefersBootstrapThenPath(t *testing.T) {
 // omitted, so neither is a suppression to derive.
 func TestBehaviorEmptySuppressedWiresAppliesTheRule(t *testing.T) {
 	behavior := testBehaviorEmpty(t,
-		map[string]any{"Nat": map[string]any{"update_path": "v2/api/site/{site}/nat/{id}"}},
-		map[string]any{"nat": map[string]any{
+		map[string]any{"Nat": map[string]any{}},
+		map[string]any{"Nat": map[string]any{
 			"in_interface": map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-CLEARS"},
 			"ip_address":   map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-CLEARS"},
 			"description":  map[string]any{"empty": "EMPTY-CLEARS", "omit": "OMIT-CLEARS"},
 			"dhcpd_ip_1":   map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-REJECTED"},
 		}},
 	)
-	source := bootstrap{Resource: bootstrapSchema{Struct: "Nat"}}
+	source := leadStruct("Nat")
 	got, err := behaviorEmptySuppressedWires(behavior, ManagedResource, source)
 	if err != nil {
 		t.Fatalf("behaviorEmptySuppressedWires() error = %v", err)
@@ -603,12 +510,12 @@ func TestBehaviorEmptySuppressedWiresAppliesTheRule(t *testing.T) {
 // when the artifact measures its collection.
 func TestBehaviorEmptySuppressedWiresLeavesADataSourceAlone(t *testing.T) {
 	behavior := testBehaviorEmpty(t,
-		map[string]any{"Nat": map[string]any{"update_path": "v2/api/site/{site}/nat/{id}"}},
-		map[string]any{"nat": map[string]any{
+		map[string]any{"Nat": map[string]any{}},
+		map[string]any{"Nat": map[string]any{
 			"in_interface": map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-CLEARS"},
 		}},
 	)
-	source := bootstrap{Resource: bootstrapSchema{Struct: "Nat"}}
+	source := leadStruct("Nat")
 	got, err := behaviorEmptySuppressedWires(behavior, DataSource, source)
 	if err != nil {
 		t.Fatalf("behaviorEmptySuppressedWires() error = %v", err)
@@ -620,22 +527,13 @@ func TestBehaviorEmptySuppressedWiresLeavesADataSourceAlone(t *testing.T) {
 
 // testBehaviorEmptyWhen is testBehaviorEmpty plus the per-discriminator empty
 // family the conditional-omit derivation reads.
-func testBehaviorEmptyWhen(t *testing.T, writes, empty, emptyWhen map[string]any) []byte {
+func testBehaviorEmptyWhen(t *testing.T, writes, empty, emptyWhen map[string]any) []behaviorRelease {
 	t.Helper()
-	return mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "github.com/jamesbraid/go-unifi",
-			"version":              "v1.113.1",
-			"commit":               strings.Repeat("a", 40),
-			"specification_sha256": strings.Repeat("a", 64),
-		},
-		"behavior": map[string]any{
-			"controller_version": "10.6.101",
-			"writes":             writes,
-			"empty":              empty,
-			"empty_when":         emptyWhen,
-		},
+	return testBehaviorReleases(t, map[string]any{
+		"controller_version": "10.6.101",
+		"writes":             writes,
+		"empty":              empty,
+		"empty_when":         emptyWhen,
 	})
 }
 
@@ -645,17 +543,17 @@ func testBehaviorEmptyWhen(t *testing.T, writes, empty, emptyWhen map[string]any
 // and so recorded nowhere.
 func TestBehaviorConditionalOmitWiresResolvesThePerTypeBranch(t *testing.T) {
 	behavior := testBehaviorEmptyWhen(t,
-		map[string]any{"Nat": map[string]any{"update_path": "v2/api/site/{site}/nat/{id}"}},
-		map[string]any{"nat": map[string]any{
+		map[string]any{"Nat": map[string]any{}},
+		map[string]any{"Nat": map[string]any{
 			"ip_address": map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-VARIES-BY-TYPE"},
 		}},
-		map[string]any{"nat": map[string]any{"ip_address": map[string]any{
+		map[string]any{"Nat": map[string]any{"ip_address": map[string]any{
 			"type=DNAT":       map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-REJECTED"},
 			"type=SNAT":       map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-REJECTED"},
 			"type=MASQUERADE": map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-OK"},
 		}}},
 	)
-	source := bootstrap{Resource: bootstrapSchema{Struct: "Nat"}}
+	source := leadStruct("Nat")
 	got, err := behaviorConditionalOmitWires(behavior, ManagedResource, source)
 	if err != nil {
 		t.Fatalf("behaviorConditionalOmitWires() error = %v", err)
@@ -677,25 +575,25 @@ func TestBehaviorConditionalOmitWiresResolvesThePerTypeBranch(t *testing.T) {
 // other than EMPTY-REJECTED, a key that is not "wire=value", two branches
 // naming different discriminators, or the flat sentinel with no branch at all.
 func TestBehaviorConditionalOmitWiresRefusesUnmodelledBranches(t *testing.T) {
-	source := bootstrap{Resource: bootstrapSchema{Struct: "Nat"}}
-	writes := map[string]any{"Nat": map[string]any{"update_path": "v2/api/site/{site}/nat/{id}"}}
-	flat := map[string]any{"nat": map[string]any{
+	source := leadStruct("Nat")
+	writes := map[string]any{"Nat": map[string]any{}}
+	flat := map[string]any{"Nat": map[string]any{
 		"ip_address": map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-VARIES-BY-TYPE"},
 	}}
 	cases := []struct {
 		name      string
 		emptyWhen map[string]any
 	}{
-		{"unknown omit verdict", map[string]any{"nat": map[string]any{"ip_address": map[string]any{
+		{"unknown omit verdict", map[string]any{"Nat": map[string]any{"ip_address": map[string]any{
 			"type=DNAT": map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-CLEARS"},
 		}}}},
-		{"non-rejected empty", map[string]any{"nat": map[string]any{"ip_address": map[string]any{
+		{"non-rejected empty", map[string]any{"Nat": map[string]any{"ip_address": map[string]any{
 			"type=DNAT": map[string]any{"empty": "EMPTY-CLEARS", "omit": "OMIT-OK"},
 		}}}},
-		{"malformed key", map[string]any{"nat": map[string]any{"ip_address": map[string]any{
+		{"malformed key", map[string]any{"Nat": map[string]any{"ip_address": map[string]any{
 			"DNAT": map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-OK"},
 		}}}},
-		{"mixed discriminators", map[string]any{"nat": map[string]any{"ip_address": map[string]any{
+		{"mixed discriminators", map[string]any{"Nat": map[string]any{"ip_address": map[string]any{
 			"type=DNAT":   map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-OK"},
 			"action=SNAT": map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-REJECTED"},
 		}}}},
@@ -716,16 +614,16 @@ func TestBehaviorConditionalOmitWiresRefusesUnmodelledBranches(t *testing.T) {
 // and one it does not is left alone.
 func TestCompileMarksEmptyWriteSuppressionInTheMappingReport(t *testing.T) {
 	behavior := testBehaviorEmpty(t,
-		map[string]any{"DNSRecord": map[string]any{"update_path": "api/s/{site}/rest/dns/{id}"}},
-		map[string]any{"dns": map[string]any{
+		map[string]any{"DNSRecord": map[string]any{}},
+		map[string]any{"DNSRecord": map[string]any{
 			"key":   map[string]any{"empty": "EMPTY-REJECTED", "omit": "OMIT-CLEARS"},
 			"value": map[string]any{"empty": "EMPTY-CLEARS", "omit": "OMIT-CLEARS"},
 		}},
 	)
-	result, err := Compile(CompileInput{
-		Bootstrap: dnsBootstrapWithLeadStruct(t, dnsFieldNames()),
-		Policy:    testPolicy(t, dnsFieldNames(), testSpecificationDigest),
-		Behavior:  behavior,
+	result, err := compileFixture(t, fixture{
+		Structs:  dnsStructs(t),
+		Policy:   testPolicy(t, dnsFieldNames()),
+		Behavior: behavior,
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -751,34 +649,25 @@ func TestCompileMarksEmptyWriteSuppressionInTheMappingReport(t *testing.T) {
 	}
 }
 
-// testBehaviorMinItems builds the artifact wrapper carrying a writes family
+// testBehaviorMinItems is one release carrying a writes family
 // whose entries include min_items maps.
-func testBehaviorMinItems(t *testing.T, writes map[string]any) []byte {
+func testBehaviorMinItems(t *testing.T, writes map[string]any) []behaviorRelease {
 	t.Helper()
-	return mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "github.com/jamesbraid/go-unifi",
-			"version":              "v1.113.1",
-			"commit":               strings.Repeat("a", 40),
-			"specification_sha256": strings.Repeat("a", 64),
-		},
-		"behavior": map[string]any{
-			"controller_version": "10.6.101",
-			"writes":             writes,
-		},
+	return testBehaviorReleases(t, map[string]any{
+		"controller_version": "10.6.101",
+		"writes":             writes,
 	})
 }
 
 // The artifact's dotted min_items path is canonicalised to the structural
 // path the build uses -- the array marker dropped.
 func TestBehaviorMinItemsResolvesAndCanonicalisesNestedPaths(t *testing.T) {
-	sourceFields := map[string]bootstrapField{
-		"areas": {Name: "areas", Type: "array<object>", Fields: []bootstrapField{
-			{Name: "network_ids", Type: "array<string>"},
+	sourceFields := map[string]meta.FieldMeta{
+		"areas": {Wire: "areas", Type: "array<object>", Fields: []meta.FieldMeta{
+			{Wire: "network_ids", Type: "array<string>"},
 		}},
 	}
-	source := bootstrap{Resource: bootstrapSchema{Struct: "OSPFRouter"}}
+	source := leadStruct("OSPFRouter")
 	behavior := testBehaviorMinItems(t, map[string]any{
 		"OSPFRouter": map[string]any{
 			"min_items": map[string]any{"areas[].network_ids": 1},
@@ -796,12 +685,12 @@ func TestBehaviorMinItemsResolvesAndCanonicalisesNestedPaths(t *testing.T) {
 // A min_items path the catalog does not observe is a stale artifact, refused
 // exactly as an unobserved required-on-create wire is.
 func TestBehaviorMinItemsRefusesAnUnobservedPath(t *testing.T) {
-	sourceFields := map[string]bootstrapField{
-		"areas": {Name: "areas", Type: "array<object>", Fields: []bootstrapField{
-			{Name: "area_id", Type: "string"},
+	sourceFields := map[string]meta.FieldMeta{
+		"areas": {Wire: "areas", Type: "array<object>", Fields: []meta.FieldMeta{
+			{Wire: "area_id", Type: "string"},
 		}},
 	}
-	source := bootstrap{Resource: bootstrapSchema{Struct: "OSPFRouter"}}
+	source := leadStruct("OSPFRouter")
 	behavior := testBehaviorMinItems(t, map[string]any{
 		"OSPFRouter": map[string]any{
 			"min_items": map[string]any{"areas[].network_ids": 1},
@@ -817,13 +706,7 @@ func TestBehaviorMinItemsRefusesAnUnobservedPath(t *testing.T) {
 // The measured minimum lands as a plan-time SizeAtLeast validator on the
 // nested list member the path names.
 func TestCompileDerivesAListSizeValidatorFromMinItems(t *testing.T) {
-	bootstrap := mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "oddparts.dev/go-unifi",
-			"commit":               "e255518385e0104eb838be56c2a491de158f3194",
-			"specification_sha256": testSpecificationDigest,
-		},
+	structs := mustJSON(t, map[string]any{
 		"resource": map[string]any{
 			"name":   "unifi_area_probe",
 			"struct": "AreaProbe",
@@ -836,11 +719,10 @@ func TestCompileDerivesAListSizeValidatorFromMinItems(t *testing.T) {
 		},
 	})
 	policy := mustJSON(t, map[string]any{
-		"format_version":              1,
-		"surface_kind":                "managed_resource",
-		"resource":                    "unifi_area_probe",
-		"source_specification_sha256": testSpecificationDigest,
-		"description":                 "",
+		"format_version": 1,
+		"surface_kind":   "managed_resource",
+		"resource":       "unifi_area_probe",
+		"description":    "",
 		"fields": []any{
 			map[string]any{
 				"structural_name": "areas",
@@ -862,9 +744,9 @@ func TestCompileDerivesAListSizeValidatorFromMinItems(t *testing.T) {
 		},
 		"provider_owned": []any{},
 	})
-	result, err := Compile(CompileInput{
-		Bootstrap: bootstrap,
-		Policy:    policy,
+	result, err := compileFixture(t, fixture{
+		Structs: structs,
+		Policy:  policy,
 		Behavior: testBehaviorMinItems(t, map[string]any{
 			"AreaProbe": map[string]any{"min_items": map[string]any{"areas[].network_ids": 1}},
 		}),

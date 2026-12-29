@@ -13,24 +13,28 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/sdkshape"
+	"oddparts.dev/go-unifi/meta"
 )
 
-const (
-	goUnifiPackage         = "oddparts.dev/go-unifi/unifi"
-	goUnifiSettingsPackage = goUnifiPackage + "/settings"
-)
-
-// loadSDK resolves the go-unifi package once. It is the slowest thing here by
-// an order of magnitude and both tests need it. settings is folded in
-// alongside the root package: unifi_setting's per-section descriptors (e.g.
-// setting_mgmt) declare their SDK type argument from there.
-var loadSDK = sync.OnceValues(func() (*sdkshape.Package, error) {
-	return sdkshape.Load(goUnifiPackage, goUnifiSettingsPackage)
-})
+// sdkMembers returns the fields of a package-qualified SDK type
+// ("unifi.Network", "settings.Mgmt") by wire name.
+func sdkMembers(sdkType string) (map[string]meta.FieldMeta, bool) {
+	pkg, name, _ := strings.Cut(sdkType, ".")
+	if pkg == "settings" {
+		pkg = "unifi/settings"
+	}
+	fields, ok := meta.Lookup(pkg, name)
+	members := make(map[string]meta.FieldMeta, len(fields))
+	for _, field := range fields {
+		// Empty for a wire only the controller has.
+		if field.GoName != "" {
+			members[field.Wire] = field
+		}
+	}
+	return members, ok
+}
 
 // The descriptors and the mapping artifacts must agree on which fields exist
 // and what kind each one is. This is a conformance check, not a generator --
@@ -107,16 +111,11 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 		t.Fatal("no descriptors were parsed, so every verdict below would be vacuous")
 	}
 
-	sdk, err := loadSDK()
-	if err != nil {
-		t.Fatalf("resolving %s: %v", goUnifiPackage, err)
-	}
-
 	for _, name := range sortedDescriptorNames(descriptors) {
 		desc := descriptors[name]
 		t.Run(name, func(t *testing.T) {
 			mapping := loadMapping(t, name)
-			sdkMembers, ok := sdk.Members(desc.SDKType)
+			members, ok := sdkMembers(desc.SDKType)
 			if !ok {
 				t.Fatalf("the SDK has no struct %s, which this descriptor declares as its type "+
 					"argument; every SDK comparison below would be vacuous", desc.SDKType)
@@ -184,7 +183,7 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 				// single model field, so the per-wire comparison below doesn't
 				// apply to it.
 				if f.Kind == "CustomField" {
-					if _, ok := sdkMembers[wire]; !ok {
+					if _, ok := members[wire]; !ok {
 						t.Errorf("%s: the SDK struct %s has no JSON member of this name, so "+
 							"this entry names one the controller never reads", wire, desc.SDKType)
 					}
@@ -202,7 +201,7 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 				// Checks the pairing, not just set membership: two same-typed
 				// fields with their wires swapped would satisfy every check
 				// above without this.
-				member, ok := sdkMembers[wire]
+				member, ok := members[wire]
 				if !ok {
 					t.Errorf("%s: the SDK struct %s has no JSON member of this name, so this "+
 						"entry names a field the controller never reads", wire, desc.SDKType)
@@ -270,11 +269,6 @@ func TestDescriptorDerivabilityIsReported(t *testing.T) {
 		t.Fatal("no descriptors were parsed, so the report below would describe nothing")
 	}
 
-	sdk, err := loadSDK()
-	if err != nil {
-		t.Fatalf("resolving %s: %v", goUnifiPackage, err)
-	}
-
 	var total, wireOK, kindOK, identNeedsSDK int
 	var needsSDK []string
 
@@ -284,7 +278,7 @@ func TestDescriptorDerivabilityIsReported(t *testing.T) {
 		for _, f := range loadMapping(t, name) {
 			byWire[f.StructuralName] = f
 		}
-		members, _ := sdk.Members(desc.SDKType)
+		members, _ := sdkMembers(desc.SDKType)
 		for _, f := range desc.Fields {
 			for _, wire := range f.wires() {
 				total++
@@ -839,8 +833,8 @@ func exprName(e ast.Expr) string {
 }
 
 // sdkImportAliases maps a descriptor file's own import identifier for
-// go-unifi's root package to that package's real name, the one
-// sdkshape.Load's qualified lookup is keyed on. Descriptor files import it
+// go-unifi's root package to that package's real name, the one sdkMembers
+// looks up. Descriptor files import it
 // as `ui "oddparts.dev/go-unifi/unifi"`, but the package
 // itself declares `package unifi`; settings needs no entry because
 // descriptor files import it unaliased, so the identifier already matches.
@@ -851,8 +845,7 @@ var sdkImportAliases = map[string]string{"ui": "unifi"}
 // through sdkImportAliases to the real package name. A Spec's SDK type
 // argument needs this because go-unifi's root and settings packages both
 // declare Dashboard, Setting and FieldConstraint -- bare "Dashboard" cannot
-// say which one a descriptor means, and sdkshape.Package.Members resolves
-// the ambiguity only when it is told (see that package's own comment). Every
+// say which one a descriptor means. Every
 // other use of exprName in this file (detecting the Spec composite literal,
 // resolving helper-function calls, matching model struct names) wants the
 // bare name and is untouched.

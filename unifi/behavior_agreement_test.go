@@ -6,43 +6,23 @@ package unifi
 // Required in the schema snapshot. The rule behind it is the same one the
 // compiler enforces at generation time -- behaviour modeling may only be
 // derived from the artifact -- and this closes the loop from the other end,
-// over what the provider actually serves. Checked in both artifacts' own
-// terms (behavior.json, resource-decisions.json, the mapping reports and the
-// schema snapshot, all committed) rather than by asking the compiler, which
-// would agree with itself by construction.
+// over what the provider actually serves. Read from the SDK's behaviour tables,
+// resource-decisions.json, the mapping reports and the schema snapshot rather
+// than by asking the compiler, which would agree with itself by construction.
 
 import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
 	"testing"
+
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
-// behaviorArtifactDocument is the wrapper cmd/sdk-bootstrap commits to
-// provider-codegen/bootstrap/behavior.json: the SDK's measured behaviour for
-// every release it serves, stamped with the module it was resolved from.
-type behaviorArtifactDocument struct {
-	FormatVersion int `json:"format_version"`
-	Source        struct {
-		Repository string `json:"repository"`
-		Version    string `json:"version"`
-		Commit     string `json:"commit"`
-	} `json:"source"`
-	Releases []struct {
-		Release  string `json:"release"`
-		Behavior struct {
-			Writes map[string]struct {
-				RequiredOnCreate []string `json:"required_on_create"`
-			} `json:"writes"`
-		} `json:"behavior"`
-	} `json:"releases"`
-}
-
-// behaviorRequirements is the artifact as the schema has to see it: a wire is
+// behaviorRequirements is the measurement as the schema has to see it: a wire is
 // required on create when any release requires it, since one configuration
 // must validate against every release.
 type behaviorRequirements struct {
@@ -50,52 +30,20 @@ type behaviorRequirements struct {
 	writes   map[string][]string
 }
 
-func loadBehaviorArtifact(t *testing.T) behaviorRequirements {
+func loadBehaviorRequirements(t *testing.T) behaviorRequirements {
 	t.Helper()
-	path := filepath.Join("..", "provider-codegen", "bootstrap", "behavior.json")
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("the behaviour artifact is this check's source of truth and it is unreadable: %v\n"+
-			"    Regenerate it: cd provider-codegen && go generate ./...", err)
-	}
-	var document behaviorArtifactDocument
-	if err := json.Unmarshal(raw, &document); err != nil {
-		t.Fatalf("parse %s: %v", path, err)
-	}
-	if document.FormatVersion != 2 {
-		t.Fatalf("%s has format_version %d, want 2", path, document.FormatVersion)
-	}
-	if len(document.Releases) == 0 {
-		t.Fatalf("%s carries no releases", path)
-	}
-	// A renamed or dropped writes member would decode to an empty map and
-	// skip this check forever without anyone deciding that; only a writes
-	// member that is present and empty is a legitimate no-facts state.
-	var shape struct {
-		Releases []struct {
-			Behavior map[string]json.RawMessage `json:"behavior"`
-		} `json:"releases"`
-	}
-	if err := json.Unmarshal(raw, &shape); err != nil {
-		t.Fatal(err)
+	if len(ui.BehaviorByRelease) == 0 {
+		t.Fatal("the SDK publishes no release behaviour")
 	}
 	requirements := behaviorRequirements{writes: map[string][]string{}}
-	for i, release := range shape.Releases {
-		if _, present := release.Behavior["writes"]; !present {
-			t.Fatalf("%s release %s carries no writes member at all; the artifact's shape moved "+
-				"under this check, which can no longer see write behaviour", path, document.Releases[i].Release)
-		}
-	}
-	for _, release := range document.Releases {
+	for _, release := range ui.BehaviorByRelease {
 		requirements.releases = append(requirements.releases, release.Release)
-		for sdkType, writes := range release.Behavior.Writes {
-			merged := requirements.writes[sdkType]
-			for _, wire := range writes.RequiredOnCreate {
-				if !slices.Contains(merged, wire) {
-					merged = append(merged, wire)
+		for sdkType, wires := range release.RequiredOnCreate {
+			for _, wire := range wires {
+				if !slices.Contains(requirements.writes[sdkType], wire) {
+					requirements.writes[sdkType] = append(requirements.writes[sdkType], wire)
 				}
 			}
-			requirements.writes[sdkType] = merged
 		}
 	}
 	return requirements
@@ -179,7 +127,7 @@ func requiredOnCreateFindings(
 // Nat and ContentFiltering are not served -- it says so as a skip rather
 // than passing as if it had checked something.
 func TestEveryServedRequiredOnCreateWireIsRequiredInTheSchema(t *testing.T) {
-	artifact := loadBehaviorArtifact(t)
+	measured := loadBehaviorRequirements(t)
 	policy := loadDescriptorPolicy(t)
 	snapshot := loadCommittedSchemaSnapshot(t)
 
@@ -191,8 +139,8 @@ func TestEveryServedRequiredOnCreateWireIsRequiredInTheSchema(t *testing.T) {
 
 	var covered []string
 	for _, surface := range surfaces {
-		requiredOnCreate, measured := artifact.writes[policy.Surfaces[surface].SDKType]
-		if !measured {
+		requiredOnCreate := measured.writes[policy.Surfaces[surface].SDKType]
+		if len(requiredOnCreate) == 0 {
 			continue
 		}
 		covered = append(covered, surface)
@@ -219,14 +167,14 @@ func TestEveryServedRequiredOnCreateWireIsRequiredInTheSchema(t *testing.T) {
 	}
 
 	if len(covered) == 0 {
-		writeTypes := make([]string, 0, len(artifact.writes))
-		for name := range artifact.writes {
+		writeTypes := make([]string, 0, len(measured.writes))
+		for name := range measured.writes {
 			writeTypes = append(writeTypes, name)
 		}
 		sort.Strings(writeTypes)
 		t.Skipf("the behaviour artifact covers no served surface: writes names %v (controllers %v) "+
 			"and no served resource's sdk_type matches, so this check asserted nothing",
-			writeTypes, artifact.releases)
+			writeTypes, measured.releases)
 	}
 	t.Logf("checked required-on-create agreement for %v", covered)
 }

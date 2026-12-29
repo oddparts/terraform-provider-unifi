@@ -18,7 +18,7 @@
 //   - the wire name, field kind and attribute pairing come from the surface's
 //     mapping artifact (provider-codegen/generated/<name>.mapping.json);
 //   - the SDK identifier and pointer-ness come from the SDK structs
-//     themselves, resolved through internal/sdkshape;
+//     themselves, as go-unifi's meta package describes them;
 //   - Elide comes from resourcekit.DerivedElide over the generated schema,
 //     the same function ElideProblems judges descriptors with;
 //   - OmitZero comes from the SDK's own constraint table, where the
@@ -38,8 +38,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/sdkshape"
 )
 
 const (
@@ -60,20 +58,15 @@ func main() {
 
 	settingMappingPath = filepath.Join(*mappings, "setting.mapping.json")
 
-	sdk, err := sdkshape.Load(goUnifiPackage, goUnifiSettingsPackage)
-	if err != nil {
-		log.Fatalf("resolving %s: %v", goUnifiPackage, err)
-	}
-
 	ctx := context.Background()
 	for _, s := range surfaces {
-		if err := emit(ctx, s, sdk, *mappings, *descriptors); err != nil {
+		if err := emit(ctx, s, *mappings, *descriptors); err != nil {
 			log.Fatalf("%s: %v", s.name, err)
 		}
 	}
 }
 
-func emit(ctx context.Context, s surface, sdk *sdkshape.Package, mappings, descriptors string) error {
+func emit(ctx context.Context, s surface, mappings, descriptors string) error {
 	mapping, err := loadMapping(filepath.Join(mappings, s.name+".mapping.json"))
 	if err != nil {
 		return err
@@ -82,7 +75,7 @@ func emit(ctx context.Context, s surface, sdk *sdkshape.Package, mappings, descr
 	if err != nil {
 		return err
 	}
-	source, err := render(ctx, s, mapping, sdk, hand)
+	source, err := render(ctx, s, mapping, hand)
 	if err != nil {
 		return err
 	}

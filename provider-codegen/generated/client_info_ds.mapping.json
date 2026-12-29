@@ -533,12 +533,17 @@
   ],
   "omitted_reasons": {
     "absent_on_release": 5,
-    "unmeasured": 44
+    "stored_on_some_branches": 34,
+    "unmeasured": 10
   },
   "omitted": [
     {
       "structural_name": "anomalies",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "assoc_time",
@@ -546,27 +551,48 @@
     },
     {
       "structural_name": "ccq",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "channel_width",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "detailed_states",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "dhcpend_time",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "fingerprint",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "fixed_ap_enabled",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "guest_details",
@@ -577,15 +603,27 @@
     },
     {
       "structural_name": "gw_mac",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "idletime",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "ipv4_lease_expiration_timestamp_seconds",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "ipv6_address",
@@ -593,31 +631,56 @@
     },
     {
       "structural_name": "is_allowed_in_visual_programming",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "is_mlo",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "last_ip",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "last_ipv6",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "last_radio",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "latest_assoc_time",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "mimo",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "model_name",
@@ -629,19 +692,32 @@
     },
     {
       "structural_name": "noted",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "powersave_enabled",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "radio_proto",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "rate_imbalance",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "rx_bytes-r",
@@ -671,7 +747,11 @@
     },
     {
       "structural_name": "tags",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "traffic_shares",
@@ -686,7 +766,10 @@
     },
     {
       "structural_name": "tx_mcs_index",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "tx_packets",
@@ -698,27 +781,51 @@
     },
     {
       "structural_name": "unifi_device",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "unifi_device_info",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "uplink_mac",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "user_id",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "virtual_network_override_enabled",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "virtual_network_override_id",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRED",
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "wan_usage_bytes",
@@ -729,23 +836,38 @@
     },
     {
       "structural_name": "wifi_experience_average",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "wifi_experience_score",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "wifi_tx_attempts",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "wifi_tx_retries_percentage",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     },
     {
       "structural_name": "wlanconf_id",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "type=WIRELESS"
+      ]
     }
   ]
 }

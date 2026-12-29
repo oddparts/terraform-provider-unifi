@@ -2,11 +2,10 @@
 // firewall_policy protocol/ip_version capability matrix into a Go map the
 // resource's cross-field validator reads.
 //
-// The behaviour artifact's capabilities.FirewallPolicy records, for each
-// (ip_version, protocol) pair the go-unifi lane measured against a live
-// controller, whether the controller accepts it. Names and numeric protocol
-// forms are both measured; a pair the artifact does not carry was never
-// measured and the validator stays silent on it, so this generator emits only
+// go-unifi's meta package records, for each (ip_version, protocol) pair
+// measured against a live controller, whether the controller accepts it. Names
+// and numeric protocol forms are both measured; a pair meta does not carry was
+// never measured and the validator stays silent on it, so this generator emits only
 // what was measured and never invents a verdict.
 //
 // The validator is part of the schema, and one configuration has to validate
@@ -16,83 +15,26 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"go/format"
 	"os"
 	"sort"
 	"strings"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
-type capabilityRows map[string]struct {
-	Accepted bool `json:"accepted"`
-}
-
-type document struct {
-	Releases []struct {
-		Release  string `json:"release"`
-		Behavior struct {
-			Capabilities map[string]capabilityRows `json:"capabilities"`
-		} `json:"behavior"`
-	} `json:"releases"`
-}
-
 func main() {
-	behaviorPath := flag.String("behavior", "", "path to the behaviour artifact (behavior.json)")
 	out := flag.String("output", "", "file to write the generated matrix to")
 	flag.Parse()
-	if *behaviorPath == "" || *out == "" {
-		fail("-behavior and -output are required")
+	if *out == "" {
+		fail("-output is required")
 	}
 
-	raw, err := os.ReadFile(*behaviorPath)
+	matrix, err := acceptedPairs(meta.ReleaseNames, firewallPolicyFacts())
 	if err != nil {
-		fail("read behaviour artifact: %v", err)
-	}
-	var doc document
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		fail("parse %s: %v", *behaviorPath, err)
-	}
-	if len(doc.Releases) == 0 {
-		fail("behaviour artifact %s carries no releases", *behaviorPath)
-	}
-
-	// Each artifact key is "ip_version=V,protocol=P" or
-	// "ip_version=V,protocol_number=N"; both collapse to "V|value" so the
-	// validator can look up a practitioner's protocol, name or number alike,
-	// with one lookup.
-	var matrix map[string]bool
-	for i, release := range doc.Releases {
-		rows := release.Behavior.Capabilities["FirewallPolicy"]
-		// An empty matrix would make the validator assert nothing while
-		// looking like it checks something; refuse rather than ship that.
-		if len(rows) == 0 {
-			fail("behaviour artifact carries no capabilities.FirewallPolicy rows for %s", release.Release)
-		}
-		if i == 0 {
-			matrix = make(map[string]bool, len(rows))
-		} else if len(rows) != len(matrix) {
-			fail("capabilities.FirewallPolicy: %s measured %d pairs, %s measured %d",
-				doc.Releases[0].Release, len(matrix), release.Release, len(rows))
-		}
-		for key, verdict := range rows {
-			version, value, err := parseKey(key)
-			if err != nil {
-				fail("capabilities.FirewallPolicy key %q: %v", key, err)
-			}
-			pair := version + "|" + value
-			if i == 0 {
-				matrix[pair] = verdict.Accepted
-				continue
-			}
-			accepted, measured := matrix[pair]
-			if !measured {
-				fail("capabilities.FirewallPolicy: %s measured %q, %s did not",
-					release.Release, key, doc.Releases[0].Release)
-			}
-			matrix[pair] = accepted && verdict.Accepted
-		}
+		fail("FirewallPolicy: %v", err)
 	}
 
 	var buf bytes.Buffer
@@ -121,6 +63,58 @@ func main() {
 	if err := os.WriteFile(*out, src, 0o644); err != nil { //nolint:gosec // generated source, world-readable like its siblings
 		fail("write %s: %v", *out, err)
 	}
+}
+
+func firewallPolicyFacts() []meta.ResourceMeasured {
+	for _, r := range meta.Resources {
+		if r.Name == "FirewallPolicy" {
+			return r.Measured
+		}
+	}
+	return nil
+}
+
+// acceptedPairs merges every release's combinations. Each is
+// "ip_version=V,protocol=P" or "ip_version=V,protocol_number=N"; both collapse
+// to "V|value" so the validator can look up a practitioner's protocol, name or
+// number alike, with one lookup.
+func acceptedPairs(releases []string, measured []meta.ResourceMeasured) (map[string]bool, error) {
+	var matrix map[string]bool
+	for _, release := range releases {
+		rows := map[string]bool{}
+		for _, m := range measured {
+			if !m.Releases.Has(release) {
+				continue
+			}
+			for _, c := range m.Combinations {
+				version, value, err := parseKey(c.When)
+				if err != nil {
+					return nil, fmt.Errorf("combination %q: %w", c.When, err)
+				}
+				rows[version+"|"+value] = c.Accepted
+			}
+		}
+		// An empty matrix would make the validator assert nothing while
+		// looking like it checks something; refuse rather than ship that.
+		if len(rows) == 0 {
+			return nil, fmt.Errorf("%s measured no combinations", release)
+		}
+		if matrix == nil {
+			matrix = rows
+			continue
+		}
+		if len(rows) != len(matrix) {
+			return nil, fmt.Errorf("%s measured %d pairs, %s measured %d", releases[0], len(matrix), release, len(rows))
+		}
+		for pair, accepted := range rows {
+			before, both := matrix[pair]
+			if !both {
+				return nil, fmt.Errorf("%s measured %q, %s did not", release, pair, releases[0])
+			}
+			matrix[pair] = before && accepted
+		}
+	}
+	return matrix, nil
 }
 
 // parseKey splits "ip_version=V,protocol=P" or "ip_version=V,protocol_number=N"

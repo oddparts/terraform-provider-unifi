@@ -154,6 +154,8 @@
     }
   ],
   "resource": "unifi_firewall_zone",
-  "source_specification_sha256": "9e4bf99304a226dabbdd47f80d980e5c832d43a17bdc1203b447d5620aa2f4a4",
+  "sdk_structs": [
+    "FirewallZone"
+  ],
   "surface_kind": "data_source"
 }

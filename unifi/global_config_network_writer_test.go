@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"oddparts.dev/go-unifi/meta"
 )
 
 // unifi_global_config_network's fields may store the same controller value
@@ -42,54 +43,39 @@ type globalConfigNetworkFacts struct {
 	published bool
 }
 
-// globalConfigNetworkSideEffects reads the behaviour wrapper sdk-bootstrap
-// writes.
-func globalConfigNetworkSideEffects(wrapper []byte) (globalConfigNetworkFacts, error) {
-	var document struct {
-		Releases []struct {
-			Release  string `json:"release"`
-			Behavior struct {
-				Writes map[string]struct {
-					NotServed   string            `json:"not_served"`
-					Mirrors     map[string]string `json:"mirrors"`
-					SideEffects map[string]string `json:"side_effects"`
-				} `json:"writes"`
-			} `json:"behavior"`
-		} `json:"releases"`
-	}
-	if err := json.Unmarshal(wrapper, &document); err != nil {
-		return globalConfigNetworkFacts{}, err
-	}
-	if len(document.Releases) == 0 {
-		return globalConfigNetworkFacts{}, fmt.Errorf("the behaviour wrapper carries no releases")
-	}
+// globalConfigNetworkSideEffects reads the fact from the type's description.
+func globalConfigNetworkSideEffects(r meta.ResourceMeta) globalConfigNetworkFacts {
 	facts := globalConfigNetworkFacts{covered: map[string][]string{}, targets: map[string][]string{}, published: true}
-	for _, release := range document.Releases {
-		writes, measured := release.Behavior.Writes["GlobalConfigNetwork"]
-		if measured && writes.NotServed != "" {
+	for _, release := range meta.ReleaseNames {
+		if slices.ContainsFunc(r.Measured, func(m meta.ResourceMeasured) bool {
+			return m.Releases.Has(release) && m.NotServed != ""
+		}) {
 			continue
 		}
-		if len(writes.SideEffects) == 0 {
-			facts.published = false
-		}
-		for field := range writes.SideEffects {
-			facts.covered[release.Release] = append(facts.covered[release.Release], field)
-		}
-		for _, family := range []map[string]string{writes.Mirrors, writes.SideEffects} {
-			for field, value := range family {
-				if value == "none" {
+		for _, field := range r.Fields {
+			for _, m := range field.Measured {
+				if !m.Releases.Has(release) {
 					continue
 				}
-				for _, target := range strings.Split(value, ",") {
-					if target = strings.TrimSpace(target); !slices.Contains(facts.targets[field], target) {
-						facts.targets[field] = append(facts.targets[field], target)
+				if m.SideEffects != "" {
+					facts.covered[release] = append(facts.covered[release], field.Wire)
+				}
+				for _, value := range []string{m.Mirrors, m.SideEffects} {
+					if value == "" || value == "none" {
+						continue
+					}
+					for _, target := range strings.Split(value, ",") {
+						if target = strings.TrimSpace(target); !slices.Contains(facts.targets[field.Wire], target) {
+							facts.targets[field.Wire] = append(facts.targets[field.Wire], target)
+						}
 					}
 				}
 			}
 		}
+		facts.published = facts.published && len(facts.covered[release]) > 0
 	}
 	facts.published = facts.published && len(facts.covered) > 0
-	return facts, nil
+	return facts
 }
 
 // otherWriters reads every committed mapping report's shared_writes but
@@ -159,14 +145,11 @@ func globalConfigNetworkWriterFindings(settable []string, facts globalConfigNetw
 }
 
 func TestGlobalConfigNetworkHasOneWriterPerValue(t *testing.T) {
-	wrapper, err := os.ReadFile(filepath.Join("..", "provider-codegen", "bootstrap", "behavior.json"))
-	if err != nil {
-		t.Fatal(err)
+	index := slices.IndexFunc(meta.Resources, func(r meta.ResourceMeta) bool { return r.Name == "GlobalConfigNetwork" })
+	if index < 0 {
+		t.Fatal("go-unifi describes no GlobalConfigNetwork")
 	}
-	facts, err := globalConfigNetworkSideEffects(wrapper)
-	if err != nil {
-		t.Fatal(err)
-	}
+	facts := globalConfigNetworkSideEffects(meta.Resources[index])
 	var mapping struct {
 		Fields []struct {
 			StructuralName string `json:"structural_name"`
@@ -256,38 +239,30 @@ func TestGlobalConfigNetworkWriterGuardFires(t *testing.T) {
 
 // The lift is automatic, so reading the fact has to be shown both ways too.
 func TestGlobalConfigNetworkSideEffectsDetection(t *testing.T) {
-	release := func(version string, writes map[string]any) map[string]any {
-		return map[string]any{"release": version, "behavior": map[string]any{"writes": writes}}
+	const older, newer, both = meta.Releases(1), meta.Releases(2), meta.Releases(3)
+	measured := func(releases meta.Releases) []meta.FieldMeta {
+		return []meta.FieldMeta{{Wire: "mdns_enabled_for", Measured: []meta.Measured{
+			{Releases: releases, SideEffects: "Network.mdns_enabled"},
+		}}}
 	}
-	measured := map[string]any{"GlobalConfigNetwork": map[string]any{
-		"side_effects": map[string]any{"mdns_enabled_for": "Network.mdns_enabled", "igmp_snooping_for": "none"},
-	}}
-	mirrorsOnly := map[string]any{"GlobalConfigNetwork": map[string]any{
-		"mirrors": map[string]any{"mdns_enabled_for": "none"},
-	}}
-	notServed := map[string]any{"GlobalConfigNetwork": map[string]any{"not_served": "404"}}
 	tests := map[string]struct {
-		releases []any
+		resource meta.ResourceMeta
 		want     bool
 	}{
-		"published on every release": {[]any{release("a", measured), release("b", measured)}, true},
-		"absent, as on today's SDK":  {[]any{release("a", map[string]any{}), release("b", map[string]any{})}, false},
-		"on one release only":        {[]any{release("a", map[string]any{}), release("b", measured)}, false},
-		"mirrors without side_effects": {
-			[]any{release("a", mirrorsOnly), release("b", mirrorsOnly)}, false,
-		},
-		"a release that does not serve the type": {[]any{release("a", notServed), release("b", measured)}, true},
+		"published on every release": {meta.ResourceMeta{Fields: measured(both)}, true},
+		"absent, as on today's SDK":  {meta.ResourceMeta{}, false},
+		"on one release only":        {meta.ResourceMeta{Fields: measured(newer)}, false},
+		"mirrors without side_effects": {meta.ResourceMeta{Fields: []meta.FieldMeta{
+			{Wire: "mdns_enabled_for", Measured: []meta.Measured{{Releases: both, Mirrors: "none"}}},
+		}}, false},
+		"a release that does not serve the type": {meta.ResourceMeta{
+			Measured: []meta.ResourceMeasured{{Releases: older, NotServed: "404"}},
+			Fields:   measured(newer),
+		}, true},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			wrapper, err := json.Marshal(map[string]any{"releases": test.releases})
-			if err != nil {
-				t.Fatal(err)
-			}
-			facts, err := globalConfigNetworkSideEffects(wrapper)
-			if err != nil {
-				t.Fatal(err)
-			}
+			facts := globalConfigNetworkSideEffects(test.resource)
 			if facts.published != test.want {
 				t.Errorf("published = %v, want %v (covered %v)", facts.published, test.want, facts.covered)
 			}
@@ -298,27 +273,15 @@ func TestGlobalConfigNetworkSideEffectsDetection(t *testing.T) {
 // A mirror and a side effect both reach a value another resource may write,
 // so the guard reads both; "none" reaches nothing.
 func TestGlobalConfigNetworkFactsUnionMirrorsAndSideEffects(t *testing.T) {
-	wrapper, err := json.Marshal(map[string]any{"releases": []any{
-		map[string]any{"release": "a", "behavior": map[string]any{"writes": map[string]any{
-			"GlobalConfigNetwork": map[string]any{
-				"mirrors":      map[string]any{"default_security_posture": "SettingGlobalNetwork.default_security_posture"},
-				"side_effects": map[string]any{"mdns_enabled_for": "SettingMdns.enabled_for,Network.mdns_enabled"},
-			},
-		}}},
-		map[string]any{"release": "b", "behavior": map[string]any{"writes": map[string]any{
-			"GlobalConfigNetwork": map[string]any{
-				"mirrors":      map[string]any{"default_security_posture": "none"},
-				"side_effects": map[string]any{"mdns_enabled_for": "none", "igmp_snooping_for": "none"},
-			},
-		}}},
+	facts := globalConfigNetworkSideEffects(meta.ResourceMeta{Fields: []meta.FieldMeta{
+		{Wire: "default_security_posture", Measured: []meta.Measured{
+			{Releases: 1, Mirrors: "SettingGlobalNetwork.default_security_posture"}, {Releases: 2, Mirrors: "none"},
+		}},
+		{Wire: "mdns_enabled_for", Measured: []meta.Measured{
+			{Releases: 1, SideEffects: "SettingMdns.enabled_for,Network.mdns_enabled"}, {Releases: 2, SideEffects: "none"},
+		}},
+		{Wire: "igmp_snooping_for", Measured: []meta.Measured{{Releases: 2, SideEffects: "none"}}},
 	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	facts, err := globalConfigNetworkSideEffects(wrapper)
-	if err != nil {
-		t.Fatal(err)
-	}
 	want := map[string][]string{
 		"default_security_posture": {"SettingGlobalNetwork.default_security_posture"},
 		"mdns_enabled_for":         {"SettingMdns.enabled_for", "Network.mdns_enabled"},

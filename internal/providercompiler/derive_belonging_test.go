@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
 var vpnClientBranch = map[string]string{"purpose": "vpn-client", "vpn_type": "wireguard-client"}
@@ -27,10 +29,10 @@ func networkFacts(uiSends map[string][]map[string]string) behaviorFacts {
 	}
 }
 
-func networkSource(fields ...string) bootstrap {
-	source := bootstrap{Resource: bootstrapSchema{Struct: polymorphicNetworkStruct}}
+func networkSource(fields ...string) projection {
+	source := leadStruct(polymorphicNetworkStruct)
 	for _, name := range append([]string{"purpose", "vpn_type"}, fields...) {
-		source.Resource.Fields = append(source.Resource.Fields, bootstrapField{Name: name, Type: "string"})
+		source.Lead.Fields = append(source.Lead.Fields, meta.FieldMeta{Wire: name, Type: "string"})
 	}
 	return source
 }
@@ -139,12 +141,7 @@ func TestCheckSurfaceBranchRefusesABranchTheFactsCannotPlace(t *testing.T) {
 // End to end: the policy's branch reaches the report and the notices, and a
 // branch naming nothing measured refuses the compile.
 func TestCompileDerivesBelongingFromThePolicyBranch(t *testing.T) {
-	bootstrapDocument := map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository": "github.com/jamesbraid/go-unifi", "commit": "c",
-			"specification_sha256": testSpecificationDigest,
-		},
+	structsDocument := map[string]any{
 		"resource": map[string]any{
 			"name": "unifi_vpn_client", "struct": polymorphicNetworkStruct,
 			"fields": []any{
@@ -157,12 +154,11 @@ func TestCompileDerivesBelongingFromThePolicyBranch(t *testing.T) {
 	}
 	policyDocument := func(branch map[string]string) map[string]any {
 		return map[string]any{
-			"format_version":              1,
-			"surface_kind":                string(ManagedResource),
-			"resource":                    "unifi_vpn_client",
-			"source_specification_sha256": testSpecificationDigest,
-			"description":                 "",
-			"branch":                      branch,
+			"format_version": 1,
+			"surface_kind":   string(ManagedResource),
+			"resource":       "unifi_vpn_client",
+			"description":    "",
+			"branch":         branch,
 			"fields": []any{map[string]any{
 				"structural_name": "name", "terraform_name": "name", "disposition": "managed",
 				"attribute": map[string]any{"computed_optional_required": "optional"},
@@ -177,19 +173,14 @@ func TestCompileDerivesBelongingFromThePolicyBranch(t *testing.T) {
 			"branches": []string{"purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual"},
 		}},
 	})
-	var wrapper behaviorDocument
-	if err := json.Unmarshal(behavior, &wrapper); err != nil {
-		t.Fatal(err)
-	}
-	wrapper.Releases[0].UISendsWhen = map[string]map[string][]map[string]string{
+	behavior[0].facts.UISendsWhen = map[string]map[string][]map[string]string{
 		polymorphicNetworkStruct: {"sent": {{"vpn_type": "wireguard-client"}}},
 	}
-	behavior = mustJSON(t, wrapper)
 
-	result, err := Compile(CompileInput{
-		Bootstrap: mustJSON(t, bootstrapDocument),
-		Policy:    mustJSON(t, policyDocument(vpnClientBranch)),
-		Behavior:  behavior,
+	result, err := compileFixture(t, fixture{
+		Structs:  mustJSON(t, structsDocument),
+		Policy:   mustJSON(t, policyDocument(vpnClientBranch)),
+		Behavior: behavior,
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -211,10 +202,10 @@ func TestCompileDerivesBelongingFromThePolicyBranch(t *testing.T) {
 		t.Errorf("notices = %q, want one naming the omitted field the UI sends", result.Notices)
 	}
 
-	_, err = Compile(CompileInput{
-		Bootstrap: mustJSON(t, bootstrapDocument),
-		Policy:    mustJSON(t, policyDocument(map[string]string{"purpose": "corporate"})),
-		Behavior:  behavior,
+	_, err = compileFixture(t, fixture{
+		Structs:  mustJSON(t, structsDocument),
+		Policy:   mustJSON(t, policyDocument(map[string]string{"purpose": "corporate"})),
+		Behavior: behavior,
 	})
 	if err == nil || !strings.Contains(err.Error(), "matches no branch") {
 		t.Fatalf("Compile() with an unmeasured branch error = %v, want a refusal", err)

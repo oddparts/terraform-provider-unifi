@@ -17,7 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/sdkshape"
+	"oddparts.dev/go-unifi/meta"
 )
 
 // mappingField is one entry of a *.mapping.json.
@@ -389,7 +389,7 @@ func deriveFields(
 	built schema.Schema,
 	doc *mapping,
 	structName string,
-	members map[string]sdkshape.Member,
+	members map[string]meta.FieldMeta,
 	patterns map[string]string,
 	hand handFacts,
 ) ([]genField, error) {
@@ -541,9 +541,9 @@ func deriveOmitZero(
 // (syslog's struct is Rsyslogd), setting.mapping.json's own qualified
 // structural names carry the stem, and the unique stem the settings package
 // declares is the answer.
-func sectionStruct(section string, sdk *sdkshape.Package) (string, error) {
+func sectionStruct(section string) (string, error) {
 	name := camelNaive(section)
-	if _, ok := sdk.Members("settings." + name); ok {
+	if _, ok := sdkMembers("unifi/settings", name); ok {
 		return name, nil
 	}
 	stems, err := settingMappingStems(section)
@@ -552,7 +552,7 @@ func sectionStruct(section string, sdk *sdkshape.Package) (string, error) {
 	}
 	var declared []string
 	for _, stem := range stems {
-		if _, ok := sdk.Members("settings." + stem); ok {
+		if _, ok := sdkMembers("unifi/settings", stem); ok {
 			declared = append(declared, stem)
 		}
 	}

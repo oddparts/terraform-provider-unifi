@@ -5,10 +5,10 @@ package unifi
 // value, on every release that serves the type; otherwise it is
 // Computed-only. The compiler applies that rule. This checks the served
 // schema against it from the other end, reading the evidence from the SDK's
-// own Go tables (unifi.BehaviorByRelease) rather than the JSON artifact the
+// behaviour tables (unifi.BehaviorByRelease) rather than the meta package the
 // compiler reads, so the two cannot agree by sharing a mistake. The one
-// exception is stored_when_written, which the Go tables do not carry: a
-// settings section member's refusals are read from the artifact copy.
+// exception is what a written-back value did, which only meta carries: a
+// settings section member's refusals are read from there.
 
 import (
 	"encoding/json"
@@ -20,6 +20,7 @@ import (
 	"strings"
 	"testing"
 
+	"oddparts.dev/go-unifi/meta"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -474,7 +475,7 @@ type settabilityGrouping struct {
 }
 
 // sectionMember is one derived member of a settings section. sdkType is its
-// struct's name in go-unifi's tables, from the bootstrap.
+// struct's name in go-unifi's tables.
 type sectionMember struct {
 	grouping, terraformName, sdkType string
 	StructuralName, StructuralSource string
@@ -483,19 +484,15 @@ type sectionMember struct {
 func derivedSectionMembers(t *testing.T, resource string, groupings []settabilityGrouping) []sectionMember {
 	t.Helper()
 	var out []sectionMember
-	var schemaResources map[string]string
 	for _, grouping := range groupings {
 		for _, member := range grouping.Members {
 			if member.Settability == "" || member.StructuralSource == "" {
 				continue
 			}
-			if schemaResources == nil {
-				schemaResources = companionSchemaResources(t, resource)
-			}
-			sdkType, ok := schemaResources[member.StructuralSource]
+			sdkType, ok := settingTypeName(member.StructuralSource)
 			if !ok {
-				t.Fatalf("%s.%s.%s names struct %s, which no bootstrap for %s carries",
-					resource, grouping.TerraformName, member.TerraformName, member.StructuralSource, resource)
+				t.Fatalf("%s.%s.%s names struct %s, which go-unifi does not describe",
+					resource, grouping.TerraformName, member.TerraformName, member.StructuralSource)
 			}
 			out = append(out, sectionMember{
 				grouping: grouping.TerraformName, terraformName: member.TerraformName, sdkType: sdkType,
@@ -506,79 +503,35 @@ func derivedSectionMembers(t *testing.T, resource string, groupings []settabilit
 	return out
 }
 
-// companionSchemaResources maps each companion struct of resource's
-// bootstrap to its name in go-unifi's tables.
-func companionSchemaResources(t *testing.T, resource string) map[string]string {
-	t.Helper()
-	paths, err := filepath.Glob(filepath.Join("..", "provider-codegen", "bootstrap", "*.json"))
-	if err != nil {
-		t.Fatal(err)
+// settingTypeName is a unifi/settings struct's name in go-unifi's tables.
+func settingTypeName(goType string) (string, bool) {
+	for _, r := range meta.Resources {
+		if r.Package == "unifi/settings" && r.GoType == goType {
+			return r.Name, true
+		}
 	}
-	for _, path := range paths {
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var document struct {
-			Resource struct {
-				Name string `json:"name"`
-			} `json:"resource"`
-			Companions []struct {
-				Struct         string `json:"struct"`
-				SchemaResource string `json:"schema_resource"`
-			} `json:"companions"`
-		}
-		if json.Unmarshal(raw, &document) != nil || document.Resource.Name != resource {
-			continue
-		}
-		out := map[string]string{}
-		for _, companion := range document.Companions {
-			out[companion.Struct] = companion.SchemaResource
-		}
-		return out
-	}
-	t.Fatalf("no bootstrap describes %s", resource)
-	return nil
+	return "", false
 }
 
-// storedRefusals reads, per release serving sdkType, the controller's
-// verdict for each wire stored_when_written records refused, from the
-// committed copy of the behaviour artifact.
+// storedRefusals reads, per wire of sdkType, the controller's verdicts on
+// every serving release that refused the field's own value written back.
 func storedRefusals(t *testing.T, sdkType string) map[string][]string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "provider-codegen", "bootstrap", "behavior.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var document struct {
-		Releases []struct {
-			Behavior struct {
-				Writes map[string]struct {
-					NotServed         string            `json:"not_served"`
-					StoredWhenWritten map[string]string `json:"stored_when_written"`
-				} `json:"writes"`
-			} `json:"behavior"`
-		} `json:"releases"`
-	}
-	if err := json.Unmarshal(raw, &document); err != nil {
-		t.Fatal(err)
-	}
-	if len(document.Releases) == 0 {
-		t.Fatal("the behaviour artifact carries no releases")
+	index := slices.IndexFunc(meta.Resources, func(r meta.ResourceMeta) bool { return r.Name == sdkType })
+	if index < 0 {
+		t.Fatalf("go-unifi describes no %s", sdkType)
 	}
 	refusals := map[string][]string{}
-	for _, release := range document.Releases {
-		writes := release.Behavior.Writes[sdkType]
-		if writes.NotServed != "" {
+	for _, release := range ui.BehaviorByRelease {
+		if release.NotServed[sdkType] != "" {
 			continue
 		}
-		for wire, outcome := range writes.StoredWhenWritten {
-			if !strings.HasPrefix(outcome, "refused ") {
-				continue
-			}
-			verdict, _, _ := strings.Cut(outcome, " (")
-			if !slices.Contains(refusals[wire], verdict) {
-				refusals[wire] = append(refusals[wire], verdict)
+		for _, field := range meta.Resources[index].Fields {
+			for _, m := range field.Measured {
+				if m.Releases.Has(release.Release) && strings.HasPrefix(m.Written, "refused ") &&
+					!slices.Contains(refusals[field.Wire], m.Written) {
+					refusals[field.Wire] = append(refusals[field.Wire], m.Written)
+				}
 			}
 		}
 	}

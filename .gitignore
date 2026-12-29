@@ -100,37 +100,5 @@ __debug_bin*
 /provider-spec-compiler
 /readme-versions
 /releasegate
-/sdk-bootstrap
 /validate-examples
 # cmd binaries end
-
-# provider-codegen/bootstrap's structural projections of the pinned go-unifi
-# SDK. sdk-bootstrap derives these fresh from the pinned commit at the head
-# of every go generate run, so committing them duplicated what regeneration
-# already reproduces deterministically -- the real drift gate is each
-# policy file's own source_specification_sha256 pin, checked against a
-# freshly-derived digest every run; a stale checked-in bootstrap sat next to
-# that gate without strengthening it. Four files stay committed anyway:
-# go-unifi-v1.103.0-vpn-server.json, go-unifi-v1.103.0-firewall-zone.json,
-# go-unifi-v1.103.0-global-config-network.json and
-# go-unifi-v1.103.0-setting.json are read directly by
-# secret_candidate_test.go, resourcekit_contract_test.go,
-# global_config_network_settability_test.go and derived_settability_test.go,
-# the same reason
-# *.mapping.json above stays committed rather than gitignored. dns_record
-# used to have a further exception here (a frozen v1.102.0 snapshot with
-# no go:generate line that reproduced it) -- it now derives like every
-# other surface, and the frozen snapshot lives on as a stable
-# compiler-test fixture in cmd/provider-spec-compiler/testdata, outside
-# this glob.
-# behavior.json is the exception with a different reason: it is not a
-# projection of a struct but the SDK's measured-behaviour artifact, carried
-# in-repo so the compiler and the conformance tests read committed bytes;
-# the go:generate step re-derives it from the pinned module every run, so a
-# stale copy is a diff, not a silent divergence.
-provider-codegen/bootstrap/*.json
-!provider-codegen/bootstrap/behavior.json
-!provider-codegen/bootstrap/go-unifi-v1.103.0-vpn-server.json
-!provider-codegen/bootstrap/go-unifi-v1.103.0-firewall-zone.json
-!provider-codegen/bootstrap/go-unifi-v1.103.0-global-config-network.json
-!provider-codegen/bootstrap/go-unifi-v1.103.0-setting.json

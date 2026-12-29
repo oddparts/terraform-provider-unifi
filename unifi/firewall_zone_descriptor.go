@@ -14,7 +14,7 @@ import (
 )
 
 // firewallZoneKitSpec: every value is read off the mapping artifact joined to
-// the bootstrap on structural_name, except the SDK method names.
+// go-unifi's field names on structural_name, except the SDK method names.
 //
 // The three read-only fields are the point of this descriptor: _id, zone_key
 // and default_zone are computed in the policy, and marking them ReadOnly is
@@ -58,7 +58,7 @@ func firewallZoneKitSpec() resourcekit.Spec[firewallZoneKitModel, ui.FirewallZon
 					SDK:   func(s *ui.FirewallZone) **string { return &s.ZoneKey },
 					Elide: resourcekit.KeepZero,
 				}),
-			// Pointer bool, and the bootstrap is what says so: default_zone is
+			// Pointer bool, and the SDK is what says so: default_zone is
 			// the one field of the twelve marked pointer. Read through BoolField
 			// it would turn "the controller did not say" into "the controller
 			// said false".

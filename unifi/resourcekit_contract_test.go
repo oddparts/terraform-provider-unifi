@@ -58,102 +58,25 @@ func readMapping(t *testing.T, artifact string) mappingArtifact {
 // descriptor that compiles but is never referenced would pass a
 // source-level check.
 type kitContract struct {
-	artifact  string
-	typeName  string
-	wires     []string
-	idWire    string
-	bootstrap string // "" when the surface is compiled from a catalog instead
+	artifact string
+	typeName string
+	wires    []string
+	idWire   string
 }
 
 func kitContracts() map[string]kitContract {
 	dns := dnsRecordKitSpec()
 	zone := firewallZoneKitSpec()
 	return map[string]kitContract{
-		// Catalog-compiled: no bootstrap, so the two SDK facts (go_name,
-		// pointer-ness) can't be checked here -- the catalog carries neither,
-		// verified instead by its policy digest.
 		"dns_record": {artifact: "dns_record", typeName: dns.TypeName, wires: dns.WireNames()},
-		// Bootstrap-compiled, so the SDK facts have a subject. Its identity
-		// is a MANAGED field rather than provider_owned, which is the case
+		// Its identity is a MANAGED field rather than provider_owned, which is the case
 		// idWire exists for.
 		"firewall_zone": {
-			artifact:  "firewall_zone",
-			typeName:  zone.TypeName,
-			wires:     zone.WireNames(),
-			idWire:    zone.IDWire,
-			bootstrap: "go-unifi-v1.103.0-firewall-zone.json",
+			artifact: "firewall_zone",
+			typeName: zone.TypeName,
+			wires:    zone.WireNames(),
+			idWire:   zone.IDWire,
 		},
-	}
-}
-
-type bootstrapArtifact struct {
-	Resource struct {
-		Fields []struct {
-			Name    string `json:"name"`
-			Type    string `json:"type"`
-			GoName  string `json:"go_name"`
-			Pointer bool   `json:"pointer"`
-		} `json:"fields"`
-	} `json:"resource"`
-}
-
-// TestTheBootstrapCarriesTheTwoSDKFactsForEveryMappedField joins the two
-// artifacts on structural_name: the bootstrap says what the SDK is, the
-// mapping says how policy pairs it to Terraform, and copying the SDK facts
-// into the mapping would just be a second home for them.
-func TestTheBootstrapCarriesTheTwoSDKFactsForEveryMappedField(t *testing.T) {
-	checked := 0
-	for name, contract := range kitContracts() {
-		if contract.bootstrap == "" {
-			continue
-		}
-		t.Run(name, func(t *testing.T) {
-			checked++
-			mapping := readMapping(t, contract.artifact)
-			raw, err := os.ReadFile(filepath.Join("..", "provider-codegen", "bootstrap", contract.bootstrap))
-			if err != nil {
-				t.Fatalf("read bootstrap: %v", err)
-			}
-			var boot bootstrapArtifact
-			if err := json.Unmarshal(raw, &boot); err != nil {
-				t.Fatalf("parse bootstrap: %v", err)
-			}
-			sdk := map[string]struct {
-				goName  string
-				pointer bool
-			}{}
-			for _, f := range boot.Resource.Fields {
-				sdk[f.Name] = struct {
-					goName  string
-					pointer bool
-				}{f.GoName, f.Pointer}
-			}
-			var silent []string
-			for _, field := range mapping.Fields {
-				if field.Disposition != "managed" {
-					continue
-				}
-				fact, present := sdk[field.StructuralName]
-				if !present {
-					t.Errorf("the mapping declares %q and the bootstrap has no such field, so the "+
-						"two artifacts describe different structs", field.StructuralName)
-					continue
-				}
-				if fact.goName == "" {
-					silent = append(silent, field.StructuralName)
-				}
-			}
-			if len(silent) > 0 {
-				sort.Strings(silent)
-				t.Errorf("%d mapped field(s) carry no go_name: %s\n\n"+
-					"    A generator cannot write code that touches them. Regenerate the\n"+
-					"    bootstraps; the fact is only produced by cmd/sdk-bootstrap.",
-					len(silent), strings.Join(silent, ", "))
-			}
-		})
-	}
-	if checked == 0 {
-		t.Fatal("no bootstrap-compiled surface is in the table, so this test asserted nothing")
 	}
 }
 

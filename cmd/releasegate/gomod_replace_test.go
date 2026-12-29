@@ -1,4 +1,4 @@
-package sdkshape
+package main
 
 import (
 	"os"

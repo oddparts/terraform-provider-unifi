@@ -10,14 +10,9 @@ import (
 // settabilityInput is a Widget whose fields each meet the settability rule a
 // different way. Every field is marked settability "derived"; the behaviour
 // below decides each one.
-func settabilityInput(t *testing.T, kind SurfaceKind, fields []any, releases ...map[string]any) CompileInput {
+func settabilityInput(t *testing.T, kind SurfaceKind, fields []any, releases ...map[string]any) fixture {
 	t.Helper()
-	bootstrapDocument := map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository": "github.com/jamesbraid/go-unifi", "commit": "c",
-			"specification_sha256": testSpecificationDigest,
-		},
+	structsDocument := map[string]any{
 		"resource": map[string]any{
 			"name": "unifi_widget", "struct": "Widget",
 			"fields": []any{
@@ -43,18 +38,17 @@ func settabilityInput(t *testing.T, kind SurfaceKind, fields []any, releases ...
 		},
 	}
 	policyDocument := map[string]any{
-		"format_version":              1,
-		"surface_kind":                string(kind),
-		"resource":                    "unifi_widget",
-		"source_specification_sha256": testSpecificationDigest,
-		"description":                 "",
-		"fields":                      fields,
-		"provider_owned":              []any{},
+		"format_version": 1,
+		"surface_kind":   string(kind),
+		"resource":       "unifi_widget",
+		"description":    "",
+		"fields":         fields,
+		"provider_owned": []any{},
 	}
-	return CompileInput{
-		Bootstrap: mustJSON(t, bootstrapDocument),
-		Policy:    mustJSON(t, policyDocument),
-		Behavior:  testBehaviorReleases(t, releases...),
+	return fixture{
+		Structs:  mustJSON(t, structsDocument),
+		Policy:   mustJSON(t, policyDocument),
+		Behavior: testBehaviorReleases(t, releases...),
 	}
 }
 
@@ -122,8 +116,8 @@ func settabilityReleases() []map[string]any {
 				"refused": map[string]any{"refused": []any{"X"}},
 				"dropped": map[string]any{"accepted": map[string]any{"a": "<nil>", "B": ""}},
 			},
-			"ranges":                  map[string]any{"port": map[string]any{"Min": 1, "Max": 9}},
-			"value_verdicts":          map[string]any{"key": map[string]any{"44 characters": "stored"}},
+			"ranges":                  map[string]any{"port": map[string]any{"min": 1, "max": 9}},
+			"value_tried":             []any{"key"},
 			"absent_when_unset":       []any{"key"},
 			"required_on_create_when": map[string]any{"mode=ON": []any{"links[].kind"}},
 		}
@@ -210,7 +204,7 @@ func planModifierDefinitions(body map[string]any) []string {
 // Each derived field takes the disposition its evidence gives it, and the
 // mapping report lists the Computed-only ones with their reason.
 func TestCompileDerivesSettabilityFromEvidence(t *testing.T) {
-	result, err := Compile(settabilityInput(t, ManagedResource, settabilityFields(), settabilityReleases()...))
+	result, err := compileFixture(t, settabilityInput(t, ManagedResource, settabilityFields(), settabilityReleases()...))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -291,7 +285,7 @@ func TestCompileSettabilityIgnoresAReleaseThatDoesNotServeTheType(t *testing.T) 
 		"controller_version": "11.0.104",
 		"writes":             map[string]any{"Widget": map[string]any{"not_served": "known-good create refused"}},
 	}
-	result, err := Compile(settabilityInput(t, ManagedResource, settabilityFields(), releases...))
+	result, err := compileFixture(t, settabilityInput(t, ManagedResource, settabilityFields(), releases...))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -347,7 +341,7 @@ func TestCompileRefusesAHandDecisionOnADerivedField(t *testing.T) {
 				},
 				test.field,
 			}
-			_, err := Compile(settabilityInput(t, test.kind, fields, settabilityReleases()...))
+			_, err := compileFixture(t, settabilityInput(t, test.kind, fields, settabilityReleases()...))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want it to contain %q", err, test.want)
 			}
@@ -355,20 +349,11 @@ func TestCompileRefusesAHandDecisionOnADerivedField(t *testing.T) {
 	}
 }
 
-// withReadOnly lays one ReadOnly list per release into a behaviour wrapper,
-// oldest release first, as cmd/sdk-bootstrap carries the SDK's table.
-func withReadOnly(t *testing.T, behavior []byte, perRelease ...[]string) []byte {
-	t.Helper()
-	var document behaviorDocument
-	if err := json.Unmarshal(behavior, &document); err != nil {
-		t.Fatal(err)
-	}
+// setReadOnly gives each release its own ReadOnly list, oldest first.
+func setReadOnly(releases []behaviorRelease, perRelease ...[]string) {
 	for i, paths := range perRelease {
-		if paths != nil {
-			document.Releases[i].ReadOnly = map[string][]string{"Widget": paths}
-		}
+		releases[i].facts.ReadOnly = map[string][]string{"Widget": paths}
 	}
-	return mustJSON(t, document)
 }
 
 // go-unifi's ReadOnly outranks write evidence: a field it lists on any
@@ -376,8 +361,8 @@ func withReadOnly(t *testing.T, behavior []byte, perRelease ...[]string) []byte 
 // with the releases named when not all of them list it.
 func TestCompileServesAReadOnlyFieldComputedOnly(t *testing.T) {
 	input := settabilityInput(t, ManagedResource, settabilityFields(), settabilityReleases()...)
-	input.Behavior = withReadOnly(t, input.Behavior, []string{"hits"}, []string{"hits", "mode"})
-	result, err := Compile(input)
+	setReadOnly(input.Behavior, []string{"hits"}, []string{"hits", "mode"})
+	result, err := compileFixture(t, input)
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -413,8 +398,8 @@ func TestCompileServesAReadOnlyFieldComputedOnly(t *testing.T) {
 
 func TestCompileRefusesAHandWritableReadOnlyField(t *testing.T) {
 	input := settabilityInput(t, ManagedResource, settabilityFields(), settabilityReleases()...)
-	input.Behavior = withReadOnly(t, input.Behavior, nil, []string{"name"})
-	_, err := Compile(input)
+	setReadOnly(input.Behavior, nil, []string{"name"})
+	_, err := compileFixture(t, input)
 	if err == nil || !strings.Contains(err.Error(), "unifi_widget.name") || !strings.Contains(err.Error(), "read-only on 11.0.104") {
 		t.Fatalf("Compile() error = %v, want a refusal naming the field and the release", err)
 	}

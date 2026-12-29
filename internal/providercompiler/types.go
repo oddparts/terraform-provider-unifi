@@ -20,17 +20,10 @@ const (
 // value that says so rather than borrowing the surface's.
 const managedSection SurfaceKind = "managed_section"
 
-// CompileInput contains the immutable structural source and provider policy
-// used for one compiler run.
+// CompileInput is one surface's policy and the SDK facts it compiles against.
 type CompileInput struct {
-	Bootstrap []byte
-	Policy    []byte
-	// Behavior is the SDK's measured-behaviour artifact, in the wrapper
-	// cmd/sdk-bootstrap writes to bootstrap/behavior.json. Optional: empty
-	// means no behaviour derivation. When present, measured facts are
-	// derived into the specification (today: required_on_create) rather
-	// than hand-transcribed into policy.
-	Behavior []byte
+	Policy []byte
+	SDK    *SDK
 	// MappingReports are the committed mapping reports of the generated
 	// surfaces, keyed by file name. Optional. The one-writer rule reads
 	// their shared_writes to learn which attributes elsewhere already write
@@ -65,126 +58,18 @@ type Result struct {
 	Notices []string
 }
 
-type bootstrap struct {
-	FormatVersion int             `json:"format_version"`
-	Source        bootstrapSource `json:"source"`
-	Resource      bootstrapSchema `json:"resource"`
-	// Companions are the further SDK structs a surface projects. The lead
-	// stays in Resource, not the first companion, since the surface's
-	// identity, baseline key and conversion file all follow the lead.
-	Companions []bootstrapCompanion `json:"companions,omitempty"`
-}
-
-// bootstrapCompanion is one further observed struct, named by its GO TYPE.
-// There is no resource name for it; the policy qualifies a field by this name.
-type bootstrapCompanion struct {
-	Struct string `json:"struct"`
-	// Collection is the companion's own controller collection; see
-	// bootstrapSchema.Collection. It need not be the lead's.
-	Collection string `json:"collection,omitempty"`
-	// SchemaResource and Lifecycle: see bootstrapSchema.
-	SchemaResource string              `json:"schema_resource,omitempty"`
-	Lifecycle      *bootstrapLifecycle `json:"lifecycle,omitempty"`
-	Fields         []bootstrapField    `json:"fields"`
-}
-
-type bootstrapSource struct {
-	Repository          string `json:"repository"`
-	Version             string `json:"version,omitempty"`
-	Commit              string `json:"commit"`
-	SpecificationSHA256 string `json:"specification_sha256"`
-}
-
-type bootstrapSchema struct {
-	Name string `json:"name"`
-	// Struct is the lead SDK struct's Go type name. The behaviour artifact
-	// keys the struct by SchemaResource where there is one (behaviorKey).
-	// Old bootstraps predate it; behaviorRequiredWires refuses to guess when
-	// it is empty and the artifact has writes to match.
-	Struct string `json:"struct,omitempty"`
-	// Collection is the controller collection the struct's records live in,
-	// from go-unifi's wire contract or else its client's rest path -- the key
-	// unifi.SensitiveFieldsByCollection is indexed by. Empty for a type
-	// neither names, and on old bootstraps.
-	Collection string `json:"collection,omitempty"`
-	// SchemaResource is the SDK's own name for the struct, from its wire
-	// contract: the key unifi.FieldLifecycle and the behaviour artifact use.
-	// It differs from Struct for a settings section (Usg is SettingUsg).
-	// Empty for a type the contract does not describe; behaviorKey then
-	// falls back to Struct.
-	SchemaResource string `json:"schema_resource,omitempty"`
-	// Lifecycle is the SDK's FieldLifecycle entry for the type itself, set
-	// when a release the SDK serves lacks the type entirely.
-	Lifecycle *bootstrapLifecycle `json:"lifecycle,omitempty"`
-	Fields    []bootstrapField    `json:"fields"`
-}
-
-// bootstrapLifecycle mirrors unifi.Lifecycle as cmd/sdk-bootstrap copies it:
-// Since is the first release that defines the field, Until the first that no
-// longer does, and an empty end reaches that end of the served range.
-type bootstrapLifecycle struct {
-	Since string `json:"since,omitempty"`
-	Until string `json:"until,omitempty"`
-}
-
-type bootstrapField struct {
-	Name string `json:"name"`
-	Type string `json:"type"`
-	// Fields carries the members of an object or array<object>: the observed
-	// shape from the catalog, not policy. What each member becomes in
-	// Terraform is still a policy decision.
-	Fields []bootstrapField `json:"fields,omitempty"`
-	// SecretCandidate is set by cmd/sdk-bootstrap for x_-prefixed SDK fields.
-	SecretCandidate bool `json:"secret_candidate,omitempty"`
-	// Sensitive is the controller's own verdict, set by cmd/sdk-bootstrap
-	// where the field's leaf wire name is declared sensitive for its
-	// struct's collection. Where the policy exposes the field, the emitted
-	// attribute is marked Sensitive from this -- a hand-set flag on such a
-	// field is refused as duplication (see deriveSensitive).
-	Sensitive bool `json:"sensitive,omitempty"`
-	// GoName and Pointer aren't derivable from the wire name or shape (see
-	// cmd/sdk-bootstrap); the compiler decodes strictly, so both must be
-	// declared here to survive decoding.
-	GoName  string `json:"go_name,omitempty"`
-	Pointer bool   `json:"pointer,omitempty"`
-	// Constraint carries the SDK's validation facts for this field. Decoded
-	// but not yet consumed -- the compiler ignores it until it derives OneOf
-	// validators from it.
-	Constraint *bootstrapFieldConstraint `json:"constraint,omitempty"`
-	// Lifecycle is set when some release the SDK serves does not define the
-	// field; see bootstrapLifecycle.
-	Lifecycle *bootstrapLifecycle `json:"lifecycle,omitempty"`
-	// EmbeddedFrom names the embedded SDK struct the field is promoted from
-	// (BaseSetting, for every settings section): the shared envelope.
-	EmbeddedFrom string `json:"embedded_from,omitempty"`
-	// Envelope is set where go-unifi's wire contract marks the field part of
-	// a resource type's document envelope (_id, site_id, the attr_* flags).
-	Envelope bool `json:"envelope,omitempty"`
-}
-
-// bootstrapFieldConstraint mirrors cmd/sdk-bootstrap's own wire shape for
-// unifi.FieldConstraint / settings.FieldConstraint, copied verbatim.
-type bootstrapFieldConstraint struct {
-	Values      []string `json:"values,omitempty"`
-	Int64Values []int64  `json:"int64_values,omitempty"`
-	Pattern     string   `json:"pattern,omitempty"`
-	Min         int64    `json:"min,omitempty"`
-	Max         int64    `json:"max,omitempty"`
-	HasBounds   bool     `json:"has_bounds,omitempty"`
-	MinLength   int64    `json:"min_length,omitempty"`
-	MaxLength   int64    `json:"max_length,omitempty"`
-	HasLength   bool     `json:"has_length,omitempty"`
-}
-
 type policy struct {
-	FormatVersion             int                `json:"format_version"`
-	SurfaceKind               SurfaceKind        `json:"surface_kind"`
-	Resource                  string             `json:"resource"`
-	GeneratorName             string             `json:"generator_name"`
-	SourceSpecificationSHA256 string             `json:"source_specification_sha256"`
-	Groupings                 []groupingPolicy   `json:"groupings,omitempty"`
-	Flattenings               []flatteningPolicy `json:"flattenings,omitempty"`
-	Claims                    []claimPolicy      `json:"claims,omitempty"`
+	FormatVersion int         `json:"format_version"`
+	SurfaceKind   SurfaceKind `json:"surface_kind"`
+	Resource      string      `json:"resource"`
+	GeneratorName string      `json:"generator_name"`
+	// SDKStructs names the go-unifi structs the surface projects, the lead
+	// first, and SDKPackage their package when it is not "unifi".
+	SDKStructs  []string           `json:"sdk_structs"`
+	SDKPackage  string             `json:"sdk_package,omitempty"`
+	Groupings   []groupingPolicy   `json:"groupings,omitempty"`
+	Flattenings []flatteningPolicy `json:"flattenings,omitempty"`
+	Claims      []claimPolicy      `json:"claims,omitempty"`
 	// ProviderFilledWires opts named required-on-create wires out of the
 	// compiler's force-to-Required rule; see providerFilledWire.
 	ProviderFilledWires []providerFilledWire `json:"provider_filled_wires,omitempty"`
@@ -473,15 +358,13 @@ type mappingReport struct {
 	SurfaceKind   SurfaceKind `json:"surface_kind"`
 	SurfaceName   string      `json:"surface_name"`
 	Resource      string      `json:"resource"`
-	// Collection is the LEAD struct's controller collection, copied from the
-	// bootstrap so the conformance suite can key the surface into
+	// Collection is the LEAD struct's controller collection, recorded so the conformance suite can key the surface into
 	// unifi.SensitiveFieldsByCollection from committed bytes alone. A
 	// companion's collection can differ (unifi_client projects user and
 	// usergroup together); no companion carries a declared secret today, and
 	// the suite would over-demand, loudly, if one ever did.
 	Collection string `json:"collection,omitempty"`
-	// SDKStruct is the lead struct's Go type name, copied from the bootstrap
-	// for the same reason Collection is: the conformance suite keys
+	// SDKStruct is the lead struct's Go type name, recorded for the same reason Collection is: the conformance suite keys
 	// unifi.FieldConstraints by Go type, and committed bytes must carry
 	// that key. Companion members carry structural_source in policy, so
 	// only the lead needs recording here.

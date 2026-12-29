@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"text/template"
-
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/sdkshape"
 )
 
 // singletonTemplate is the whole descriptor of a resource over an object the
@@ -94,21 +92,21 @@ func {{.Stem}}PatchBackend(client *ui.ApiClient) resourcekit.Patcher[{{.Model}},
 // An SDK that grows any of those makes the type an ordinary collection, and
 // the emitter refuses until the registry says so.
 func renderSingleton(
-	b *bytes.Buffer, s surface, doc *mapping, sdk *sdkshape.Package, model, sdkType string,
+	b *bytes.Buffer, s surface, doc *mapping, model, sdkType string,
 	imports map[string]string,
 ) error {
 	for _, verb := range []string{"Get%s", "Patch%s"} {
 		method := fmt.Sprintf(verb, doc.SDKStruct)
-		if root, ok := sdk.RootFor([]string{method}); !ok || root != doc.SDKStruct {
+		if _, returns := clientReturns(method, doc.SDKStruct); !returns {
 			return fmt.Errorf("the SDK has no %s operating on %s", method, doc.SDKStruct)
 		}
 	}
 	for _, verb := range []string{"Create", "Delete", "List"} {
-		if _, ok := sdk.RootFor([]string{verb + doc.SDKStruct}); ok {
+		if exists, _ := clientReturns(verb+doc.SDKStruct, doc.SDKStruct); exists {
 			return fmt.Errorf("the SDK has %s%s, so %s is not a site singleton", verb, doc.SDKStruct, doc.SDKStruct)
 		}
 	}
-	members, _ := sdk.Members(doc.SDKStruct)
+	members, _ := sdkMembers("unifi", doc.SDKStruct)
 	if _, ok := members["_id"]; !ok {
 		return fmt.Errorf("%s has no _id member to identify it by", doc.SDKStruct)
 	}

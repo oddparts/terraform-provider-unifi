@@ -3,7 +3,9 @@
   "surface_kind": "managed_resource",
   "resource": "unifi_acl_rule",
   "generator_name": "acl_rule",
-  "source_specification_sha256": "f9eb42d5044816f51b1da5ad2869998dcddac811341e2f19095258fea0a7e874",
+  "sdk_structs": [
+    "ACLRule"
+  ],
   "controller": {
     "endpoint": "v2/api/site/{site}/acl-rules"
   },

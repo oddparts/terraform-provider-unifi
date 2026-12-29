@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
 // release builds one decoded behaviour release for the reason derivation.
@@ -14,18 +16,18 @@ func release(name string, facts behaviorFacts) behaviorRelease {
 // widgetOwner is a synthetic SDK type with one field per reason the tests
 // exercise. Only the structural facts live here; the behaviour facts come
 // from each test's releases.
-func widgetOwner() omissionOwner {
-	return newOmissionOwner("Widget", "", nil, []bootstrapField{
-		{Name: "_id", Type: "string", EmbeddedFrom: "BaseSetting"},
-		{Name: "site_id", Type: "string", Envelope: true},
-		{Name: "added", Type: "string", Lifecycle: &bootstrapLifecycle{Since: "11.0.104"}},
-		{Name: "removed", Type: "string", Lifecycle: &bootstrapLifecycle{Until: "11.0.104"}},
-		{Name: "plain", Type: "string"},
-		{Name: "dns", Type: "object", Fields: []bootstrapField{
-			{Name: "domain", Type: "string"},
-			{Name: "setting_preference", Type: "string"},
+func widgetOwner() meta.ResourceMeta {
+	return leadStruct("Widget", []meta.FieldMeta{
+		{Wire: "_id", Type: "string", Embedded: "BaseSetting"},
+		{Wire: "site_id", Type: "string", Envelope: true},
+		{Wire: "added", Type: "string", Since: "11.0.104"},
+		{Wire: "removed", Type: "string", Until: "11.0.104"},
+		{Wire: "plain", Type: "string"},
+		{Wire: "dns", Type: "object", Fields: []meta.FieldMeta{
+			{Wire: "domain", Type: "string"},
+			{Wire: "setting_preference", Type: "string"},
 		}},
-	})
+	}...).Lead
 }
 
 // widgetFacts is a release whose every family names Widget, so each test can
@@ -46,10 +48,7 @@ func widgetFacts() behaviorFacts {
 				"all":       {"purpose=corporate", "purpose=guest", "purpose=wan"},
 				"populated": {"purpose=corporate", "purpose=guest", "purpose=wan"},
 			},
-			FieldOutcomes: map[string]map[string]string{
-				"purpose=corporate": {"refused": "refused 400 api.err.Invalid (sent \"x\")", "half": "refused 400 api.err.Invalid"},
-				"purpose=guest":     {"refused": "refused 400 api.err.Invalid (sent \"x\")", "half": "unmeasured: the base create failed"},
-			},
+			RefusedEverywhere: []string{"refused"},
 			ControllerPopulates: map[string][]string{
 				"purpose=guest": {"populated"},
 				"purpose=wan":   {"populated"},
@@ -75,10 +74,7 @@ func TestDeriveOmissionReasonGivesEachPublishedFactItsReason(t *testing.T) {
 		"populated":  {Reason: reasonControllerPopulates, Branches: []string{"purpose=guest", "purpose=wan"}},
 		// Stored on every branch: a fact about the field, but not one that
 		// explains leaving it out.
-		"all": {Reason: reasonUnmeasured},
-		// Refused on one branch and unmeasured on the other: not every
-		// branch that tried it refused it.
-		"half":                   {Reason: reasonUnmeasured},
+		"all":                    {Reason: reasonUnmeasured},
 		"plain":                  {Reason: reasonUnmeasured},
 		"dns.setting_preference": {Reason: reasonUnmeasured},
 	}
@@ -132,7 +128,7 @@ func TestDeriveOmissionReasonNamesTheReleaseWhereReleasesDisagree(t *testing.T) 
 			AppliesWhen: map[string][]string{"field": {"purpose=guest", "purpose=wan"}},
 		}},
 	}
-	owner := newOmissionOwner("Widget", "", nil, nil)
+	owner := leadStruct("Widget").Lead
 	releases := []behaviorRelease{release("10.6.109", floor), release("11.0.104", current)}
 
 	// discarded holds only on 10.6.109, but stored_on_some_branches holds on
@@ -158,13 +154,13 @@ func TestDeriveOmissionReasonIgnoresReleasesThatDoNotServeTheType(t *testing.T) 
 	discarded := behaviorFacts{Discarded: map[string][]string{"Widget": {"field"}}}
 	notServed := behaviorFacts{Writes: map[string]behaviorWrites{"Widget": {NotServed: "404 api.err.NotFound"}}}
 
-	owner := newOmissionOwner("Widget", "", nil, nil)
+	owner := leadStruct("Widget").Lead
 	got := deriveOmissionReason(owner, "field", []behaviorRelease{release("10.6.109", discarded), release("11.0.104", notServed)})
 	if want := (omittedMapping{Reason: reasonDiscarded}); !reflect.DeepEqual(got, want) {
 		t.Errorf("with a not_served release = %+v, want %+v", got, want)
 	}
 
-	retired := newOmissionOwner("Widget", "", &bootstrapLifecycle{Until: "11.0.104"}, nil)
+	retired := meta.ResourceMeta{GoType: "Widget", Name: "Widget", Until: "11.0.104"}
 	got = deriveOmissionReason(retired, "field", []behaviorRelease{release("10.6.109", discarded), release("11.0.104", behaviorFacts{})})
 	if want := (omittedMapping{Reason: reasonDiscarded}); !reflect.DeepEqual(got, want) {
 		t.Errorf("with the type retired by its lifecycle = %+v, want %+v", got, want)
@@ -175,7 +171,7 @@ func TestDeriveOmissionReasonIgnoresReleasesThatDoNotServeTheType(t *testing.T) 
 // (SettingUsg), not its Go type name (Usg).
 func TestDeriveOmissionReasonKeysTheArtifactBySchemaResource(t *testing.T) {
 	facts := behaviorFacts{Discarded: map[string][]string{"SettingUsg": {"field"}, "Usg": {}}}
-	owner := newOmissionOwner("Usg", "SettingUsg", nil, nil)
+	owner := meta.ResourceMeta{GoType: "Usg", Name: "SettingUsg"}
 	if got := deriveOmissionReason(owner, "field", []behaviorRelease{release("11.0.104", facts)}); got.Reason != reasonDiscarded {
 		t.Errorf("deriveOmissionReason() = %+v, want discarded through the schema resource", got)
 	}
@@ -203,14 +199,9 @@ func TestCompareReleases(t *testing.T) {
 // Gadget, with omitted fields of each kind the report must carry, including a
 // member omitted inside an exposed object and a companion field keyed by its
 // schema resource.
-func omissionInput(t *testing.T, kind SurfaceKind) CompileInput {
+func omissionInput(t *testing.T, kind SurfaceKind) fixture {
 	t.Helper()
-	bootstrapDocument := map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository": "github.com/jamesbraid/go-unifi", "commit": "c",
-			"specification_sha256": testSpecificationDigest,
-		},
+	structsDocument := map[string]any{
 		"resource": map[string]any{
 			"name": "unifi_widget", "struct": "Widget",
 			"fields": []any{
@@ -231,11 +222,10 @@ func omissionInput(t *testing.T, kind SurfaceKind) CompileInput {
 		}},
 	}
 	policyDocument := map[string]any{
-		"format_version":              1,
-		"surface_kind":                string(kind),
-		"resource":                    "unifi_widget",
-		"source_specification_sha256": testSpecificationDigest,
-		"description":                 "",
+		"format_version": 1,
+		"surface_kind":   string(kind),
+		"resource":       "unifi_widget",
+		"description":    "",
 		"fields": []any{
 			map[string]any{
 				"structural_name": "name", "terraform_name": "name", "disposition": "managed",
@@ -269,10 +259,10 @@ func omissionInput(t *testing.T, kind SurfaceKind) CompileInput {
 			"ownership":          map[string]any{"SettingGadget": map[string]any{"setting_preference": []any{"owned"}}},
 		},
 	)
-	return CompileInput{
-		Bootstrap: mustJSON(t, bootstrapDocument),
-		Policy:    mustJSON(t, policyDocument),
-		Behavior:  behavior,
+	return fixture{
+		Structs:  mustJSON(t, structsDocument),
+		Policy:   mustJSON(t, policyDocument),
+		Behavior: behavior,
 	}
 }
 
@@ -289,7 +279,7 @@ func TestCompileReportsAReasonForEveryOmittedField(t *testing.T) {
 	}
 	for _, kind := range []SurfaceKind{ManagedResource, DataSource} {
 		t.Run(string(kind), func(t *testing.T) {
-			result, err := Compile(omissionInput(t, kind))
+			result, err := compileFixture(t, omissionInput(t, kind))
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
@@ -318,12 +308,12 @@ func TestCompileReportsAReasonForEveryOmittedField(t *testing.T) {
 
 // Two compiles of the same input write the same report, byte for byte.
 func TestCompileWritesOmissionReasonsDeterministically(t *testing.T) {
-	first, err := Compile(omissionInput(t, ManagedResource))
+	first, err := compileFixture(t, omissionInput(t, ManagedResource))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for range 5 {
-		again, err := Compile(omissionInput(t, ManagedResource))
+		again, err := compileFixture(t, omissionInput(t, ManagedResource))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -339,13 +329,9 @@ func TestCompileWritesOmissionReasonsDeterministically(t *testing.T) {
 // a fact does explain keeps that reason, and a companion's unmeasured field is
 // not the networkconf's to qualify.
 func TestNetworkSurfaceReportsUnmeasuredAsBelongsUnmeasured(t *testing.T) {
-	source := bootstrap{
-		Resource: bootstrapSchema{Struct: polymorphicNetworkStruct, Fields: []bootstrapField{
-			{Name: "plain", Type: "string"},
-			{Name: "dropped", Type: "string"},
-		}},
-		Companions: []bootstrapCompanion{{Struct: "Gadget", Fields: []bootstrapField{{Name: "loose", Type: "string"}}}},
-	}
+	source := leadStruct(polymorphicNetworkStruct,
+		meta.FieldMeta{Wire: "plain", Type: "string"}, meta.FieldMeta{Wire: "dropped", Type: "string"})
+	source.Companions = []meta.ResourceMeta{leadStruct("Gadget", meta.FieldMeta{Wire: "loose", Type: "string"}).Lead}
 	releases := []behaviorRelease{{
 		release: "11.0.104",
 		facts:   behaviorFacts{Discarded: map[string][]string{polymorphicNetworkStruct: {"dropped"}}},
@@ -363,7 +349,7 @@ func TestNetworkSurfaceReportsUnmeasuredAsBelongsUnmeasured(t *testing.T) {
 		t.Errorf("deriveOmissionReasons() =\n%+v\nwant\n%+v", got, want)
 	}
 
-	source.Resource.Struct = "Widget"
+	source.Lead = leadStruct("Widget", source.Lead.Fields...).Lead
 	if got, _ := deriveOmissionReasons([]string{"plain"}, source, nil, nil); got[0].Reason != reasonUnmeasured {
 		t.Errorf("a non-network surface reports %q, want %q", got[0].Reason, reasonUnmeasured)
 	}

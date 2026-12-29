@@ -322,13 +322,12 @@ entries, is debt being removed; [where-facts-come-from.md](where-facts-come-from
 states the rule, where each fact comes from, and what remains. The pipeline,
 per surface:
 
-1. **`cmd/sdk-bootstrap`** generates a *bootstrap*: which fields a resource's
-   go-unifi SDK struct carries and the shape of each, read directly from the
-   type checker against the go-unifi version `go.mod` resolves (the bootstrap
-   records that module, version and commit) instead of transcribed by hand.
-   This closes off a whole class of drift: a bootstrap can no longer describe
-   a field as something it is not, because it is generated from the struct's
-   own declaration.
+1. **`oddparts.dev/go-unifi/meta`** is the input: a Go package go-unifi
+   generates, describing every wire type it has, field by field, with the
+   controller's constraints and what each served release was measured to do.
+   The compiler imports it, so a surface can't describe a field the pinned
+   SDK does not have. Only the generators and tests import it; the provider
+   binary does not carry it.
 2. **`provider-codegen/policy/<surface>.json`** holds what the compiler
    cannot yet generate from go-unifi's artifacts: how a Terraform attribute
    maps onto wire fields where that is not 1:1, which fields are omitted, and
@@ -338,27 +337,26 @@ per surface:
    Don't restate a fact the compiler already generates (required-on-create,
    `Sensitive`, constraint validators, empty-write guards); a hand-set
    `Sensitive` is refused outright.
-3. **`cmd/provider-spec-compiler`** merges each surface's bootstrap and policy,
-   writes its mapping report, and emits its schema function as Go under
+3. **`cmd/provider-spec-compiler`** merges each surface's policy with the
+   go-unifi structs its `sdk_structs` names, the lead struct first, writes its
+   mapping report, and emits its schema function as Go under
    `internal/generated/<kind>_<surface>/`. One run compiles every surface. It
-   refuses a bootstrap/policy pair whose digests disagree, unless the policy's
-   digest is well-formed and merely stale; then it re-pins the policy file and
-   continues, and the diff is the review signal. An attribute key the emitter
-   cannot render is an error. A nested object is always a plain `types.Object`;
-   `ObjectField`'s doc comment explains why.
+   refuses a policy that leaves a field of its structs unclassified or names
+   one they do not have. An attribute key the emitter cannot render is an
+   error. A nested object is always a plain `types.Object`; `ObjectField`'s
+   doc comment explains why.
 4. **`cmd/metadata-contract-gen`** freezes the practitioner-visible type name
    for each generated surface.
 5. **`cmd/descriptor-emitter`** writes the mechanical half of the descriptor
    itself into `<surface>_descriptor_gen.go`: the Terraform model struct, the
    nested element models and their attr-type maps, and every `Field` entry the
    artifacts already determine. That covers wire name and field kind from the
-   mapping, SDK identifier and pointer-ness from the SDK structs through
-   `internal/sdkshape`, `Elide` from `resourcekit.DerivedElide` over the
-   generated schema, and `OmitZero` from the SDK's constraint table. It
-   invents nothing. It skips a wire the artifacts cannot fully determine,
-   leaving it for the hand descriptor to supply, and it skips anything the
-   hand file has already claimed: a `Wire` it names, a `MappedElsewhere`
-   entry, a nested model it declares its own
+   mapping, SDK identifier and pointer-ness from `meta`, `Elide` from
+   `resourcekit.DerivedElide` over the generated schema, and `OmitZero` from
+   the SDK's constraint table. It invents nothing. It skips a wire the
+   artifacts cannot fully determine, leaving it for the hand descriptor to
+   supply, and it skips anything the hand file has already claimed: a `Wire`
+   it names, a `MappedElsewhere` entry, a nested model it declares its own
    `AttributeTypes()` for. The hand descriptor lays its remaining entries over
    the generated list with `resourcekit.Override`; each one is a place where
    the artifacts do not yet determine the mapping.
@@ -388,22 +386,15 @@ anywhere that records pointer-ness. The format is built to describe a
 *Terraform schema*, and it describes one well, but it cannot describe a
 *controller wire contract*, which is what this provider has to get right.
 
-So `cmd/sdk-bootstrap` walks the SDK structs with `go/types` and records, per
-field, its wire name, its Go name, its type and whether it is a pointer.
-`unifi.Network` alone comes back as 275 fields, 174 of them pointers. Every
-downstream instrument keys off that record.
+So go-unifi's `meta` package records, per field, its wire name, its Go name,
+its type and whether it is a pointer. `unifi.Network` alone comes back as 275
+fields, 174 of them pointers. Every downstream instrument keys off that
+record.
 
 The missing piece was a wire-contract artifact, not a schema spec. That now
-exists on the SDK side, as `schemas/behavior.json` and the generated
-`FieldConstraints` tables, and the compiler reads both. The SDK also ships a
-`specification.json`, which is being retired and which nothing here has ever
-consumed.
-
-One naming wart: a bootstrap's `source.specification_sha256` does not digest
-any specification file. It digests the SDK struct source bytes the bootstrap
-was generated from, and the policy's matching `source_specification_sha256`
-pins that same digest. The name predates the struct walk; `source_sha256`
-would say what it means.
+exists on the SDK side, as the `meta` package the compiler imports. The SDK
+also ships a `specification.json`, which is being retired and which nothing
+here has ever consumed.
 
 `go generate ./...` re-runs this whole pipeline and is expected to reproduce
 `internal/generated/*` exactly. CI's `generate` job runs it and fails the

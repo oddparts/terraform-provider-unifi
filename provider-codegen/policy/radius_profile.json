@@ -322,6 +322,8 @@
     }
   ],
   "resource": "unifi_radius_profile",
-  "source_specification_sha256": "9c2b3a3280ae2017aa478dc2d65e0b2d6b32e6e719207910f0e86e2d2fbd0e59",
+  "sdk_structs": [
+    "RADIUSProfile"
+  ],
   "surface_kind": "managed_resource"
 }

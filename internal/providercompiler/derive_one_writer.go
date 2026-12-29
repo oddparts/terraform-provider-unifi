@@ -7,6 +7,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
 // reasonOneWriter is the mapping report's reason for an attribute served
@@ -118,11 +120,10 @@ func sharedTargets(releases []behaviorRelease, sdkType string) (map[string][]str
 // namedSharedTargets is every target any type's mirrors or side_effects
 // names on any release: the values whose writers a surface records.
 //
-// Every target's type has to be one the SDK's wire contract names. A surface
-// keys its fields by that same name, so a target spelled any other way
-// would match no surface and the rule would let a second writer through
-// without a word.
-func namedSharedTargets(releases []behaviorRelease, known map[string]bool) (map[string]bool, error) {
+// Every target's type has to be one the SDK names. A surface keys its fields
+// by that same name, so a target spelled any other way would match no surface
+// and the rule would let a second writer through without a word.
+func namedSharedTargets(releases []behaviorRelease, known map[string]map[string]bool) (map[string]bool, error) {
 	named := map[string]bool{}
 	for _, release := range releases {
 		for _, sdkType := range slices.Sorted(maps.Keys(release.facts.Writes)) {
@@ -139,8 +140,8 @@ func namedSharedTargets(releases []behaviorRelease, known map[string]bool) (map[
 					}
 					for _, target := range targets {
 						goType, _, _ := strings.Cut(target, ".")
-						if !known[goType] {
-							return nil, fmt.Errorf("behaviour artifact: %s names %q, but go-unifi's wire contract "+
+						if _, ok := known[goType]; !ok {
+							return nil, fmt.Errorf("behaviour artifact: %s names %q, but go-unifi "+
 								"describes no type %s, so no surface's fields can be matched to it; the SDK has "+
 								"to describe the type before the provider can tell who else writes it",
 								owner, target, goType)
@@ -203,17 +204,13 @@ type oneWriterFacts struct {
 	targets map[string]map[string][]string
 	writers writerIndex
 	named   map[string]bool
-	// wires is each SDK type's modelled top-level wires; nil when the
-	// artifact does not carry them.
+	// wires is each SDK type's modelled top-level wires.
 	wires map[string]map[string]bool
 }
 
 // modelled reports whether target, "<type>.<wire path>", names a field its
 // type's definitions carry. A dotted path is judged by its first segment.
 func (f oneWriterFacts) modelled(target string) bool {
-	if f.wires == nil {
-		return true
-	}
 	sdkType, path, _ := strings.Cut(target, ".")
 	wire, _, _ := strings.Cut(path, ".")
 	return f.wires[sdkType][strings.TrimSuffix(wire, "[]")]
@@ -240,33 +237,21 @@ func (f oneWriterFacts) incumbents(sdkType, path string) (targets, managedBy []s
 
 // behaviorOneWriterFacts resolves the facts for every struct the surface
 // projects, keyed as omissionOwners keys them.
-func behaviorOneWriterFacts(behavior []byte, kind SurfaceKind, source bootstrap, reports map[string][]byte, resource string) (oneWriterFacts, error) {
+func behaviorOneWriterFacts(sdk *SDK, kind SurfaceKind, source projection, reports map[string][]byte, resource string) (oneWriterFacts, error) {
 	if kind != ManagedResource {
 		return oneWriterFacts{}, nil
 	}
-	releases, err := decodeBehaviorReleases(behavior)
-	if err != nil {
-		return oneWriterFacts{}, err
-	}
-	known, err := knownSDKTypes(behavior)
-	if err != nil {
-		return oneWriterFacts{}, err
-	}
-	named, err := namedSharedTargets(releases, known)
+	named, err := namedSharedTargets(sdk.releases, sdk.wires)
 	if err != nil || len(named) == 0 {
 		return oneWriterFacts{}, err
 	}
-	wires, err := knownSDKTypeWires(behavior)
-	if err != nil {
-		return oneWriterFacts{}, err
-	}
-	facts := oneWriterFacts{targets: map[string]map[string][]string{}, named: named, wires: wires}
+	facts := oneWriterFacts{targets: map[string]map[string][]string{}, named: named, wires: sdk.wires}
 	for _, owner := range omissionOwners(source) {
-		targets, err := sharedTargets(releases, owner.key)
+		targets, err := sharedTargets(sdk.releases, owner.Name)
 		if err != nil {
 			return oneWriterFacts{}, err
 		}
-		facts.targets[owner.key] = targets
+		facts.targets[owner.Name] = targets
 	}
 	facts.writers, err = otherSurfaceWriters(reports, resource)
 	if err != nil {
@@ -309,11 +294,11 @@ type mappedWrite struct {
 // surfaceMappedWrites walks the policy's managed fields and grouping members
 // after settability has been derived, so a derived field reads as what it
 // will be served as.
-func surfaceMappedWrites(rules policy, source bootstrap, requiredWires map[string]struct{}) ([]mappedWrite, error) {
+func surfaceMappedWrites(rules policy, source projection, requiredWires map[string]struct{}) ([]mappedWrite, error) {
 	owners := omissionOwners(source)
 	var out []mappedWrite
-	var walk func(fields []fieldPolicy, observed []bootstrapField, sdkType, qualifier, pathPrefix, attributePrefix string, writable bool) error
-	walk = func(fields []fieldPolicy, observed []bootstrapField, sdkType, qualifier, pathPrefix, attributePrefix string, writable bool) error {
+	var walk func(fields []fieldPolicy, observed []meta.FieldMeta, sdkType, qualifier, pathPrefix, attributePrefix string, writable bool) error
+	walk = func(fields []fieldPolicy, observed []meta.FieldMeta, sdkType, qualifier, pathPrefix, attributePrefix string, writable bool) error {
 		for _, field := range fields {
 			if field.StructuralName == "" || field.Disposition != "managed" {
 				continue
@@ -352,7 +337,7 @@ func surfaceMappedWrites(rules policy, source bootstrap, requiredWires map[strin
 	}
 	for _, field := range rules.Fields {
 		owner := owners[field.StructuralSource]
-		if err := walk([]fieldPolicy{field}, owner.fields, owner.key, field.StructuralSource, "", "", true); err != nil {
+		if err := walk([]fieldPolicy{field}, owner.Fields, owner.Name, field.StructuralSource, "", "", true); err != nil {
 			return nil, err
 		}
 	}
@@ -376,7 +361,7 @@ func surfaceMappedWrites(rules policy, source bootstrap, requiredWires map[strin
 				Attribute:        member.Attribute,
 				Fields:           member.Fields,
 				Settability:      member.Settability,
-			}}, owner.fields, owner.key, member.StructuralSource, "", grouping.TerraformName, writable); err != nil {
+			}}, owner.Fields, owner.Name, member.StructuralSource, "", grouping.TerraformName, writable); err != nil {
 				return nil, err
 			}
 		}
@@ -404,7 +389,7 @@ func joinPath(prefix, name string) string {
 // go-unifi does not model. Such a value has no incumbent and constrains
 // nothing, but the report says so rather than let the match fail unseen.
 func applyOneWriterRule(
-	facts oneWriterFacts, rules policy, source bootstrap, requiredWires map[string]struct{},
+	facts oneWriterFacts, rules policy, source projection, requiredWires map[string]struct{},
 ) ([]sharedWrite, []unmodelledTarget, error) {
 	if len(facts.named) == 0 {
 		return nil, nil, nil

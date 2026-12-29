@@ -132,7 +132,7 @@ func TestDHCPOptionDescriptorRoundTripsEveryField(t *testing.T) {
 }
 
 // TestDHCPOptionWidthAbsenceStaysNull pins the pointer distinction the
-// bootstrap records: width is the struct's one pointer field, and a
+// SDK records: width is the struct's one pointer field, and a
 // controller that says nothing must read back as null, not as a zero no
 // validator would accept.
 func TestDHCPOptionWidthAbsenceStaysNull(t *testing.T) {

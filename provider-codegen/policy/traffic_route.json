@@ -492,6 +492,8 @@
     }
   ],
   "resource": "unifi_traffic_route",
-  "source_specification_sha256": "ca63a9fc557a90d2f3940d480ee22f0a83a565e63d15ff289e80be896042f522",
+  "sdk_structs": [
+    "TrafficRoute"
+  ],
   "surface_kind": "managed_resource"
 }

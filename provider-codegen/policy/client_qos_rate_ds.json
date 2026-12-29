@@ -65,6 +65,8 @@
     }
   ],
   "resource": "unifi_client_qos_rate",
-  "source_specification_sha256": "d8e45bb82d1f85996a52099b96662c4d74657475bcd63c985e9b931f8e65231a",
+  "sdk_structs": [
+    "ClientGroup"
+  ],
   "surface_kind": "data_source"
 }

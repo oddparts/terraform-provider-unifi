@@ -6,9 +6,8 @@ import (
 	"testing"
 )
 
-// The controller's own sensitivity declaration arrives on bootstrap fields
-// (cmd/sdk-bootstrap copies it from unifi.SensitiveFieldsByCollection); the
-// compiler emits it, refuses a hand flag that duplicates it, and leaves a
+// The controller's own sensitivity declaration arrives with the
+// SDK's fields; the compiler emits it, refuses a hand flag that duplicates it, and leaves a
 // hand flag the controller does not declare alone -- the provider may mark
 // more than the controller, never less.
 
@@ -61,23 +60,22 @@ func Test_deriveSensitive(t *testing.T) {
 
 // sensitiveInput builds the standard fixture pair with one extra observed
 // string field, x_token, declared however the test needs: candidate marks it
-// x_-prefixed on the bootstrap, declared carries the controller's verdict,
+// x_-prefixed, declared carries the controller's verdict,
 // and handFlag hand-sets "sensitive": true in its policy attribute.
-func sensitiveInput(t *testing.T, declared, handFlag bool) CompileInput {
+func sensitiveInput(t *testing.T, declared, handFlag bool) fixture {
 	t.Helper()
-	var bootstrap map[string]any
-	if err := json.Unmarshal(testBootstrap(t, dnsFieldNames()), &bootstrap); err != nil {
+	var structs map[string]any
+	if err := json.Unmarshal(testStructs(t, dnsFieldNames()), &structs); err != nil {
 		t.Fatal(err)
 	}
-	resource := jsonObject(bootstrap["resource"])
+	resource := jsonObject(structs["resource"])
 	resource["fields"] = append(jsonArray(resource["fields"]), map[string]any{
-		"name":             "x_token",
-		"type":             "string",
-		"secret_candidate": true,
-		"sensitive":        declared,
+		"name":      "x_token",
+		"type":      "string",
+		"sensitive": declared,
 	})
 
-	policy := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	policy := testPolicyObject(dnsFieldNames())
 	attribute := map[string]any{"computed_optional_required": "optional"}
 	if handFlag {
 		attribute["sensitive"] = true
@@ -88,7 +86,7 @@ func sensitiveInput(t *testing.T, declared, handFlag bool) CompileInput {
 		"disposition":     "managed",
 		"attribute":       attribute,
 	})
-	return CompileInput{Bootstrap: mustJSON(t, bootstrap), Policy: mustJSON(t, policy)}
+	return fixture{Structs: mustJSON(t, structs), Policy: mustJSON(t, policy)}
 }
 
 func specSensitive(t *testing.T, spec []byte, attribute string) bool {
@@ -118,11 +116,11 @@ func specSensitive(t *testing.T, spec []byte, attribute string) bool {
 }
 
 // TestCompileMarksADeclaredSecretWithoutAHandFlag is the derivation working
-// end to end: a bootstrap-declared secret exposed by policy with no hand
+// end to end: a declared secret exposed by policy with no hand
 // flag compiles -- the secret-candidate gate accepts the derived disposition
 // -- and the emitted attribute is sensitive.
 func TestCompileMarksADeclaredSecretWithoutAHandFlag(t *testing.T) {
-	result, err := Compile(sensitiveInput(t, true, false))
+	result, err := compileFixture(t, sensitiveInput(t, true, false))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -135,7 +133,7 @@ func TestCompileMarksADeclaredSecretWithoutAHandFlag(t *testing.T) {
 // would go stale the day the declaration moves, so it is refused, naming
 // the field so the author knows which hand entry to delete.
 func TestCompileRefusesAHandFlagTheControllerAlreadyDeclares(t *testing.T) {
-	_, err := Compile(sensitiveInput(t, true, true))
+	_, err := compileFixture(t, sensitiveInput(t, true, true))
 	if err == nil {
 		t.Fatal("Compile() accepted a hand sensitive flag on a controller-declared field")
 	}
@@ -150,7 +148,7 @@ func TestCompileRefusesAHandFlagTheControllerAlreadyDeclares(t *testing.T) {
 // derivation: provider-opinion sensitivity survives, and still satisfies the
 // secret-candidate gate on its own.
 func TestCompileKeepsAHandFlagTheControllerDoesNotDeclare(t *testing.T) {
-	result, err := Compile(sensitiveInput(t, false, true))
+	result, err := compileFixture(t, sensitiveInput(t, false, true))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}

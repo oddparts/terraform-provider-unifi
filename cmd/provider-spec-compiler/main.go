@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -30,15 +29,12 @@ func main() {
 func run(args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("provider-spec-compiler", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	bootstrapPath := flags.String("bootstrap", "", "path to the structural bootstrap projection")
 	policyPath := flags.String("policy", "", "path to the provider policy")
 	artifactPrefix := flags.String("artifact-prefix", "", "prefix for generated artifact names")
 	policyDir := flags.String("policy-dir", "", "compile every surface policy in this directory, instead of one -policy")
-	bootstrapPrefix := flags.String("bootstrap-prefix", "", "with -policy-dir: a policy's bootstrap is this, its name with dashes, then .json")
 	outputDir := flags.String("output-dir", "", "directory for generated compiler artifacts")
 	schemaDir := flags.String("schema-dir", "", "directory to write the Go schema packages under (optional)")
 	surfaceFile := flags.String("surface-file", "", "with -policy-dir: file to write the surface package's table to (optional)")
-	behaviorPath := flags.String("behavior", "", "path to the SDK's measured-behaviour artifact wrapper (optional)")
 	// Off by default: a grouping is also how an ordinary nested attribute is
 	// declared, on surfaces with no Composite section at all, and
 	// <artifact-prefix>_<grouping>.mapping.json can then collide with an
@@ -58,35 +54,31 @@ func run(args []string, stderr io.Writer) int {
 
 	var surfaces []surface
 	if *policyDir != "" {
-		if *bootstrapPrefix == "" || *outputDir == "" || *bootstrapPath != "" || *policyPath != "" || *artifactPrefix != "" {
-			fmt.Fprintln(stderr, "policy-dir needs bootstrap-prefix and output-dir, and takes no bootstrap, policy or artifact-prefix")
+		if *outputDir == "" || *policyPath != "" || *artifactPrefix != "" {
+			fmt.Fprintln(stderr, "policy-dir needs output-dir, and takes no policy or artifact-prefix")
 			return 2
 		}
 		var err error
-		if surfaces, err = surfacesIn(*policyDir, *bootstrapPrefix, *groupingMappingsFor); err != nil {
+		if surfaces, err = surfacesIn(*policyDir, *groupingMappingsFor); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
 	} else {
-		if *bootstrapPath == "" || *policyPath == "" || *artifactPrefix == "" || *outputDir == "" {
-			fmt.Fprintln(stderr, "bootstrap, policy, artifact-prefix, and output-dir are required")
+		if *policyPath == "" || *artifactPrefix == "" || *outputDir == "" {
+			fmt.Fprintln(stderr, "policy, artifact-prefix, and output-dir are required")
 			return 2
 		}
 		if !artifactPrefixPattern.MatchString(*artifactPrefix) {
 			fmt.Fprintln(stderr, "artifact-prefix must match [a-z0-9_]+")
 			return 2
 		}
-		surfaces = []surface{{*artifactPrefix, *bootstrapPath, *policyPath, *emitGroupingMappings}}
+		surfaces = []surface{{*artifactPrefix, *policyPath, *emitGroupingMappings}}
 	}
 
-	var behavior []byte
-	if *behaviorPath != "" {
-		var err error
-		behavior, err = os.ReadFile(*behaviorPath)
-		if err != nil {
-			fmt.Fprintf(stderr, "read behaviour artifact: %v\n", err)
-			return 1
-		}
+	sdk, err := providercompiler.LoadSDK()
+	if err != nil {
+		fmt.Fprintf(stderr, "read go-unifi's facts: %v\n", err)
+		return 1
 	}
 
 	// The other surfaces' committed reports say which attributes already
@@ -104,7 +96,7 @@ func run(args []string, stderr io.Writer) int {
 		next := maps.Clone(reports)
 		results = results[:0]
 		for _, s := range surfaces {
-			result, err := compile(s, behavior, next, stderr)
+			result, err := compile(s, sdk, next)
 			if err != nil {
 				fmt.Fprintf(stderr, "%s: %v\n", s.prefix, err)
 				return 1
@@ -171,12 +163,12 @@ func run(args []string, stderr io.Writer) int {
 }
 
 type surface struct {
-	prefix, bootstrapPath, policyPath string
-	groupingMappings                  bool
+	prefix, policyPath string
+	groupingMappings   bool
 }
 
 // surfacesIn lists the surface policies in dir, in name order.
-func surfacesIn(dir, bootstrapPrefix, groupingMappingsFor string) ([]surface, error) {
+func surfacesIn(dir, groupingMappingsFor string) ([]surface, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {
 		return nil, err
@@ -191,7 +183,6 @@ func surfacesIn(dir, bootstrapPrefix, groupingMappingsFor string) ([]surface, er
 		prefix := strings.TrimSuffix(name, ".json")
 		surfaces = append(surfaces, surface{
 			prefix:           prefix,
-			bootstrapPath:    bootstrapPrefix + strings.ReplaceAll(prefix, "_", "-") + ".json",
 			policyPath:       path,
 			groupingMappings: prefix == groupingMappingsFor,
 		})
@@ -202,36 +193,15 @@ func surfacesIn(dir, bootstrapPrefix, groupingMappingsFor string) ([]surface, er
 	return surfaces, nil
 }
 
-// compile compiles one surface, re-pinning its policy if the SDK struct moved.
-func compile(s surface, behavior []byte, reports map[string][]byte, stderr io.Writer) (providercompiler.Result, error) {
-	var none providercompiler.Result
-	bootstrap, err := os.ReadFile(s.bootstrapPath)
-	if err != nil {
-		return none, fmt.Errorf("read bootstrap: %w", err)
-	}
+// compile compiles one surface.
+func compile(s surface, sdk *providercompiler.SDK, reports map[string][]byte) (providercompiler.Result, error) {
 	policy, err := os.ReadFile(s.policyPath)
 	if err != nil {
-		return none, fmt.Errorf("read policy: %w", err)
+		return providercompiler.Result{}, fmt.Errorf("read policy: %w", err)
 	}
-	input := providercompiler.CompileInput{Bootstrap: bootstrap, Policy: policy, Behavior: behavior, MappingReports: reports}
-	result, err := providercompiler.Compile(input)
-	var mismatch *providercompiler.DigestMismatchError
-	if errors.As(err, &mismatch) && providercompiler.WellFormedDigest(mismatch.Policy) {
-		// A well-formed but stale digest means the SDK struct moved under
-		// the policy; re-pin in place so the diff is the review signal.
-		repinned, repinErr := providercompiler.RepinPolicy(policy, mismatch.Policy, mismatch.Bootstrap)
-		if repinErr != nil {
-			return none, fmt.Errorf("compile: %w; re-pin refused: %v", err, repinErr)
-		}
-		if writeErr := os.WriteFile(s.policyPath, repinned, 0o600); writeErr != nil { // #nosec G703 -- policyPath comes from a build-time flag
-			return none, fmt.Errorf("write re-pinned policy: %w", writeErr)
-		}
-		fmt.Fprintf(stderr, "re-pinned %s: %s -> %s\n", s.policyPath, mismatch.Policy[:8], mismatch.Bootstrap[:8])
-		input.Policy = repinned
-		result, err = providercompiler.Compile(input)
-	}
+	result, err := providercompiler.Compile(providercompiler.CompileInput{Policy: policy, SDK: sdk, MappingReports: reports})
 	if err != nil {
-		return none, fmt.Errorf("compile: %w", err)
+		return providercompiler.Result{}, fmt.Errorf("compile: %w", err)
 	}
 	return result, nil
 }

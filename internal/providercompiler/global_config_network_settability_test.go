@@ -11,28 +11,24 @@ import (
 
 // unifi_global_config_network derives every attribute's settability, and the
 // pinned SDK publishes no write evidence for GlobalConfigNetwork, so today
-// each is Computed-only. These compile the committed policy and bootstrap
+// each is Computed-only. These compile the committed policy and real struct
 // against synthetic behaviour to show what a later SDK's measurements do
 // without a provider change.
 
-func globalConfigNetworkInput(t *testing.T, releases ...map[string]any) CompileInput {
+func globalConfigNetworkInput(t *testing.T, releases ...map[string]any) fixture {
 	t.Helper()
 	return globalConfigNetworkInputWith(t, nil, releases...)
 }
 
-func globalConfigNetworkInputWith(t *testing.T, reports map[string][]byte, releases ...map[string]any) CompileInput {
+func globalConfigNetworkInputWith(t *testing.T, reports map[string][]byte, releases ...map[string]any) fixture {
 	t.Helper()
-	read := func(path string) []byte {
-		t.Helper()
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return data
+	sdk, err := LoadSDK()
+	if err != nil {
+		t.Fatal(err)
 	}
-	return CompileInput{
-		Bootstrap:      read("../../provider-codegen/bootstrap/go-unifi-v1.103.0-global-config-network.json"),
-		Policy:         read("../../provider-codegen/policy/global_config_network.json"),
+	return fixture{
+		SDK:            sdk,
+		Policy:         readTestFile(t, "../../provider-codegen/policy/global_config_network.json"),
 		Behavior:       testBehaviorReleases(t, releases...),
 		MappingReports: reports,
 	}
@@ -68,7 +64,7 @@ func unmeasured(version string) map[string]any {
 
 func compileGlobalConfigNetwork(t *testing.T, releases ...map[string]any) (map[string]map[string]any, []string) {
 	t.Helper()
-	result, err := Compile(globalConfigNetworkInput(t, releases...))
+	result, err := compileFixture(t, globalConfigNetworkInput(t, releases...))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -216,7 +212,7 @@ func readTestFile(t *testing.T, path string) []byte {
 
 func compileGlobalConfigNetworkWith(t *testing.T, reports map[string][]byte, releases ...map[string]any) (map[string]map[string]any, mappingReport) {
 	t.Helper()
-	result, err := Compile(globalConfigNetworkInputWith(t, reports, releases...))
+	result, err := compileFixture(t, globalConfigNetworkInputWith(t, reports, releases...))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}

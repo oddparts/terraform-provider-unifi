@@ -1156,6 +1156,8 @@
     }
   ],
   "resource": "unifi_network",
-  "source_specification_sha256": "c2688d0259f8222ac043eaa8b73f15666c332903fd3fb2c95c9b5091f60a7b09",
+  "sdk_structs": [
+    "Network"
+  ],
   "surface_kind": "data_source"
 }

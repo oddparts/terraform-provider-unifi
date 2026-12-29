@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
+	"oddparts.dev/go-unifi/meta"
 )
 
 // customValidator mirrors one element of a code-spec attribute's
@@ -25,7 +26,7 @@ type customValidatorImport struct {
 	Path string `json:"path"`
 }
 
-// deriveConstraintValidators folds the bootstrap field's constraint into an
+// deriveConstraintValidators folds the field's constraint into an
 // attribute's validators -- OneOf from a fixed value set, Between from a
 // contiguous numeric range, LengthBetween from character-count bounds,
 // RegexMatches from a pattern when the constraint is none of those parsed
@@ -50,7 +51,7 @@ type customValidatorImport struct {
 // nothing derives -- its refusals (a hole-riddled alternation, a constant,
 // a scan-edge range) are deliberate, and this file must not paper over
 // them with a guess.
-func deriveConstraintValidators(owner, terraformType, elementType string, constraint *bootstrapFieldConstraint, attribute json.RawMessage, notices *[]string) (json.RawMessage, error) {
+func deriveConstraintValidators(owner, terraformType, elementType string, constraint *meta.Constraint, attribute json.RawMessage, notices *[]string) (json.RawMessage, error) {
 	suppressed, err := validatorsSuppressed(owner, attribute)
 	if err != nil {
 		return nil, err
@@ -191,7 +192,7 @@ func injectSizeAtLeast(owner, terraformType string, attribute json.RawMessage, c
 // derived kind inside is a transcription of the same fact and is refused,
 // while one carrying a provider-opinion validator the SDK has no shape for
 // (a semantic CIDR or MAC check, say) stands beside the derived one.
-func deriveElementConstraintValidators(owner, terraformType, elementType string, constraint *bootstrapFieldConstraint, attribute json.RawMessage, notices *[]string) (json.RawMessage, error) {
+func deriveElementConstraintValidators(owner, terraformType, elementType string, constraint *meta.Constraint, attribute json.RawMessage, notices *[]string) (json.RawMessage, error) {
 	var wrapper string
 	switch terraformType {
 	case "list":
@@ -309,7 +310,7 @@ func attributeHasGoDurationCustomType(owner string, attribute json.RawMessage) (
 // oneOfSchemaDefinition renders the SDK table's order into the same Go
 // expression the hand-transcribed form used: values quoted with Go string
 // escaping for a string field, bare decimal for an int64 field.
-func oneOfSchemaDefinition(terraformType string, constraint *bootstrapFieldConstraint) (schemaDefinition, importPath string, ok bool) {
+func oneOfSchemaDefinition(terraformType string, constraint *meta.Constraint) (schemaDefinition, importPath string, ok bool) {
 	if constraint == nil {
 		return "", "", false
 	}
@@ -346,7 +347,7 @@ func oneOfSchemaDefinition(terraformType string, constraint *bootstrapFieldConst
 // attribute's bounds are in wire units the config value does not use, so
 // deriving them would need the policy's unit decision -- those stay with
 // their hand GoDurationBetween validators.
-func betweenSchemaDefinition(terraformType string, constraint *bootstrapFieldConstraint) (schemaDefinition, importPath string, ok bool) {
+func betweenSchemaDefinition(terraformType string, constraint *meta.Constraint) (schemaDefinition, importPath string, ok bool) {
 	if constraint == nil || !constraint.HasBounds || terraformType != "int64" {
 		return "", "", false
 	}
@@ -361,7 +362,7 @@ func betweenSchemaDefinition(terraformType string, constraint *bootstrapFieldCon
 // constraint tables), so claiming the field here instead of deriving that
 // pattern loses nothing and reads back to the practitioner as a length
 // rule, not a regex.
-func lengthSchemaDefinition(terraformType string, constraint *bootstrapFieldConstraint) (schemaDefinition, importPath string, ok bool) {
+func lengthSchemaDefinition(terraformType string, constraint *meta.Constraint) (schemaDefinition, importPath string, ok bool) {
 	if constraint == nil || !constraint.HasLength || terraformType != "string" {
 		return "", "", false
 	}
@@ -388,7 +389,7 @@ func lengthSchemaDefinition(terraformType string, constraint *bootstrapFieldCons
 // grammar, or a construct regexp2 itself refuses) is refused, naming the
 // surface, field, and pattern, rather than left to panic at schema-build
 // time.
-func regexMatchesSchemaDefinition(owner, terraformType string, constraint *bootstrapFieldConstraint) (schemaDefinition string, imports []customValidatorImport, ok bool, err error) {
+func regexMatchesSchemaDefinition(owner, terraformType string, constraint *meta.Constraint) (schemaDefinition string, imports []customValidatorImport, ok bool, err error) {
 	if terraformType != "string" {
 		return "", nil, false, nil
 	}

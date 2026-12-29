@@ -1,22 +1,22 @@
 package unifi
 
 import (
+	"encoding/json"
 	"os"
-	"regexp"
+	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
 )
 
 // TestEveryGeneratedSurfaceIsServedUnderItsDeclaredName closes a gap between
-// three copies of one name: the -resource argument of a go:generate
-// directive, the TypeName Metadata() returns, and a literal in that
-// resource's own Metadata test. Generated artifacts take their name from the
-// directive, so Metadata() could disagree with it and `go generate` plus
-// `git diff --exit-code` would not move -- each per-resource test only
-// carries its own copy, not a comparison against the directive. This calls
-// Metadata() rather than parsing source, so it agrees with the value
-// Terraform will receive.
+// three copies of one name: a policy's resource, the TypeName Metadata()
+// returns, and a literal in that resource's own Metadata test. Generated
+// artifacts take their name from the policy, so Metadata() could disagree
+// with it and `go generate` plus `git diff --exit-code` would not move --
+// each per-resource test only carries its own copy, not a comparison against
+// the policy. This calls Metadata() rather than parsing source, so it agrees
+// with the value Terraform will receive.
 func TestEveryGeneratedSurfaceIsServedUnderItsDeclaredName(t *testing.T) {
 	served := servedTypeNames(t)
 	declared := declaredResourceNames(t)
@@ -36,9 +36,9 @@ func TestEveryGeneratedSurfaceIsServedUnderItsDeclaredName(t *testing.T) {
 
 	if len(missing) > 0 {
 		t.Errorf("%d surface(s) are generated under a name the provider does not serve:\n    %s\n\n"+
-			"    The go:generate directive and Metadata() are the only two homes for this name\n"+
+			"    The policy and Metadata() are the only two homes for this name\n"+
 			"    that matter, and nothing else compares them: the generated contract takes its\n"+
-			"    names from the directive, so a wrong TypeName leaves every artifact describing\n"+
+			"    names from the policy, so a wrong TypeName leaves every artifact describing\n"+
 			"    a surface that is not being offered. Fix whichever is wrong -- and note that\n"+
 			"    the resource's own Metadata test will not tell you, because it carries a third\n"+
 			"    copy of the same literal.",
@@ -50,28 +50,28 @@ func TestEveryGeneratedSurfaceIsServedUnderItsDeclaredName(t *testing.T) {
 	// declared names and still pass, since the other still serves it.
 	var undeclared []string
 	for name := range served {
-		if declared[name] || surfacesWithoutDirectives[name] {
+		if declared[name] || surfacesWithoutPolicies[name] {
 			continue
 		}
 		undeclared = append(undeclared, name)
 	}
 	sort.Strings(undeclared)
 	if len(undeclared) > 0 {
-		t.Errorf("%d surface(s) are served under a name no go:generate directive declares:\n    %s\n\n"+
-			"    Either Metadata() disagrees with its directive, or a new surface was added\n"+
-			"    without wiring it into the generator. Add the directive, fix the name, or\n"+
-			"    record it in surfacesWithoutDirectives with the reason it is hand-written.",
+		t.Errorf("%d surface(s) are served under a name no policy declares:\n    %s\n\n"+
+			"    Either Metadata() disagrees with its policy, or a new surface was added\n"+
+			"    without wiring it into the generator. Add the policy, fix the name, or\n"+
+			"    record it in surfacesWithoutPolicies with the reason it is hand-written.",
 			len(undeclared), strings.Join(undeclared, "\n    "))
 	}
 
 	// The same ledger in the other direction, so an entry cannot outlive what it
 	// describes.
 	var stale []string
-	for name := range surfacesWithoutDirectives {
+	for name := range surfacesWithoutPolicies {
 		if !served[name] {
 			stale = append(stale, name+" (no longer served)")
 		} else if declared[name] {
-			stale = append(stale, name+" (now has a directive)")
+			stale = append(stale, name+" (now has a policy)")
 		}
 	}
 	sort.Strings(stale)
@@ -84,9 +84,9 @@ func TestEveryGeneratedSurfaceIsServedUnderItsDeclaredName(t *testing.T) {
 	t.Logf("%d declared surface(s) checked against %d served type name(s)", len(declared), len(served))
 }
 
-// surfacesWithoutDirectives are served surfaces that no generator directive
+// surfacesWithoutPolicies are served surfaces that no policy
 // declares, because they are hand-written rather than generated.
-var surfacesWithoutDirectives = map[string]bool{
+var surfacesWithoutPolicies = map[string]bool{
 	"unifi_account": true,
 }
 
@@ -102,18 +102,29 @@ func servedTypeNames(t *testing.T) map[string]bool {
 	return names
 }
 
-// declaredResourceNames reads the -resource arguments out of the go:generate
-// directives, which is where every generated artifact gets its surface names.
+// declaredResourceNames reads the resource every surface policy names, which
+// is where every generated artifact gets its surface names.
 func declaredResourceNames(t *testing.T) map[string]bool {
 	t.Helper()
-	body, err := os.ReadFile("../provider-codegen/generate.go")
+	paths, err := filepath.Glob("../provider-codegen/policy/*.json")
 	if err != nil {
-		t.Fatalf("reading the generator directives: %v", err)
+		t.Fatal(err)
 	}
-	pattern := regexp.MustCompile(`//go:generate\s+sdkbootstrap\b[^\n]*?-resource\s+([a-z0-9_]+)`)
 	names := map[string]bool{}
-	for _, match := range pattern.FindAllStringSubmatch(string(body), -1) {
-		names[match[1]] = true
+	for _, path := range paths {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var policy struct {
+			Resource string `json:"resource"`
+		}
+		if err := json.Unmarshal(raw, &policy); err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		if policy.Resource != "" {
+			names[policy.Resource] = true
+		}
 	}
 	return names
 }

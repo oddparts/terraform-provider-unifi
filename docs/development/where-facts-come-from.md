@@ -11,22 +11,24 @@ extend.
 
 ## What go-unifi publishes
 
-Every fact comes through go-unifi, the SDK pinned in `go.mod`. go-unifi
-takes field definitions from the controller build's own files, measures
-the controller's behaviour against real builds, and publishes both. go-unifi's
+Every fact comes through go-unifi, the SDK pinned in `go.mod`. go-unifi takes
+field definitions from the controller build's own files, measures the
+controller's behaviour against real builds, and publishes both. go-unifi's
 documentation explains where those facts come from; this document covers how
-the provider reads them. The provider reads only what go-unifi publishes.
+the provider reads them. The provider reads only what go-unifi publishes,
+through the Go package `oddparts.dev/go-unifi/meta`, which the compiler
+imports.
 
-| Fact | Published by go-unifi as | Read by the provider through |
+| Fact | Published by go-unifi as | In `meta`, and its use |
 | --- | --- | --- |
-| Which fields an object has, their wire names, Go types and pointer-ness | the SDK structs | `cmd/sdk-bootstrap`, which walks them with the Go type checker and writes `provider-codegen/bootstrap/<surface>.json` |
-| Accepted values (enums, patterns, ranges) | `unifi.FieldConstraints`, built from the controller's field definitions | the bootstrap; the compiler turns them into validators |
-| Which fields are secrets | `unifi.SensitiveFieldsByCollection`, go-unifi's secret list, keyed by the collection the wire contract names for each type (v2 types included) | the bootstrap; the attribute is marked `Sensitive` |
-| Which fields are a stored object's envelope (`_id`, `site_id`, the `attr_*` flags) | the `envelope` flag in `wirecontract/wire_contract.json` (`unifi.EnvelopeFields`) | the bootstrap; an omitted envelope field is reported as `envelope` |
-| What the controller does with a write: required on create, minimum list sizes, measured integer ranges, what `""` and a left-out field do, per discriminator (for example NAT type) where that varies | `schemas/behavior.json` and `behavior.floor.json`, one per served release | `provider-codegen/bootstrap/behavior.json`, read by the compiler |
-| Which other stored values a write also changes: `mirrors` for a value two fields share both ways, `side_effects` for a one-way change, each a comma-joined list of `<Go type>.<wire field>` or `none` | `writes.<type>.mirrors` and `writes.<type>.side_effects` in `schemas/behavior.json`, per served release | the same copy of the artifact, read by the compiler |
-| What the controller did with a write of a field: an outcome starting `stored`, `refused ` or `accepted, not stored as sent`, then what was sent | `writes.<type>.stored_when_written` in `schemas/behavior.json`, per served release | the same copy of the artifact, read by the compiler for settings sections only |
-| When the controller's own web UI sends a field, as a set of wire values (`vpn_type=wireguard-client`) | `UISendsWhen` in `unifi.BehaviorByRelease`, read from each release's UI bundle | `cmd/sdk-bootstrap`, which copies it per release into `provider-codegen/bootstrap/behavior.json` |
+| Which fields an object has, their wire names, Go types and pointer-ness | the SDK structs | `Resources`, one `FieldMeta` per field; a policy names its structs in `sdk_structs` |
+| Accepted values (enums, patterns, ranges) | `unifi.FieldConstraints`, built from the controller's field definitions | `Constraint`; the compiler turns them into validators |
+| Which fields are secrets | `unifi.SensitiveFieldsByCollection`, go-unifi's secret list, keyed by the collection the wire contract names for each type (v2 types included) | `Sensitive`; the attribute is marked `Sensitive` |
+| Which fields are a stored object's envelope (`_id`, `site_id`, the `attr_*` flags) | the `envelope` flag in `wirecontract/wire_contract.json` (`unifi.EnvelopeFields`) | `Envelope`; an omitted envelope field is reported as `envelope` |
+| What the controller does with a write: required on create, minimum list sizes, measured integer ranges, what `""` and a left-out field do, per discriminator (for example NAT type) where that varies | `schemas/behavior.json` and `behavior.floor.json`, one per served release | `Measured`, one entry per release or set of releases that agree |
+| Which other stored values a write also changes: `mirrors` for a value two fields share both ways, `side_effects` for a one-way change, each a comma-joined list of `<Go type>.<wire field>` or `none` | `writes.<type>.mirrors` and `writes.<type>.side_effects` in `schemas/behavior.json`, per served release | `Measured.Mirrors` and `Measured.SideEffects` |
+| What the controller did with a write of a field: an outcome starting `stored`, `refused ` or `accepted, not stored as sent` | `writes.<type>.stored_when_written` in `schemas/behavior.json`, per served release | `Measured.Written`, read for settings sections only |
+| When the controller's own web UI sends a field, as a set of wire values (`vpn_type=wireguard-client`) | `UISendsWhen` in `unifi.BehaviorByRelease`, read from each release's UI bundle | `Measured.UISends` |
 
 go-unifi already publishes more than the provider builds the schema from:
 the rest of the wire contract (`wirecontract/wire_contract.json`) and further
@@ -118,29 +120,24 @@ don't fill it in here by hand: measure it in go-unifi, publish it, then use it.
   the compiler can't override a hand decision; mark it
   `"settability": "derived"`.
   A target is matched to a surface by its type's name, as go-unifi's wire
-  contract gives it (`schema_resource`, so `settings.Mdns` is
-  `SettingMdns`). `cmd/sdk-bootstrap` copies those names into
-  `behavior.json` as `sdk_types`, and a fact naming a type outside that
-  list is refused at generation, naming the fact, since it could match no
-  surface and would let a second writer through. A settings struct the
-  contract gives no schema resource can't be named until go-unifi adds
-  one. Beside `sdk_types` it copies each type's top-level wires as
-  `sdk_type_wires`. A target of a known type whose field go-unifi's
-  definitions don't carry (`SettingMdns.enabled_for`: the controller's
-  mDNS document has it, `settings.Mdns` does not) has no writer to find.
-  It doesn't hold the field, and the mapping report lists it under
-  `unmodelled_targets` with the reason `not modelled: no incumbent`.
-  Each surface compiles on its own, so each mapping report lists, under
-  `shared_writes`, its settable attributes whose value some published
-  fact names, and every compile reads the other surfaces' committed
-  reports. When a new fact changes which surface writes a value, the
-  first `go generate` run can compile a surface before the writer's
+  contract gives it (`schema_resource`, so `settings.Mdns` is `SettingMdns`).
+  A fact naming a type `meta` does not describe is refused at generation,
+  naming the fact, since it could match no surface and would let a second
+  writer through. A target of a known type whose field go-unifi's definitions
+  don't carry (`SettingMdns.enabled_for`: the controller's mDNS document has
+  it, `settings.Mdns` does not) has no writer to find. It doesn't hold the
+  field, and the mapping report lists it under `unmodelled_targets` with the
+  reason `not modelled: no incumbent`. Each surface compiles on its own, so
+  each mapping report lists, under `shared_writes`, its settable attributes
+  whose value some published fact names, and every compile reads the other
+  surfaces' committed reports. When a new fact changes which surface writes a
+  value, the first `go generate` run can compile a surface before the writer's
   report is updated; the second run settles it, which is why the loop in
-  `AGENTS.md` runs until nothing changes. `TestGlobalConfigNetworkHasOneWriterPerValue`
-  checks the outcome for the global network configuration from the
-  committed reports, and keeps every attribute of that resource
-  Computed-only until go-unifi publishes `side_effects` for it on every
-  served release.
+  `AGENTS.md` runs until nothing changes.
+  `TestGlobalConfigNetworkHasOneWriterPerValue` checks the outcome for the
+  global network configuration from the committed reports, and keeps every
+  attribute of that resource Computed-only until go-unifi publishes
+  `side_effects` for it on every served release.
 
 ## What is still written by hand
 

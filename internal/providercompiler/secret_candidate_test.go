@@ -2,29 +2,24 @@ package providercompiler
 
 import (
 	"encoding/json"
-	"os"
 	"strings"
 	"testing"
 )
 
-// The secret-candidate check refuses a bootstrap field whose name says it
+// The secret-candidate check refuses a field whose name says it
 // carries a credential unless the policy has disposed of it safely --
 // omitted, or exposed and marked sensitive. The lookup must search all four
 // places a policy can dispose of a field: fields, groupings, flattenings
 // and claims, not just fields.
-func secretCandidateInput(t *testing.T) CompileInput {
+func secretCandidateInput(t *testing.T) fixture {
 	t.Helper()
-	read := func(path string) []byte {
-		t.Helper()
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return data
+	sdk, err := LoadSDK()
+	if err != nil {
+		t.Fatal(err)
 	}
-	return CompileInput{
-		Bootstrap: read("../../provider-codegen/bootstrap/go-unifi-v1.103.0-vpn-server.json"),
-		Policy:    read("../../provider-codegen/policy/vpn_server.json"),
+	return fixture{
+		SDK:    sdk,
+		Policy: readTestFile(t, "../../provider-codegen/policy/vpn_server.json"),
 	}
 }
 
@@ -32,14 +27,14 @@ func secretCandidateInput(t *testing.T) CompileInput {
 // real vpn_server, whose x_ fields are all declared as grouping members
 // rather than top-level fields.
 func TestCompileAcceptsASecretCandidateDispositionedByAGrouping(t *testing.T) {
-	if _, err := Compile(secretCandidateInput(t)); err != nil {
+	if _, err := compileFixture(t, secretCandidateInput(t)); err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
 }
 
 // TestCompileRefusesASecretCandidateWithNoDisposition removes one grouping
 // member and nothing else, so the field remains a secret candidate on the
-// bootstrap with no disposition anywhere. The policy is edited in memory,
+// SDK struct with no disposition anywhere. The policy is edited in memory,
 // not on disk, since this suite runs beside generators that refuse to run
 // against a dirty tree. It asserts the message names all four places
 // searched, not just "fields" -- which is exactly where the field is not.
@@ -75,7 +70,7 @@ func TestCompileRefusesASecretCandidateWithNoDisposition(t *testing.T) {
 	}
 	input.Policy = edited
 
-	_, err = Compile(input)
+	_, err = compileFixture(t, input)
 	if err == nil {
 		t.Fatal("Compile() accepted a secret candidate with no disposition in any of the four places")
 	}

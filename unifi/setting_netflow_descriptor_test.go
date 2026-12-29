@@ -20,8 +20,7 @@ import (
 // following this dispatch's own report requirement to check each nullable
 // integer's pattern for a rejected zero. settings.FieldConstraint and
 // unifi.FieldConstraint are structurally identical (both generated from the
-// same capture, one per package) -- see cmd/sdk-bootstrap/constraints.go's
-// own sdkConstraints, which converts the same way -- so a plain per-entry
+// same capture, one per package), so a plain per-entry
 // conversion is enough to hand OmitZeroProblems the map shape it expects.
 func TestNetflowOmitsAZeroTheControllerRejects(t *testing.T) {
 	constraints := make(map[string]ui.FieldConstraint, len(settings.FieldConstraints["SettingNetflow"]))

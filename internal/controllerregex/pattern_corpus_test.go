@@ -80,8 +80,7 @@ func (f patternField) key() string { return f.source + "." + f.typeName + "." + 
 
 // liveFieldPatterns reads every non-empty Pattern out of both of the pinned
 // SDK's constraint tables -- unifi.FieldConstraints covers the top-level
-// package, unifi/settings.FieldConstraints covers settings types, the same
-// split cmd/sdk-bootstrap's sdkConstraints uses for the same reason. Read
+// package, unifi/settings.FieldConstraints covers settings types. Read
 // live from the SDK, never copied into a hardcoded list here: a golden
 // built from a list someone typed would drift from the SDK silently, which
 // is exactly the defect this file exists to prevent.

@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
 // The reasons an omitted field can carry, each drawn from something go-unifi
@@ -33,7 +35,8 @@ const (
 	// the create.
 	reasonRefusedOnEveryBranch = "refused_on_every_branch"
 	// reasonStoredOnSomeBranches: only the branches in Branches store the
-	// field, so it belongs to those kinds of object (network purposes).
+	// field, by a sweep or by the controller's own per-branch classes, so it
+	// belongs to those kinds of object (network purposes).
 	reasonStoredOnSomeBranches = "stored_on_some_branches"
 	// reasonControllerPopulates: on the branches in Branches the controller
 	// fills the field in itself on a fresh object.
@@ -80,28 +83,12 @@ type omittedMapping struct {
 	ManagedBy []string `json:"managed_by,omitempty"`
 }
 
-// omissionOwner is the SDK struct an omitted field belongs to.
-type omissionOwner struct {
-	// key is the struct's name in the SDK's own tables; see behaviorKey.
-	key       string
-	lifecycle *bootstrapLifecycle
-	fields    []bootstrapField
-}
-
-func newOmissionOwner(structName, schemaResource string, lifecycle *bootstrapLifecycle, fields []bootstrapField) omissionOwner {
-	return omissionOwner{key: behaviorKey(structName, schemaResource), lifecycle: lifecycle, fields: fields}
-}
-
-// omissionOwners indexes the bootstrap's structs by the qualifier a policy
+// omissionOwners indexes the surface's structs by the qualifier a policy
 // names them with: "" for the lead, the Go type name for a companion.
-func omissionOwners(source bootstrap) map[string]omissionOwner {
-	owners := map[string]omissionOwner{
-		"": newOmissionOwner(source.Resource.Struct, source.Resource.SchemaResource,
-			source.Resource.Lifecycle, source.Resource.Fields),
-	}
+func omissionOwners(source projection) map[string]meta.ResourceMeta {
+	owners := map[string]meta.ResourceMeta{"": source.Lead}
 	for _, companion := range source.Companions {
-		owners[companion.Struct] = newOmissionOwner(companion.Struct, companion.SchemaResource,
-			companion.Lifecycle, companion.Fields)
+		owners[companion.GoType] = companion
 	}
 	return owners
 }
@@ -112,7 +99,7 @@ func omissionOwners(source bootstrap) map[string]omissionOwner {
 // branch, empty when it declares none. The rows come back sorted by name.
 func deriveOmissionReasons(
 	names []string,
-	source bootstrap,
+	source projection,
 	branch map[string]string,
 	releases []behaviorRelease,
 ) ([]omittedMapping, error) {
@@ -134,7 +121,7 @@ func deriveOmissionReasons(
 			switch {
 			case ok:
 				row = belongs
-			case source.Resource.Struct == polymorphicNetworkStruct:
+			case source.Lead.GoType == polymorphicNetworkStruct:
 				row.Reason = reasonBelongsUnmeasured
 			}
 		}
@@ -186,16 +173,16 @@ var releaseFacts = []releaseFact{
 // some; failing both, the first fact that holds anywhere is given with its
 // releases named, and a field no fact explains is unmeasured. A release that
 // does not publish a fact family at all simply never holds it.
-func deriveOmissionReason(owner omissionOwner, path string, releases []behaviorRelease) omittedMapping {
-	field, observed := structuralFieldAt(owner.fields, path)
-	if observed && (field.EmbeddedFrom != "" || field.Envelope) {
-		return omittedMapping{Reason: reasonEnvelope, Detail: field.EmbeddedFrom}
+func deriveOmissionReason(owner meta.ResourceMeta, path string, releases []behaviorRelease) omittedMapping {
+	field, observed := structuralFieldAt(owner.Fields, path)
+	if observed && (field.Embedded != "" || field.Envelope) {
+		return omittedMapping{Reason: reasonEnvelope, Detail: field.Embedded}
 	}
 	serving := servingOwnerReleases(owner, releases)
-	if observed && field.Lifecycle != nil {
+	if observed {
 		var absent []string
 		for _, release := range serving {
-			if !lifecycleCovers(field.Lifecycle, release.release) {
+			if !servedOn(field.Since, field.Until, release.release) {
 				absent = append(absent, release.release)
 			}
 		}
@@ -208,7 +195,7 @@ func deriveOmissionReason(owner omissionOwner, path string, releases []behaviorR
 	for _, fact := range releaseFacts {
 		var holdsOn, details, branches []string
 		for _, release := range serving {
-			detail, named, ok := fact.holds(release.facts, owner.key, path)
+			detail, named, ok := fact.holds(release.facts, owner.Name, path)
 			if !ok {
 				continue
 			}
@@ -246,13 +233,13 @@ func deriveOmissionReason(owner omissionOwner, path string, releases []behaviorR
 // those its own lifecycle excludes, and those whose writes record it as no
 // longer served. Facts from a release that lacks the type say nothing about
 // its fields.
-func servingOwnerReleases(owner omissionOwner, releases []behaviorRelease) []behaviorRelease {
+func servingOwnerReleases(owner meta.ResourceMeta, releases []behaviorRelease) []behaviorRelease {
 	serving := make([]behaviorRelease, 0, len(releases))
 	for _, release := range releases {
-		if owner.lifecycle != nil && !lifecycleCovers(owner.lifecycle, release.release) {
+		if !servedOn(owner.Since, owner.Until, release.release) {
 			continue
 		}
-		if release.facts.Writes[owner.key].NotServed != "" {
+		if release.facts.Writes[owner.Name].NotServed != "" {
 			continue
 		}
 		serving = append(serving, release)
@@ -261,32 +248,23 @@ func servingOwnerReleases(owner omissionOwner, releases []behaviorRelease) []beh
 }
 
 // structuralFieldAt resolves a dotted wire path through the observed fields.
-func structuralFieldAt(fields []bootstrapField, path string) (bootstrapField, bool) {
-	var field bootstrapField
+func structuralFieldAt(fields []meta.FieldMeta, path string) (meta.FieldMeta, bool) {
+	var field meta.FieldMeta
 	for segment := range strings.SplitSeq(path, ".") {
 		found, ok := structuralMemberField(fields, segment)
 		if !ok {
-			return bootstrapField{}, false
+			return meta.FieldMeta{}, false
 		}
 		field, fields = found, found.Fields
 	}
 	return field, true
 }
 
-// lifecycleCovers reports whether release lies in [Since, Until). An unnamed
-// release (a format 1 behaviour wrapper) cannot be placed, so it is taken as
-// covered rather than read as a release that lacks the field.
-func lifecycleCovers(lifecycle *bootstrapLifecycle, release string) bool {
-	if release == "" {
-		return true
-	}
-	if lifecycle.Since != "" && compareReleases(release, lifecycle.Since) < 0 {
-		return false
-	}
-	if lifecycle.Until != "" && compareReleases(release, lifecycle.Until) >= 0 {
-		return false
-	}
-	return true
+// servedOn reports whether release lies in [since, until), an empty bound
+// reaching that end.
+func servedOn(since, until, release string) bool {
+	return (since == "" || compareReleases(release, since) >= 0) &&
+		(until == "" || compareReleases(release, until) < 0)
 }
 
 // compareReleases orders two dotted numeric controller versions (10.6.109,
@@ -354,26 +332,10 @@ func storedOnNoBranchOn(facts behaviorFacts, key, path string) (string, []string
 	return "", nil, tried && len(stored) == 0
 }
 
-// refusedOnEveryBranchOn holds for a field the sweep tried on at least one
-// branch and every branch that tried it refused. Such a field is absent from
-// applies_when, so only the outcomes tell it from one nobody tried.
+// refusedOnEveryBranchOn holds for a field every branch that tried it
+// refused. Such a field is absent from applies_when.
 func refusedOnEveryBranchOn(facts behaviorFacts, key, path string) (string, []string, bool) {
-	writes := facts.Writes[key]
-	if _, inApplies := writes.AppliesWhen[path]; inApplies {
-		return "", nil, false
-	}
-	tried := 0
-	for _, outcomes := range writes.FieldOutcomes {
-		outcome, ok := outcomes[path]
-		if !ok {
-			continue
-		}
-		if !strings.HasPrefix(outcome, "refused") {
-			return "", nil, false
-		}
-		tried++
-	}
-	return "", nil, tried > 0
+	return "", nil, slices.Contains(facts.Writes[key].RefusedEverywhere, path)
 }
 
 func storedOnSomeBranchesOn(facts behaviorFacts, key, path string) (string, []string, bool) {

@@ -13,7 +13,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/sdkshape"
+	"oddparts.dev/go-unifi/meta"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -113,26 +113,26 @@ func deriveModel(
 }
 
 func render(
-	ctx context.Context, s surface, doc *mapping, sdk *sdkshape.Package, hand handFacts,
+	ctx context.Context, s surface, doc *mapping, hand handFacts,
 ) ([]byte, error) {
 	structName := doc.SDKStruct
 	patterns := constraintPatterns(ui.FieldConstraints[structName],
 		func(c ui.FieldConstraint) string { return c.Pattern })
 	if s.section != "" {
 		var err error
-		if structName, err = sectionStruct(s.section, sdk); err != nil {
+		if structName, err = sectionStruct(s.section); err != nil {
 			return nil, err
 		}
 		patterns = constraintPatterns(settings.FieldConstraints["Setting"+structName],
 			func(c settings.FieldConstraint) string { return c.Pattern })
 	}
-	sdkType, sdkLookup := "ui."+structName, structName
+	sdkType, sdkPackage := "ui."+structName, "unifi"
 	if s.section != "" {
-		sdkType, sdkLookup = "settings."+structName, "settings."+structName
+		sdkType, sdkPackage = "settings."+structName, "unifi/settings"
 	}
-	members, ok := sdk.Members(sdkLookup)
+	members, ok := sdkMembers(sdkPackage, structName)
 	if !ok {
-		return nil, fmt.Errorf("the SDK has no struct %s", sdkLookup)
+		return nil, fmt.Errorf("the SDK has no struct %s", sdkType)
 	}
 	built := s.built(ctx)
 	fields, err := deriveFields(built, doc, structName, members, patterns, hand)
@@ -255,12 +255,12 @@ func render(
 		}
 	}
 	if s.crud {
-		if err := renderCRUD(&b, s, doc, sdk, modelName, sdkType, imports); err != nil {
+		if err := renderCRUD(&b, s, doc, modelName, sdkType, imports); err != nil {
 			return nil, err
 		}
 	}
 	if s.singleton {
-		if err := renderSingleton(&b, s, doc, sdk, modelName, sdkType, imports); err != nil {
+		if err := renderSingleton(&b, s, doc, modelName, sdkType, imports); err != nil {
 			return nil, err
 		}
 	}
@@ -309,7 +309,7 @@ func renderImports(b *bytes.Buffer, imports map[string]string) {
 // renderBranch emits, for a surface whose policy names a branch, a function
 // setting its wires on a fresh SDK object, so the hand descriptor reads the
 // policy's one copy.
-func renderBranch(b *bytes.Buffer, s surface, doc *mapping, members map[string]sdkshape.Member, sdkType string) error {
+func renderBranch(b *bytes.Buffer, s surface, doc *mapping, members map[string]meta.FieldMeta, sdkType string) error {
 	if len(doc.Branch) == 0 {
 		return nil
 	}
@@ -323,7 +323,7 @@ func renderBranch(b *bytes.Buffer, s surface, doc *mapping, members map[string]s
 		if !ok {
 			return fmt.Errorf("%s: branch names %q, which %s does not carry", s.name, wire, sdkType)
 		}
-		if !member.String {
+		if member.Type != "string" {
 			return fmt.Errorf("%s: branch wire %q is not a string field of %s", s.name, wire, sdkType)
 		}
 		fmt.Fprintf(b, "\ts.%s = new(%q)\n", member.GoName, doc.Branch[wire])

@@ -3,11 +3,12 @@ package providercompiler
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
 	"testing"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
 // Exactly-once accounting catches a field added to the SDK or removed from
@@ -15,12 +16,10 @@ import (
 // retyped field still compiles and passes; that's caught separately, by
 // requireScalarOverride refusing a cardinality-changing override.
 
-const testSpecificationDigest = "3ddcc597a631259089c823553f3bf696725ad0bbf7d78d2f412b111e8e3427ad"
-
 func TestCompileResolvesCompletePolicy(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: testBootstrap(t, dnsFieldNames()),
-		Policy:    testPolicy(t, dnsFieldNames(), testSpecificationDigest),
+	result, err := compileFixture(t, fixture{
+		Structs: testStructs(t, dnsFieldNames()),
+		Policy:  testPolicy(t, dnsFieldNames()),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -66,51 +65,41 @@ func TestCompileResolvesCompletePolicy(t *testing.T) {
 
 func TestCompileFailsClosed(t *testing.T) {
 	tests := map[string]struct {
-		bootstrapFields []string
-		policyFields    []string
-		digest          string
-		mutatePolicy    func(map[string]any)
-		want            string
+		structFields []string
+		policyFields []string
+		mutatePolicy func(map[string]any)
+		want         string
 	}{
 		"unclassified structural field": {
-			bootstrapFields: append(dnsFieldNames(), "new_field"),
-			policyFields:    dnsFieldNames(),
-			digest:          testSpecificationDigest,
-			want:            "unclassified structural field",
+			structFields: append(dnsFieldNames(), "new_field"),
+			policyFields: dnsFieldNames(),
+			want:         "unclassified structural field",
 		},
 		"stale policy field": {
-			bootstrapFields: dnsFieldNames(),
-			policyFields:    append(dnsFieldNames(), "removed_field"),
-			digest:          testSpecificationDigest,
-			want:            "stale policy field",
+			structFields: dnsFieldNames(),
+			policyFields: append(dnsFieldNames(), "removed_field"),
+			want:         "stale policy field",
 		},
 		"duplicate terraform attribute": {
-			bootstrapFields: dnsFieldNames(),
-			policyFields:    dnsFieldNames(),
-			digest:          testSpecificationDigest,
+			structFields: dnsFieldNames(),
+			policyFields: dnsFieldNames(),
 			mutatePolicy: func(policy map[string]any) {
 				fields := jsonArray(policy["fields"])
 				jsonObject(fields[0])["terraform_name"] = "name"
 			},
 			want: "duplicate terraform attribute",
 		},
-		"bootstrap digest mismatch": {
-			bootstrapFields: dnsFieldNames(),
-			policyFields:    dnsFieldNames(),
-			digest:          strings.Repeat("0", 64),
-			want:            "bootstrap digest mismatch",
-		},
 	}
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			policy := testPolicyObject(test.policyFields, test.digest)
+			policy := testPolicyObject(test.policyFields)
 			if test.mutatePolicy != nil {
 				test.mutatePolicy(policy)
 			}
-			_, err := Compile(CompileInput{
-				Bootstrap: testBootstrap(t, test.bootstrapFields),
-				Policy:    mustJSON(t, policy),
+			_, err := compileFixture(t, fixture{
+				Structs: testStructs(t, test.structFields),
+				Policy:  mustJSON(t, policy),
 			})
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want containing %q", err, test.want)
@@ -124,9 +113,9 @@ func TestCompileFailsClosed(t *testing.T) {
 // turned a single policy decision pass into as many compiles as there were
 // new fields. It must name every unaccounted field in one error instead.
 func TestCompileReportsAllUnclassifiedFieldsAtOnce(t *testing.T) {
-	_, err := Compile(CompileInput{
-		Bootstrap: testBootstrap(t, append(dnsFieldNames(), "new_field", "second_field")),
-		Policy:    testPolicy(t, dnsFieldNames(), testSpecificationDigest),
+	_, err := compileFixture(t, fixture{
+		Structs: testStructs(t, append(dnsFieldNames(), "new_field", "second_field")),
+		Policy:  testPolicy(t, dnsFieldNames()),
 	})
 	if err == nil {
 		t.Fatal("Compile() error = nil, want an unclassified-field error")
@@ -142,7 +131,7 @@ func dnsFieldNames() []string {
 	return []string{"enabled", "key", "port", "priority", "record_type", "ttl", "value", "weight"}
 }
 
-func testBootstrap(t *testing.T, fieldNames []string) []byte {
+func testStructs(t *testing.T, fieldNames []string) []byte {
 	t.Helper()
 	fields := make([]map[string]any, 0, len(fieldNames))
 	for _, name := range fieldNames {
@@ -160,13 +149,6 @@ func testBootstrap(t *testing.T, fieldNames []string) []byte {
 		fields = append(fields, map[string]any{"name": name, "type": fieldType})
 	}
 	return mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "oddparts.dev/go-unifi",
-			"version":              "v1.103.0",
-			"commit":               "e255518385e0104eb838be56c2a491de158f3194",
-			"specification_sha256": testSpecificationDigest,
-		},
 		"resource": map[string]any{
 			"name":   "unifi_dns_record",
 			"fields": fields,
@@ -174,12 +156,12 @@ func testBootstrap(t *testing.T, fieldNames []string) []byte {
 	})
 }
 
-func testPolicy(t *testing.T, fieldNames []string, digest string) []byte {
+func testPolicy(t *testing.T, fieldNames []string) []byte {
 	t.Helper()
-	return mustJSON(t, testPolicyObject(fieldNames, digest))
+	return mustJSON(t, testPolicyObject(fieldNames))
 }
 
-func testPolicyObject(fieldNames []string, digest string) map[string]any {
+func testPolicyObject(fieldNames []string) map[string]any {
 	fields := make([]any, 0, len(fieldNames))
 	for _, name := range fieldNames {
 		terraformName := name
@@ -197,11 +179,10 @@ func testPolicyObject(fieldNames []string, digest string) map[string]any {
 		})
 	}
 	return map[string]any{
-		"format_version":              1,
-		"surface_kind":                "managed_resource",
-		"resource":                    "unifi_dns_record",
-		"source_specification_sha256": digest,
-		"fields":                      fields,
+		"format_version": 1,
+		"surface_kind":   "managed_resource",
+		"resource":       "unifi_dns_record",
+		"fields":         fields,
 		"provider_owned": []any{
 			map[string]any{
 				"terraform_name": "id",
@@ -225,10 +206,10 @@ func testPolicyObject(fieldNames []string, digest string) map[string]any {
 // collectionInput compiles the dns_record fixture plus one collection field,
 // letting a test alter that field's policy to exercise the semantics the SDK
 // type cannot supply.
-func collectionInput(t *testing.T, mutate func(field map[string]any)) CompileInput {
+func collectionInput(t *testing.T, mutate func(field map[string]any)) fixture {
 	t.Helper()
 	names := append(dnsFieldNames(), "tags")
-	rules := testPolicyObject(names, testSpecificationDigest)
+	rules := testPolicyObject(names)
 	for _, raw := range jsonArray(rules["fields"]) {
 		field, ok := raw.(map[string]any)
 		if !ok || field["structural_name"] != "tags" {
@@ -243,9 +224,9 @@ func collectionInput(t *testing.T, mutate func(field map[string]any)) CompileInp
 			mutate(field)
 		}
 	}
-	return CompileInput{
-		Bootstrap: testBootstrap(t, names),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: testStructs(t, names),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -283,7 +264,7 @@ func collectionAttribute(t *testing.T, spec []byte, name string) map[string]json
 func TestCompileEmitsCollectionUnderThePolicyDeclaredMember(t *testing.T) {
 	for _, declared := range []string{"set", "list"} {
 		t.Run(declared, func(t *testing.T) {
-			result, err := Compile(collectionInput(t, func(field map[string]any) {
+			result, err := compileFixture(t, collectionInput(t, func(field map[string]any) {
 				field["terraform_type"] = declared
 			}))
 			if err != nil {
@@ -349,7 +330,7 @@ func TestCompileRejectsCollectionsWithoutASemanticDecision(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(collectionInput(t, test.mutate))
+			_, err := compileFixture(t, collectionInput(t, test.mutate))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want %q", err, test.want)
 			}
@@ -360,7 +341,7 @@ func TestCompileRejectsCollectionsWithoutASemanticDecision(t *testing.T) {
 // The vocabulary stops at the element types the estate measurably uses. An
 // unmeasured one must be reported by name rather than coerced to string.
 func TestProviderStructuralTypeAcceptsOnlyMeasuredCollections(t *testing.T) {
-	// object and array<object> carry their members in bootstrapField.Fields
+	// object and array<object> carry their members in FieldMeta.Fields
 	// rather than in the type string, so they are accepted here and resolved
 	// to a specification member by objectTerraformType.
 	for _, accepted := range []string{"array<string>", "array<int64>", "object", "array<object>"} {
@@ -377,12 +358,12 @@ func TestProviderStructuralTypeAcceptsOnlyMeasuredCollections(t *testing.T) {
 }
 
 // nestedInput adds one object field to the dns_record fixture: the member
-// list comes from the bootstrap (the catalog side), the per-member
+// list comes from the SDK struct (the catalog side), the per-member
 // decisions from the policy.
-func nestedInput(t *testing.T, structuralType string, mutate func(field map[string]any)) CompileInput {
+func nestedInput(t *testing.T, structuralType string, mutate func(field map[string]any)) fixture {
 	t.Helper()
 	names := append(dnsFieldNames(), "endpoint")
-	rules := testPolicyObject(names, testSpecificationDigest)
+	rules := testPolicyObject(names)
 	for _, raw := range jsonArray(rules["fields"]) {
 		field, ok := raw.(map[string]any)
 		if !ok || field["structural_name"] != "endpoint" {
@@ -408,7 +389,7 @@ func nestedInput(t *testing.T, structuralType string, mutate func(field map[stri
 	}
 
 	var source map[string]any
-	if err := json.Unmarshal(testBootstrap(t, names), &source); err != nil {
+	if err := json.Unmarshal(testStructs(t, names), &source); err != nil {
 		t.Fatal(err)
 	}
 	for _, raw := range jsonArray(jsonObject(source["resource"])["fields"]) {
@@ -423,9 +404,9 @@ func nestedInput(t *testing.T, structuralType string, mutate func(field map[stri
 		}
 	}
 
-	return CompileInput{
-		Bootstrap: mustJSON(t, source),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: mustJSON(t, source),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -438,7 +419,7 @@ func TestCompileDerivesNestedMembersFromTheCatalog(t *testing.T) {
 		"array<object>": "list_nested",
 	} {
 		t.Run(structuralType, func(t *testing.T) {
-			result, err := Compile(nestedInput(t, structuralType, nil))
+			result, err := compileFixture(t, nestedInput(t, structuralType, nil))
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
@@ -527,7 +508,7 @@ func TestCompileRejectsUnderivableNesting(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(nestedInput(t, test.structuralType, test.mutate))
+			_, err := compileFixture(t, nestedInput(t, test.structuralType, test.mutate))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want %q", err, test.want)
 			}
@@ -540,7 +521,7 @@ func TestCompileRejectsUnderivableNesting(t *testing.T) {
 // member, same defect as the top-level completeness check above. It must
 // name every unaccounted member in one error instead.
 func TestCompileReportsAllUnclassifiedObjectMembersAtOnce(t *testing.T) {
-	_, err := Compile(nestedInput(t, "object", func(field map[string]any) {
+	_, err := compileFixture(t, nestedInput(t, "object", func(field map[string]any) {
 		field["fields"] = []any{}
 	}))
 	if err == nil {
@@ -555,10 +536,10 @@ func TestCompileReportsAllUnclassifiedObjectMembersAtOnce(t *testing.T) {
 
 // groupingInput models a real shape: two observed flat fields grouped into
 // a nested attribute the SDK does not have.
-func groupingInput(t *testing.T, mutate func(rules map[string]any)) CompileInput {
+func groupingInput(t *testing.T, mutate func(rules map[string]any)) fixture {
 	t.Helper()
 	names := dnsFieldNames()
-	rules := testPolicyObject(names, testSpecificationDigest)
+	rules := testPolicyObject(names)
 
 	// port and priority move out of the top level and into the grouping.
 	kept := []any{}
@@ -590,9 +571,9 @@ func groupingInput(t *testing.T, mutate func(rules map[string]any)) CompileInput
 	if mutate != nil {
 		mutate(rules)
 	}
-	return CompileInput{
-		Bootstrap: testBootstrap(t, names),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: testStructs(t, names),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -605,7 +586,7 @@ func groupingMembers(rules map[string]any) []any {
 }
 
 func TestCompileEmitsADeclaredGrouping(t *testing.T) {
-	result, err := Compile(groupingInput(t, nil))
+	result, err := compileFixture(t, groupingInput(t, nil))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -624,7 +605,7 @@ func TestCompileEmitsADeclaredGrouping(t *testing.T) {
 		t.Fatalf("grouping has %d members, want 2", len(definition.Attributes))
 	}
 	// Member types come from the catalog, not from the policy: both fields are
-	// int64 in the bootstrap and must arrive that way.
+	// int64 in the SDK struct and must arrive that way.
 	for _, member := range definition.Attributes {
 		if _, ok := member["int64"]; !ok {
 			t.Fatalf("member %v did not take its type from the catalog", attributeMembers(member))
@@ -719,7 +700,7 @@ func TestCompileRejectsGroupingsThatAreNotDerivations(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(groupingInput(t, test.mutate))
+			_, err := compileFixture(t, groupingInput(t, test.mutate))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want %q", err, test.want)
 			}
@@ -738,7 +719,7 @@ func TestCompileAdmitsAnInventedMemberOnlyWhenDeclared(t *testing.T) {
 			"attribute": map[string]any{"computed_optional_required": "computed"},
 		})
 	}
-	result, err := Compile(groupingInput(t, declared))
+	result, err := compileFixture(t, groupingInput(t, declared))
 	if err != nil {
 		t.Fatalf("Compile() rejected a declared invented member: %v", err)
 	}
@@ -754,7 +735,7 @@ func TestCompileAdmitsAnInventedMemberOnlyWhenDeclared(t *testing.T) {
 	}
 
 	// Without a type there is nothing to emit, since no observed field supplies one.
-	_, err = Compile(groupingInput(t, func(rules map[string]any) {
+	_, err = compileFixture(t, groupingInput(t, func(rules map[string]any) {
 		declared(rules)
 		members := groupingMembers(rules)
 		delete(jsonObject(members[len(members)-1]), "terraform_type")
@@ -766,7 +747,7 @@ func TestCompileAdmitsAnInventedMemberOnlyWhenDeclared(t *testing.T) {
 
 // The mapping report must not claim an invented member came from the wire.
 func TestMappingRecordsAnInventedMemberAsInvented(t *testing.T) {
-	result, err := Compile(groupingInput(t, func(rules map[string]any) {
+	result, err := compileFixture(t, groupingInput(t, func(rules map[string]any) {
 		firstGrouping(rules)["members"] = append(groupingMembers(rules), map[string]any{
 			"terraform_name": "kind", "terraform_type": "string", "disposition": "managed",
 			"invented":  "computed by the provider",
@@ -800,7 +781,7 @@ func TestMappingRecordsAnInventedMemberAsInvented(t *testing.T) {
 }
 
 // oneToManyInput folds both grouped fields into one member through a claim.
-func oneToManyInput(t *testing.T, mutate func(rules map[string]any)) CompileInput {
+func oneToManyInput(t *testing.T, mutate func(rules map[string]any)) fixture {
 	t.Helper()
 	return groupingInput(t, func(rules map[string]any) {
 		member := jsonObject(groupingMembers(rules)[0])
@@ -816,7 +797,7 @@ func oneToManyInput(t *testing.T, mutate func(rules map[string]any)) CompileInpu
 
 // manyToOneInput keeps both members and relates them to one field through a
 // claim.
-func manyToOneInput(t *testing.T, mutate func(rules map[string]any)) CompileInput {
+func manyToOneInput(t *testing.T, mutate func(rules map[string]any)) fixture {
 	t.Helper()
 	return groupingInput(t, func(rules map[string]any) {
 		for _, raw := range groupingMembers(rules) {
@@ -871,7 +852,7 @@ func dropTopLevelField(rules map[string]any, names ...string) {
 
 // bothMembersInput restores endpoint's two members, each claimed, so a test can
 // exercise a conflict BETWEEN claims rather than within one.
-func bothMembersInput(t *testing.T, mutate func(rules map[string]any)) CompileInput {
+func bothMembersInput(t *testing.T, mutate func(rules map[string]any)) fixture {
 	t.Helper()
 	return groupingInput(t, func(rules map[string]any) {
 		for _, raw := range groupingMembers(rules) {
@@ -886,7 +867,7 @@ func bothMembersInput(t *testing.T, mutate func(rules map[string]any)) CompileIn
 // A claimed member has no one observed field behind it, so the policy
 // declares its type and the compiler does not compare it against the wire.
 func TestCompileConstructsAClaimedMember(t *testing.T) {
-	result, err := Compile(oneToManyInput(t, nil))
+	result, err := compileFixture(t, oneToManyInput(t, nil))
 	if err != nil {
 		t.Fatalf("Compile() rejected a claimed member: %v", err)
 	}
@@ -912,7 +893,7 @@ func TestCompileConstructsAClaimedMember(t *testing.T) {
 // each would assert the field and collide, with no place to say they
 // belong together.
 func TestCompileConstructsTwoMembersOverOneField(t *testing.T) {
-	result, err := Compile(manyToOneInput(t, nil))
+	result, err := compileFixture(t, manyToOneInput(t, nil))
 	if err != nil {
 		t.Fatalf("Compile() rejected two members over one field: %v", err)
 	}
@@ -932,10 +913,10 @@ func TestCompileConstructsTwoMembersOverOneField(t *testing.T) {
 // "endpoint" has a claimed member alongside an ordinary one, "meta" has
 // nothing but an ordinary one. A Composite section's own mapping report is
 // generated from exactly this shape, one document per grouping.
-func twoGroupingsWithAClaimedMemberInput(t *testing.T) CompileInput {
+func twoGroupingsWithAClaimedMemberInput(t *testing.T) fixture {
 	t.Helper()
 	names := dnsFieldNames()
-	rules := testPolicyObject(names, testSpecificationDigest)
+	rules := testPolicyObject(names)
 	kept := []any{}
 	for _, raw := range jsonArray(rules["fields"]) {
 		field := jsonObject(raw)
@@ -980,9 +961,9 @@ func twoGroupingsWithAClaimedMemberInput(t *testing.T) CompileInput {
 		},
 	}
 	rules["claims"] = []any{testClaim([]any{"endpoint.priority"}, []any{"priority", "ttl"})}
-	return CompileInput{
-		Bootstrap: testBootstrap(t, names),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: testStructs(t, names),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -994,7 +975,7 @@ func twoGroupingsWithAClaimedMemberInput(t *testing.T) CompileInput {
 // companion struct, since that's an SDK fact irrelevant to a reviewer of
 // this one section.
 func TestCompileEmitsAMappingReportPerGrouping(t *testing.T) {
-	result, err := Compile(twoGroupingsWithAClaimedMemberInput(t))
+	result, err := compileFixture(t, twoGroupingsWithAClaimedMemberInput(t))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -1081,7 +1062,7 @@ func TestCompileEmitsAMappingReportPerGrouping(t *testing.T) {
 // A refusal that names nothing -- neither the member, the grouping, nor any
 // field -- is treated as a defect here.
 func TestCompileRefusesAClaimedMemberWithNoDeclaredType(t *testing.T) {
-	_, err := Compile(oneToManyInput(t, func(rules map[string]any) {
+	_, err := compileFixture(t, oneToManyInput(t, func(rules map[string]any) {
 		delete(jsonObject(groupingMembers(rules)[0]), "terraform_type")
 	}))
 	if err == nil {
@@ -1099,7 +1080,7 @@ func TestCompileRefusesAClaimedMemberWithNoDeclaredType(t *testing.T) {
 // every member of the claim together.
 func TestMappingReportsEveryFieldAClaimConsumes(t *testing.T) {
 	for name, test := range map[string]struct {
-		input CompileInput
+		input fixture
 		want  map[string]string
 	}{
 		"one member over two fields": {
@@ -1112,7 +1093,7 @@ func TestMappingReportsEveryFieldAClaimConsumes(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			result, err := Compile(test.input)
+			result, err := compileFixture(t, test.input)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1190,12 +1171,6 @@ func TestCompileRejectsClaimsThatAreNotDerivations(t *testing.T) {
 			},
 			want: `declares mapping kind "inline"`,
 		},
-		// Not covered here: a to_api on a surface that never writes. The rule
-		// is in claimedStructuralFields, but every input in this table is a
-		// managed_resource, and flipping surface_kind to data_source here
-		// fails on a digest mismatch before reaching the claim check -- so
-		// the case would pass for the wrong reason. Named here rather than
-		// silently absent, since the two look identical in a green run.
 		"a claim with no reason": {
 			mutate: func(rules map[string]any) { delete(firstClaim(rules), "reason") },
 			want:   "declares no reason",
@@ -1248,7 +1223,7 @@ func TestCompileRejectsClaimsThatAreNotDerivations(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(oneToManyInput(t, test.mutate))
+			_, err := compileFixture(t, oneToManyInput(t, test.mutate))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want %q", err, test.want)
 			}
@@ -1285,7 +1260,7 @@ func TestCompileRejectsClaimsThatAreNotDerivations(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(bothMembersInput(t, test.claims))
+			_, err := compileFixture(t, bothMembersInput(t, test.claims))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want %q", err, test.want)
 			}
@@ -1295,10 +1270,10 @@ func TestCompileRejectsClaimsThatAreNotDerivations(t *testing.T) {
 
 // elementMemberInput models traffic_route's destination.domain: an observed
 // array<object> presented as a list of the element's one live member.
-func elementMemberInput(t *testing.T, mutate func(member map[string]any)) CompileInput {
+func elementMemberInput(t *testing.T, mutate func(member map[string]any)) fixture {
 	t.Helper()
 	names := append(dnsFieldNames(), "options")
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	kept := []any{}
 	for _, raw := range jsonArray(rules["fields"]) {
 		field := jsonObject(raw)
@@ -1344,9 +1319,9 @@ func elementMemberInput(t *testing.T, mutate func(member map[string]any)) Compil
 		"attribute": map[string]any{"computed_optional_required": "optional"},
 	})
 	_ = names
-	return CompileInput{
-		Bootstrap: bootstrapWithObjectMember(t),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: structsWithObjectMember(t),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -1354,7 +1329,7 @@ func elementMemberInput(t *testing.T, mutate func(member map[string]any)) Compil
 // list_nested instead compiles but describes a different schema, so the
 // collapse is declared and the compiler checks it.
 func TestCompileCollapsesAnObjectArrayToItsElementMember(t *testing.T) {
-	result, err := Compile(elementMemberInput(t, nil))
+	result, err := compileFixture(t, elementMemberInput(t, nil))
 	if err != nil {
 		t.Fatalf("Compile() rejected a collapsed element: %v", err)
 	}
@@ -1430,7 +1405,7 @@ func TestCompileRejectsACollapseTheCatalogContradicts(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(elementMemberInput(t, test.mutate))
+			_, err := compileFixture(t, elementMemberInput(t, test.mutate))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want %q", err, test.want)
 			}
@@ -1454,7 +1429,7 @@ func TestCompileConstructsClaimedTopLevelFields(t *testing.T) {
 			})
 		rules["claims"] = []any{testClaim([]any{"ttl", "ttl_is_set"}, []any{"ttl"})}
 	})
-	result, err := Compile(input)
+	result, err := compileFixture(t, input)
 	if err != nil {
 		t.Fatalf("Compile() rejected a claim over top-level fields: %v", err)
 	}
@@ -1492,7 +1467,7 @@ func TestCompileConstructsClaimedTopLevelFields(t *testing.T) {
 
 	// A top-level field naming nothing and claimed by nobody is a typo, not a
 	// shape: it would occupy an attribute name and account for no field.
-	_, err = Compile(groupingInput(t, func(rules map[string]any) {
+	_, err = compileFixture(t, groupingInput(t, func(rules map[string]any) {
 		rules["fields"] = append(jsonArray(rules["fields"]), map[string]any{
 			"terraform_name": "orphan", "terraform_type": "string", "disposition": "managed",
 			"attribute": map[string]any{"computed_optional_required": "optional"},
@@ -1508,9 +1483,9 @@ func TestCompileConstructsClaimedTopLevelFields(t *testing.T) {
 // report is written afterwards from the same policy, so this is an
 // independent check that a reporting mistake can't hide a miscounted field.
 func TestMappingCoverageRefereeNamesWhatIsWrong(t *testing.T) {
-	sourceFields := map[string]bootstrapField{
-		"port":     {Name: "port", Type: "int64"},
-		"priority": {Name: "priority", Type: "int64"},
+	sourceFields := map[string]meta.FieldMeta{
+		"port":     {Wire: "port", Type: "int64"},
+		"priority": {Wire: "priority", Type: "int64"},
 	}
 	complete := mappingReport{Fields: []mappingField{
 		{StructuralName: "port"}, {StructuralName: "priority"},
@@ -1552,7 +1527,7 @@ func TestMappingCoverageRefereeNamesWhatIsWrong(t *testing.T) {
 	// A flattened field is spread rather than emitted, so its members carry
 	// the rows and the parent carries none -- this compares against a
 	// constructed expectation rather than counting rows.
-	spread := map[string]bootstrapField{"settings": {Name: "settings", Type: "object"}}
+	spread := map[string]meta.FieldMeta{"settings": {Wire: "settings", Type: "object"}}
 	flattened := map[string]string{"settings": "settings"}
 	flattenings := []flatteningPolicy{{
 		StructuralName: "settings",
@@ -1571,10 +1546,10 @@ func TestMappingCoverageRefereeNamesWhatIsWrong(t *testing.T) {
 
 // flatteningInput models a real shape: an observed nested struct whose
 // members the schema presents as top-level attributes.
-func flatteningInput(t *testing.T, mutate func(rules map[string]any)) CompileInput {
+func flatteningInput(t *testing.T, mutate func(rules map[string]any)) fixture {
 	t.Helper()
 	names := append(dnsFieldNames(), "settings")
-	rules := testPolicyObject(names, testSpecificationDigest)
+	rules := testPolicyObject(names)
 
 	kept := []any{}
 	for _, raw := range jsonArray(rules["fields"]) {
@@ -1604,7 +1579,7 @@ func flatteningInput(t *testing.T, mutate func(rules map[string]any)) CompileInp
 	}
 
 	var source map[string]any
-	if err := json.Unmarshal(testBootstrap(t, names), &source); err != nil {
+	if err := json.Unmarshal(testStructs(t, names), &source); err != nil {
 		t.Fatal(err)
 	}
 	for _, raw := range jsonArray(jsonObject(source["resource"])["fields"]) {
@@ -1621,9 +1596,9 @@ func flatteningInput(t *testing.T, mutate func(rules map[string]any)) CompileInp
 	if mutate != nil {
 		mutate(rules)
 	}
-	return CompileInput{
-		Bootstrap: mustJSON(t, source),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: mustJSON(t, source),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -1638,7 +1613,7 @@ func flattenedMembers(rules map[string]any) []any {
 // A flattened member becomes a top-level attribute, taking its type from the
 // catalog member it promotes, and the struct itself is not emitted.
 func TestCompileFlattensAnObservedStructOutward(t *testing.T) {
-	result, err := Compile(flatteningInput(t, nil))
+	result, err := compileFixture(t, flatteningInput(t, nil))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -1728,7 +1703,7 @@ func TestCompileRejectsFlatteningsThatLoseTrackOfMembers(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(flatteningInput(t, test.mutate))
+			_, err := compileFixture(t, flatteningInput(t, test.mutate))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want %q", err, test.want)
 			}
@@ -1738,7 +1713,7 @@ func TestCompileRejectsFlatteningsThatLoseTrackOfMembers(t *testing.T) {
 
 // Omitting a member is a decision and must be allowed, so long as it is stated.
 func TestCompileAcceptsAnOmittedFlattenedMember(t *testing.T) {
-	result, err := Compile(flatteningInput(t, func(rules map[string]any) {
+	result, err := compileFixture(t, flatteningInput(t, func(rules map[string]any) {
 		jsonObject(flattenedMembers(rules)[1])["disposition"] = "omitted"
 	}))
 	if err != nil {
@@ -1778,23 +1753,23 @@ func surfaceKindSubject(kind SurfaceKind) string {
 // surfaceKindInput builds a self-consistent compile input for one surface
 // kind, so a failure is attributable to the code under test rather than to
 // the fixture.
-func surfaceKindInput(t *testing.T, kind SurfaceKind) CompileInput {
+func surfaceKindInput(t *testing.T, kind SurfaceKind) fixture {
 	t.Helper()
 
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	rules["surface_kind"] = string(kind)
 	rules["resource"] = surfaceKindSubject(kind)
 	rules["generator_name"] = "dns_record"
 
 	var source map[string]any
-	if err := json.Unmarshal(testBootstrap(t, dnsFieldNames()), &source); err != nil {
+	if err := json.Unmarshal(testStructs(t, dnsFieldNames()), &source); err != nil {
 		t.Fatal(err)
 	}
 	jsonObject(source["resource"])["name"] = surfaceKindSubject(kind)
 
-	return CompileInput{
-		Bootstrap: mustJSON(t, source),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: mustJSON(t, source),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -1802,7 +1777,7 @@ func surfaceKindInput(t *testing.T, kind SurfaceKind) CompileInput {
 // member; under "resources" the generator accepts the file and silently
 // generates nothing.
 func TestCompileEmitsDataSourceUnderDataSourcesMember(t *testing.T) {
-	result, err := Compile(surfaceKindInput(t, DataSource))
+	result, err := compileFixture(t, surfaceKindInput(t, DataSource))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -1829,7 +1804,7 @@ func TestCompileEmitsDataSourceUnderDataSourcesMember(t *testing.T) {
 // emitted under whichever member happens to exist. This must always use a
 // kind that genuinely has no member, or the guarantee goes untested.
 func TestCompileRejectsSurfaceKindsWithoutAnEmissionPath(t *testing.T) {
-	_, err := Compile(surfaceKindInput(t, SurfaceKind("provider_meta")))
+	_, err := compileFixture(t, surfaceKindInput(t, SurfaceKind("provider_meta")))
 	if err == nil || !strings.Contains(err.Error(), "no code specification member") {
 		t.Fatalf("Compile() error = %v, want a missing emission path failure", err)
 	}
@@ -1838,9 +1813,9 @@ func TestCompileRejectsSurfaceKindsWithoutAnEmissionPath(t *testing.T) {
 // The mapping report is keyed by the surface's own kind and name, not by
 // whichever surface happened to compile most recently.
 func TestCompileReportsManagedResourceKind(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: testBootstrap(t, dnsFieldNames()),
-		Policy:    testPolicy(t, dnsFieldNames(), testSpecificationDigest),
+	result, err := compileFixture(t, fixture{
+		Structs: testStructs(t, dnsFieldNames()),
+		Policy:  testPolicy(t, dnsFieldNames()),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -1862,7 +1837,7 @@ func mustJSON(t *testing.T, value any) []byte {
 
 // An SDK field that changes from a slice to a scalar is neither caught by
 // exactly-once accounting (still present, still classified) nor by the
-// source digest (only ever compared against the policy's own copy).
+// anything else before generation.
 func TestCompileRejectsAnOverrideThatChangesCardinality(t *testing.T) {
 	tests := map[string]struct {
 		structural, declared string
@@ -1884,7 +1859,7 @@ func TestCompileRejectsAnOverrideThatChangesCardinality(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			input := scalarOverrideInput(t, test.structural, test.declared)
-			_, err := Compile(input)
+			_, err := compileFixture(t, input)
 			if err == nil {
 				t.Fatal("Compile() accepted an override that changes cardinality")
 			}
@@ -1898,45 +1873,18 @@ func TestCompileRejectsAnOverrideThatChangesCardinality(t *testing.T) {
 
 	// The control: representing one value differently (a number as a
 	// duration string) is established practice, so the rule must not reach it.
-	if _, err := Compile(scalarOverrideInput(t, "number", "string")); err != nil {
+	if _, err := compileFixture(t, scalarOverrideInput(t, "number", "string")); err != nil {
 		t.Fatalf("a scalar-for-scalar override was rejected: %v", err)
-	}
-}
-
-// A bootstrap and a policy that both omit the source they were derived from
-// must not satisfy the binding just because two empty strings compare equal.
-func TestCompileRequiresBothSidesToNameTheirSource(t *testing.T) {
-	input := scalarOverrideInput(t, "string", "")
-	var source map[string]any
-	if err := json.Unmarshal(input.Bootstrap, &source); err != nil {
-		t.Fatal(err)
-	}
-	jsonObject(source["source"])["specification_sha256"] = ""
-	input.Bootstrap = mustJSON(t, source)
-
-	var rules map[string]any
-	if err := json.Unmarshal(input.Policy, &rules); err != nil {
-		t.Fatal(err)
-	}
-	rules["source_specification_sha256"] = ""
-	input.Policy = mustJSON(t, rules)
-
-	_, err := Compile(input)
-	if err == nil {
-		t.Fatal("Compile() accepted a bootstrap and policy that name no source at all")
-	}
-	if !strings.Contains(err.Error(), "must both record the source specification") {
-		t.Fatalf("error %q does not name the missing binding", err)
 	}
 }
 
 // scalarOverrideInput builds a surface whose "value" field is observed as
 // structural and whose policy declares terraform_type declared. An empty
 // declared leaves the policy silent, which is the ordinary case.
-func scalarOverrideInput(t *testing.T, structural, declared string) CompileInput {
+func scalarOverrideInput(t *testing.T, structural, declared string) fixture {
 	t.Helper()
 	names := dnsFieldNames()
-	rules := testPolicyObject(names, testSpecificationDigest)
+	rules := testPolicyObject(names)
 	for _, raw := range jsonArray(rules["fields"]) {
 		field := jsonObject(raw)
 		if field["structural_name"] != "value" {
@@ -1950,7 +1898,7 @@ func scalarOverrideInput(t *testing.T, structural, declared string) CompileInput
 	}
 
 	var source map[string]any
-	if err := json.Unmarshal(testBootstrap(t, names), &source); err != nil {
+	if err := json.Unmarshal(testStructs(t, names), &source); err != nil {
 		t.Fatal(err)
 	}
 	for _, raw := range jsonArray(jsonObject(source["resource"])["fields"]) {
@@ -1959,9 +1907,9 @@ func scalarOverrideInput(t *testing.T, structural, declared string) CompileInput
 			field["type"] = structural
 		}
 	}
-	return CompileInput{
-		Bootstrap: mustJSON(t, source),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: mustJSON(t, source),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -1974,7 +1922,7 @@ func TestCompileEmitsBlocksUnderTheBlocksMember(t *testing.T) {
 		"single_nested_block": "single_nested",
 	} {
 		t.Run(declared, func(t *testing.T) {
-			result, err := Compile(blockInput(t, declared))
+			result, err := compileFixture(t, blockInput(t, declared))
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
@@ -2008,7 +1956,7 @@ func TestCompileEmitsBlocksUnderTheBlocksMember(t *testing.T) {
 
 	// The same field declared as a nested attribute must stay an attribute:
 	// routing on the declaration is the whole point.
-	result, err := Compile(blockInput(t, "single_nested"))
+	result, err := compileFixture(t, blockInput(t, "single_nested"))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -2028,7 +1976,7 @@ func keysOf(m map[string]json.RawMessage) []string {
 
 // blockInput reuses the flattening fixture's observed settings struct, since it
 // is the one object in the fixtures, and declares it as the given type.
-func blockInput(t *testing.T, declared string) CompileInput {
+func blockInput(t *testing.T, declared string) fixture {
 	t.Helper()
 	input := flatteningInput(t, nil)
 
@@ -2066,7 +2014,7 @@ func blockInput(t *testing.T, declared string) CompileInput {
 
 	if declared == "list_nested_block" || declared == "set_nested_block" {
 		var source map[string]any
-		if err := json.Unmarshal(input.Bootstrap, &source); err != nil {
+		if err := json.Unmarshal(input.Structs, &source); err != nil {
 			t.Fatal(err)
 		}
 		for _, raw := range jsonArray(jsonObject(source["resource"])["fields"]) {
@@ -2074,7 +2022,7 @@ func blockInput(t *testing.T, declared string) CompileInput {
 				field["type"] = "array<object>"
 			}
 		}
-		input.Bootstrap = mustJSON(t, source)
+		input.Structs = mustJSON(t, source)
 	}
 	return input
 }
@@ -2096,7 +2044,7 @@ func TestCompileRejectsADispositionOnABlock(t *testing.T) {
 	}
 	input.Policy = mustJSON(t, rules)
 
-	_, err := Compile(input)
+	_, err := compileFixture(t, input)
 	if err == nil {
 		t.Fatal("Compile() accepted a block with a disposition")
 	}
@@ -2111,7 +2059,7 @@ func TestCompileRejectsADispositionOnABlock(t *testing.T) {
 // the same way a grouped member already is: without it, an invented member
 // is indistinguishable from a policy naming a field that doesn't exist.
 func TestCompileAdmitsAnInventedNestedMemberOnlyWhenDeclared(t *testing.T) {
-	withMember := func(member map[string]any) CompileInput {
+	withMember := func(member map[string]any) fixture {
 		input := blockInput(t, "list_nested_block")
 		var rules map[string]any
 		if err := json.Unmarshal(input.Policy, &rules); err != nil {
@@ -2128,7 +2076,7 @@ func TestCompileAdmitsAnInventedNestedMemberOnlyWhenDeclared(t *testing.T) {
 	}
 
 	// Declared, with a type of its own: emitted.
-	result, err := Compile(withMember(map[string]any{
+	result, err := compileFixture(t, withMember(map[string]any{
 		"structural_name": "day_of_week", "terraform_name": "day_of_week",
 		"terraform_type": "string", "disposition": "managed",
 		"invented":  "the controller sends an array of days; the provider presents the first",
@@ -2168,7 +2116,7 @@ func TestCompileAdmitsAnInventedNestedMemberOnlyWhenDeclared(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(withMember(test.member))
+			_, err := compileFixture(t, withMember(test.member))
 			if err == nil {
 				t.Fatal("Compile() succeeded")
 			}
@@ -2199,7 +2147,7 @@ func TestCompileEmitsEachSurfaceKindUnderItsOwnMember(t *testing.T) {
 		Action:          "actions",
 	} {
 		t.Run(string(kind), func(t *testing.T) {
-			result, err := Compile(surfaceKindInput(t, kind))
+			result, err := compileFixture(t, surfaceKindInput(t, kind))
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
@@ -2258,9 +2206,9 @@ func TestCompileEmitsAGroupedMemberBackedByAnObject(t *testing.T) {
 			},
 		})
 	})
-	input.Bootstrap = bootstrapWithObjectMember(t)
+	input.Structs = structsWithObjectMember(t)
 
-	result, err := Compile(input)
+	result, err := compileFixture(t, input)
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -2327,9 +2275,9 @@ func TestCompileRejectsAnUnclassifiedGroupedObjectMember(t *testing.T) {
 			},
 		})
 	})
-	input.Bootstrap = bootstrapWithObjectMember(t)
+	input.Structs = structsWithObjectMember(t)
 
-	_, err := Compile(input)
+	_, err := compileFixture(t, input)
 	if err == nil {
 		t.Fatal("a grouped object member with an undecided field was accepted")
 	}
@@ -2338,12 +2286,12 @@ func TestCompileRejectsAnUnclassifiedGroupedObjectMember(t *testing.T) {
 	}
 }
 
-// bootstrapWithObjectMember adds an observed array<object> the grouping can
+// structsWithObjectMember adds an observed array<object> the grouping can
 // consume, since the shared fixture is all flat fields.
-func bootstrapWithObjectMember(t *testing.T) []byte {
+func structsWithObjectMember(t *testing.T) []byte {
 	t.Helper()
 	var document map[string]any
-	if err := json.Unmarshal(testBootstrap(t, dnsFieldNames()), &document); err != nil {
+	if err := json.Unmarshal(testStructs(t, dnsFieldNames()), &document); err != nil {
 		t.Fatal(err)
 	}
 	resource := jsonObject(document["resource"])
@@ -2362,10 +2310,10 @@ func bootstrapWithObjectMember(t *testing.T) []byte {
 // SDK structs, joined by the conversion. The companion deliberately repeats
 // `port`, since colliding names across structs is the whole reason observed
 // fields are keyed by source and name.
-func companionInput(t *testing.T, mutate func(bootstrap, rules map[string]any)) CompileInput {
+func companionInput(t *testing.T, mutate func(structs, rules map[string]any)) fixture {
 	t.Helper()
 	var document map[string]any
-	if err := json.Unmarshal(testBootstrap(t, dnsFieldNames()), &document); err != nil {
+	if err := json.Unmarshal(testStructs(t, dnsFieldNames()), &document); err != nil {
 		t.Fatal(err)
 	}
 	document["companions"] = []any{map[string]any{
@@ -2376,7 +2324,7 @@ func companionInput(t *testing.T, mutate func(bootstrap, rules map[string]any)) 
 		},
 	}}
 
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	rules["fields"] = append(jsonArray(rules["fields"]),
 		map[string]any{
 			"structural_name": "label", "structural_source": "Sidecar",
@@ -2390,9 +2338,9 @@ func companionInput(t *testing.T, mutate func(bootstrap, rules map[string]any)) 
 	if mutate != nil {
 		mutate(document, rules)
 	}
-	return CompileInput{
-		Bootstrap: mustJSON(t, document),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: mustJSON(t, document),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -2400,7 +2348,7 @@ func companionInput(t *testing.T, mutate func(bootstrap, rules map[string]any)) 
 // of them -- declaring a second struct's fields "invented" would be a lie,
 // since they come off the wire too.
 func TestCompileConsumesACompanionStructsFields(t *testing.T) {
-	result, err := Compile(companionInput(t, nil))
+	result, err := compileFixture(t, companionInput(t, nil))
 	if err != nil {
 		t.Fatalf("Compile() rejected a companion struct: %v", err)
 	}
@@ -2446,7 +2394,7 @@ func TestCompileConsumesACompanionStructsFields(t *testing.T) {
 // The return on this capability: a companion's fields are accounted for, so one
 // nobody classified is refused exactly as the lead struct's are.
 func TestCompileRefusesAnUnclassifiedCompanionField(t *testing.T) {
-	_, err := Compile(companionInput(t, func(_, rules map[string]any) {
+	_, err := compileFixture(t, companionInput(t, func(_, rules map[string]any) {
 		kept := []any{}
 		for _, raw := range jsonArray(rules["fields"]) {
 			field := jsonObject(raw)
@@ -2462,10 +2410,10 @@ func TestCompileRefusesAnUnclassifiedCompanionField(t *testing.T) {
 	}
 }
 
-// Every way a bootstrap could make a qualified name ambiguous, refused.
+// Every way the structs could make a qualified name ambiguous, refused.
 func TestCompileRejectsAmbiguousCompanions(t *testing.T) {
 	tests := map[string]struct {
-		mutate func(bootstrap, rules map[string]any)
+		mutate func(structs, rules map[string]any)
 		want   string
 	}{
 		"the same struct named twice": {
@@ -2473,7 +2421,7 @@ func TestCompileRejectsAmbiguousCompanions(t *testing.T) {
 				document["companions"] = append(jsonArray(document["companions"]),
 					map[string]any{"struct": "Sidecar", "fields": []any{}})
 			},
-			want: `names companion struct "Sidecar" twice`,
+			want: `names SDK struct "Sidecar" twice`,
 		},
 		// "port.label" would then be ambiguous between a companion's field
 		// and a flattening of the lead's own `port`.
@@ -2483,13 +2431,7 @@ func TestCompileRejectsAmbiguousCompanions(t *testing.T) {
 			},
 			want: "same name as an observed field of the lead struct",
 		},
-		"a companion with no struct name": {
-			mutate: func(document, _ map[string]any) {
-				delete(jsonObject(jsonArray(document["companions"])[0]), "struct")
-			},
-			want: "companion has no struct name",
-		},
-		"a policy naming a struct the bootstrap does not carry": {
+		"a policy naming a struct the surface does not project": {
 			mutate: func(_, rules map[string]any) {
 				for _, raw := range jsonArray(rules["fields"]) {
 					field := jsonObject(raw)
@@ -2498,12 +2440,12 @@ func TestCompileRejectsAmbiguousCompanions(t *testing.T) {
 					}
 				}
 			},
-			want: `declares structural_source "Nonexistent", which the bootstrap does not carry; it names only Sidecar`,
+			want: `declares structural_source "Nonexistent", which is not in the policy's sdk_structs; it names only Sidecar`,
 		},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := Compile(companionInput(t, test.mutate))
+			_, err := compileFixture(t, companionInput(t, test.mutate))
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("Compile() error = %v, want %q", err, test.want)
 			}
@@ -2516,7 +2458,7 @@ func TestCompileRejectsAmbiguousCompanions(t *testing.T) {
 // mapping report would say survives, so Compile emits none rather than a
 // technically-valid, permanently-empty artifact.
 func TestCompileEmitsNoMappingReportForAListResource(t *testing.T) {
-	result, err := Compile(surfaceKindInput(t, ListResource))
+	result, err := compileFixture(t, surfaceKindInput(t, ListResource))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -2533,7 +2475,7 @@ func TestCompileEmitsNoMappingReportForAListResource(t *testing.T) {
 func TestCompileKeepsTheMappingReportForNonListSurfaceKinds(t *testing.T) {
 	for _, kind := range []SurfaceKind{ManagedResource, DataSource, Action} {
 		t.Run(string(kind), func(t *testing.T) {
-			result, err := Compile(surfaceKindInput(t, kind))
+			result, err := compileFixture(t, surfaceKindInput(t, kind))
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
@@ -2546,9 +2488,9 @@ func TestCompileKeepsTheMappingReportForNonListSurfaceKinds(t *testing.T) {
 
 // omittedInput builds a dns_record-shaped policy with one field moved from
 // "fields" to the compact "omitted" list, leaving every other field managed.
-func omittedInput(t *testing.T, structuralName string, mutateRules func(rules map[string]any)) CompileInput {
+func omittedInput(t *testing.T, structuralName string, mutateRules func(rules map[string]any)) fixture {
 	t.Helper()
-	rules := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	rules := testPolicyObject(dnsFieldNames())
 	kept := []any{}
 	for _, raw := range jsonArray(rules["fields"]) {
 		if jsonObject(raw)["structural_name"] == structuralName {
@@ -2561,9 +2503,9 @@ func omittedInput(t *testing.T, structuralName string, mutateRules func(rules ma
 	if mutateRules != nil {
 		mutateRules(rules)
 	}
-	return CompileInput{
-		Bootstrap: testBootstrap(t, dnsFieldNames()),
-		Policy:    mustJSON(t, rules),
+	return fixture{
+		Structs: testStructs(t, dnsFieldNames()),
+		Policy:  mustJSON(t, rules),
 	}
 }
 
@@ -2571,7 +2513,7 @@ func omittedInput(t *testing.T, structuralName string, mutateRules func(rules ma
 // out by hand: accepted, and its row dropped from the report the same way
 // withoutOmittedRows drops an object-form omitted row.
 func TestCompileAcceptsACompactOmittedField(t *testing.T) {
-	result, err := Compile(omittedInput(t, "weight", nil))
+	result, err := compileFixture(t, omittedInput(t, "weight", nil))
 	if err != nil {
 		t.Fatalf("Compile() rejected a compact omitted field: %v", err)
 	}
@@ -2590,14 +2532,14 @@ func TestCompileAcceptsACompactOmittedField(t *testing.T) {
 	}
 }
 
-// A compact entry naming a field the bootstrap no longer carries is the
+// A compact entry naming a field the struct no longer carries is the
 // same authoring mistake "fields" catches today -- a field renamed or
 // removed from the SDK with a stale policy entry left behind.
 func TestCompileRefusesAStaleCompactOmittedField(t *testing.T) {
 	input := omittedInput(t, "weight", func(rules map[string]any) {
 		rules["omitted"] = []any{"weight", "removed_field"}
 	})
-	_, err := Compile(input)
+	_, err := compileFixture(t, input)
 	if err == nil || !strings.Contains(err.Error(), `stale policy field "removed_field"`) {
 		t.Fatalf("Compile() error = %v, want a stale policy field failure", err)
 	}
@@ -2611,7 +2553,7 @@ func TestCompileRefusesAFieldInBothOmittedFormsAtOnce(t *testing.T) {
 			"structural_name": "weight", "terraform_name": "weight", "disposition": "omitted",
 		})
 	})
-	_, err := Compile(input)
+	_, err := compileFixture(t, input)
 	if err == nil || !strings.Contains(err.Error(), `duplicate policy field "weight"`) {
 		t.Fatalf("Compile() error = %v, want a duplicate policy field failure", err)
 	}
@@ -2624,7 +2566,7 @@ func TestCompileRefusesAnEmptyCompactOmittedEntry(t *testing.T) {
 	input := omittedInput(t, "weight", func(rules map[string]any) {
 		rules["omitted"] = []any{"weight", ""}
 	})
-	_, err := Compile(input)
+	_, err := compileFixture(t, input)
 	if err == nil || !strings.Contains(err.Error(), `omitted field "" names no structural field`) {
 		t.Fatalf("Compile() error = %v, want the empty-entry failure", err)
 	}
@@ -2635,67 +2577,9 @@ func TestCompileRefusesAnEmptyCompactOmittedEntry(t *testing.T) {
 // one written out in "fields", but only if the compact entry is visible to
 // the check by the time it runs.
 func TestCompileAcceptsASecretCandidateOmittedByTheCompactForm(t *testing.T) {
-	var document map[string]any
-	if err := json.Unmarshal(testBootstrap(t, dnsFieldNames()), &document); err != nil {
-		t.Fatal(err)
-	}
-	for _, raw := range jsonArray(jsonObject(document["resource"])["fields"]) {
-		if jsonObject(raw)["name"] == "key" {
-			jsonObject(raw)["secret_candidate"] = true
-		}
-	}
-	input := omittedInput(t, "key", nil)
-	input.Bootstrap = mustJSON(t, document)
-	if _, err := Compile(input); err != nil {
+	input := omittedInput(t, "x_key", nil)
+	input.Structs = testStructs(t, append(dnsFieldNames(), "x_key"))
+	if _, err := compileFixture(t, input); err != nil {
 		t.Fatalf("Compile() rejected a secret candidate omitted by the compact form: %v", err)
-	}
-}
-
-func TestCompileReturnsATypedDigestMismatch(t *testing.T) {
-	// The dns_record fixture pair the "bootstrap digest mismatch" table case
-	// uses, with the policy's digest shifted one hex digit: still 64 hex
-	// chars, still well formed, just not what the bootstrap carries.
-	bootstrap := testBootstrap(t, dnsFieldNames())
-	staleDigest := "4" + strings.TrimPrefix(testSpecificationDigest, "3")
-	policy := testPolicy(t, dnsFieldNames(), staleDigest)
-
-	_, err := Compile(CompileInput{Bootstrap: bootstrap, Policy: policy})
-
-	var mismatch *DigestMismatchError
-	if !errors.As(err, &mismatch) {
-		t.Fatalf("Compile() error = %v; want *DigestMismatchError so a caller can tell a bump from corruption", err)
-	}
-	if mismatch.Bootstrap == "" || mismatch.Policy == "" || mismatch.Bootstrap == mismatch.Policy {
-		t.Errorf("DigestMismatchError = %+v; both digests must be reported", *mismatch)
-	}
-}
-
-func TestRepinPolicyRewritesExactlyTheDigestLine(t *testing.T) {
-	policy := []byte("{\n  \"resource\": \"unifi_x\",\n  \"source_specification_sha256\": \"" + strings.Repeat("a", 64) + "\",\n  \"fields\": []\n}\n")
-	got, err := RepinPolicy(policy, strings.Repeat("a", 64), strings.Repeat("b", 64))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := bytes.Replace(policy, []byte(strings.Repeat("a", 64)), []byte(strings.Repeat("b", 64)), 1)
-	if !bytes.Equal(got, want) {
-		t.Errorf("RepinPolicy() changed more than the digest:\n%s", got)
-	}
-}
-
-func TestRepinPolicyRefusesWhenTheDigestIsNotExactlyOnce(t *testing.T) {
-	policy := []byte(`{"source_specification_sha256": "` + strings.Repeat("a", 64) + `", "other": "` + strings.Repeat("a", 64) + `"}`)
-	if _, err := RepinPolicy(policy, strings.Repeat("a", 64), strings.Repeat("b", 64)); err == nil {
-		t.Error("RepinPolicy() accepted a policy where the digest text appears twice; it must refuse rather than guess which is the pin")
-	}
-}
-
-func TestWellFormedDigest(t *testing.T) {
-	if !WellFormedDigest(strings.Repeat("0", 64)) {
-		t.Error("64 hex chars is well formed")
-	}
-	for _, bad := range []string{"", "deadbeef", strings.Repeat("g", 64), strings.Repeat("0", 63)} {
-		if WellFormedDigest(bad) {
-			t.Errorf("WellFormedDigest(%q) = true; want false", bad)
-		}
 	}
 }

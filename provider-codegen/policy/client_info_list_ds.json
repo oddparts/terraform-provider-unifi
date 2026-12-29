@@ -1590,6 +1590,8 @@
     }
   ],
   "resource": "unifi_client_info_list",
-  "source_specification_sha256": "1914052d01abd445157a79ee884bd38617d15183da71a9476b629809631a7723",
+  "sdk_structs": [
+    "ClientInfo"
+  ],
   "surface_kind": "data_source"
 }

@@ -73,6 +73,8 @@
     }
   ],
   "resource": "unifi_firewall_group",
-  "source_specification_sha256": "d77c4e2207a20071e03b7c6856d8e73a9191c9dab416d4f69fc2f2516b1fba71",
+  "sdk_structs": [
+    "FirewallGroup"
+  ],
   "surface_kind": "data_source"
 }

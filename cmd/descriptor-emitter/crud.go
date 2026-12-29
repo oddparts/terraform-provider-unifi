@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"text/template"
-
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/sdkshape"
 )
 
 // crudTemplate is the whole descriptor a plain-CRUD resource needs: a Spec
@@ -82,15 +80,15 @@ func {{.Stem}}PatchBackend(client *ui.ApiClient) resourcekit.Patcher[{{.Model}},
 // for this struct exist and operate on it, and the struct carries the name
 // the list displays and filters by.
 func renderCRUD(
-	b *bytes.Buffer, s surface, doc *mapping, sdk *sdkshape.Package, model, sdkType string,
+	b *bytes.Buffer, s surface, doc *mapping, model, sdkType string,
 	imports map[string]string,
 ) error {
 	for _, verb := range []string{"Create", "Get"} {
-		if root, ok := sdk.RootFor([]string{verb + doc.SDKStruct}); !ok || root != doc.SDKStruct {
+		if _, returns := clientReturns(verb+doc.SDKStruct, doc.SDKStruct); !returns {
 			return fmt.Errorf("the SDK has no %s%s operating on %s", verb, doc.SDKStruct, doc.SDKStruct)
 		}
 	}
-	members, _ := sdk.Members(doc.SDKStruct)
+	members, _ := sdkMembers("unifi", doc.SDKStruct)
 	if _, ok := members["name"]; !ok {
 		return fmt.Errorf("%s has no name member to list by", doc.SDKStruct)
 	}

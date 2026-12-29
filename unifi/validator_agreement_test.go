@@ -11,8 +11,8 @@ package unifi
 // surface's lead struct), the policy files (which relate wire names to
 // snapshot paths) and the schema snapshot -- rather than by asking the
 // compiler, which would agree with itself by construction. The constraint
-// tables are read from the pinned SDK, the same module the bootstraps are
-// derived from; nested struct types are resolved by reflecting over the
+// tables are read from the pinned SDK, the same module the compiler
+// reads; nested struct types are resolved by reflecting over the
 // SDK's own types, so the (Go type, wire) key each lookup uses is the
 // SDK's, not a guessed naming convention.
 //
@@ -385,8 +385,8 @@ func structFieldByWire(structType reflect.Type, wire string) (reflect.StructFiel
 	return reflect.StructField{}, false
 }
 
-// resolveFieldShape classifies one SDK struct field the way the bootstrap
-// does: a scalar kind, a collection of scalars with its element kind, or a
+// resolveFieldShape classifies one SDK struct field the way go-unifi's
+// meta package does: a scalar kind, a collection of scalars with its element kind, or a
 // struct (possibly a slice of structs) to recurse into.
 func resolveFieldShape(fieldType reflect.Type) (kind, element string, nested reflect.Type) {
 	for fieldType.Kind() == reflect.Pointer {
@@ -424,8 +424,7 @@ func resolveFieldShape(fieldType reflect.Type) (kind, element string, nested ref
 
 // lookupConstraint keys the SDK's constraint tables by Go type name and
 // wire, choosing the table by the type's own package and applying the
-// settings table's "Setting" key prefix fallback the same way
-// cmd/sdk-bootstrap does.
+// settings table's "Setting" key prefix fallback.
 func lookupConstraint(structType reflect.Type, wire string) (ui.FieldConstraint, bool) {
 	name := structType.Name()
 	if strings.HasSuffix(structType.PkgPath(), "/unifi/settings") {

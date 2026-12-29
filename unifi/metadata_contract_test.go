@@ -18,18 +18,18 @@ import (
 // against metadatacontract.FrozenTypeNames.
 //
 // It is not subsumed by TestEveryGeneratedSurfaceIsServedUnderItsDeclaredName,
-// which compares the SET of served names against the SET the go:generate
-// directives declare. Two facts a set can't see live only here: a
+// which compares the SET of served names against the SET the
+// policies declare. Two facts a set can't see live only here: a
 // receiver swapping names with another receiver (unifi_ap_group is served by
-// both a resource and a data source), and a surface renamed in the directive
+// both a resource and a data source), and a surface renamed in the policy
 // and in Metadata together, which keeps the sets agreeing despite being a
 // practitioner-visible break.
 func TestEverySurfaceServesItsFrozenTypeName(t *testing.T) {
 	served := servedSurfaces(t)
 
 	// The provider serves a name too. Added here, not in servedSurfaces: the
-	// agreement check compares against go:generate directives, and no
-	// directive declares the provider.
+	// agreement check compares against the policies, and no
+	// policy declares the provider.
 	ctx := context.Background()
 	providerResponse := &fwprovider.MetadataResponse{}
 	rootProvider := &unifiProvider{}
@@ -117,7 +117,7 @@ func TestEverySurfaceServesItsFrozenTypeName(t *testing.T) {
 //
 // Returns the registered surfaces only, not the provider: servedTypeNames
 // shares this enumerator, and adding the provider here would report a
-// surface nobody broke there (no go:generate directive declares "unifi").
+// surface nobody broke there (no policy declares "unifi").
 func servedSurfaces(t *testing.T) map[string]string {
 	t.Helper()
 	ctx := context.Background()

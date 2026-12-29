@@ -6,8 +6,7 @@ import (
 )
 
 // deriveSensitive folds the controller's own sensitivity verdict into one
-// attribute body: a field cmd/sdk-bootstrap marked sensitive (its leaf wire
-// name is declared for its struct's collection) is emitted with
+// attribute body: a field go-unifi marks sensitive is emitted with
 // "sensitive": true, so the fact lives in the SDK's exported declaration and
 // nowhere else. A hand-set "sensitive" on such a field is refused rather
 // than silently shadowed, exactly as a hand validator of a derivable kind

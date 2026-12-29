@@ -7,22 +7,8 @@ import (
 	"strings"
 
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/cmdio"
+	"oddparts.dev/go-unifi/meta"
 )
-
-// measuredRange is one field's measured integer span: the smallest and
-// largest value a create stored as written, each with its outside neighbour
-// refused.
-type measuredRange struct {
-	Min int64
-	Max int64
-}
-
-// artifactRange mirrors one entry of a release's writes.<Type>.ranges. Both
-// bounds are pointers so a missing one is refused rather than read as zero.
-type artifactRange struct {
-	Min *int64 `json:"min"`
-	Max *int64 `json:"max"`
-}
 
 // behaviorRanges resolves the artifact's measured ranges for the surface's
 // lead struct, keyed by the dotted structural path the policy build uses
@@ -32,53 +18,43 @@ type artifactRange struct {
 // smallest maximum. A field that some serving release publishes no range for
 // gets none, and a notice says which releases left it out. A path the
 // catalog does not observe is refused, as an unobserved min_items path is.
-// Nil when there is no artifact or the surface never writes.
+// Nil when the surface never writes.
 func behaviorRanges(
-	behavior []byte,
+	releases []behaviorRelease,
 	kind SurfaceKind,
 	surface string,
-	source bootstrap,
-	sourceFields map[string]bootstrapField,
-) (map[string]measuredRange, []string, error) {
-	releases, err := decodeBehaviorReleases(behavior)
-	if err != nil || kind != ManagedResource {
-		return nil, nil, err
+	source projection,
+	sourceFields map[string]meta.FieldMeta,
+) (map[string]meta.Range, []string, error) {
+	if kind != ManagedResource {
+		return nil, nil, nil
 	}
 	serving := servingReleases(releases, source)
-	perRelease := make([]map[string]measuredRange, len(serving))
+	perRelease := make([]map[string]meta.Range, len(serving))
 	wires := map[string]struct{}{}
 	for i, release := range serving {
-		perRelease[i] = map[string]measuredRange{}
-		for wire, raw := range release.facts.Writes[leadBehaviorKey(source)].Ranges {
-			var bounds artifactRange
-			if err := decodeJSON("range of "+source.Resource.Struct+"."+wire, raw, &bounds, true); err != nil {
-				return nil, nil, err
-			}
-			if bounds.Min == nil || bounds.Max == nil {
-				return nil, nil, fmt.Errorf(
-					"the behaviour artifact for %s records a range on %q of %s without both bounds",
-					release.release, wire, source.Resource.Struct)
-			}
-			if *bounds.Min > *bounds.Max {
+		perRelease[i] = map[string]meta.Range{}
+		for wire, bounds := range release.facts.Writes[source.Lead.Name].Ranges {
+			if bounds.Min > bounds.Max {
 				return nil, nil, fmt.Errorf(
 					"the behaviour artifact for %s records a range on %q of %s whose minimum %d exceeds its maximum %d",
-					release.release, wire, source.Resource.Struct, *bounds.Min, *bounds.Max)
+					release.release, wire, source.Lead.GoType, bounds.Min, bounds.Max)
 			}
 			if !requiredWireObserved(sourceFields, "", wire) {
 				return nil, nil, fmt.Errorf(
 					"the behaviour artifact records a range on %q of %s, but the catalog does not "+
-						"observe that field; the artifact and the bootstrap disagree",
-					wire, source.Resource.Struct)
+						"observe that field; the facts and the structs disagree",
+					wire, source.Lead.GoType)
 			}
-			perRelease[i][wire] = measuredRange{Min: *bounds.Min, Max: *bounds.Max}
+			perRelease[i][wire] = bounds
 			wires[wire] = struct{}{}
 		}
 	}
 
 	var notices []string
-	resolved := map[string]measuredRange{}
+	resolved := map[string]meta.Range{}
 	for _, wire := range cmdio.SortedKeys(wires) {
-		var span measuredRange
+		var span meta.Range
 		var published, missing []string
 		for i, release := range serving {
 			bounds, ok := perRelease[i][wire]
@@ -98,20 +74,20 @@ func behaviorRanges(
 			notices = append(notices, fmt.Sprintf(
 				"%s: measured range on %q is published for release %s but not %s, which also serves %s; "+
 					"no range validator was derived",
-				surface, wire, strings.Join(published, ", "), strings.Join(missing, ", "), source.Resource.Struct))
+				surface, wire, strings.Join(published, ", "), strings.Join(missing, ", "), source.Lead.GoType))
 			continue
 		}
 		if span.Min > span.Max {
 			return nil, nil, fmt.Errorf(
 				"the measured ranges on %q of %s do not overlap across releases %s; "+
 					"no value validates against all of them",
-				wire, source.Resource.Struct, strings.Join(published, ", "))
+				wire, source.Lead.GoType, strings.Join(published, ", "))
 		}
 		path := strings.ReplaceAll(wire, "[]", "")
 		if _, duplicate := resolved[path]; duplicate {
 			return nil, nil, fmt.Errorf(
 				"the behaviour artifact records two ranges of %s that resolve to the field %q",
-				source.Resource.Struct, path)
+				source.Lead.GoType, path)
 		}
 		resolved[path] = span
 	}
@@ -125,7 +101,7 @@ func behaviorRanges(
 // field tree.
 type rangeWalk struct {
 	surface string
-	ranges  map[string]measuredRange
+	ranges  map[string]meta.Range
 	// settled records every path the walk decided, applied or not, so the
 	// caller can name a range whose field the walk never reached.
 	settled map[string]bool
@@ -145,7 +121,7 @@ type rangeWalk struct {
 // nothing when the bounds agree and is refused when they differ; a hand
 // Between in policy is refused as every derived validator refuses its hand
 // twin.
-func applyRangeValidators(walk rangeWalk, fields []fieldPolicy, observed []bootstrapField, prefix string) error {
+func applyRangeValidators(walk rangeWalk, fields []fieldPolicy, observed []meta.FieldMeta, prefix string) error {
 	for i := range fields {
 		field := &fields[i]
 		if field.StructuralName == "" || field.StructuralSource != "" {
@@ -174,7 +150,7 @@ func applyRangeValidators(walk rangeWalk, fields []fieldPolicy, observed []boots
 	return nil
 }
 
-func applyRangeValidator(walk rangeWalk, field *fieldPolicy, structural bootstrapField, path string, span measuredRange) error {
+func applyRangeValidator(walk rangeWalk, field *fieldPolicy, structural meta.FieldMeta, path string, span meta.Range) error {
 	owner := walk.surface + "." + path
 	terraformType := field.TerraformType
 	if terraformType == "" {
@@ -232,7 +208,7 @@ func applyRangeValidator(walk rangeWalk, field *fieldPolicy, structural bootstra
 // rangeNotices names each measured range the walk never reached: a field the
 // policy omits, claims, groups or flattens has no single attribute to carry
 // the validator.
-func rangeNotices(surface string, ranges map[string]measuredRange, settled map[string]bool) []string {
+func rangeNotices(surface string, ranges map[string]meta.Range, settled map[string]bool) []string {
 	var paths []string
 	for path := range ranges {
 		if !settled[path] {

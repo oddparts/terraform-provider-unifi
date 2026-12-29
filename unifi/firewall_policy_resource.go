@@ -141,11 +141,11 @@ func (r *firewallPolicyKitResource) ConfigValidators(
 	return []resource.ConfigValidator{&firewallPolicyProtocolIPVersionConfigValidator{}}
 }
 
-//go:generate go run ../cmd/firewall-capability-gen -behavior ../provider-codegen/bootstrap/behavior.json -output ../internal/generated/firewallcapability/matrix_gen.go
+//go:generate go run ../cmd/firewall-capability-gen -output ../internal/generated/firewallcapability/matrix_gen.go
 
 // firewallPolicyProtocolAllowedForIPVersion answers whether the controller
 // accepts protocol under ipVersion, read from the capability matrix generated
-// out of the behaviour artifact (firewallcapability.Matrix). The matrix keys
+// from go-unifi's measurements (firewallcapability.Matrix). The matrix keys
 // each protocol -- name or numeric form -- by ip_version, exactly as the
 // go-unifi lane measured it against a live controller across 10.4.57, 10.5.67
 // and 10.6.101. A pair the matrix never measured returns true: this provider

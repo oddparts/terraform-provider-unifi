@@ -4,13 +4,6 @@ package unifi
 // whole descriptor into setting_netflow_descriptor_gen.go. All eleven of
 // settings.Netflow's own fields are modelled; none is omitted.
 //
-// Netflow's bootstrap fields carry no captured FieldConstraints (the lookup key
-// is "SettingNetflow", not the bare "Netflow" the bootstrap walks a document
-// under -- see setting_global_switch_descriptor.go's own comment for the
-// mechanism), so sampling_mode's OneOf, port/sampling_rate's Between and
-// version's OneOf are hand-transcribed in provider-codegen/policy/setting.json
-// rather than compiler-derived.
-//
 // Five of netflow's six Int64PtrFields carry a controller-published pattern;
 // checked one at a time against a literal "0":
 //   - engine_id: `^$|[1-9][0-9]*` -- rejects "0" (the digit class starts at

@@ -222,6 +222,8 @@
     }
   ],
   "resource": "unifi_device",
-  "source_specification_sha256": "db8af8e6bb67e7cbe377817ccf8650884711b531f570aa4132cff7917139ae5f",
+  "sdk_structs": [
+    "Device"
+  ],
   "surface_kind": "data_source"
 }

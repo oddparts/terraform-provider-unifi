@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/sdkshape"
+	"oddparts.dev/go-unifi/meta"
 )
 
 func TestDeriveKindCoversScalars(t *testing.T) {
@@ -34,10 +34,10 @@ func TestDeriveKindCoversScalars(t *testing.T) {
 }
 
 func TestRenderBranchSetsEachWireFromThePolicy(t *testing.T) {
-	members := map[string]sdkshape.Member{
-		"purpose":  {GoName: "Purpose", String: true},
-		"vpn_type": {GoName: "VPNType", String: true},
-		"enabled":  {GoName: "Enabled"},
+	members := map[string]meta.FieldMeta{
+		"purpose":  {GoName: "Purpose", Type: "string"},
+		"vpn_type": {GoName: "VPNType", Type: "string"},
+		"enabled":  {GoName: "Enabled", Type: "bool"},
 	}
 	doc := &mapping{Branch: map[string]string{"vpn_type": "wireguard-client", "purpose": "vpn-client"}}
 	var b bytes.Buffer
@@ -65,10 +65,6 @@ func TestRenderBranchSetsEachWireFromThePolicy(t *testing.T) {
 
 // Every generated surface writes through a typed patch.
 func TestEmitWritesThePatch(t *testing.T) {
-	sdk, err := sdkshape.Load(goUnifiPackage, goUnifiSettingsPackage)
-	if err != nil {
-		t.Fatal(err)
-	}
 	for name, want := range map[string][]string{
 		"dhcp_option": {
 			"func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Code }),",
@@ -92,7 +88,7 @@ func TestEmitWritesThePatch(t *testing.T) {
 			s := surfaces[at]
 			s.replaces = s.section == ""
 			dir := t.TempDir()
-			if err := emit(t.Context(), s, sdk, filepath.Join("..", "..", "provider-codegen", "generated"), dir); err != nil {
+			if err := emit(t.Context(), s, filepath.Join("..", "..", "provider-codegen", "generated"), dir); err != nil {
 				t.Fatal(err)
 			}
 			raw, err := os.ReadFile(filepath.Join(dir, name+"_descriptor_gen.go"))

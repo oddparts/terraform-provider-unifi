@@ -9,10 +9,10 @@ import (
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
 )
 
-// oneOfBootstrap builds the dns_record bootstrap fixture with one field's
+// oneOfStructs builds the dns_record structs with one field's
 // constraint attached -- the three derivation paths turn on that one field,
-// so the rest of the surface stays the plain testBootstrap shape.
-func oneOfBootstrap(t *testing.T, field string, constraint map[string]any) []byte {
+// so the rest of the surface stays the plain testStructs shape.
+func oneOfStructs(t *testing.T, field string, constraint map[string]any) []byte {
 	t.Helper()
 	names := dnsFieldNames()
 	switch field {
@@ -41,13 +41,6 @@ func oneOfBootstrap(t *testing.T, field string, constraint map[string]any) []byt
 		fields = append(fields, entry)
 	}
 	return mustJSON(t, map[string]any{
-		"format_version": 1,
-		"source": map[string]any{
-			"repository":           "oddparts.dev/go-unifi",
-			"version":              "v1.103.0",
-			"commit":               "e255518385e0104eb838be56c2a491de158f3194",
-			"specification_sha256": testSpecificationDigest,
-		},
 		"resource": map[string]any{
 			"name":   "unifi_dns_record",
 			"fields": fields,
@@ -60,7 +53,7 @@ func oneOfBootstrap(t *testing.T, field string, constraint map[string]any) []byt
 // suppression marker without hand-authoring the whole policy.
 func oneOfPolicy(t *testing.T, field string, mutate func(attribute map[string]any)) []byte {
 	t.Helper()
-	document := testPolicyObject(dnsFieldNames(), testSpecificationDigest)
+	document := testPolicyObject(dnsFieldNames())
 	for _, raw := range jsonArray(document["fields"]) {
 		entry := jsonObject(raw)
 		if entry["structural_name"] != field {
@@ -80,7 +73,7 @@ func oneOfPolicy(t *testing.T, field string, mutate func(attribute map[string]an
 // mutate to its attribute.
 func elementPolicy(t *testing.T, field, terraformType, elementKind string, mutate func(attribute map[string]any)) []byte {
 	t.Helper()
-	document := testPolicyObject(append(dnsFieldNames(), field), testSpecificationDigest)
+	document := testPolicyObject(append(dnsFieldNames(), field))
 	for _, raw := range jsonArray(document["fields"]) {
 		entry := jsonObject(raw)
 		if entry["structural_name"] != field {
@@ -134,7 +127,7 @@ func oneOfAttributeValidators(t *testing.T, spec []byte, terraformType, name str
 }
 
 // TestCompileDerivesOneOfFromConstraint is the positive-control path: no
-// hand OneOf in policy, the bootstrap field carries a constraint, the
+// hand OneOf in policy, the SDK field carries a constraint, the
 // compiler emits the same shape the hand-transcribed form used to.
 func TestCompileDerivesOneOfFromConstraint(t *testing.T) {
 	tests := map[string]struct {
@@ -154,7 +147,7 @@ func TestCompileDerivesOneOfFromConstraint(t *testing.T) {
 		"int64": {
 			field:          "weight",
 			terraformType:  "int64",
-			constraint:     map[string]any{"int64_values": []int64{0, 1, 2}},
+			constraint:     map[string]any{"Int64Values": []int64{0, 1, 2}},
 			wantDefinition: `int64validator.OneOf(0, 1, 2)`,
 			wantImport:     "github.com/hashicorp/terraform-plugin-framework-validators/int64validator",
 		},
@@ -162,9 +155,9 @@ func TestCompileDerivesOneOfFromConstraint(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			result, err := Compile(CompileInput{
-				Bootstrap: oneOfBootstrap(t, test.field, test.constraint),
-				Policy:    oneOfPolicy(t, test.field, nil),
+			result, err := compileFixture(t, fixture{
+				Structs: oneOfStructs(t, test.field, test.constraint),
+				Policy:  oneOfPolicy(t, test.field, nil),
 			})
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
@@ -186,13 +179,13 @@ func TestCompileDerivesOneOfFromConstraint(t *testing.T) {
 }
 
 // TestCompileRefusesAHandOneOfShadowingAConstraint is the refusal path: a
-// hand OneOf is still present in policy for a field the bootstrap also
+// hand OneOf is still present in policy for a field the SDK also
 // constrains. The compiler must fail closed rather than silently keep the
 // (possibly stale) hand-transcribed set, and must name the surface, the
 // field, and both value sets so the fix is obvious from the message alone.
 func TestCompileRefusesAHandOneOfShadowingAConstraint(t *testing.T) {
-	_, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "record_type", map[string]any{"values": []string{"A", "CNAME", "TXT"}}),
+	_, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "record_type", map[string]any{"values": []string{"A", "CNAME", "TXT"}}),
 		Policy: oneOfPolicy(t, "record_type", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -226,8 +219,8 @@ func TestCompileRefusesAHandOneOfShadowingAConstraint(t *testing.T) {
 // emitted attribute must carry no validators at all -- "none" is a marker
 // for the compiler, not a value the generator understands.
 func TestCompileSuppressesDerivationWhenValidatorsIsNone(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "record_type", map[string]any{"values": []string{"A", "CNAME", "TXT"}}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "record_type", map[string]any{"values": []string{"A", "CNAME", "TXT"}}),
 		Policy: oneOfPolicy(t, "record_type", func(attribute map[string]any) {
 			attribute["validators"] = "none"
 		}),
@@ -249,8 +242,8 @@ func TestCompileSuppressesDerivationWhenValidatorsIsNone(t *testing.T) {
 // exactly as it is, and the derived OneOf is appended beside it rather than
 // replacing the list.
 func TestCompileAppendsDerivedOneOfBesideAHandNonOneOfValidator(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "weight", map[string]any{"int64_values": []int64{0, 1, 2}}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "weight", map[string]any{"Int64Values": []int64{0, 1, 2}}),
 		Policy: oneOfPolicy(t, "weight", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -284,7 +277,7 @@ func TestCompileAppendsDerivedOneOfBesideAHandNonOneOfValidator(t *testing.T) {
 }
 
 // TestCompileDerivesRegexMatchesFromConstraint is RegexMatches' positive
-// control: a bootstrap field carries a pattern and no value set, policy has
+// control: an SDK field carries a pattern and no value set, policy has
 // no hand validator, the compiler derives a controllerregex.Matches call from
 // it -- the pattern verbatim, no anchoring or rewriting in this file, plus
 // exactly the one import that expression needs. The pattern mirrors
@@ -293,9 +286,9 @@ func TestCompileAppendsDerivedOneOfBesideAHandNonOneOfValidator(t *testing.T) {
 // about.
 func TestCompileDerivesRegexMatchesFromConstraint(t *testing.T) {
 	pattern := `[^\"\' ]+`
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": pattern}),
-		Policy:    oneOfPolicy(t, "key", nil),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": pattern}),
+		Policy:  oneOfPolicy(t, "key", nil),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -321,12 +314,12 @@ func TestCompileDerivesRegexMatchesFromConstraint(t *testing.T) {
 
 // TestCompileRefusesAHandRegexMatchesShadowingAConstraint is the refusal
 // path: a hand RegexMatches is still present in policy for a field the
-// bootstrap also constrains via a pattern. The compiler must fail closed
+// SDK also constrains via a pattern. The compiler must fail closed
 // rather than silently keep the hand-transcribed expression, and must name
 // the surface, the field, and both expressions.
 func TestCompileRefusesAHandRegexMatchesShadowingAConstraint(t *testing.T) {
-	_, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": ".{1,128}"}),
+	_, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": ".{1,128}"}),
 		Policy: oneOfPolicy(t, "key", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -361,8 +354,8 @@ func TestCompileRefusesAHandRegexMatchesShadowingAConstraint(t *testing.T) {
 // field out of derivation. The emitted attribute must carry no validators
 // at all, same as the OneOf suppression path.
 func TestCompileSuppressesRegexDerivationWhenValidatorsIsNone(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": ".{1,128}"}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": ".{1,128}"}),
 		Policy: oneOfPolicy(t, "key", func(attribute map[string]any) {
 			attribute["validators"] = "none"
 		}),
@@ -390,9 +383,9 @@ func TestCompileSuppressesRegexDerivationWhenValidatorsIsNone(t *testing.T) {
 // than let a bad build panic at runtime.
 func TestCompileRefusesAPatternControllerregexCannotCompile(t *testing.T) {
 	pattern := `[\s]+`
-	_, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": pattern}),
-		Policy:    oneOfPolicy(t, "key", nil),
+	_, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": pattern}),
+		Policy:  oneOfPolicy(t, "key", nil),
 	})
 	if err == nil {
 		t.Fatal("Compile() error = nil, want a refusal naming the uncompilable pattern")
@@ -426,8 +419,8 @@ func TestCompileRefusesAPatternControllerregexCannotCompile(t *testing.T) {
 // know this fallback exists.
 func TestCompileSkipsAnUncompilablePatternAlreadyCoveredByAHandValidator(t *testing.T) {
 	pattern := `[\S]{1,10}`
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": pattern}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": pattern}),
 		Policy: oneOfPolicy(t, "key", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -464,8 +457,8 @@ func TestCompileSkipsAnUncompilablePatternAlreadyCoveredByAHandValidator(t *test
 // is, and the derived RegexMatches is appended beside it. Many real
 // attributes carry both today.
 func TestCompileAppendsDerivedRegexMatchesBesideAHandNonRegexValidator(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "value", map[string]any{"pattern": ".{1,256}"}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "value", map[string]any{"pattern": ".{1,256}"}),
 		Policy: oneOfPolicy(t, "value", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -521,8 +514,8 @@ func TestCompileAppendsDerivedRegexMatchesBesideAHandNonRegexValidator(t *testin
 // (a Computed-only attribute is never configured, so no example ever sets
 // it). Keying on the attribute's own custom_type instead closes that gap.
 func TestCompileSkipsPatternDerivationForAGoDurationTypedAttribute(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "value", map[string]any{"pattern": "[0-9]{1,4}"}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "value", map[string]any{"pattern": "[0-9]{1,4}"}),
 		Policy: oneOfPolicy(t, "value", func(attribute map[string]any) {
 			attribute["custom_type"] = map[string]any{
 				"import": map[string]any{
@@ -553,8 +546,8 @@ func TestCompileSkipsPatternDerivationForAGoDurationTypedAttribute(t *testing.T)
 // hand validator's presence is not the condition -- but its outcome must be
 // the same as before: the hand validator survives untouched.
 func TestCompileSkipsPatternDerivationForAGoDurationTypedAttributeWithAHandValidator(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "value", map[string]any{"pattern": "[0-9]{1,4}"}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "value", map[string]any{"pattern": "[0-9]{1,4}"}),
 		Policy: oneOfPolicy(t, "value", func(attribute map[string]any) {
 			attribute["custom_type"] = map[string]any{
 				"import": map[string]any{
@@ -602,9 +595,9 @@ func TestCompileSkipsPatternDerivationForAGoDurationTypedAttributeWithAHandValid
 // cover it; see TestAnchoredPatternRejectsATrailingNewline there).
 func TestCompileEmitsAnAlreadyAnchoredPatternVerbatim(t *testing.T) {
 	pattern := `^.{0,256}$`
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": pattern}),
-		Policy:    oneOfPolicy(t, "key", nil),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": pattern}),
+		Policy:  oneOfPolicy(t, "key", nil),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -632,9 +625,9 @@ func TestCompileEmitsAnAlreadyAnchoredPatternVerbatim(t *testing.T) {
 // task only changed which engine enforces it.
 func TestCompileEmitsAPatternThatStillRejectsALeadingSpace(t *testing.T) {
 	pattern := `[^\"\' ]+`
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": pattern}),
-		Policy:    oneOfPolicy(t, "key", nil),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": pattern}),
+		Policy:  oneOfPolicy(t, "key", nil),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -675,9 +668,9 @@ func TestCompileEmitsAPatternThatStillRejectsALeadingSpace(t *testing.T) {
 // rewriting in this package) is what forces the full match now.
 func TestCompileEmitsAnUnparenthesizedTopLevelAlternationThatStillForcesAFullMatch(t *testing.T) {
 	pattern := `^A|B$`
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": pattern}),
-		Policy:    oneOfPolicy(t, "key", nil),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": pattern}),
+		Policy:  oneOfPolicy(t, "key", nil),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -717,9 +710,9 @@ func TestCompileEmitsAnUnparenthesizedTopLevelAlternationThatStillForcesAFullMat
 // controllerregex.Compile's job.
 func TestCompileLeavesSelfAnchoredTopLevelBranchesUnwrapped(t *testing.T) {
 	pattern := `^(0|[1-9]|1[0-9]|2[0-9]|3[0-2])$|^$`
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": pattern}),
-		Policy:    oneOfPolicy(t, "key", nil),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": pattern}),
+		Policy:  oneOfPolicy(t, "key", nil),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -746,19 +739,19 @@ func TestCompileDerivesBetweenFromConstraint(t *testing.T) {
 		wantDefinition string
 	}{
 		"positive": {
-			constraint:     map[string]any{"pattern": "[1-9][0-9]{0,4}", "min": 1, "max": 99999, "has_bounds": true},
+			constraint:     map[string]any{"pattern": "[1-9][0-9]{0,4}", "min": 1, "max": 99999, "HasBounds": true},
 			wantDefinition: "int64validator.Between(1, 99999)",
 		},
 		"negative": {
-			constraint:     map[string]any{"pattern": "-90|-89", "min": -90, "max": -70, "has_bounds": true},
+			constraint:     map[string]any{"pattern": "-90|-89", "min": -90, "max": -70, "HasBounds": true},
 			wantDefinition: "int64validator.Between(-90, -70)",
 		},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			result, err := Compile(CompileInput{
-				Bootstrap: oneOfBootstrap(t, "port", test.constraint),
-				Policy:    oneOfPolicy(t, "port", nil),
+			result, err := compileFixture(t, fixture{
+				Structs: oneOfStructs(t, "port", test.constraint),
+				Policy:  oneOfPolicy(t, "port", nil),
 			})
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
@@ -785,8 +778,8 @@ func TestCompileDerivesBetweenFromConstraint(t *testing.T) {
 // transcription error this derivation actually caught (65535 where the
 // controller accepts 99999).
 func TestCompileRefusesAHandBetweenShadowingAConstraint(t *testing.T) {
-	_, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "port", map[string]any{"pattern": "[1-9][0-9]{0,4}", "min": 1, "max": 99999, "has_bounds": true}),
+	_, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "port", map[string]any{"pattern": "[1-9][0-9]{0,4}", "min": 1, "max": 99999, "HasBounds": true}),
 		Policy: oneOfPolicy(t, "port", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -821,9 +814,9 @@ func TestCompileRefusesAHandBetweenShadowingAConstraint(t *testing.T) {
 // form, is what a string attribute can enforce, and that path already
 // claims it.
 func TestCompileDoesNotDeriveBetweenForAStringTypedAttribute(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "value", map[string]any{"pattern": "[1-9][0-9]{0,4}", "min": 1, "max": 99999, "has_bounds": true}),
-		Policy:    oneOfPolicy(t, "value", nil),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "value", map[string]any{"pattern": "[1-9][0-9]{0,4}", "min": 1, "max": 99999, "HasBounds": true}),
+		Policy:  oneOfPolicy(t, "value", nil),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -844,9 +837,9 @@ func TestCompileDoesNotDeriveBetweenForAStringTypedAttribute(t *testing.T) {
 // derived LengthBetween must be the attribute's ONLY validator -- deriving
 // the pattern beside it would state the same controller rule twice.
 func TestCompileDerivesLengthBetweenFromConstraint(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": ".{1,128}", "min_length": 1, "max_length": 128, "has_length": true}),
-		Policy:    oneOfPolicy(t, "key", nil),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": ".{1,128}", "MinLength": 1, "MaxLength": 128, "HasLength": true}),
+		Policy:  oneOfPolicy(t, "key", nil),
 	})
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
@@ -870,8 +863,8 @@ func TestCompileDerivesLengthBetweenFromConstraint(t *testing.T) {
 // LengthAtLeast and LengthAtMost, since a hand transcription of any of them
 // restates bounds the SDK now exports.
 func TestCompileRefusesAHandLengthValidatorShadowingAConstraint(t *testing.T) {
-	_, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "key", map[string]any{"pattern": ".{1,128}", "min_length": 1, "max_length": 128, "has_length": true}),
+	_, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "key", map[string]any{"pattern": ".{1,128}", "MinLength": 1, "MaxLength": 128, "HasLength": true}),
 		Policy: oneOfPolicy(t, "key", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -934,7 +927,7 @@ func TestCompileDerivesElementValidatorsForCollections(t *testing.T) {
 			field:          "tags",
 			terraformType:  "list",
 			elementKind:    "string",
-			constraint:     map[string]any{"pattern": ".{1,64}", "min_length": 1, "max_length": 64, "has_length": true},
+			constraint:     map[string]any{"pattern": ".{1,64}", "MinLength": 1, "MaxLength": 64, "HasLength": true},
 			wantDefinition: "listvalidator.ValueStringsAre(stringvalidator.LengthBetween(1, 64))",
 			wantImports: []string{
 				"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator",
@@ -945,7 +938,7 @@ func TestCompileDerivesElementValidatorsForCollections(t *testing.T) {
 			field:          "ports",
 			terraformType:  "list",
 			elementKind:    "int64",
-			constraint:     map[string]any{"int64_values": []int64{20, 40, 80, 160}},
+			constraint:     map[string]any{"Int64Values": []int64{20, 40, 80, 160}},
 			wantDefinition: "listvalidator.ValueInt64sAre(int64validator.OneOf(20, 40, 80, 160))",
 			wantImports: []string{
 				"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator",
@@ -956,7 +949,7 @@ func TestCompileDerivesElementValidatorsForCollections(t *testing.T) {
 			field:          "ports",
 			terraformType:  "list",
 			elementKind:    "int64",
-			constraint:     map[string]any{"pattern": "[1-9]", "min": 1, "max": 56, "has_bounds": true},
+			constraint:     map[string]any{"pattern": "[1-9]", "min": 1, "max": 56, "HasBounds": true},
 			wantDefinition: "listvalidator.ValueInt64sAre(int64validator.Between(1, 56))",
 			wantImports: []string{
 				"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator",
@@ -966,9 +959,9 @@ func TestCompileDerivesElementValidatorsForCollections(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			result, err := Compile(CompileInput{
-				Bootstrap: oneOfBootstrap(t, test.field, test.constraint),
-				Policy:    elementPolicy(t, test.field, test.terraformType, test.elementKind, nil),
+			result, err := compileFixture(t, fixture{
+				Structs: oneOfStructs(t, test.field, test.constraint),
+				Policy:  elementPolicy(t, test.field, test.terraformType, test.elementKind, nil),
 			})
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
@@ -996,8 +989,8 @@ func TestCompileDerivesElementValidatorsForCollections(t *testing.T) {
 // ValueStringsAre wrapping the same derived kind (here OneOf) is the same
 // transcription problem in wrapped form, and refuses the same way.
 func TestCompileRefusesAHandElementValidatorShadowingAConstraint(t *testing.T) {
-	_, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "tags", map[string]any{"values": []string{"2g", "5g", "6g"}}),
+	_, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "tags", map[string]any{"values": []string{"2g", "5g", "6g"}}),
 		Policy: elementPolicy(t, "tags", "set", "string", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -1033,8 +1026,8 @@ func TestCompileRefusesAHandElementValidatorShadowingAConstraint(t *testing.T) {
 // path draws around IPv4Validator and friends.
 func TestCompileAppendsDerivedElementValidatorBesideAHandOpinionValidator(t *testing.T) {
 	hand := "listvalidator.ValueStringsAre(validators.CIDRValidator())"
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "tags", map[string]any{"pattern": "[a-z]+"}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "tags", map[string]any{"pattern": "[a-z]+"}),
 		Policy: elementPolicy(t, "tags", "list", "string", func(attribute map[string]any) {
 			attribute["validators"] = []any{
 				map[string]any{
@@ -1071,8 +1064,8 @@ func TestCompileAppendsDerivedElementValidatorBesideAHandOpinionValidator(t *tes
 // TestCompileSuppressesElementDerivationWhenValidatorsIsNone: the "none"
 // marker suppresses the wrapped forms exactly as it does the scalar ones.
 func TestCompileSuppressesElementDerivationWhenValidatorsIsNone(t *testing.T) {
-	result, err := Compile(CompileInput{
-		Bootstrap: oneOfBootstrap(t, "tags", map[string]any{"values": []string{"2g", "5g"}}),
+	result, err := compileFixture(t, fixture{
+		Structs: oneOfStructs(t, "tags", map[string]any{"values": []string{"2g", "5g"}}),
 		Policy: elementPolicy(t, "tags", "set", "string", func(attribute map[string]any) {
 			attribute["validators"] = "none"
 		}),

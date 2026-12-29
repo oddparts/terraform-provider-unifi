@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
 // reasonBelongsUISends replaces reasonBelongsUnmeasured where the
@@ -53,7 +55,7 @@ func pairsWithin(inner, outer map[string]string) bool {
 // one that names a wire the lead struct does not carry, or that no measured
 // branch of the lead struct extends on some serving release. A branch that
 // matched nothing would leave every fact keyed by branch silently unread.
-func checkSurfaceBranch(branch map[string]string, source bootstrap, releases []behaviorRelease) error {
+func checkSurfaceBranch(branch map[string]string, source projection, releases []behaviorRelease) error {
 	if len(branch) == 0 {
 		return nil
 	}
@@ -61,18 +63,18 @@ func checkSurfaceBranch(branch map[string]string, source bootstrap, releases []b
 		if branch[wire] == "" {
 			return fmt.Errorf("policy branch gives %q no value", wire)
 		}
-		if _, observed := structuralMemberField(source.Resource.Fields, wire); !observed {
-			return fmt.Errorf("policy branch names %q, which %s does not carry", wire, source.Resource.Struct)
+		if _, observed := structuralMemberField(source.Lead.Fields, wire); !observed {
+			return fmt.Errorf("policy branch names %q, which %s does not carry", wire, source.Lead.GoType)
 		}
 	}
 	for _, release := range servingReleases(releases, source) {
-		keys, err := surfaceBranchKeys(release.facts, leadBehaviorKey(source), branch)
+		keys, err := surfaceBranchKeys(release.facts, source.Lead.Name, branch)
 		if err != nil {
 			return err
 		}
 		if len(keys) == 1 {
 			return fmt.Errorf("policy branch %s matches no branch go-unifi measured for %s on %s",
-				branchKey(branch), source.Resource.Struct, release.release)
+				branchKey(branch), source.Lead.GoType, release.release)
 		}
 	}
 	return nil
@@ -126,11 +128,11 @@ func uiSendsOn(facts behaviorFacts, key string, branch map[string]string, path s
 // the surface's branch on any serving release, naming the releases when not
 // all of them agree. ok is false when no release lists it: the fact is
 // positive only, so that is no evidence either way.
-func belongsByUI(owner omissionOwner, branch map[string]string, path string, releases []behaviorRelease) (omittedMapping, bool, error) {
+func belongsByUI(owner meta.ResourceMeta, branch map[string]string, path string, releases []behaviorRelease) (omittedMapping, bool, error) {
 	serving := servingOwnerReleases(owner, releases)
 	var holdsOn, conditions []string
 	for _, release := range serving {
-		matched, err := uiSendsOn(release.facts, owner.key, branch, path)
+		matched, err := uiSendsOn(release.facts, owner.Name, branch, path)
 		if err != nil {
 			return omittedMapping{}, false, err
 		}

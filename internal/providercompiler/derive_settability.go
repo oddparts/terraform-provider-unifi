@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
 // settabilityDerived is the one value a policy field's settability may take:
@@ -48,22 +50,12 @@ func refusedNote(verdict string) string {
 // settability.
 const storedRefusedPrefix = "refused "
 
-// storedRefusal returns the controller's verdict when outcome records a
-// refused write: the outcome up to the parenthesised account of what was
-// sent ("refused 400 api.err.Invalid").
-func storedRefusal(outcome string) (string, bool) {
-	if !strings.HasPrefix(outcome, storedRefusedPrefix) {
-		return "", false
-	}
-	verdict, _, _ := strings.Cut(outcome, " (")
-	return strings.TrimSpace(verdict), true
-}
-
 // settabilityEvidence is, per release, the wire paths go-unifi publishes
 // evidence of a written value for: a measured accepted spelling that reads
 // back as a value, a value verdict, an absent-when-unset fact, a measured
-// range, or a create refused without the field. Paths are the artifact's own: dotted into an object
-// member, "[]" after an array of objects (interfaces[].authentication_type).
+// range, or a create refused without the field. Paths are dotted into an
+// object member, "[]" after an array of objects
+// (interfaces[].authentication_type).
 type settabilityEvidence struct {
 	release string
 	paths   map[string]bool
@@ -79,12 +71,8 @@ type settabilityEvidence struct {
 
 // behaviorSettabilityEvidence collects the evidence for the surface's lead
 // struct on every release that serves it.
-func behaviorSettabilityEvidence(behavior []byte, source bootstrap) ([]settabilityEvidence, error) {
-	releases, err := decodeBehaviorReleases(behavior)
-	if err != nil {
-		return nil, err
-	}
-	return settabilityEvidenceFor(servingReleases(releases, source), leadBehaviorKey(source), false), nil
+func behaviorSettabilityEvidence(releases []behaviorRelease, source projection) []settabilityEvidence {
+	return settabilityEvidenceFor(servingReleases(releases, source), source.Lead.Name, false)
 }
 
 // sectionSettabilityEvidence collects the evidence for a companion struct,
@@ -119,7 +107,7 @@ func settabilityEvidenceFor(releases []behaviorRelease, sdkType string, readStor
 		for path := range writes.Ranges {
 			paths[path] = true
 		}
-		for path := range writes.ValueVerdicts {
+		for _, path := range writes.ValueTried {
 			paths[path] = true
 		}
 		for _, path := range writes.AbsentWhenUnset {
@@ -140,8 +128,8 @@ func settabilityEvidenceFor(releases []behaviorRelease, sdkType string, readStor
 		refused := map[string]string{}
 		if readStored {
 			for path, outcome := range writes.StoredWhenWritten {
-				if verdict, ok := storedRefusal(outcome); ok {
-					refused[path] = verdict
+				if strings.HasPrefix(outcome, storedRefusedPrefix) {
+					refused[path] = outcome
 				}
 			}
 		}
@@ -248,7 +236,7 @@ type settabilityWalk struct {
 func applyDerivedSettability(
 	walk settabilityWalk,
 	fields []fieldPolicy,
-	observed []bootstrapField,
+	observed []meta.FieldMeta,
 	artifactPrefix, reportPrefix string,
 	nested, underReadOnly bool,
 ) error {
@@ -291,7 +279,7 @@ func applyDerivedSettability(
 func deriveFieldSettability(
 	walk settabilityWalk,
 	field *fieldPolicy,
-	structural bootstrapField,
+	structural meta.FieldMeta,
 	artifactPath, reportPath string,
 	nested, underReadOnly bool,
 ) (bool, error) {
@@ -414,7 +402,7 @@ var keepPriorPackages = map[string]string{
 // field's specification type. The non-null form, not UseStateForUnknown: a
 // null prior stays unknown, so a value the controller fills on write is
 // accepted (see TestNoSchemaPlansANullStateAsNull).
-func keepPriorModifier(field *fieldPolicy, structural bootstrapField) (json.RawMessage, error) {
+func keepPriorModifier(field *fieldPolicy, structural meta.FieldMeta) (json.RawMessage, error) {
 	attributeType := field.TerraformType
 	switch {
 	case structuralIsObject(structural.Type):
@@ -446,10 +434,10 @@ func keepPriorModifier(field *fieldPolicy, structural bootstrapField) (json.RawM
 // Computed-only rows for the mapping report, sorted. A member of a companion
 // struct is reported as Struct.path, as its omitted siblings are.
 func deriveSurfaceSettability(
-	behavior []byte,
+	releases []behaviorRelease,
 	kind SurfaceKind,
 	surface string,
-	source bootstrap,
+	source projection,
 	fields []fieldPolicy,
 	groupings []groupingPolicy,
 	oneWriter oneWriterFacts,
@@ -461,18 +449,14 @@ func deriveSurfaceSettability(
 		return nil, fmt.Errorf("%s derives settability, but a %s has nothing to write; "+
 			"declare its attributes computed", surface, kind)
 	}
-	releases, err := decodeBehaviorReleases(behavior)
-	if err != nil {
-		return nil, err
-	}
 	owners := omissionOwners(source)
 	var readOnly []omittedMapping
 	walk := settabilityWalk{
-		surface: surface, sdkType: owners[""].key,
-		evidence:  settabilityEvidenceFor(servingReleases(releases, source), owners[""].key, false),
+		surface: surface, sdkType: owners[""].Name,
+		evidence:  settabilityEvidenceFor(servingReleases(releases, source), owners[""].Name, false),
 		oneWriter: oneWriter, readOnly: &readOnly,
 	}
-	if err := applyDerivedSettability(walk, fields, source.Resource.Fields, "", "", false, false); err != nil {
+	if err := applyDerivedSettability(walk, fields, source.Lead.Fields, "", "", false, false); err != nil {
 		return nil, err
 	}
 	for g := range groupings {
@@ -483,16 +467,16 @@ func deriveSurfaceSettability(
 			}
 			owner, known := owners[member.StructuralSource]
 			if !known {
-				return nil, fmt.Errorf("%s.%s.%s derives its settability from %q, which the bootstrap does not carry",
+				return nil, fmt.Errorf("%s.%s.%s derives its settability from %q, which is not in the policy's sdk_structs",
 					surface, groupings[g].TerraformName, member.TerraformName, member.StructuralSource)
 			}
 			var rows []omittedMapping
 			memberWalk := walk
 			memberWalk.surface = surface + "." + groupings[g].TerraformName
-			memberWalk.sdkType = owner.key
+			memberWalk.sdkType = owner.Name
 			memberWalk.readOnly = &rows
 			if member.StructuralSource != "" {
-				memberWalk.evidence = sectionSettabilityEvidence(servingReleases(releases, source), owner.key)
+				memberWalk.evidence = sectionSettabilityEvidence(servingReleases(releases, source), owner.Name)
 			}
 			// The member is decided as a field of its own struct; the
 			// grouping it sits in is only where the schema shows it.
@@ -505,7 +489,7 @@ func deriveSurfaceSettability(
 				Fields:         member.Fields,
 				Settability:    member.Settability,
 			}}
-			if err := applyDerivedSettability(memberWalk, field, owner.fields, "", "", false, false); err != nil {
+			if err := applyDerivedSettability(memberWalk, field, owner.Fields, "", "", false, false); err != nil {
 				return nil, err
 			}
 			member.Attribute, member.Fields = field[0].Attribute, field[0].Fields
@@ -547,14 +531,11 @@ func policyDerivesSettability(fields []fieldPolicy) bool {
 // although go-unifi lists it read-only on a serving release: the provider
 // would plan a value the controller keeps its own over. Mark it derived and
 // the compiler serves it Computed-only.
-func refuseWritableReadOnly(behavior []byte, kind SurfaceKind, surface string, source bootstrap, rules policy) error {
+func refuseWritableReadOnly(releases []behaviorRelease, kind SurfaceKind, surface string, source projection, rules policy) error {
 	if kind != ManagedResource {
 		return nil
 	}
-	evidence, err := behaviorSettabilityEvidence(behavior, source)
-	if err != nil || len(evidence) == 0 {
-		return err
-	}
+	evidence := behaviorSettabilityEvidence(releases, source)
 	check := func(path string, field fieldPolicy) error {
 		if field.Disposition != "managed" || field.Settability != "" || field.StructuralSource != "" {
 			return nil
@@ -573,8 +554,8 @@ func refuseWritableReadOnly(behavior []byte, kind SurfaceKind, surface string, s
 		return fmt.Errorf("%s.%s is declared %s, but go-unifi lists it read-only on %s; "+
 			"mark it \"settability\": \"derived\"", surface, path, disposition, strings.Join(releases, ", "))
 	}
-	var walk func(fields []fieldPolicy, observed []bootstrapField, prefix string) error
-	walk = func(fields []fieldPolicy, observed []bootstrapField, prefix string) error {
+	var walk func(fields []fieldPolicy, observed []meta.FieldMeta, prefix string) error
+	walk = func(fields []fieldPolicy, observed []meta.FieldMeta, prefix string) error {
 		for _, field := range fields {
 			structural, found := structuralMemberField(observed, field.StructuralName)
 			if field.StructuralName == "" || !found {
@@ -597,7 +578,7 @@ func refuseWritableReadOnly(behavior []byte, kind SurfaceKind, surface string, s
 		}
 		return nil
 	}
-	if err := walk(rules.Fields, source.Resource.Fields, ""); err != nil {
+	if err := walk(rules.Fields, source.Lead.Fields, ""); err != nil {
 		return err
 	}
 	for _, grouping := range rules.Groupings {
@@ -646,13 +627,9 @@ func declaredWritable(attribute json.RawMessage) (string, error) {
 // a write of it on a serving release: every apply that named it would fail.
 // Mark it derived and the compiler serves it Computed-only, quoting the
 // verdict.
-func refuseWritableRefused(behavior []byte, kind SurfaceKind, surface string, source bootstrap, rules policy) error {
+func refuseWritableRefused(releases []behaviorRelease, kind SurfaceKind, surface string, source projection, rules policy) error {
 	if kind != ManagedResource || len(source.Companions) == 0 {
 		return nil
-	}
-	releases, err := decodeBehaviorReleases(behavior)
-	if err != nil {
-		return err
 	}
 	owners := omissionOwners(source)
 	serving := servingReleases(releases, source)
@@ -666,7 +643,7 @@ func refuseWritableRefused(behavior []byte, kind SurfaceKind, surface string, so
 			if !known {
 				continue
 			}
-			refused, verdicts := refusedOn(sectionSettabilityEvidence(serving, owner.key), member.StructuralName)
+			refused, verdicts := refusedOn(sectionSettabilityEvidence(serving, owner.Name), member.StructuralName)
 			if len(refused) == 0 {
 				continue
 			}

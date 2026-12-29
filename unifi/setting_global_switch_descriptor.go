@@ -13,22 +13,6 @@ package unifi
 // addresses, client IDs, or something else. Omitted rather than guessed,
 // the same call this dispatch's radio_ai section makes for `default` and
 // `useXY`.
-//
-// dot1x_fallback_networkconf_id, poe_staging_delay_msec and stp_version all
-// carry a controller-published FieldConstraints pattern, but GlobalSwitch is
-// a top-level settings document: the bootstrap capture looks up a
-// document's own fields under its bare Go type name ("GlobalSwitch"), and
-// settings.FieldConstraints keys every entry as "Setting"+TypeName
-// ("SettingGlobalSwitch") -- confirmed empirically by running sdk-bootstrap
-// against GlobalSwitch alone and finding stp_version's bootstrap entry
-// carries no constraint at all. So, like every other top-level field in
-// this batch (ssl_inspection.state, global_nat.mode, mdns.mode,
-// teleport.subnet_cidr), these three validators are hand-transcribed in
-// provider-codegen/policy/setting.json rather than compiler-derived; the
-// compiler DID derive them for the two nested list_nested types this batch
-// adds elsewhere (radio_ai's channels_blacklist/radios_configuration),
-// whose Go type names already carry the "Setting" prefix and match
-// FieldConstraints exactly.
 import (
 	"context"
 

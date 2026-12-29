@@ -8,7 +8,7 @@ provider is built on), this provider, and the emulated controller image the
 acceptance suite runs against. It answers the question "can someone outside
 this project reproduce a controller bump." Read
 [architecture.md](architecture.md) first if you have not; this document
-assumes you know what a descriptor, a bootstrap and a policy file are.
+assumes you know what a descriptor and a policy file are.
 
 ## 1. go-unifi: regenerate the SDK
 
@@ -32,21 +32,13 @@ With the new go-unifi tag available:
    go mod tidy
    ```
 
-2. **Regenerate bootstraps for every affected surface.** `cmd/sdk-bootstrap`
-   generates each surface's `provider-codegen/bootstrap/*.json` from the SDK
-   struct, invoked through the `go:generate` directives in
-   `provider-codegen/generate.go`. Re-running generation (step 4) regenerates
-   every bootstrap from the new SDK commit. A struct whose fields changed
-   shape produces a different bootstrap, which signals that the surface
-   needs attention in the steps below.
-
-3. **Let go-unifi drive policy.** Nothing here is decided by hand. A
-   new, renamed or removed SDK field changes the bootstrap, and everything the
-   compiler generates (required-on-create, `Sensitive`, validators, empty-write
-   guards) follows automatically at step 4. Edit
+2. **Let go-unifi drive policy.** Nothing here is decided by hand. A new,
+   renamed or removed SDK field reaches the compiler with the new go-unifi,
+   and everything the compiler generates (required-on-create, `Sensitive`,
+   validators, empty-write guards) follows automatically at step 3. Edit
    `provider-codegen/policy/<surface>.json` only where a go-unifi change
-   requires it and the compiler can't yet generate what follows from it,
-   and name that go-unifi change in the commit. If the change needs a fact
+   requires it and the compiler can't yet generate what follows from it, and
+   name that go-unifi change in the commit. If the change needs a fact
    go-unifi does not publish, fix go-unifi first. See
    [where-facts-come-from.md](where-facts-come-from.md).
 
@@ -61,29 +53,23 @@ With the new go-unifi tag available:
    A field that takes an `attribute`, a `semantic_id`, or per-member
    decisions of its own still goes in `fields`.
 
-4. **Regenerate.**
+3. **Regenerate.**
 
    ```
    go generate ./...
    ```
 
    This re-runs the whole pipeline described in
-   [architecture.md](architecture.md#the-generated-schema-relationship)
-   (bootstraps, then policy compilation) and writes the result under
-   `internal/generated/`. Review the diff as you would any other
-   generated-code change: a surface with no policy change should regenerate
-   byte-identical.
+   [architecture.md](architecture.md#the-generated-schema-relationship) and
+   writes the result under `internal/generated/`. Review the diff as you would
+   any other generated-code change: a surface with no policy change should
+   regenerate byte-identical.
 
-   When the declaration of a surface's SDK struct changes (its fields, or
-   the comments on them, where the SDK records enum facts), its policy's
-   `source_specification_sha256` changes by one line.
-   The compiler re-pins a stale digest itself and announces it on stderr, so
-   the surfaces to look at in step 3 are exactly the re-pinned policy files
-   in `git status`. The digest covers the struct's own declaration, not the
-   file it lives in, so a method added beside the struct does not re-pin
-   it. A digest that is not a SHA-256 at all is refused and left unchanged.
+   The compiler stops at the first surface whose structs gained or lost a
+   field and names the field; settle its policy as in step 2 and run again.
+   Any other change to a fact shows in the generated diff.
 
-5. **Update descriptors.** A new attribute needs a new `Field` entry in the
+4. **Update descriptors.** A new attribute needs a new `Field` entry in the
    surface's `unifi/<surface>_descriptor.go`, or a hook for a value the
    schema alone can't express (see
    [architecture.md](architecture.md#the-three-hooks)). A field that changed
@@ -93,7 +79,7 @@ With the new go-unifi tag available:
    They catch a wrong `Elide`, a wrong wire name, or an unmodelled
    force-emitted nested member without a controller.
 
-6. **Update the golden schema snapshot.**
+5. **Update the golden schema snapshot.**
 
    ```
    UPDATE_SCHEMA_SNAPSHOT=1 go test ./unifi/ -run TestProviderSchemaSnapshot

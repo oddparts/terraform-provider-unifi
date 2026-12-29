@@ -11,7 +11,7 @@ package unifi
 // files (which relate wire names to schema paths) and the schema snapshot
 // -- rather than by asking the compiler, which would agree with itself by
 // construction. The declaration itself is read from the pinned SDK, the
-// same module the bootstraps are derived from.
+// same module the compiler reads.
 
 import (
 	"encoding/json"

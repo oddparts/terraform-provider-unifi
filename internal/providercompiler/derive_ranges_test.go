@@ -4,14 +4,16 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"oddparts.dev/go-unifi/meta"
 )
 
 // rangeInput is a Widget with a ranged field of every shape the derivation
 // tells apart. fields replaces the policy's field list when non-nil, and
-// constraints adds a constraint to the named top-level bootstrap field.
-func rangeInput(t *testing.T, kind SurfaceKind, fields []any, constraints map[string]any, releases ...map[string]any) CompileInput {
+// constraints adds a constraint to the named top-level field.
+func rangeInput(t *testing.T, kind SurfaceKind, fields []any, constraints map[string]any, releases ...map[string]any) fixture {
 	t.Helper()
-	bootstrapFields := []map[string]any{
+	structFields := []map[string]any{
 		{"name": "name", "type": "string"},
 		{"name": "port", "type": "int64"},
 		{"name": "index", "type": "int64"},
@@ -25,7 +27,7 @@ func rangeInput(t *testing.T, kind SurfaceKind, fields []any, constraints map[st
 			map[string]any{"name": "weight", "type": "int64"},
 		}},
 	}
-	for _, field := range bootstrapFields {
+	for _, field := range structFields {
 		name, _ := field["name"].(string)
 		if constraint, ok := constraints[name]; ok {
 			field["constraint"] = constraint
@@ -34,23 +36,17 @@ func rangeInput(t *testing.T, kind SurfaceKind, fields []any, constraints map[st
 	if fields == nil {
 		fields = rangeFields(nil)
 	}
-	return CompileInput{
-		Bootstrap: mustJSON(t, map[string]any{
-			"format_version": 1,
-			"source": map[string]any{
-				"repository": "github.com/jamesbraid/go-unifi", "commit": "c",
-				"specification_sha256": testSpecificationDigest,
-			},
-			"resource": map[string]any{"name": "unifi_widget", "struct": "Widget", "fields": bootstrapFields},
+	return fixture{
+		Structs: mustJSON(t, map[string]any{
+			"resource": map[string]any{"name": "unifi_widget", "struct": "Widget", "fields": structFields},
 		}),
 		Policy: mustJSON(t, map[string]any{
-			"format_version":              1,
-			"surface_kind":                string(kind),
-			"resource":                    "unifi_widget",
-			"source_specification_sha256": testSpecificationDigest,
-			"description":                 "",
-			"fields":                      fields,
-			"provider_owned":              []any{},
+			"format_version": 1,
+			"surface_kind":   string(kind),
+			"resource":       "unifi_widget",
+			"description":    "",
+			"fields":         fields,
+			"provider_owned": []any{},
 		}),
 		Behavior: testBehaviorReleases(t, releases...),
 	}
@@ -157,7 +153,7 @@ func TestCompileDerivesRangeValidatorsFromEveryServingRelease(t *testing.T) {
 	newer["links[].weight"] = span(5, 200)
 	delete(newer, "index")
 
-	result, err := Compile(rangeInput(t, ManagedResource, nil, nil,
+	result, err := compileFixture(t, rangeInput(t, ManagedResource, nil, nil,
 		rangeRelease("10.6.109", shared, nil),
 		rangeRelease("11.0.104", newer, nil),
 	))
@@ -200,7 +196,7 @@ func TestCompileDerivesRangeValidatorsFromEveryServingRelease(t *testing.T) {
 // A release that no longer serves the type says nothing about its fields, so
 // it neither narrows the span nor withholds the validator.
 func TestCompileRangeIgnoresAReleaseThatDoesNotServeTheType(t *testing.T) {
-	result, err := Compile(rangeInput(t, ManagedResource, nil, nil,
+	result, err := compileFixture(t, rangeInput(t, ManagedResource, nil, nil,
 		rangeRelease("10.6.109", map[string]any{"port": span(0, 65535)}, nil),
 		rangeRelease("11.0.104", nil, map[string]any{"not_served": "known-good create refused"}),
 	))
@@ -226,7 +222,7 @@ func TestCompileRangeLeavesADataSourceAlone(t *testing.T) {
 		rangeRelease("10.6.109", map[string]any{"port": span(0, 65535)}, nil))
 	input.Policy = []byte(strings.Replace(string(input.Policy), `"fields":[`,
 		`"omitted":["index","label","counts","hidden","endpoint","links"],"fields":[`, 1))
-	result, err := Compile(input)
+	result, err := compileFixture(t, input)
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
@@ -250,14 +246,14 @@ func TestCompileRangeNeverDuplicatesABetween(t *testing.T) {
 	}})
 
 	t.Run("hand Between", func(t *testing.T) {
-		_, err := Compile(rangeInput(t, ManagedResource, rangeFields(map[string]map[string]any{"port": handBetween}), nil, release))
+		_, err := compileFixture(t, rangeInput(t, ManagedResource, rangeFields(map[string]map[string]any{"port": handBetween}), nil, release))
 		if err == nil || !strings.Contains(err.Error(), "hand-transcribes a Between validator") {
 			t.Fatalf("Compile() error = %v, want the hand Between refused", err)
 		}
 	})
 	t.Run("constraint Between with the same bounds", func(t *testing.T) {
-		constraints := map[string]any{"port": map[string]any{"has_bounds": true, "min": 0, "max": 65535}}
-		result, err := Compile(rangeInput(t, ManagedResource, nil, constraints, release))
+		constraints := map[string]any{"port": map[string]any{"HasBounds": true, "min": 0, "max": 65535}}
+		result, err := compileFixture(t, rangeInput(t, ManagedResource, nil, constraints, release))
 		if err != nil {
 			t.Fatalf("Compile() error = %v", err)
 		}
@@ -267,8 +263,8 @@ func TestCompileRangeNeverDuplicatesABetween(t *testing.T) {
 		}
 	})
 	t.Run("constraint Between with other bounds", func(t *testing.T) {
-		constraints := map[string]any{"port": map[string]any{"has_bounds": true, "min": 1, "max": 65535}}
-		_, err := Compile(rangeInput(t, ManagedResource, nil, constraints, release))
+		constraints := map[string]any{"port": map[string]any{"HasBounds": true, "min": 1, "max": 65535}}
+		_, err := compileFixture(t, rangeInput(t, ManagedResource, nil, constraints, release))
 		if err == nil || !strings.Contains(err.Error(), "disagree on the bounds") {
 			t.Fatalf("Compile() error = %v, want the disagreement refused", err)
 		}
@@ -277,7 +273,7 @@ func TestCompileRangeNeverDuplicatesABetween(t *testing.T) {
 		none := rangeField("port", map[string]any{"attribute": map[string]any{
 			"computed_optional_required": "optional", "validators": "none",
 		}})
-		result, err := Compile(rangeInput(t, ManagedResource, rangeFields(map[string]map[string]any{"port": none}), nil, release))
+		result, err := compileFixture(t, rangeInput(t, ManagedResource, rangeFields(map[string]map[string]any{"port": none}), nil, release))
 		if err != nil {
 			t.Fatalf("Compile() error = %v", err)
 		}
@@ -288,8 +284,8 @@ func TestCompileRangeNeverDuplicatesABetween(t *testing.T) {
 }
 
 func TestBehaviorRangesRefusesWhatItCannotModel(t *testing.T) {
-	sourceFields := map[string]bootstrapField{"port": {Name: "port", Type: "int64"}}
-	source := bootstrap{Resource: bootstrapSchema{Struct: "Widget"}}
+	sourceFields := map[string]meta.FieldMeta{"port": {Wire: "port", Type: "int64"}}
+	source := leadStruct("Widget")
 	tests := map[string]struct {
 		releases []map[string]any
 		want     string
@@ -297,10 +293,6 @@ func TestBehaviorRangesRefusesWhatItCannotModel(t *testing.T) {
 		"unobserved path": {
 			releases: []map[string]any{rangeRelease("10.6.109", map[string]any{"gone": span(0, 1)}, nil)},
 			want:     "does not observe that field",
-		},
-		"missing bound": {
-			releases: []map[string]any{rangeRelease("10.6.109", map[string]any{"port": map[string]any{"min": 0}}, nil)},
-			want:     "without both bounds",
 		},
 		"inverted bounds": {
 			releases: []map[string]any{rangeRelease("10.6.109", map[string]any{"port": span(9, 1)}, nil)},

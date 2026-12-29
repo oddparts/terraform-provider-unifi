@@ -491,7 +491,10 @@
     }
   ],
   "resource": "unifi_client",
-  "source_specification_sha256": "87064bd527ee98a4fa820a543294226c49a30ed5ee8f056763b53347433b969d",
+  "sdk_structs": [
+    "Client",
+    "ClientGroup"
+  ],
   "surface_kind": "managed_resource",
   "claims": [
     {
