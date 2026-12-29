@@ -135,13 +135,23 @@ func clientKitPrefetch(client *ui.ApiClient, mu *sync.Mutex) func(context.Contex
 	}
 }
 
+type clientText interface {
+	attr.Value
+	ValueString() string
+}
+
 // clientFlag writes the switch next to a value: the controller ignores the
-// value while its switch is off.
+// value while its switch is off, and keeps it. An update leaves alone what
+// the configuration never set, or it would turn such a switch on.
 func clientFlag(
-	value func(*clientModel) string, flag func(*ui.ClientPatch) *ui.Opt[bool],
+	value func(*clientModel) clientText, text func(*ui.ClientPatch) *ui.Opt[string], flag func(*ui.ClientPatch) *ui.Opt[bool],
 ) func(context.Context, resourcekit.Change[clientModel], *ui.ClientPatch) diag.Diagnostics {
 	return func(_ context.Context, c resourcekit.Change[clientModel], p *ui.ClientPatch) diag.Diagnostics {
-		*flag(p) = ui.Set(value(c.Next) != "")
+		if c.Prior != nil && value(c.Config).IsNull() && value(c.Next).Equal(value(c.Prior)) {
+			*text(p) = ui.Opt[string]{}
+			return nil
+		}
+		*flag(p) = ui.Set(value(c.Next).ValueString() != "")
 		return nil
 	}
 }
@@ -541,7 +551,8 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 					},
 					Elide: resourcekit.NullZero,
 				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedApMAC }),
-				clientFlag(func(m *clientModel) string { return m.FixedAPMAC.ValueString() },
+				clientFlag(func(m *clientModel) clientText { return m.FixedAPMAC },
+					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedApMAC },
 					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.FixedApEnabled }),
 				nil),
 			// The controller keeps the last address and DNS record after their
@@ -553,7 +564,8 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 					SDK:   func(s *ui.Client) **string { return &s.FixedIP },
 					Elide: resourcekit.KeepZero,
 				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedIP }),
-				clientFlag(func(m *clientModel) string { return m.FixedIP.ValueString() },
+				clientFlag(func(m *clientModel) clientText { return m.FixedIP },
+					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedIP },
 					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.UseFixedIP }),
 				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
 					if !util.OrZero(s.UseFixedIP) {
@@ -568,7 +580,8 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 					SDK:   func(s *ui.Client) **string { return &s.LocalDNSRecord },
 					Elide: resourcekit.KeepZero,
 				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.LocalDNSRecord }),
-				clientFlag(func(m *clientModel) string { return m.LocalDNSRecord.ValueString() },
+				clientFlag(func(m *clientModel) clientText { return m.LocalDNSRecord },
+					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.LocalDNSRecord },
 					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.LocalDNSRecordEnabled }),
 				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
 					if !util.OrZero(s.LocalDNSRecordEnabled) {
@@ -583,7 +596,8 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 					SDK:   func(s *ui.Client) **string { return &s.VirtualNetworkOverrideID },
 					Elide: resourcekit.KeepZero,
 				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.VirtualNetworkOverrideID }),
-				clientFlag(func(m *clientModel) string { return m.NetworkID.ValueString() },
+				clientFlag(func(m *clientModel) clientText { return m.NetworkID },
+					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.VirtualNetworkOverrideID },
 					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.VirtualNetworkOverrideEnabled }),
 				nil),
 			resourcekit.CustomField[clientModel, ui.Client, ui.ClientPatch]{

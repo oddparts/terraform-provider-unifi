@@ -117,6 +117,10 @@ All notable changes to this project will be documented in this file.
   `UNIFI_INSECURE` and `UNIFI_CLOUD_CONNECTOR`.** The environment applies only
   when the argument is left out. A configuration that says `false` and relied
   on the variable must drop the argument.
+- **Updating a `unifi_client` no longer turns on a fixed access point, fixed
+  IP, DNS record or network override that is off on the controller.** The
+  controller keeps the value of a switch that is off, and renaming such a client
+  turned the switch on.
 - **A valid value is no longer refused with "Controller Pattern Match Timeout"
   on a busy machine.** The provider gave the check 250 ms, which a loaded host
   can exceed on a short MAC address. It is 2 seconds now.

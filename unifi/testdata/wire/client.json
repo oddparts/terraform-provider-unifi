@@ -25,18 +25,11 @@
         "body": {
           "blocked": false,
           "display_name": "",
-          "fixed_ap_enabled": false,
-          "fixed_ip": "",
-          "local_dns_record": "",
-          "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
           "name": "printer",
           "network_members_group_ids": [],
           "note": "",
-          "use_fixedip": false,
-          "usergroup_id": "",
-          "virtual_network_override_enabled": false,
-          "virtual_network_override_id": ""
+          "usergroup_id": ""
         }
       }
     ]
@@ -154,19 +147,11 @@
         "body": {
           "blocked": true,
           "display_name": "Printer",
-          "fixed_ap_enabled": true,
-          "fixed_ap_mac": "00:11:22:33:44:66",
-          "fixed_ip": "",
-          "local_dns_record": "",
-          "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
           "name": "printer",
           "network_members_group_ids": [],
           "note": "second floor",
-          "use_fixedip": false,
-          "usergroup_id": "",
-          "virtual_network_override_enabled": true,
-          "virtual_network_override_id": "net1"
+          "usergroup_id": ""
         }
       }
     ]
@@ -180,16 +165,10 @@
         "body": {
           "blocked": true,
           "display_name": "",
-          "fixed_ap_enabled": true,
-          "fixed_ap_mac": "00:11:22:33:44:66",
-          "fixed_ip": "",
-          "local_dns_record": "",
-          "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
           "name": "",
           "network_members_group_ids": [],
           "note": "",
-          "use_fixedip": false,
           "usergroup_id": "",
           "virtual_network_override_enabled": false,
           "virtual_network_override_id": ""

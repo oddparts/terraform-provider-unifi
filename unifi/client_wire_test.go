@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"maps"
 	"net/http"
 	"reflect"
 	"strings"
@@ -173,6 +174,23 @@ func TestClientImportThenEmptyPlan(t *testing.T) {
 
 func TestClientUnmodelledKeySurvives(t *testing.T) {
 	clientFixture(clientWith(nil)).requireUnmodelledKeySurvives(t, map[string]any{"name": "printer"})
+}
+
+// The controller keeps a value whose switch is off. A change of something else
+// must not turn it on.
+func TestClientSwitchesStayOff(t *testing.T) {
+	col, _, r := clientFixture(clientWith(nil)).apply(t)
+	off := map[string]any{"fixed_ap_enabled": false, "virtual_network_override_enabled": false}
+	maps.Copy(col.docs[0], merged(off, map[string]any{
+		"fixed_ap_mac": "00:11:22:33:44:66", "virtual_network_override_id": "net1",
+	}))
+	r.refresh(t)
+	r.apply(t, clientWith(map[string]any{"name": "printer"}))
+	for flag := range off {
+		if col.docs[0][flag] != false {
+			t.Errorf("renaming the client turned %s on", flag)
+		}
+	}
 }
 
 func TestClientDriftIsSeen(t *testing.T) {

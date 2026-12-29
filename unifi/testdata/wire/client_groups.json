@@ -28,10 +28,6 @@
         "body": {
           "blocked": false,
           "display_name": "",
-          "fixed_ap_enabled": false,
-          "fixed_ip": "",
-          "local_dns_record": "",
-          "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
           "name": "",
           "network_members_group_ids": [
@@ -39,10 +35,7 @@
             "eeeeeeeeeeeeeeeeeeeeeee2"
           ],
           "note": "",
-          "use_fixedip": false,
-          "usergroup_id": "",
-          "virtual_network_override_enabled": false,
-          "virtual_network_override_id": ""
+          "usergroup_id": ""
         }
       }
     ]
@@ -74,10 +67,6 @@
         "body": {
           "blocked": false,
           "display_name": "",
-          "fixed_ap_enabled": false,
-          "fixed_ip": "",
-          "local_dns_record": "",
-          "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
           "name": "",
           "network_members_group_ids": [
@@ -86,10 +75,7 @@
             "000000000000000000000004"
           ],
           "note": "",
-          "use_fixedip": false,
-          "usergroup_id": "",
-          "virtual_network_override_enabled": false,
-          "virtual_network_override_id": ""
+          "usergroup_id": ""
         }
       }
     ]
@@ -103,20 +89,13 @@
         "body": {
           "blocked": false,
           "display_name": "",
-          "fixed_ap_enabled": false,
-          "fixed_ip": "",
-          "local_dns_record": "",
-          "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
           "name": "",
           "network_members_group_ids": [
             "000000000000000000000003"
           ],
           "note": "",
-          "use_fixedip": false,
-          "usergroup_id": "",
-          "virtual_network_override_enabled": false,
-          "virtual_network_override_id": ""
+          "usergroup_id": ""
         }
       }
     ]
@@ -130,20 +109,13 @@
         "body": {
           "blocked": false,
           "display_name": "",
-          "fixed_ap_enabled": false,
-          "fixed_ip": "",
-          "local_dns_record": "",
-          "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
           "name": "",
           "network_members_group_ids": [
             "000000000000000000000003"
           ],
           "note": "attic",
-          "use_fixedip": false,
-          "usergroup_id": "",
-          "virtual_network_override_enabled": false,
-          "virtual_network_override_id": ""
+          "usergroup_id": ""
         }
       }
     ]
@@ -157,18 +129,11 @@
         "body": {
           "blocked": false,
           "display_name": "",
-          "fixed_ap_enabled": false,
-          "fixed_ip": "",
-          "local_dns_record": "",
-          "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
           "name": "",
           "network_members_group_ids": [],
           "note": "attic",
-          "use_fixedip": false,
-          "usergroup_id": "",
-          "virtual_network_override_enabled": false,
-          "virtual_network_override_id": ""
+          "usergroup_id": ""
         }
       }
     ]
