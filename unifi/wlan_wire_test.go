@@ -324,3 +324,18 @@ func TestWLANStoredWithoutItsDefaultsIsAdopted(t *testing.T) {
 	r.requireAttr(t, "iapp_enabled", true)
 	r.requireAttr(t, "user_group_id", "ug1")
 }
+
+// The controller keeps a minimum rate whose switch is off. A change of
+// something else must not turn it on.
+func TestWLANMinimumRateStaysOff(t *testing.T) {
+	col := storedWLAN(t)
+	col.docs[0]["minrate_ng_data_rate_kbps"], col.docs[0]["minrate_na_data_rate_kbps"] = 1000, 6000
+	r := newWireResource(t, newWireController(t, col, apGroupCollection()).url, "unifi_wlan")
+	r.importID(t, wlanID)
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase": "correct-horse", "hide_ssid": true}))
+	for _, flag := range []string{"minrate_ng_enabled", "minrate_na_enabled"} {
+		if col.docs[0][flag] != false {
+			t.Errorf("hiding the SSID turned %s on", flag)
+		}
+	}
+}

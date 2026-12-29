@@ -117,6 +117,9 @@ All notable changes to this project will be documented in this file.
   `UNIFI_INSECURE` and `UNIFI_CLOUD_CONNECTOR`.** The environment applies only
   when the argument is left out. A configuration that says `false` and relied
   on the variable must drop the argument.
+- **Updating a `unifi_wlan` no longer turns on a minimum data rate that is
+  off.** Every update did, when the configuration set no rate and the controller
+  still held one.
 - **Updating a `unifi_client` no longer turns on a fixed access point, fixed
   IP, DNS record or network override that is off on the controller.** The
   controller keeps the value of a switch that is off, and renaming such a client

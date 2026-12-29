@@ -182,8 +182,14 @@ func wlanDerivedField() wlanCustomField {
 		Wires: []string{"name_combine_enabled", "minrate_ng_enabled", "minrate_na_enabled"},
 		Write: func(_ context.Context, c resourcekit.Change[wlanKitModel], p *ui.WLANPatch) diag.Diagnostics {
 			p.NameCombineEnabled = ui.Set(true)
-			p.MinrateNgEnabled = ui.Set(c.Next.MinimumDataRate2GKbps.ValueInt64() > 0)
-			p.MinrateNaEnabled = ui.Set(c.Next.MinimumDataRate5GKbps.ValueInt64() > 0)
+			// The controller keeps the rate of a switch that is off, so an update
+			// leaves alone the switch of a rate the configuration never set.
+			if c.Prior == nil || !c.Config.MinimumDataRate2GKbps.IsNull() {
+				p.MinrateNgEnabled = ui.Set(c.Next.MinimumDataRate2GKbps.ValueInt64() > 0)
+			}
+			if c.Prior == nil || !c.Config.MinimumDataRate5GKbps.IsNull() {
+				p.MinrateNaEnabled = ui.Set(c.Next.MinimumDataRate5GKbps.ValueInt64() > 0)
+			}
 			return nil
 		},
 	}
