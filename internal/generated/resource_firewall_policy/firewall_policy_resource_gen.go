@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/createdefault"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/planmodifiers"
 	"regexp"
 )
 
@@ -457,9 +458,10 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 					"time_all_day": schema.BoolAttribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "Whether the schedule covers the whole day rather than a time range.",
-						MarkdownDescription: "Whether the schedule covers the whole day rather than a time range.",
+						Description:         "Whether the schedule covers the whole day rather than a time range. `false` when unset beside `time_range_start`.",
+						MarkdownDescription: "Whether the schedule covers the whole day rather than a time range. `false` when unset beside `time_range_start`.",
 						PlanModifiers: []planmodifier.Bool{
+							planmodifiers.FalseWhenTimeRangeSet{},
 							boolplanmodifier.UseNonNullStateForUnknown(),
 						},
 					},

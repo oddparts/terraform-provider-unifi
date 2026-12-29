@@ -820,8 +820,18 @@
           "disposition": "managed",
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Whether the schedule covers the whole day rather than a time range.",
+            "description": "Whether the schedule covers the whole day rather than a time range. `false` when unset beside `time_range_start`.",
             "plan_modifiers": [
+              {
+                "custom": {
+                  "imports": [
+                    {
+                      "path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/planmodifiers"
+                    }
+                  ],
+                  "schema_definition": "planmodifiers.FalseWhenTimeRangeSet{}"
+                }
+              },
               {
                 "custom": {
                   "imports": [

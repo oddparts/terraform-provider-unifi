@@ -20,6 +20,7 @@ package unifi
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -99,8 +100,29 @@ func TestAccFirewallPolicy_scheduleRoundTrip(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
+			{
+				Config: testAccFirewallPolicyWithSchedule(name, `time_all_day = true`),
+				Check:  resource.TestCheckResourceAttr(resourceName, "schedule.time_all_day", "true"),
+			},
+			{
+				Config: testAccFirewallPolicyWithSchedule(name, `time_range_start = "09:00"
+    time_range_end   = "17:00"`),
+				Check: resource.TestCheckResourceAttr(resourceName, "schedule.time_all_day", "false"),
+			},
 		},
 	})
+}
+
+func testAccFirewallPolicyWithSchedule(name, times string) string {
+	config := strings.TrimSuffix(testAccFirewallPolicyScheduleRoundTripConfig(name, "scheduled"), "}\n")
+	return config + `
+  schedule = {
+    mode           = "EVERY_WEEK"
+    repeat_on_days = ["mon"]
+    ` + times + `
+  }
+}
+`
 }
 
 // testAccSetFirewallPolicyScheduleOutOfBand sets the schedule directly

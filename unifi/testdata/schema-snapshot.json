@@ -3940,9 +3940,10 @@
           "type": "\"bool\"",
           "optional": true,
           "computed": true,
-          "description": "Whether the schedule covers the whole day rather than a time range.",
+          "description": "Whether the schedule covers the whole day rather than a time range. `false` when unset beside `time_range_start`.",
           "description_kind": "markdown",
           "plan_modifiers": [
+            "planmodifiers.FalseWhenTimeRangeSet: Plans false when the configuration sets time_range_start and leaves this out.",
             "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },

@@ -101,6 +101,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **A `unifi_firewall_policy` schedule that changes from `time_all_day` to a
+  time range now takes effect.** The flag stayed on when it was removed from the
+  configuration, and the controller then ignores the range.
 - **Listing `unifi_network`, `unifi_vpn_client` or `unifi_vpn_server` with
   `terraform query` returns only that kind.** Each returned every LAN, WAN and
   VPN of the site.

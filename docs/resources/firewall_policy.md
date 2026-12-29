@@ -344,7 +344,7 @@ Optional:
 - `date_start` (String) First date an `EVERY_DAY` or `EVERY_WEEK` schedule is in force.
 - `mode` (String) How the schedule repeats. `ALWAYS` is always in force. `CUSTOM` is accepted by the schema but its behaviour is untested.
 - `repeat_on_days` (List of String) Days an `EVERY_WEEK` schedule runs on, as `mon` through `sun`.
-- `time_all_day` (Boolean) Whether the schedule covers the whole day rather than a time range.
+- `time_all_day` (Boolean) Whether the schedule covers the whole day rather than a time range. `false` when unset beside `time_range_start`.
 - `time_range_end` (String) End of the daily time range, as `HH:MM`.
 - `time_range_start` (String) Start of the daily time range, as `HH:MM`.
 

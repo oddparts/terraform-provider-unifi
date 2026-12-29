@@ -481,3 +481,24 @@ func TestFirewallPolicyUnmodelledDestinationMemberSurvives(t *testing.T) {
 		t.Error("destination.app_ids is gone after an update")
 	}
 }
+
+// The controller ignores the time range of an all-day schedule, so a range
+// that replaces time_all_day turns it off.
+func TestFirewallPolicyTimeRangeTurnsAllDayOff(t *testing.T) {
+	col := firewallPolicyCollection()
+	c := newWireController(t, col)
+	r := newWireResource(t, c.url, "unifi_firewall_policy")
+	days := map[string]any{"mode": "EVERY_WEEK", "repeat_on_days": []any{"mon"}}
+	r.apply(t, merged(firewallPolicyBase(), map[string]any{"schedule": merged(days, map[string]any{"time_all_day": true})}))
+	r.requireNoChanges(t, merged(firewallPolicyBase(), map[string]any{"schedule": days}))
+
+	ranged := merged(firewallPolicyBase(), map[string]any{"schedule": merged(days, map[string]any{
+		"time_range_start": "09:00", "time_range_end": "17:00",
+	})})
+	r.apply(t, ranged)
+	stored, _ := col.docs[0]["schedule"].(map[string]any)
+	if got := stored["time_all_day"]; got != false {
+		t.Errorf("time_all_day = %v beside a time range, want false", got)
+	}
+	r.requireNoChanges(t, ranged)
+}
