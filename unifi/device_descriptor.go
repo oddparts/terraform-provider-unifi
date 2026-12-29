@@ -410,13 +410,7 @@ func deviceMirrorPortOverrides(
 		// An unknown member counts as declared, so the reconcile reads it.
 		was, seed := known[*override.PortIDX], map[string]attr.Value{}
 		for name, attrType := range attrTypes {
-			unknown, err := attrType.ValueFromTerraform(ctx,
-				tftypes.NewValue(attrType.TerraformType(ctx), tftypes.UnknownValue))
-			if err != nil {
-				diags.AddError("Error Reading Port Overrides", resourcekit.DiagErrorText(err))
-				return prior, diags
-			}
-			seed[name] = unknown
+			seed[name] = unknownOf(ctx, attrType)
 			if value, ok := was[name]; ok && !value.IsNull() {
 				seed[name] = value
 			}
@@ -504,10 +498,14 @@ func deviceReadPorts(
 }
 
 // deviceReadRadios is deviceReadPorts for radio_table. That one is computed, so
-// an unconfigured create plans it unknown, and it becomes null here.
+// an unconfigured create plans it unknown, and it becomes null here. An import
+// reads every radio.
 func deviceReadRadios(
-	ctx context.Context, sdk *ui.Device, _ resourcekit.Received[deviceKitModel], model *deviceKitModel,
+	ctx context.Context, sdk *ui.Device, in resourcekit.Received[deviceKitModel], model *deviceKitModel,
 ) diag.Diagnostics {
+	if in.Imported && len(sdk.RadioTable) > 0 {
+		model.RadioTable = deviceEveryRadio(ctx, sdk.RadioTable)
+	}
 	if model.RadioTable.IsNull() || model.RadioTable.IsUnknown() {
 		model.RadioTable = types.ListNull(deviceRadioTableElementType(ctx))
 		return nil
@@ -517,6 +515,31 @@ func deviceReadRadios(
 		model.RadioTable = reconciled
 	}
 	return diags
+}
+
+// deviceEveryRadio names each reported radio and leaves the rest unknown, for
+// the reconcile to read.
+func deviceEveryRadio(ctx context.Context, radios []ui.DeviceRadioTable) types.List {
+	attrTypes := radioTableAttrTypes()
+	elements := []attr.Value{}
+	for _, radio := range radios {
+		if util.OrZero(radio.Name) == "" {
+			continue
+		}
+		members := map[string]attr.Value{}
+		for name, attrType := range attrTypes {
+			members[name] = unknownOf(ctx, attrType)
+		}
+		members["name"] = types.StringPointerValue(radio.Name)
+		elements = append(elements, types.ObjectValueMust(attrTypes, members))
+	}
+	return types.ListValueMust(types.ObjectType{AttrTypes: attrTypes}, elements)
+}
+
+// unknownOf is an unknown value of a schema type, which always has one.
+func unknownOf(ctx context.Context, attrType attr.Type) attr.Value {
+	unknown, _ := attrType.ValueFromTerraform(ctx, tftypes.NewValue(attrType.TerraformType(ctx), tftypes.UnknownValue))
+	return unknown
 }
 
 // deviceReconcileRadioTable rebuilds radio_table state from the prior list, not

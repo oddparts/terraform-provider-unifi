@@ -189,7 +189,17 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
+          "disabled": false,
+          "flowctrl_enabled": false,
+          "jumboframe_enabled": false,
+          "lcm_brightness_override": false,
+          "lcm_idle_timeout_override": false,
+          "lcm_night_mode_begins": "",
+          "lcm_night_mode_ends": "",
+          "locked": false,
           "mesh_sta_vap_enabled": false,
+          "name": "ap",
+          "outlet_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
           "x_baresip_password": ""

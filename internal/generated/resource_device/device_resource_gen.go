@@ -498,8 +498,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 				},
 				Optional:            true,
 				Computed:            true,
-				Description:         "Radio configuration table.",
-				MarkdownDescription: "Radio configuration table.",
+				Description:         "Radio configuration table. An entry changes only the settings it names, and a radio left out keeps its own.",
+				MarkdownDescription: "Radio configuration table. An entry changes only the settings it names, and a radio left out keeps its own.",
 				PlanModifiers: []planmodifier.List{
 					listplanmodifier.UseNonNullStateForUnknown(),
 				},

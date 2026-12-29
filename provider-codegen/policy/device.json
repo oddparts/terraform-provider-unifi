@@ -1040,7 +1040,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "Radio configuration table.",
+        "description": "Radio configuration table. An entry changes only the settings it names, and a radio left out keeps its own.",
         "plan_modifiers": [
           {
             "custom": {

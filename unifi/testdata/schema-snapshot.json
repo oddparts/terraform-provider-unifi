@@ -2242,7 +2242,7 @@
           "nesting_mode": "list",
           "optional": true,
           "computed": true,
-          "description": "Radio configuration table.",
+          "description": "Radio configuration table. An entry changes only the settings it names, and a radio left out keeps its own.",
           "description_kind": "plain",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."

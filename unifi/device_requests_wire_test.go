@@ -267,7 +267,6 @@ func deviceRadioSteps() []wireStep {
 
 const (
 	deviceFloorWithoutUse = "a min_rssi or sens_level beside its switch turned off is never sent"
-	deviceImportedRadios  = "an import leaves radio_table null, so the next plan writes the declared radios again"
 )
 
 func deviceScenarios() map[string]wireScenario {
@@ -508,8 +507,27 @@ func TestDeviceFullImportThenEmptyPlan(t *testing.T) {
 }
 
 func TestDeviceRadioImportThenEmptyPlan(t *testing.T) {
-	skipKnown(t, deviceImportedRadios)
-	wireFixture{"unifi_device", deviceAP, deviceRadios(map[string]any{"name": "wifi0", "channel": "auto"})}.requireImport(t, deviceID)
+	for _, config := range []map[string]any{
+		deviceRadios(map[string]any{"name": "wifi0", "channel": "auto"}),
+		deviceRadios(map[string]any{"name": "wifi2", "ht": 160}, map[string]any{"name": "wifi1", "channel": "36"}),
+		deviceWith(nil),
+	} {
+		device := wireFixture{"unifi_device", deviceAP, config}
+		device.requireImport(t, deviceID)
+	}
+}
+
+// An import lists every radio, and a change to one still reaches only that one.
+func TestDeviceRadioChangeAfterImport(t *testing.T) {
+	c := newWireController(t, deviceAP()...)
+	r := newWireResource(t, c.url, "unifi_device")
+	r.importID(t, deviceID)
+	r.apply(t, deviceRadios(map[string]any{"name": "wifi1", "channel": "44"}))
+	want := map[string]any{"_id": deviceID, "radio_table": []any{map[string]any{"name": "wifi1", "channel": "44"}}}
+	if writes := c.takeWrites(); len(writes) == 0 || !reflect.DeepEqual(writes[0].Body, want) {
+		t.Errorf("sent %v, want %v first", writes, want)
+	}
+	r.requireNoChanges(t, deviceRadios(map[string]any{"name": "wifi1", "channel": "44"}))
 }
 
 func devicePortsStored(col *wireCollection) map[int]string {

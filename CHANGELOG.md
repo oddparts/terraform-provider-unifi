@@ -241,6 +241,9 @@ All notable changes to this project will be documented in this file.
   import without declaring the ports, the next plan shows them leaving
   state; applying it changes nothing on the device. Devices already in
   state plan as before.
+- **Importing a `unifi_device` now reads its `radio_table`.** It came back
+  empty, so the next plan wrote every declared radio again. A radio that is
+  not declared plans no change.
 - **The plan after importing a `unifi_device` no longer sets
   `allow_adoption` and `forget_on_destroy`.** The import gives them their
   defaults. A destroy straight after an import now forgets the device, as

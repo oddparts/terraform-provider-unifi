@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -29,6 +30,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
@@ -2059,29 +2061,8 @@ func TestAccDeviceFramework_radioTableMergePreservesUndeclared(t *testing.T) {
 	site := testAccDeviceSite()
 	ctx := context.Background()
 
-	// Find a radio the AP actually reports; the write is keyed by its name.
-	device, err := client.GetDeviceByMAC(ctx, site, mac)
-	if err != nil {
-		t.Fatalf("reading the AP: %v", err)
-	}
-	deadline := time.Now().Add(3 * time.Minute)
-	for len(device.RadioTable) == 0 && time.Now().Before(deadline) {
-		time.Sleep(3 * time.Second)
-		if device, err = client.GetDeviceByMAC(ctx, site, mac); err != nil {
-			t.Fatalf("re-reading the AP: %v", err)
-		}
-	}
-	var radioName string
-	for _, r := range device.RadioTable {
-		if util.OrZero(r.Name) != "" {
-			radioName = util.OrZero(r.Name)
-			break
-		}
-	}
-	if radioName == "" {
-		t.Skipf("the adopted AP %s reports no radio with a name, so the merge cannot be exercised "+
-			"(RADIO-ACCEPTANCE-BLOCKED-ON-HARNESS: needs a herded U7PRO/U6M reporting a named radio)", mac)
-	}
+	device, radio := testAccAPRadio(t, client, site, mac)
+	radioName := util.OrZero(radio.Name)
 
 	const seededMaxsta = 33
 	settled := func(want func(unifi.DeviceRadioTable) bool, what string) unifi.DeviceRadioTable {
@@ -2139,6 +2120,84 @@ func TestAccDeviceFramework_radioTableMergePreservesUndeclared(t *testing.T) {
 			},
 		},
 	})
+}
+
+// testAccAPRadio waits for the AP to report a named radio.
+func testAccAPRadio(
+	t *testing.T, client *unifi.ApiClient, site, mac string,
+) (*unifi.Device, unifi.DeviceRadioTable) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Minute)
+	for {
+		device, err := client.GetDeviceByMAC(context.Background(), site, mac)
+		if err != nil {
+			t.Fatalf("reading the AP: %v", err)
+		}
+		for _, radio := range device.RadioTable {
+			if util.OrZero(radio.Name) != "" {
+				return device, radio
+			}
+		}
+		if len(device.RadioTable) > 0 || time.Now().After(deadline) {
+			t.Skipf("the adopted AP %s reports no radio with a name, so the merge cannot be exercised "+
+				"(RADIO-ACCEPTANCE-BLOCKED-ON-HARNESS: needs a herded U7PRO/U6M reporting a named radio)", mac)
+		}
+		time.Sleep(3 * time.Second)
+	}
+}
+
+// TestAccDeviceFramework_radioTableImport imports an access point and declares
+// one radio as it already is, which must not plan a change to radio_table.
+func TestAccDeviceFramework_radioTableImport(t *testing.T) {
+	mac := os.Getenv(acctestenv.EnvAccAPMAC)
+	if mac == "" {
+		t.Skipf("%s not set; skipping radio_table import test", acctestenv.EnvAccAPMAC)
+	}
+	preCheck(t)
+	_, radio := testAccAPRadio(t, testAccRawDeviceClient(t), testAccDeviceSite(), mac)
+	config := func(members string) string {
+		return fmt.Sprintf(`
+resource "unifi_device" "test" {
+	mac               = %q
+	forget_on_destroy = false
+	radio_table       = [{ name = %q%s }]
+}
+`, mac, util.OrZero(radio.Name), members)
+	}
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             config(""),
+				ResourceName:       "unifi_device.test",
+				ImportState:        true,
+				ImportStateId:      mac,
+				ImportStatePersist: true,
+			},
+			{
+				Config: config(fmt.Sprintf(", radio = %q", util.OrZero(radio.Radio))),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{radiosUnchanged{}},
+				},
+			},
+		},
+	})
+}
+
+// radiosUnchanged wants a plan that leaves an imported radio_table alone.
+type radiosUnchanged struct{}
+
+func (radiosUnchanged) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	for _, change := range req.Plan.ResourceChanges {
+		before, _ := change.Change.Before.(map[string]any)
+		after, _ := change.Change.After.(map[string]any)
+		if before["radio_table"] == nil {
+			resp.Error = errors.New("the import read no radio_table")
+		} else if !reflect.DeepEqual(before["radio_table"], after["radio_table"]) {
+			resp.Error = fmt.Errorf("radio_table plans %v, was %v", after["radio_table"], before["radio_table"])
+		}
+	}
 }
 
 func testAccDeviceFrameworkConfig_radioTable(mac, radioName string) string {

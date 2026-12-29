@@ -9,9 +9,12 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/list"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_device "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_device"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -239,6 +242,53 @@ func (r *deviceKitResource) ImportState(
 	if !resp.Diagnostics.HasError() && resp.Private != nil {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, devicePortsKey, []byte("true"))...)
 	}
+}
+
+// ModifyPlan plans no change for a radio_table whose configured values all hold
+// already. State can list more radios than the configuration: an import reads
+// every one, and a radio left out keeps its settings.
+func (r *deviceKitResource) ModifyPlan(
+	ctx context.Context,
+	req resource.ModifyPlanRequest,
+	resp *resource.ModifyPlanResponse,
+) {
+	if !req.Plan.Raw.IsNull() && !req.State.Raw.IsNull() {
+		var configured, held types.List
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("radio_table"), &configured)...)
+		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("radio_table"), &held)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if deviceRadiosHold(configured, held) {
+			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("radio_table"), held)...)
+		}
+	}
+	r.Resource.ModifyPlan(ctx, req, resp)
+}
+
+func deviceRadiosHold(configured, held types.List) bool {
+	if !known(configured) || !known(held) {
+		return false
+	}
+	byName := map[string]map[string]attr.Value{}
+	for _, element := range held.Elements() {
+		if radio, ok := element.(types.Object); ok {
+			byName[radio.Attributes()["name"].String()] = radio.Attributes()
+		}
+	}
+	for _, element := range configured.Elements() {
+		radio, ok := element.(types.Object)
+		if !ok || radio.IsUnknown() {
+			return false
+		}
+		stored := byName[radio.Attributes()["name"].String()]
+		for name, value := range radio.Attributes() {
+			if !value.IsNull() && !value.Equal(stored[name]) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // Read and Update tell deviceReadPorts whether port_override mirrors the
