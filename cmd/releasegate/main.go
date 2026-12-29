@@ -1,6 +1,7 @@
 // Command releasegate keeps a release on a commit whose checks passed.
 //
 //	releasegate cut <version> <commit>   on the forge: check, tag and push
+//	releasegate check <commit>           say what a commit still needs
 //	releasegate verify <tag>             before publishing: refuse any other tag
 package main
 
@@ -55,16 +56,30 @@ func run(args []string) error {
 	switch {
 	case len(args) == 3 && args[0] == "cut":
 		return cut(args[1], args[2])
+	case len(args) == 2 && args[0] == "check":
+		return check(args[1])
 	case len(args) == 2 && args[0] == "verify":
 		return verify(args[1])
 	}
-	return errors.New("usage: releasegate cut <version> <commit> | verify <tag>")
+	return errors.New("usage: releasegate cut <version> <commit> | check <commit> | verify <tag>")
 }
 
 func cut(version, sha string) error {
 	if !versionRE.MatchString(version) {
 		return fmt.Errorf("%q is not a vX.Y.Z version", version)
 	}
+	if err := check(sha); err != nil {
+		return fmt.Errorf("not tagging %s: %w", version, err)
+	}
+	if _, err := git("tag", "-a", version, "-m", version, "-m", "Checked-commit: "+sha, sha); err != nil {
+		return err
+	}
+	_, err := git("push", "origin", "refs/tags/"+version)
+	return err
+}
+
+// check fails unless sha is on main and passed everything a release needs.
+func check(sha string) error {
 	if !shaRE.MatchString(sha) {
 		return fmt.Errorf("%q is not a full commit sha", sha)
 	}
@@ -76,13 +91,9 @@ func cut(version, sha string) error {
 		return err
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("not tagging %s, %s lacks:\n  %s", version, sha, strings.Join(missing, "\n  "))
+		return fmt.Errorf("%s lacks:\n  %s", sha, strings.Join(missing, "\n  "))
 	}
-	if _, err := git("tag", "-a", version, "-m", version, "-m", "Checked-commit: "+sha, sha); err != nil {
-		return err
-	}
-	_, err = git("push", "origin", "refs/tags/"+version)
-	return err
+	return nil
 }
 
 func verify(tag string) error {

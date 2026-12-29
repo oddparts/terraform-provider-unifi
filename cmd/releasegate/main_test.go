@@ -157,11 +157,20 @@ func TestCut(t *testing.T) {
 	if err := cut("v1.2.3", sha); err == nil || !strings.Contains(err.Error(), liveWorkflow) {
 		t.Fatalf("cut without a live run: %v", err)
 	}
+	if err := run([]string{"check", sha}); err == nil || !strings.Contains(err.Error(), liveWorkflow) {
+		t.Fatalf("check without a live run: %v", err)
+	}
 	if tags := mustGit(t, "ls-remote", "--tags", "origin"); tags != "" {
 		t.Fatalf("a refused cut pushed %s", tags)
 	}
 
 	forge(t, statuses, []actionRun{liveRun(1, "success", sha, `{}`)})
+	if err := run([]string{"check", sha}); err != nil {
+		t.Fatal(err)
+	}
+	if tags := mustGit(t, "ls-remote", "--tags", "origin"); tags != "" {
+		t.Fatalf("check pushed %s", tags)
+	}
 	for _, bad := range [][2]string{{"1.2.3", sha}, {"v1.2.3", sha[:12]}} {
 		if err := cut(bad[0], bad[1]); err == nil {
 			t.Errorf("cut %v passed", bad)
