@@ -1381,6 +1381,7 @@ func deviceKitSpec() resourcekit.Spec[deviceKitModel, ui.Device] {
 				Wire:  "lcm_idle_timeout",
 				Model: func(m *deviceKitModel) *timetypes.GoDuration { return &m.LcmIdleTimeout },
 				SDK:   func(s *ui.Device) **int64 { return &s.LcmIDleTimeout },
+				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			},
 			// New must be set here: ToModel calls it on every read and list, and

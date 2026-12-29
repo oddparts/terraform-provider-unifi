@@ -30,6 +30,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **`unifi_device` no longer crashes the provider over
+  `lcm_idle_timeout`.** Setting it crashed, and so did any update of a
+  device that reported one. Broken since v0.106.0.
 - **Zero and empty values that failed the apply in `unifi_setting` now
   work**: `netflow.engine_id = 0`, `guest_access.expire_number = 0`, a
   `radio_ai` blacklist channel of 0 and `mgmt.ssh_keys = []`.

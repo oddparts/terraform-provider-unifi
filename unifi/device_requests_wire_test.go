@@ -88,7 +88,7 @@ func deviceFull() map[string]any {
 			"dns1": "10.0.0.53", "dns2": "10.0.0.54", "dnssuffix": "example.com", "bonding_enabled": true,
 		},
 		"disabled": true, "flowctrl_enabled": true, "jumboframe_enabled": true,
-		"lcm_brightness": 80, "lcm_brightness_override": true, "lcm_idle_timeout_override": true,
+		"lcm_brightness": 80, "lcm_brightness_override": true, "lcm_idle_timeout_override": true, "lcm_idle_timeout": "5m0s",
 		"lcm_night_mode_begins": "22:00", "lcm_night_mode_ends": "06:00",
 		"led_override": "on", "led_override_color": "#0000ff", "led_override_color_brightness": 50,
 		"locked": true, "mesh_sta_vap_enabled": true, "mgmt_network_id": deviceNetwork, "outdoor_mode_override": "on",
@@ -265,7 +265,6 @@ func deviceRadioSteps() []wireStep {
 }
 
 const (
-	deviceIdleTimeout     = "lcm_idle_timeout has no unit, so the provider crashes when it is set or when the device reports one"
 	deviceEmptyString     = "an empty string reads back as null, so the next plan sets it again"
 	deviceOutletUnsent    = "an update that leaves a member of an outlet out sends the old outlets"
 	deviceOutletByPlace   = "an outlet that leaves relay_state out takes the state of the outlet that stood in its place"
@@ -336,7 +335,6 @@ func TestDeviceWireCoverage(t *testing.T) {
 	requireWireCoverage(t, "unifi_device", map[string]string{
 		`outlet_overrides.index=0`: "outlets count from one",
 		`radio_table.name=""`:      deviceNamelessRadio,
-		"lcm_idle_timeout":         deviceIdleTimeout,
 		`site=""`:                  "an empty site is the provider's own site, as if unset",
 	}, scenarios)
 }
@@ -596,27 +594,11 @@ func TestDeviceWithheldPassword(t *testing.T) {
 }
 
 func TestDeviceIdleTimeout(t *testing.T) {
-	apply := func(t *testing.T, r *wireResource, config map[string]any) {
-		defer func() {
-			if crash := recover(); crash != nil {
-				t.Errorf("the provider crashed: %v", crash)
-			}
-		}()
-		r.apply(t, config)
-	}
-	t.Run("set", func(t *testing.T) {
-		skipKnown(t, deviceIdleTimeout)
-		c := newWireController(t, deviceSwitch()...)
-		apply(t, newWireResource(t, c.url, "unifi_device"), deviceWith(map[string]any{"lcm_idle_timeout": "5m0s"}))
-	})
-	t.Run("reported", func(t *testing.T) {
-		skipKnown(t, deviceIdleTimeout)
-		stored := deviceSwitch()
-		stored[0].docs[0]["lcm_idle_timeout"] = 300
-		c := newWireController(t, stored...)
-		r := newWireResource(t, c.url, "unifi_device")
-		apply(t, r, deviceWith(nil))
-		r.requireAttr(t, "lcm_idle_timeout", "5m0s")
-		apply(t, r, deviceWith(map[string]any{"name": "core"}))
-	})
+	stored := deviceSwitch()
+	stored[0].docs[0]["lcm_idle_timeout"] = 300
+	c := newWireController(t, stored...)
+	r := newWireResource(t, c.url, "unifi_device")
+	r.apply(t, deviceWith(nil))
+	r.requireAttr(t, "lcm_idle_timeout", "5m0s")
+	r.apply(t, deviceWith(map[string]any{"name": "core"}))
 }

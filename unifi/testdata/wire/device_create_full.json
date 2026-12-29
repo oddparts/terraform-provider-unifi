@@ -23,6 +23,7 @@
           "jumboframe_enabled": true,
           "lcm_brightness": 80,
           "lcm_brightness_override": true,
+          "lcm_idle_timeout": 300,
           "lcm_idle_timeout_override": true,
           "lcm_night_mode_begins": "22:00",
           "lcm_night_mode_ends": "06:00",
