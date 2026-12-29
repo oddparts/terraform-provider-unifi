@@ -60,8 +60,7 @@ func (r *Resource[M, S]) updatePatched(
 ) *M {
 	var config M
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
-	next := *plan
-	eachAttribute(prior, &next, fillUnknown)
+	next := r.Spec.fillPlanned(plan, prior)
 	site := r.Site(&next)
 	id := r.Spec.ID(prior).ValueString()
 	if id == "" {
@@ -139,7 +138,9 @@ func (r *Resource[M, S]) settle(
 	if diags.HasError() {
 		return &model, diags
 	}
-	diags.Append(keepWithheldSecrets(ctx, tfsdk.State{Schema: w.plan.Schema, Raw: w.plan.Raw}, state,
+	known := tfsdk.State{Schema: w.plan.Schema, Raw: w.plan.Raw}
+	diags.Append(known.Set(ctx, w.known)...)
+	diags.Append(keepWithheldSecrets(ctx, known, state,
 		r.Spec.ElementKeys, r.Spec.ClearedWhenEmpty, r.Spec.readsWithheld())...)
 	return &model, diags
 }

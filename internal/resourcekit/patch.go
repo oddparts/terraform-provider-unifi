@@ -234,7 +234,7 @@ func (b PatchBackend[M, S, P]) body(
 func (s Spec[M, S]) PatchBody(ctx context.Context, plan, prior *M) (map[string]any, diag.Diagnostics) {
 	next := *plan
 	if prior != nil {
-		eachAttribute(prior, &next, fillUnknown)
+		next = s.fillPlanned(plan, prior)
 	}
 	body, diags := s.Patch.body(ctx, s.Fields, Change[M]{Config: plan, Plan: plan, Prior: prior, Next: &next})
 	var members map[string]any

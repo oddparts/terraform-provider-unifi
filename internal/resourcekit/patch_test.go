@@ -305,6 +305,37 @@ func TestFillUnknown(t *testing.T) {
 	}
 }
 
+// A computed member follows the element its keys name.
+func TestFillPlannedPairsElementsByKey(t *testing.T) {
+	type listModel struct {
+		Items types.List `tfsdk:"items"`
+	}
+	itemType := types.ObjectType{AttrTypes: map[string]attr.Type{"on": types.StringType, "secret": types.StringType}}
+	item := func(on, secret attr.Value) attr.Value {
+		return types.ObjectValueMust(itemType.AttrTypes, map[string]attr.Value{"on": on, "secret": secret})
+	}
+	text := func(s string) attr.Value { return types.StringValue(s) }
+	unknown := types.StringUnknown()
+	a, b := item(text("a"), text("secret-a")), item(text("b"), text("secret-b"))
+	planned := func(on string) attr.Value { return item(text(on), unknown) }
+	for name, tc := range map[string]struct{ prior, planned, want []attr.Value }{
+		"reordered":     {[]attr.Value{a, b}, []attr.Value{planned("b"), planned("a")}, []attr.Value{b, a}},
+		"one added":     {[]attr.Value{a}, []attr.Value{planned("b"), planned("a")}, []attr.Value{planned("b"), a}},
+		"one removed":   {[]attr.Value{a, b}, []attr.Value{planned("b")}, []attr.Value{b}},
+		"repointed":     {[]attr.Value{a}, []attr.Value{planned("b")}, []attr.Value{planned("b")}},
+		"planned twice": {[]attr.Value{a, b}, []attr.Value{planned("a"), planned("a")}, []attr.Value{planned("a"), planned("a")}},
+		"key undecided": {[]attr.Value{a}, []attr.Value{item(unknown, text("new"))}, []attr.Value{item(text("a"), text("new"))}},
+	} {
+		spec := Spec[listModel, patchSDK]{ElementKeys: map[string][]string{"items": {"on"}}}
+		got := spec.fillPlanned(
+			&listModel{Items: types.ListValueMust(itemType, tc.planned)},
+			&listModel{Items: types.ListValueMust(itemType, tc.prior)})
+		if want := types.ListValueMust(itemType, tc.want); !got.Items.Equal(want) {
+			t.Errorf("%s: %v, want %v", name, got.Items, want)
+		}
+	}
+}
+
 func TestReconcile(t *testing.T) {
 	object := func(a attr.Value) types.Object {
 		return types.ObjectValueMust(map[string]attr.Type{"a": types.StringType}, map[string]attr.Value{"a": a})

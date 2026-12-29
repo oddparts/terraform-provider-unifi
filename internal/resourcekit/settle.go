@@ -3,6 +3,7 @@ package resourcekit
 import (
 	"context"
 	"reflect"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -50,6 +51,78 @@ func fillUnknown(prior, planned attr.Value) attr.Value {
 		}
 	}
 	return planned
+}
+
+// fillPlanned is the plan with each unknown replaced by the prior value. The
+// elements of a list named in ElementKeys are paired by those members, so a
+// computed value stays with its element when the list is changed.
+func (s Spec[M, S]) fillPlanned(plan, prior *M) M {
+	next, paired := *plan, *prior
+	was, now := reflect.ValueOf(&paired).Elem(), reflect.ValueOf(plan).Elem()
+	for i := range was.NumField() {
+		keys := s.ElementKeys[was.Type().Field(i).Tag.Get("tfsdk")]
+		before, ok := was.Field(i).Interface().(types.List)
+		after, ok2 := now.Field(i).Interface().(types.List)
+		if len(keys) > 0 && ok && ok2 && !before.IsNull() && !after.IsNull() && !after.IsUnknown() {
+			was.Field(i).Set(reflect.ValueOf(pairElements(before, after, keys)))
+		}
+	}
+	eachAttribute(&paired, &next, fillUnknown)
+	return next
+}
+
+// pairElements puts each prior element at the index of the planned one with
+// the same keys, and a null where there is none or more than one. An element
+// whose keys are still unknown keeps its place.
+func pairElements(prior, planned types.List, keys []string) types.List {
+	was, now := prior.Elements(), planned.Elements()
+	places := map[string][]int{}
+	for i, element := range was {
+		id, _ := elementIdentity(element, keys)
+		places[id] = append(places[id], i)
+	}
+	count := map[string]int{}
+	for _, element := range now {
+		id, _ := elementIdentity(element, keys)
+		count[id]++
+	}
+	object, ok := prior.ElementType(context.Background()).(types.ObjectType)
+	if !ok {
+		return prior
+	}
+	paired := make([]attr.Value, len(now))
+	for i, element := range now {
+		paired[i] = types.ObjectNull(object.AttrTypes)
+		id, known := elementIdentity(element, keys)
+		switch {
+		case !known && len(was) == len(now):
+			paired[i] = was[i]
+		case known && id != "" && len(places[id]) == 1 && count[id] == 1:
+			paired[i] = was[places[id][0]]
+		}
+	}
+	return types.ListValueMust(object, paired)
+}
+
+// elementIdentity renders an element's keys, or "" when it has none. known is
+// false while the controller still has to decide one.
+func elementIdentity(element attr.Value, keys []string) (id string, known bool) {
+	object, ok := element.(types.Object)
+	if !ok {
+		return "", true
+	}
+	members := object.Attributes()
+	parts := make([]string, len(keys))
+	for i, key := range keys {
+		if members[key].IsUnknown() {
+			return "", false
+		}
+		parts[i] = members[key].String()
+	}
+	if members[keys[0]].IsNull() {
+		return "", true
+	}
+	return strings.Join(parts, "\x00"), true
 }
 
 // reconcile is what state should hold for an attribute known before and
