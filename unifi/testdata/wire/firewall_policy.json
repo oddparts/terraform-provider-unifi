@@ -65,8 +65,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": false,
           "match_ip_sec": false,
@@ -125,8 +123,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,
@@ -198,8 +194,6 @@
             "zone_id": "zone2"
           },
           "enabled": false,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": false,
           "match_ip_sec": false,
@@ -269,8 +263,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "BOTH",
           "logging": true,
           "match_ip_sec": false,
@@ -345,8 +337,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,
@@ -420,8 +410,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,
@@ -500,8 +488,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,
@@ -583,8 +569,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,
@@ -668,8 +652,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,
@@ -754,8 +736,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,
@@ -843,8 +823,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,
@@ -934,8 +912,6 @@
             "zone_id": "zone2"
           },
           "enabled": true,
-          "icmp_typename": "",
-          "icmp_v6_typename": "",
           "ip_version": "IPV4",
           "logging": true,
           "match_ip_sec": false,

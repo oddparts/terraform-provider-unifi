@@ -89,20 +89,20 @@ func firewallPolicyGenFields() []resourcekit.Field[firewallPolicyKitModel, ui.Fi
 				SDK:   func(s *ui.FirewallPolicy) **int64 { return &s.Hits },
 				Elide: resourcekit.KeepZero,
 			}),
-		resourcekit.Patched(
+		resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
 			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
 				Wire:  "icmp_typename",
 				Model: func(m *firewallPolicyKitModel) *types.String { return &m.ICMPTypename },
 				SDK:   func(s *ui.FirewallPolicy) *string { return &s.ICMPTypename },
 				Elide: resourcekit.KeepZero,
-			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.ICMPTypename }),
-		resourcekit.Patched(
+			}),
+		resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
 			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
 				Wire:  "icmp_v6_typename",
 				Model: func(m *firewallPolicyKitModel) *types.String { return &m.ICMPV6Typename },
 				SDK:   func(s *ui.FirewallPolicy) *string { return &s.ICMPV6Typename },
 				Elide: resourcekit.KeepZero,
-			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.ICMPV6Typename }),
+			}),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
 				Wire:  "ip_version",

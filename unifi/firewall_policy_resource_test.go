@@ -207,12 +207,6 @@ func TestFirewallPolicyPreservesFirmwareFields(t *testing.T) {
 	if out.ConnectionStateType != "ALL" {
 		t.Errorf("PUT ConnectionStateType = %q, want ALL", out.ConnectionStateType)
 	}
-	if out.ICMPTypename != "ANY" {
-		t.Errorf("PUT ICMPTypename = %q, want ANY", out.ICMPTypename)
-	}
-	if out.ICMPV6Typename != "ANY" {
-		t.Errorf("PUT ICMPV6Typename = %q, want ANY", out.ICMPV6Typename)
-	}
 	if out.Source == nil || out.Source.MatchingTargetType != "OBJECT" {
 		t.Errorf("PUT source MatchingTargetType not preserved: %+v", out.Source)
 	}

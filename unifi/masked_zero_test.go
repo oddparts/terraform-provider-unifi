@@ -142,19 +142,3 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 		t.Errorf("unmeasured = %v, want none", unmeasured)
 	}
 }
-
-// withoutProbeMember nulls one member of an object and leaves the rest.
-func withoutProbeMember(t *testing.T, full types.Object, unset string) types.Object {
-	t.Helper()
-	attrTypes := full.AttributeTypes(t.Context())
-	values := make(map[string]attr.Value, len(attrTypes))
-	for name, value := range full.Attributes() {
-		values[name] = value
-	}
-	values[unset] = nullAttr(attrTypes[unset])
-	object, diags := types.ObjectValue(attrTypes, values)
-	if diags.HasError() {
-		t.Fatalf("building a probe object without %q: %v", unset, diags)
-	}
-	return object
-}

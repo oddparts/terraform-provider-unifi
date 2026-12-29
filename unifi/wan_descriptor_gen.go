@@ -77,12 +77,6 @@ func wanGenFields() []resourcekit.Field[wanKitModel, ui.Network] {
 				SDK:   func(s *ui.Network) **string { return &s.SettingPreference },
 				New:   func(v basetypes.StringValue) types.String { return v },
 			}, func(p *wanPatch) *ui.Opt[string] { return &p.SettingPreference }),
-		resourcekit.Patched(
-			resourcekit.BoolField[wanKitModel, ui.Network]{
-				Wire:  "wan_dslite_remote_host_auto",
-				Model: func(m *wanKitModel) *types.Bool { return &m.WANDsliteRemoteHostAuto },
-				SDK:   func(s *ui.Network) *bool { return &s.WANDsliteRemoteHostAuto },
-			}, func(p *wanPatch) *ui.Opt[bool] { return &p.WANDsliteRemoteHostAuto }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringListField[wanKitModel, ui.Network]{
 				Wire:  "wan_ip_aliases",

@@ -10,6 +10,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
 	uitypes "oddparts.dev/go-unifi/unifi/types"
 )
@@ -133,7 +134,7 @@ func (f patched[M, S, P, T, O]) Apply(ctx context.Context, c Change[M], p *P) di
 	diags := f.ToSDK(ctx, c.Next, &staged)
 	value, optional := f.value.sent(&staged)
 	switch {
-	case value != nil && (planned || optional && !f.value.held(c.Next).IsUnknown()):
+	case value != nil && (planned || optional && !unknownScalar(f.value.held(c.Next))):
 		*f.to(p) = f.opt.set(*value)
 	case planned && c.Prior != nil && !f.value.held(c.Prior).IsNull():
 		// OmitZero left the member absent: a zero the controller's validator
@@ -141,6 +142,16 @@ func (f patched[M, S, P, T, O]) Apply(ctx context.Context, c Change[M], p *P) di
 		*f.to(p) = f.opt.null()
 	}
 	return diags
+}
+
+// unknownScalar reports a single value the plan does not know, which a pointer
+// field turns into a pointer to zero. An unknown list still creates as [].
+func unknownScalar(value attr.Value) bool {
+	switch value.(type) {
+	case types.List, types.Set:
+		return false
+	}
+	return value.IsUnknown()
 }
 
 func (f patched[M, S, P, T, O]) unset(p *P) {
