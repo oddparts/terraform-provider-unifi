@@ -471,7 +471,7 @@
     },
     {
       "attribute": {
-        "description": "Per-port settings overrides, applied only to the ports you declare. Ports without a `port_override` block keep their existing controller-side configuration, and each declared block writes only the attributes it names \u2014 an attribute you never set, or later remove from the block, keeps whatever the controller currently holds rather than reverting to a default. To change a value set it explicitly; to clear one, set it to the value you want rather than deleting the line. Removing a block removes that port's override from the device, and the port returns to the site's defaults. The exception is a port that an import put in state and no apply has declared yet: leaving it out changes nothing on the device. An override deleted outside Terraform is planned again."
+        "description": "Per-port settings overrides, applied only to the ports you declare. Ports without a `port_override` block keep their existing controller-side configuration, and each declared block writes only the attributes it names \u2014 an attribute you never set, or later remove from the block, keeps whatever the controller currently holds rather than reverting to a default. To change a value set it explicitly; to clear one, set it to the value you want rather than deleting the line. Removing a block removes that port's override from the device, and the port returns to its default settings. The exception is a port that an import put in state and no apply has declared yet: leaving it out changes nothing on the device. An override deleted outside Terraform is planned again."
       },
       "disposition": "managed",
       "fields": [

@@ -173,9 +173,6 @@ func TestAccDeviceFramework_portOverrideRemoval(t *testing.T) {
 		}
 	}
 	const foreign = 6
-	patchPorts([]unifi.DevicePortOverridesPatch{
-		{PortIDX: unifi.Set[int64](foreign), Name: unifi.Set("tfacc-foreign")},
-	}, nil)
 	testAccClearPortOverrides(t, client, site, mac)
 
 	names := func(want map[int64]string) resource.TestCheckFunc {
@@ -190,21 +187,32 @@ func TestAccDeviceFramework_portOverrideRemoval(t *testing.T) {
 					return fmt.Errorf("port %d is named %q, want %q", index, got, want[index])
 				}
 			}
+			for _, port := range device.PortTable {
+				if index := util.OrZero(port.PortIdx); want[index] == "" &&
+					(strings.HasPrefix(util.OrZero(port.Name), "tfacc-") || util.OrZero(port.PoeMode) == "off") {
+					return fmt.Errorf("port %d without an override still runs as %q with PoE %q",
+						index, util.OrZero(port.Name), util.OrZero(port.PoeMode))
+				}
+			}
 			return nil
 		}
 	}
 	one := testPort{index: 1, name: "tfacc-one"}
 	// Not stored by the controller, and must not come back as a change.
-	two := testPort{index: 2, name: "tfacc-two", tagged: "5f0000000000000000000001"}
+	two := testPort{index: 2, name: "tfacc-two", poe: "off", tagged: "5f0000000000000000000001"}
 	both := testAccDevicePortsConfig(mac, []testPort{one, two})
 	bothStored := names(map[int64]string{1: one.name, 2: two.name, foreign: "tfacc-foreign"})
 
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
-			{Config: both, Check: bothStored},
+			{Config: both, Check: names(map[int64]string{1: one.name, 2: two.name})},
 			{
-				PreConfig:          func() { patchPorts(nil, []int64{two.index}) },
+				PreConfig: func() {
+					patchPorts([]unifi.DevicePortOverridesPatch{
+						{PortIDX: unifi.Set[int64](foreign), Name: unifi.Set("tfacc-foreign")},
+					}, []int64{two.index})
+				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,
 			},

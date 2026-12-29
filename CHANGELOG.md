@@ -95,8 +95,8 @@ All notable changes to this project will be documented in this file.
   mode on an update, which then failed. It now shows "known after apply" and
   the port keeps its mode.
 - **Removing a `port_override` block from `unifi_device` now removes that
-  port's override from the device**, and the port returns to the site's
-  defaults. It used to leave state and stay on the controller. Ports that no
+  port's override from the device**, and the port returns to its default
+  settings. It used to leave state and stay on the controller. Ports that no
   block has named are not touched, and neither is a port that an import put in
   state and no apply has declared. Before you upgrade, check that no block you
   have already deleted from the configuration is still waiting for an apply.
