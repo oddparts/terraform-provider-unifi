@@ -552,12 +552,6 @@ func TestAccSettingResource_ips(t *testing.T) {
 }
 
 func TestAccSettingResource_ipsHoneypot(t *testing.T) {
-	// Honeypot requires a UDM-class gateway; the simulation controller
-	// presents as a USG, which returns HoneypotIsNotSupportedInUsg (400).
-	if os.Getenv("UNIFI_SKIP_CONTAINER") == "" {
-		t.Skip("honeypot requires a real UDM-class controller; set UNIFI_SKIP_CONTAINER to run")
-	}
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
