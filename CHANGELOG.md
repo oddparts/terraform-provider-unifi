@@ -51,6 +51,8 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **`unifi_radius_user` and `unifi_account` without a VLAN can be updated.**
+  The controller refused every such update with `api.err.InvalidValue`.
 - **`unifi_traffic_route` can now change what it matches.** Going from one
   kind of `destination` to another, or removing it, left the old one on the
   controller, where an address or region outranked the new kind. A removed

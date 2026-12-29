@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
@@ -78,6 +79,10 @@ func TestAccRadiusUser_basic(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"password"}, // Password is not returned by API
+			},
+			{
+				Config: strings.Replace(testAccRadiusUserConfig_basic(), `"test-account"`, `"test-account-2"`, 1),
+				Check:  resource.TestCheckResourceAttr("unifi_radius_user.test", "name", "test-account-2"),
 			},
 		},
 	})

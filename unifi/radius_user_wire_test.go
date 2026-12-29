@@ -110,6 +110,20 @@ func TestRadiusUserTraps(t *testing.T) {
 		r.requireAttr(t, "vlan", 31)
 	})
 
+	t.Run("a new network without a VLAN takes the old one away", func(t *testing.T) {
+		networks := radiusUserNetworks()
+		delete(networks.docs[1], "vlan")
+		col := restCollection("default", "account")
+		c := newWireController(t, col, networks)
+		r := newWireResource(t, c.url, "unifi_radius_user")
+		config := merged(trap.base, map[string]any{"network_id": radiusUserNetworkID})
+		r.apply(t, config)
+		r.apply(t, merged(config, map[string]any{"network_id": radiusUserStaffID}))
+		if got := col.docs[0]["vlan"]; got != float64(0) {
+			t.Errorf("vlan = %v, want 0", got)
+		}
+	})
+
 	t.Run("a withheld password is kept", func(t *testing.T) {
 		col, _, r := trap.start(t)
 		col.answer = func(doc map[string]any) { delete(doc, "x_password") }

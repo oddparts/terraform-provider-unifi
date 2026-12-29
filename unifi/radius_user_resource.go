@@ -83,8 +83,17 @@ func radiusUserPatchBackend(client *ui.ApiClient) resourcekit.Patcher[radiusUser
 				if err != nil {
 					return nil, err
 				}
-				// An update with no VLAN has always said so with a null.
-				p.VLAN = ui.Null[int64]()
+				if vlan == nil {
+					stored, err := client.GetAccount(ctx, site, id)
+					if err != nil {
+						return nil, err
+					}
+					// The controller refuses a null. Zero clears a VLAN on
+					// Network 11 and fails the update on 10, which cannot.
+					if stored.VLAN != nil && *stored.VLAN != 0 {
+						vlan = new(int64)
+					}
+				}
 				if vlan != nil {
 					p.VLAN = ui.Set(*vlan)
 				}

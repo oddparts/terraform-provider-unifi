@@ -24,7 +24,6 @@
           "name": "printer",
           "tunnel_medium_type": 6,
           "tunnel_type": 3,
-          "vlan": null,
           "x_password": "battery-staple"
         }
       }
