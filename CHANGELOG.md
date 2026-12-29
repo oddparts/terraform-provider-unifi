@@ -13,6 +13,12 @@ All notable changes to this project will be documented in this file.
 - **A redirect to another host name, or from https to http, is now refused**,
   because it would carry the API key or password there. Set `api_url` to the
   address the controller redirects to.
+- **`unifi_wlan` and `unifi_dns_record` now fail an apply when the
+  controller accepts a configured value and stores something else.** The
+  apply used to report success with the configured value in state, and the
+  next plan proposed it again. The error names the attribute, and state
+  holds what the controller stored. After a create, Terraform marks such an
+  object tainted and plans to replace it; `terraform untaint` keeps it.
 
 ### 🔒 Fixed
 
@@ -42,6 +48,10 @@ All notable changes to this project will be documented in this file.
   `unifi_dns_record` now removes it from the record.** The apply failed
   with "Provider produced inconsistent result", and every later plan
   tried again.
+- **Importing a `unifi_wlan` now reads its passphrase**, so the next plan is
+  empty for a configuration that sets `passphrase`. With `passphrase_wo`,
+  the first apply after the import takes the passphrase back out of state;
+  until then it is there in plain text. An open network imports none.
 - **A view-only login no longer plans to set every secret again.** The
   controller leaves secret fields out of its answers to such a login, and a
   refresh wrote them to state as empty. A refresh now keeps the value state

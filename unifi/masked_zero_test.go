@@ -109,8 +109,8 @@ func descriptorsDeclaringScatteredObjectField(t *testing.T) []string {
 // take a generated value reports here rather than joining a silent list, and
 // is pinned below so a new one fails instead of going unnoticed.
 //
-// The walk below is a hand-picked list of seven surfaces, checked against
-// the descriptor files themselves before walking anything, so an eighth
+// The walk below is a hand-picked list of six surfaces, checked against
+// the descriptor files themselves before walking anything, so a seventh
 // ScatteredObjectField fails here rather than shipping unmeasured.
 func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	wantScattered := []string{
@@ -120,7 +120,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 		"vpn_client_descriptor.go",
 		"vpn_server_descriptor.go",
 		"wan_descriptor.go",
-		"wlan_descriptor.go",
 	}
 	haveScattered := descriptorsDeclaringScatteredObjectField(t)
 	mismatch := len(haveScattered) != len(wantScattered)
@@ -247,34 +246,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 		}
 	}
 
-	wlanBenignAlwaysAssigned := map[string]string{
-		"mac_filter_enabled": `carries the schema default false, so a plan never leaves it null`,
-		"mac_filter_list":    `Optional-only; sending the zero keeps the apply consistent`,
-	}
-	seenWlanBenign := map[string]bool{}
-	for _, field := range wlanKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[wlanKitModel, ui.WLAN])
-		if !ok {
-			continue
-		}
-		report, err := resourcekit.MaskedZeroProblems(t.Context(), scattered,
-			fullProbeObject(t, scattered.AttrTypes), nil)
-		if err != nil {
-			note("wlan/"+scattered.Wires[0], err)
-			continue
-		}
-		for _, problem := range report.Guarded {
-			t.Errorf("wlan: %s", problem)
-		}
-		reportBenignAlwaysAssigned(t, "wlan", report.AlwaysAssigned, wlanBenignAlwaysAssigned, seenWlanBenign)
-	}
-	for name := range wlanBenignAlwaysAssigned {
-		if !seenWlanBenign[name] {
-			t.Errorf("wlan: %q no longer reports as always-assigned; if it was fixed, remove "+
-				"it from the pinned benign set in the same commit", name)
-		}
-	}
-
 	vpnServerBenignAlwaysAssigned := map[string]string{
 		"l2tp_allow_weak_ciphers": `carries the schema default false, so a plan never leaves it null`,
 	}
@@ -392,31 +363,6 @@ func TestWANConditionalWiresAgreeWithEncode(t *testing.T) {
 	}
 	if checked != 9 {
 		t.Errorf("checked %d scattered field(s) on wan, want 9; a field the walk "+
-			"missed is a field nothing here compares against its Encode", checked)
-	}
-}
-
-// TestWLANConditionalWiresAgreeWithEncode is the wlan copy of the wan check
-// above, for mac_filter's conditional policy wire.
-func TestWLANConditionalWiresAgreeWithEncode(t *testing.T) {
-	checked := 0
-	for _, field := range wlanKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[wlanKitModel, ui.WLAN])
-		if !ok {
-			continue
-		}
-		full := fullProbeObject(t, scattered.AttrTypes)
-		objects := []types.Object{full}
-		for name := range scattered.AttrTypes {
-			objects = append(objects, withoutProbeMember(t, full, name))
-		}
-		for _, problem := range resourcekit.ConditionalWireProblems(scattered, objects, nil) {
-			t.Errorf("wlan/%s: %s", scattered.Wires[0], problem)
-		}
-		checked++
-	}
-	if checked != 1 {
-		t.Errorf("checked %d scattered field(s) on wlan, want 1; a field the walk "+
 			"missed is a field nothing here compares against its Encode", checked)
 	}
 }

@@ -130,7 +130,7 @@ var surfaces = []surface{
 	{name: "vpn_client", schema: resource_vpn_client.VpnClientResourceSchema, handNested: true},
 	{name: "vpn_server", schema: resource_vpn_server.VpnServerResourceSchema, handNested: true},
 	{name: "wan", schema: resource_wan.WanResourceSchema, handNested: true},
-	{name: "wlan", schema: resource_wlan.WlanResourceSchema, handModel: true},
+	{name: "wlan", schema: resource_wlan.WlanResourceSchema, handModel: true, patch: true},
 	{name: "bgp", schema: resource_bgp.BgpResourceSchema},
 	{name: "client_qos_rate", schema: resource_client_qos_rate.ClientQosRateResourceSchema},
 	// content_filtering: schedule is a plain single_nested object with no

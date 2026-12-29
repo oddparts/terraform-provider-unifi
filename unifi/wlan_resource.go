@@ -169,6 +169,7 @@ func (r *wlanFrameworkResource) Configure(
 	}
 
 	r.Spec.Backend = wlanKitBackend(client.ApiClient)
+	r.Spec.Patch = wlanPatchBackend(client.ApiClient)
 	// Prefetch is bound here rather than in the Spec: it needs the client, and
 	// the Spec is built before Configure runs.
 	r.Spec.Prefetch = wlanPrefetch(client.ApiClient)

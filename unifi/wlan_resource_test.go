@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 
@@ -270,32 +269,24 @@ func Test_wlanFrameworkResource_planToWLAN(t *testing.T) {
 		BcFilterList: types.SetNull(types.StringType),
 	}
 
-	got, diags := spec.ToSDK(ctx, &plan)
+	got, diags := spec.PatchBody(ctx, &plan, nil)
 	if diags.HasError() {
-		t.Fatalf("ToSDK() diagnostics: %v", diags)
+		t.Fatalf("PatchBody() diagnostics: %v", diags)
 	}
-	if got.Name != "test" {
-		t.Errorf("Name = %q, want %q", got.Name, "test")
+	if got["name"] != "test" {
+		t.Errorf("name = %v, want %q", got["name"], "test")
 	}
-	if got.Security != "wpapsk" {
-		t.Errorf("Security = %q, want %q", got.Security, "wpapsk")
+	if got["security"] != "wpapsk" {
+		t.Errorf("security = %v, want %q", got["security"], "wpapsk")
 	}
-	// nil is correct here: the guard that used to force an empty slice (so
-	// planToWLAN wouldn't marshal null) isn't carried into the descriptor,
-	// since go-unifi's omitempty tag now drops a zero-length slice either way.
-	if got.ScheduleWithDuration != nil {
-		t.Errorf("ScheduleWithDuration = %v, want nil for an absent schedule", got.ScheduleWithDuration)
+	if schedule, _ := got["schedule_with_duration"].([]any); len(schedule) != 0 || got["schedule_enabled"] != false {
+		t.Errorf("schedule = %v enabled %v, want none for an absent schedule",
+			got["schedule_with_duration"], got["schedule_enabled"])
 	}
 }
 
-// TestWLANDtimFieldsOmitAnUnknownRatherThanAZero pins the create-time fix: the
-// three dtim fields are Optional+Computed with no schema default, so an
-// unset one is Unknown on create (UseStateForUnknown has no prior state to
-// fall back to), and Int64PtrField.ToSDK without OmitZero sent
-// ValueInt64Pointer()'s pointer to zero -- which the controller's
-// ^([1-9]|...|25[0-5])$|^$ validator on every one of the three rejects
-// (api.err.InvalidValue). OmitZero must keep an Unknown value off the wire
-// and out of the update mask, while a real value still reaches both.
+// The three dtim fields have no default, so an unset one is unknown on create.
+// Their validator refuses a zero, so it stays off the wire.
 func TestWLANDtimFieldsOmitAnUnknownRatherThanAZero(t *testing.T) {
 	ctx := context.Background()
 	spec := wlanKitSpec()
@@ -321,49 +312,24 @@ func TestWLANDtimFieldsOmitAnUnknownRatherThanAZero(t *testing.T) {
 		Dtim6E: types.Int64Value(3),
 	}
 
-	got, diags := spec.ToSDK(ctx, &plan)
-	if diags.HasError() {
-		t.Fatalf("ToSDK() diagnostics: %v", diags)
-	}
-	if got.DTIMNg != nil {
-		t.Errorf("DtimNg = %d, want nil: an Unknown value must not reach the wire as a "+
-			"pointer to zero", *got.DTIMNg)
-	}
-	if got.DTIMNa != nil {
-		t.Errorf("DtimNa = %d, want nil for a null plan value", *got.DTIMNa)
-	}
-	// The control: a real value is unaffected by OmitZero and still reaches
-	// the wire, or the assertions above would hold for a ToSDK that never
-	// writes anything.
-	if got.DTIM6E == nil || *got.DTIM6E != 3 {
-		t.Fatalf("Dtim6E = %v, want a pointer to 3", got.DTIM6E)
-	}
-
-	mask, err := spec.WireFields(&plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	for _, name := range []string{"dtim_ng", "dtim_na"} {
-		if slices.Contains(mask, name) {
-			t.Errorf("%s is in the update mask; an Unknown/null plan value should not be "+
-				"named in a masked update either", name)
+	for name, prior := range map[string]*wlanKitModel{"create": nil, "update": {}} {
+		body, diags := spec.PatchBody(ctx, &plan, prior)
+		if diags.HasError() {
+			t.Fatalf("%s: PatchBody() diagnostics: %v", name, diags)
 		}
-	}
-	if !slices.Contains(mask, "dtim_6e") {
-		t.Error("dtim_6e is missing from the update mask; a practitioner-set value would " +
-			"never be written")
+		for _, wire := range []string{"dtim_ng", "dtim_na"} {
+			if value, sent := body[wire]; sent {
+				t.Errorf("%s: %s = %v, want it left out for an unknown or null plan value", name, wire, value)
+			}
+		}
+		if body["dtim_6e"] != float64(3) {
+			t.Errorf("%s: dtim_6e = %v, want the configured 3", name, body["dtim_6e"])
+		}
 	}
 }
 
-// TestWLANMinrateFieldsOmitAnUnknownRatherThanAZero pins the R2-C Task 10b
-// fix round 2 fix: minrate_ng_data_rate_kbps/minrate_na_data_rate_kbps carry
-// the same Optional+Computed/no-default/Unknown-on-create shape as dtim, but
-// go-unifi's FieldConstraints table declares no Pattern for either wire name
-// -- the census (internal/resourcekit/omit_zero_check.go) cannot see this
-// one, and it was found instead by bisecting a live api.err.InvalidRate
-// failure. A direct SDK probe confirmed the controller rejects an explicit
-// pointer-to-zero for either field unconditionally (regardless of
-// minrate_*_enabled), while nil and any real non-zero rate both succeed.
+// The controller refuses a zero for either rate with InvalidRate, whatever
+// minrate_*_enabled says, so an unset one stays off the wire.
 func TestWLANMinrateFieldsOmitAnUnknownRatherThanAZero(t *testing.T) {
 	ctx := context.Background()
 	spec := wlanKitSpec()
@@ -388,32 +354,18 @@ func TestWLANMinrateFieldsOmitAnUnknownRatherThanAZero(t *testing.T) {
 		MinimumDataRate5GKbps: types.Int64Value(6000),
 	}
 
-	got, diags := spec.ToSDK(ctx, &plan)
-	if diags.HasError() {
-		t.Fatalf("ToSDK() diagnostics: %v", diags)
-	}
-	if got.MinrateNgDataRateKbps != nil {
-		t.Errorf("MinrateNgDataRateKbps = %d, want nil: an Unknown value must not reach the "+
-			"wire as a pointer to zero", *got.MinrateNgDataRateKbps)
-	}
-	// The control: a real value is unaffected by OmitZero and still reaches
-	// the wire, or the assertion above would hold for a ToSDK that never
-	// writes anything.
-	if got.MinrateNaDataRateKbps == nil || *got.MinrateNaDataRateKbps != 6000 {
-		t.Fatalf("MinrateNaDataRateKbps = %v, want a pointer to 6000", got.MinrateNaDataRateKbps)
-	}
-
-	mask, err := spec.WireFields(&plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	if slices.Contains(mask, "minrate_ng_data_rate_kbps") {
-		t.Error("minrate_ng_data_rate_kbps is in the update mask; an Unknown plan value " +
-			"should not be named in a masked update either")
-	}
-	if !slices.Contains(mask, "minrate_na_data_rate_kbps") {
-		t.Error("minrate_na_data_rate_kbps is missing from the update mask; a " +
-			"practitioner-set value would never be written")
+	for name, prior := range map[string]*wlanKitModel{"create": nil, "update": {}} {
+		body, diags := spec.PatchBody(ctx, &plan, prior)
+		if diags.HasError() {
+			t.Fatalf("%s: PatchBody() diagnostics: %v", name, diags)
+		}
+		if value, sent := body["minrate_ng_data_rate_kbps"]; sent {
+			t.Errorf("%s: minrate_ng_data_rate_kbps = %v, want it left out for an unknown", name, value)
+		}
+		if body["minrate_na_data_rate_kbps"] != float64(6000) {
+			t.Errorf("%s: minrate_na_data_rate_kbps = %v, want the configured 6000",
+				name, body["minrate_na_data_rate_kbps"])
+		}
 	}
 }
 
@@ -516,62 +468,6 @@ func Test_wlanFrameworkResource_ListResourceConfigSchema(t *testing.T) {
 	}
 }
 
-// A WLAN whose secret is managed by passphrase_wo must never let the
-// controller's echo land in the (non-write-only) passphrase attribute --
-// neither in the apply that used passphrase_wo, nor in a later bare refresh.
-// wlanBeforeSend's stash (model.PassphraseWO) answers the question for the
-// first case; prior's own nullness, which is all a refresh has since Read
-// never calls BeforeSend, answers it for the second.
-func TestWLANAfterReceive_passphraseWriteOnly(t *testing.T) {
-	sdk := &unifi.WLAN{Passphrase: "controller-echo"}
-
-	t.Run("this apply used passphrase_wo", func(t *testing.T) {
-		model := &wlanKitModel{
-			Passphrase:   types.StringValue("controller-echo"),
-			PassphraseWO: types.StringValue("configured-secret"), // wlanBeforeSend's stash
-		}
-		prior := wlanKitModel{} // create: nothing persisted yet
-		if diags := wlanAfterReceive(context.Background(), sdk, model, prior, nil); diags.HasError() {
-			t.Fatalf("wlanAfterReceive: %v", diags)
-		}
-		if !model.Passphrase.IsNull() {
-			t.Errorf("Passphrase = %v, want null", model.Passphrase)
-		}
-		if !model.PassphraseWO.IsNull() {
-			t.Errorf("PassphraseWO = %v, want null (never persisted)", model.PassphraseWO)
-		}
-	})
-
-	t.Run("bare refresh of a passphrase_wo-managed WLAN", func(t *testing.T) {
-		model := &wlanKitModel{
-			Passphrase: types.StringValue("controller-echo"), // what ToModel just wrote
-		}
-		prior := wlanKitModel{Passphrase: types.StringNull()} // last apply's state
-		if diags := wlanAfterReceive(context.Background(), sdk, model, prior, nil); diags.HasError() {
-			t.Fatalf("wlanAfterReceive: %v", diags)
-		}
-		if !model.Passphrase.IsNull() {
-			t.Errorf(
-				"Passphrase = %v, want null (a refresh must not resurrect the echo)",
-				model.Passphrase,
-			)
-		}
-	})
-
-	t.Run("config-managed passphrase keeps round-tripping", func(t *testing.T) {
-		model := &wlanKitModel{
-			Passphrase: types.StringValue("controller-echo"),
-		}
-		prior := wlanKitModel{Passphrase: types.StringValue("previous-secret")}
-		if diags := wlanAfterReceive(context.Background(), sdk, model, prior, nil); diags.HasError() {
-			t.Fatalf("wlanAfterReceive: %v", diags)
-		}
-		if model.Passphrase.ValueString() != "controller-echo" {
-			t.Errorf("Passphrase = %v, want the echoed value unchanged", model.Passphrase)
-		}
-	})
-}
-
 // TestWLANPrivatePresharedKeys_roundTrip exercises the private pre-shared
 // key (PPSK) mapping: a plan carrying PPSK entries must be translated to
 // the go-unifi WLAN struct (Spec.ToSDK) and back into the resource model
@@ -597,9 +493,17 @@ func TestWLANPrivatePresharedKeys_roundTrip(t *testing.T) {
 	}
 
 	// plan -> API
-	wlan, diags := spec.ToSDK(ctx, &plan)
+	body, diags := spec.PatchBody(ctx, &plan, nil)
 	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
+		t.Fatalf("PatchBody: %v", diags)
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wlan := &unifi.WLAN{}
+	if err := json.Unmarshal(raw, wlan); err != nil {
+		t.Fatal(err)
 	}
 	if !wlan.PrivatePresharedKeysEnabled {
 		t.Errorf("PrivatePresharedKeysEnabled = false, want true")
@@ -996,38 +900,28 @@ func TestWLANMacFilterPolicyStaysOffTheWireWhenUnset(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			model := plan(policy)
-			mask, err := spec.WireFields(&model)
-			if err != nil {
-				t.Fatalf("WireFields: %v", err)
+			prior := plan(types.StringNull())
+			body, diags := spec.PatchBody(ctx, &model, &prior)
+			if diags.HasError() {
+				t.Fatalf("PatchBody() diagnostics: %v", diags)
 			}
-			if slices.Contains(mask, "mac_filter_policy") {
-				t.Errorf("mac_filter_policy is in the update mask when the policy is %s, so "+
-					"the update sends \"\" and the controller refuses it", name)
+			if policy, sent := body["mac_filter_policy"]; sent {
+				t.Errorf("mac_filter_policy = %q is sent when the policy is %s, and the "+
+					"controller refuses it", policy, name)
 			}
 			// The rest of the block still travels, or this would pass for a
-			// field that dropped out of the mask entirely.
-			if !slices.Contains(mask, "mac_filter_enabled") {
-				t.Error("mac_filter_enabled is missing from the update mask")
+			// field that dropped out entirely.
+			if _, sent := body["mac_filter_enabled"]; !sent {
+				t.Error("mac_filter_enabled is missing from the update")
 			}
 		})
 	}
 
-	// The control: a configured policy reaches both the struct and the mask.
+	// The control: a configured policy is written.
 	model := plan(types.StringValue("allow"))
-	got, diags := spec.ToSDK(ctx, &model)
-	if diags.HasError() {
-		t.Fatalf("ToSDK() diagnostics: %v", diags)
-	}
-	if got.MACFilterPolicy != "allow" {
-		t.Errorf("MACFilterPolicy = %q, want the configured %q", got.MACFilterPolicy, "allow")
-	}
-	mask, err := spec.WireFields(&model)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	if !slices.Contains(mask, "mac_filter_policy") {
-		t.Error("mac_filter_policy is missing from the update mask; a configured policy " +
-			"would never be written")
+	body, diags := spec.PatchBody(ctx, &model, &model)
+	if diags.HasError() || body["mac_filter_policy"] != "allow" {
+		t.Errorf("mac_filter_policy = %v (%v), want the configured allow", body["mac_filter_policy"], diags)
 	}
 }
 
@@ -1038,42 +932,6 @@ func TestWLANPassphraseWORotation(t *testing.T) {
 	r.Schema(ctx, fwresource.SchemaRequest{}, schemaResp)
 	if _, ok := schemaResp.Schema.Attributes["passphrase_wo_version"].(schema.Int64Attribute); !ok {
 		t.Fatalf("schema missing passphrase_wo_version Int64Attribute")
-	}
-
-	plan := wlanKitModel{
-		Name:                types.StringValue("home"),
-		Passphrase:          types.StringNull(),
-		PassphraseWO:        types.StringNull(),
-		PassphraseWOVersion: types.Int64Value(2),
-		APGroupIDs:          types.SetNull(types.StringType),
-		WLANBands:           types.SetNull(types.StringType),
-		Schedule:            types.ListNull(types.ObjectType{}),
-		BcFilterList:        types.SetNull(types.StringType),
-		MACFilter:           types.ObjectNull(wlanMacFilterModel{}.AttributeTypes()),
-	}
-	mask, err := wlanKitSpec().WireFields(&plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	if !slices.Contains(mask, "x_passphrase") {
-		t.Fatalf("WireFields = %v, want x_passphrase in update mask when rotating passphrase_wo", mask)
-	}
-
-	// Config-managed passphrase still round-trips both ways through Fields.
-	sdkOut, diags := wlanKitSpec().ToSDK(ctx, &wlanKitModel{
-		Passphrase:   types.StringValue("plain-secret"),
-		APGroupIDs:   types.SetNull(types.StringType),
-		WLANBands:    types.SetNull(types.StringType),
-		Schedule:     types.ListNull(types.ObjectType{}),
-		BcFilterList: types.SetNull(types.StringType),
-		MACFilter:    types.ObjectNull(wlanMacFilterModel{}.AttributeTypes()),
-	})
-	if diags.HasError() || sdkOut.Passphrase != "plain-secret" {
-		t.Fatalf("ToSDK Passphrase = %q, diags = %v", sdkOut.Passphrase, diags)
-	}
-	var back wlanKitModel
-	if d := wlanKitSpec().ToModel(ctx, &unifi.WLAN{ID: "w1", Passphrase: "plain-secret"}, &back, "default"); d.HasError() || back.Passphrase.ValueString() != "plain-secret" {
-		t.Fatalf("ToModel Passphrase = %v, diags = %v", back.Passphrase, d)
 	}
 
 	// End-to-end Update: rotating passphrase_wo via passphrase_wo_version sends

@@ -184,6 +184,10 @@ func TestSurfaceAgreesWithTheDescriptors(t *testing.T) {
 		}
 		r := surfaceResource(t, typeName)
 		for _, field := range d.Fields {
+			// A CustomField names no attribute: its hooks are code.
+			if field.Kind == "CustomField" {
+				continue
+			}
 			tag := d.ModelTags[field.Model]
 			if tag == "" {
 				t.Errorf("%s: no tfsdk tag for model member %q", name, field.Model)
@@ -470,18 +474,16 @@ func TestSurfaceHandWrittenWires(t *testing.T) {
 		t.Errorf("%s: %q should reach wire %q; that holds %v", typeName, path, wires[0], got)
 	}
 
-	wlan := &ui.WLAN{}
-	wlanModel := wlanKitModel{PassphraseWO: types.StringValue(secret)}
-	wlanBeforeSend(ctx, &wlanModel, &wlanModel, wlanKitModel{}, wlan, nil)
-	assert("unifi_wlan", "passphrase_wo", wlan, secret)
-
 	schedule := nullObject(t, wlanScheduleModel{}.AttributeTypes(),
 		map[string]attr.Value{"day_of_week": types.StringValue("mon")})
-	scheduled := wlanKitModel{}
-	scheduled.Schedule = types.ListValueMust(schedule.Type(ctx), []attr.Value{schedule})
-	if diags := wlanScheduleToSDK(ctx, &scheduled, wlan); diags.HasError() {
+	wlan, diags := wlanKitSpec().PatchBody(ctx, &wlanKitModel{
+		PassphraseWO: types.StringValue(secret),
+		Schedule:     types.ListValueMust(schedule.Type(ctx), []attr.Value{schedule}),
+	}, nil)
+	if diags.HasError() {
 		t.Fatal(diags)
 	}
+	assert("unifi_wlan", "passphrase_wo", wlan, secret)
 	assert("unifi_wlan", "schedule.day_of_week", wlan, "mon")
 
 	tunnel := siteToSiteVPNKitSpec().New()

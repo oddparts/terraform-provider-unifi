@@ -163,10 +163,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := wanKitBackend(api)
 		record("wan", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := wlanKitBackend(api)
-		record("wlan", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, wlanKitSpec()))
 	{
 		backend := wlanGroupKitBackend(api)
 		record("wlan_group", backend.Create != nil, backend.CreateFields != nil)

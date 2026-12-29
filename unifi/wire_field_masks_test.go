@@ -340,8 +340,7 @@ func TestUnconditionalEmptySlicesAreMaskedOnlyWhereManaged(t *testing.T) {
 	}
 }
 
-// unifi_wlan is the largest instance of the class and has no purpose
-// discriminator, so its mask is the plan's set fields plus AlwaysWire.
+// unifi_wlan is the largest instance of the class.
 func TestWLANMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
 	unmanaged := []string{
 		"dpi_enabled", "rrm_enabled", "bc_filter_enabled", "auth_cache",
@@ -358,14 +357,14 @@ func TestWLANMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
 		BcFilterList: types.SetNull(types.StringType),
 		MACFilter:    types.ObjectNull(wlanMacFilterModel{}.AttributeTypes()),
 	}
-	mask, err := spec.WireFields(&plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
+	body, diags := spec.PatchBody(t.Context(), &plan, &plan)
+	if diags.HasError() {
+		t.Fatalf("PatchBody: %v", diags)
 	}
-	if len(mask) == 0 {
-		t.Fatal("the mask is empty, so the assertions below would pass vacuously")
+	if len(body) == 0 {
+		t.Fatal("the update is empty, so the assertions below would pass vacuously")
 	}
-	allManaged := append(spec.WireNames(), spec.AlwaysWire...)
+	allManaged := spec.WireNames()
 
 	// The control: every one of these IS force-emitted by a zero WLAN, so
 	// excluding it from the mask is what stops the write.
@@ -379,8 +378,8 @@ func TestWLANMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
 	}
 
 	for _, field := range unmanaged {
-		if slices.Contains(mask, field) || slices.Contains(allManaged, field) {
-			t.Errorf("%s is in the mask; the resource does not assign it and the "+
+		if _, sent := body[field]; sent || slices.Contains(allManaged, field) {
+			t.Errorf("%s is in the update; the resource does not assign it and the "+
 				"whole-object write was resetting it", field)
 		}
 		if _, emitted := encoded[field]; !emitted {
@@ -388,45 +387,9 @@ func TestWLANMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
 		}
 	}
 	// enabled is force-emitted here as on every network purpose, and the
-	// resource does assign it -- so it belongs in the mask.
-	if !slices.Contains(mask, "enabled") {
-		t.Error("enabled is missing from the mask; the resource assigns it and a " +
-			"disable would never be written")
-	}
-}
-
-func TestWLANUsesTheMaskedCall(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "unifi", "wlan_descriptor.go"))
-	if err != nil {
-		t.Fatalf("reading the descriptor: %v", err)
-	}
-	src := string(raw)
-	if !strings.Contains(src, "UpdateWLANFields(ctx, site, in, fields...)") {
-		t.Error("the kit Backend does not bind UpdateWLANFields")
-	}
-	if regexp.MustCompile(`UpdateWLAN\(ctx`).MatchString(src) {
-		t.Error("a whole-object UpdateWLAN( call remains")
-	}
-
-	spec := wlanKitSpec()
-	plan := wlanKitModel{
-		Name:         types.StringValue("probe"),
-		Enabled:      types.BoolValue(false),
-		Passphrase:   types.StringValue("secretpass"),
-		APGroupIDs:   types.SetNull(types.StringType),
-		WLANBands:    types.SetNull(types.StringType),
-		Schedule:     types.ListNull(types.ObjectType{}),
-		BcFilterList: types.SetNull(types.StringType),
-		MACFilter:    types.ObjectNull(wlanMacFilterModel{}.AttributeTypes()),
-	}
-	mask, err := spec.WireFields(&plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	for _, want := range []string{"name", "enabled", "x_passphrase"} {
-		if !slices.Contains(mask, want) {
-			t.Errorf("WireFields = %v, want %q in mask", mask, want)
-		}
+	// resource does assign it -- so it belongs in the update.
+	if body["enabled"] != true {
+		t.Errorf("enabled = %v, want the planned true", body["enabled"])
 	}
 }
 

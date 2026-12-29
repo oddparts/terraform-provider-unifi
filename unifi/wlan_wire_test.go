@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"maps"
+	"strings"
 	"testing"
 )
 
@@ -67,4 +68,166 @@ func TestWLANWriteOnlyWire(t *testing.T) {
 			"passphrase_wo": "battery-staple", "passphrase_wo_version": 2, "hide_ssid": true,
 		})},
 	})
+}
+
+// storedWLAN is a WLAN someone made in the UniFi UI, with every value the
+// configuration in wlanBase leaves to the schema defaults.
+func storedWLAN(t *testing.T, passphrase string) *wireCollection {
+	t.Helper()
+	col := wlanCollection()
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase": passphrase}))
+	return col
+}
+
+const wlanID = "000000000000000000000001"
+
+// Someone who configures passphrase must see an empty plan after an import,
+// whether they import by id or by SSID.
+func TestWLANImportReadsThePassphrase(t *testing.T) {
+	for _, handle := range []string{wlanID, "lab", "default:" + wlanID} {
+		t.Run(handle, func(t *testing.T) {
+			c := newWireController(t, storedWLAN(t, "correct-horse"), apGroupCollection())
+			r := newWireResource(t, c.url, "unifi_wlan")
+			r.importID(t, handle)
+			r.requireAttr(t, "passphrase", "correct-horse")
+			r.requireNoChanges(t, merged(wlanBase(), map[string]any{"passphrase": "correct-horse"}))
+		})
+	}
+}
+
+// An open network keeps whatever passphrase it last had; importing one must
+// not put a secret in state that no configuration will ever name.
+func TestWLANImportOfAnOpenNetworkReadsNoPassphrase(t *testing.T) {
+	col := storedWLAN(t, "correct-horse")
+	col.docs[0]["security"] = "open"
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.importID(t, wlanID)
+	r.requireAttr(t, "passphrase", nil)
+	r.requireNoChanges(t, merged(wlanBase(), map[string]any{"security": "open"}))
+}
+
+// Someone who configures passphrase_wo gets one in-place update after an
+// import, which takes the secret out of state, and then empty plans.
+func TestWLANImportThenWriteOnly(t *testing.T) {
+	c := newWireController(t, storedWLAN(t, "correct-horse"), apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.importID(t, wlanID)
+	config := merged(wlanBase(), map[string]any{"passphrase_wo": "correct-horse", "passphrase_wo_version": 1})
+	r.apply(t, config)
+	r.requireAttr(t, "passphrase", nil)
+	r.requireAttr(t, "passphrase_wo", nil)
+	r.requireNoChanges(t, config)
+}
+
+// A write-only passphrase is never read back into state by a refresh.
+func TestWLANRefreshLeavesAWriteOnlyPassphraseOut(t *testing.T) {
+	c := newWireController(t, wlanCollection(), apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase_wo": "correct-horse", "passphrase_wo_version": 1}))
+	r.refresh(t)
+	r.requireAttr(t, "passphrase", nil)
+}
+
+// Moving from passphrase to passphrase_wo writes the new value and drops the
+// old one from state.
+func TestWLANMoveToWriteOnly(t *testing.T) {
+	col := wlanCollection()
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase": "correct-horse"}))
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase_wo": "battery-staple"}))
+	if got := col.docs[0]["x_passphrase"]; got != "battery-staple" {
+		t.Errorf("x_passphrase = %v, want the write-only value", got)
+	}
+	r.requireAttr(t, "passphrase", nil)
+}
+
+// A controller withholds secrets from a view-only login. The stored
+// passphrase stands, through a refresh and through an apply's answer.
+func TestWLANWithheldPassphraseIsKept(t *testing.T) {
+	col := wlanCollection()
+	col.answer = func(doc map[string]any) { delete(doc, "x_passphrase") }
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	config := merged(wlanBase(), map[string]any{"passphrase": "correct-horse"})
+	r.apply(t, config)
+	r.requireAttr(t, "passphrase", "correct-horse")
+	r.requireNoChanges(t, config)
+}
+
+// A controller that accepts a write and stores something else must not be
+// reported as success: state holds what the controller stored, and the error
+// names the attribute.
+func TestWLANDroppedWriteIsReported(t *testing.T) {
+	col := wlanCollection()
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase": "correct-horse"}))
+
+	col.store = func(body map[string]any) { delete(body, "hide_ssid") }
+	diags, _ := r.tryApply(t, r.config(t, merged(wlanBase(), map[string]any{
+		"passphrase": "correct-horse", "hide_ssid": true,
+	})))
+	if text := protoErrorText(diags); !strings.Contains(text, "hide_ssid") {
+		t.Errorf("a dropped hide_ssid was not reported: %q", text)
+	}
+	r.requireAttr(t, "hide_ssid", false)
+}
+
+// A view-only login gets a WLAN without its passphrase. That is no change, and
+// it must not make the unset mac_filter.policy look like one either.
+func TestWLANViewOnlyRefreshPlansNothing(t *testing.T) {
+	col := wlanCollection()
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	config := merged(wlanBase(), map[string]any{
+		"passphrase": "correct-horse", "mac_filter": map[string]any{"enabled": false},
+	})
+	r.apply(t, config)
+	col.answer = func(doc map[string]any) { delete(doc, "x_passphrase") }
+	r.requireNoChanges(t, config)
+	r.requireAttr(t, "passphrase", "correct-horse")
+}
+
+// A network someone opened in the UI has no passphrase, which is not the same
+// as one that was withheld.
+func TestWLANOpenedOnTheControllerReadsNoPassphrase(t *testing.T) {
+	col := wlanCollection()
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase": "correct-horse"}))
+	col.docs[0]["security"] = "open"
+	delete(col.docs[0], "x_passphrase")
+	r.refresh(t)
+	r.requireAttr(t, "passphrase", nil)
+}
+
+// The controller may change what nobody configured. That is not an error, and
+// the next refresh shows it.
+func TestWLANUnconfiguredValueMayChange(t *testing.T) {
+	col := wlanCollection()
+	col.store = func(body map[string]any) { body["pmf_mode"] = "optional" }
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase": "correct-horse"}))
+	r.requireAttr(t, "pmf_mode", "disabled")
+	r.refresh(t)
+	r.requireAttr(t, "pmf_mode", "optional")
+}
+
+// Removing an attribute this surface has no way to clear says so instead of
+// leaving a plan that never empties.
+func TestWLANRemovedVLANIsReported(t *testing.T) {
+	c := newWireController(t, wlanCollection(), apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	config := merged(wlanBase(), map[string]any{"passphrase": "correct-horse"})
+	r.apply(t, merged(config, map[string]any{"vlan": 20, "vlan_enabled": true}))
+	diags, _ := r.tryApply(t, r.config(t, config))
+	if text := protoErrorText(diags); !strings.Contains(text, "vlan") {
+		t.Errorf("a vlan the controller kept was not reported: %q", text)
+	}
+	r.requireAttr(t, "vlan", 20)
 }
