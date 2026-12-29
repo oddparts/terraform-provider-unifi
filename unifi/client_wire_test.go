@@ -92,17 +92,15 @@ func clientGroupsSteps() []wireStep {
 }
 
 const (
-	clientEmptyQoSName = "an empty qos_rate id or name is replaced by the group's own and planned again"
-	clientEmptyGroups  = "groups = [] is stored, read back as null and planned again"
-	clientNoAdoption   = "allow_existing is documented and never read: a create for a known MAC fails"
+	clientNoAdoption = "allow_existing is documented and never read: a create for a known MAC fails"
 )
 
 func TestClientTraps(t *testing.T) {
 	runWireTraps(t, "unifi_client", clientCollections, map[string]wireTrap{
-		"groups emptied": {clientEmptyGroups, []map[string]any{
+		"groups emptied": {"", []map[string]any{
 			clientWith(map[string]any{"groups": []any{"cameras"}}), clientWith(map[string]any{"groups": []any{}}),
 		}},
-		"qos_rate with an empty name": {clientEmptyQoSName, []map[string]any{
+		"qos_rate with an empty name": {"", []map[string]any{
 			clientWith(map[string]any{"qos_rate": map[string]any{"name": "", "max_up": 100}}),
 		}},
 		"qos_rate for an empty block": {"", []map[string]any{clientWith(map[string]any{"qos_rate": map[string]any{}})}},
@@ -112,8 +110,8 @@ func TestClientTraps(t *testing.T) {
 func clientScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
 		"client":        {steps: clientSteps()},
-		"client_qos":    {clientQoSSteps(), map[string]string{"an empty id and name": clientEmptyQoSName}},
-		"client_groups": {clientGroupsSteps(), map[string]string{"empty the list": clientEmptyGroups}},
+		"client_qos":    {steps: clientQoSSteps()},
+		"client_groups": {steps: clientGroupsSteps()},
 		"client_create_full": {steps: []wireStep{
 			{"create with everything", clientFull(map[string]any{
 				"groups":   []any{"cameras", "tablets"},
@@ -141,8 +139,8 @@ func TestClientWireCoverage(t *testing.T) {
 	}, clientScenarios())
 }
 
-// The host name and last address are the controller's to report, and an update
-// writes them back.
+// The host name and last address are the controller's to report, so an update
+// leaves them out.
 func TestClientReportedAttributesWire(t *testing.T) {
 	collections := clientCollections()
 	c := newWireController(t, collections...)

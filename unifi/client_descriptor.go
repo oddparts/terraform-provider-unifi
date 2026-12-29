@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -20,16 +19,8 @@ type clientModel = clientKitModel
 
 func clientKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Client] {
 	return resourcekit.Backend[ui.Client]{
-		Create: func(ctx context.Context, site string, in *ui.Client) (*ui.Client, error) {
-			return client.CreateClient(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.Client, error) {
 			return client.GetClient(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.Client, fields ...string,
-		) (*ui.Client, error) {
-			return client.UpdateClientFields(ctx, site, in, fields...)
 		},
 		// Delete needs the MAC but Backend.Delete only gets an id; one read
 		// answers it, and the object is about to go anyway.
@@ -48,10 +39,22 @@ func clientKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Client] {
 	}
 }
 
-// clientGroups is what Prefetch hands the other hooks: the site's two group
+func clientPatchBackend(client *ui.ApiClient) resourcekit.Patcher[clientModel, ui.Client] {
+	return resourcekit.PatchBackend[clientModel, ui.Client, ui.ClientPatch]{
+		Create: resourcekit.CreateFrom[clientModel, ui.Client, ui.ClientPatch](client.CreateClient),
+		Patch:  client.PatchClient,
+	}
+}
+
+// clientGroups is what Prefetch hands the fields: the site's two group
 // vocabularies, fetched fresh per operation so a renamed group can't go
-// stale, with no lock needed since nothing shares it.
+// stale, and what it takes to add to them.
 type clientGroups struct {
+	client *ui.ApiClient
+	site   string
+	// mu serialises creating a missing group, or clients applied together
+	// would each create one of the same name.
+	mu *sync.Mutex
 	// usergroups, for qos_rate.
 	byID   map[string]ui.ClientGroup
 	byName map[string]ui.ClientGroup
@@ -62,11 +65,12 @@ type clientGroups struct {
 
 // clientKitPrefetch reads both vocabularies and does no writes: Prefetch also
 // runs on read, so a side effect here would fire on every refresh. Creating
-// the usergroup a qos_rate block asks for is BeforeSend's job.
-func clientKitPrefetch(client *ui.ApiClient) func(context.Context, string) (any, diag.Diagnostics) {
+// the usergroup a qos_rate block asks for is clientWriteQoSRate's job.
+func clientKitPrefetch(client *ui.ApiClient, mu *sync.Mutex) func(context.Context, string) (any, diag.Diagnostics) {
 	return func(ctx context.Context, site string) (any, diag.Diagnostics) {
 		var diags diag.Diagnostics
 		groups := &clientGroups{
+			client: client, site: site, mu: mu,
 			byID:           map[string]ui.ClientGroup{},
 			byName:         map[string]ui.ClientGroup{},
 			memberNameByID: map[string]string{},
@@ -94,122 +98,103 @@ func clientKitPrefetch(client *ui.ApiClient) func(context.Context, string) (any,
 	}
 }
 
-// clientKitBeforeSend derives the six things no Field can carry: usergroup_id
-// (may create/re-rate a usergroup), groups (names to ids), and the
-// use_fixedip/fixed_ap_enabled/local_dns_record_enabled/virtual_network_override_enabled
-// companion booleans.
-//
-// defaultSite mirrors Resource.Site's own fallback: on a first Create with no
-// explicit site, ToModel hasn't run yet, so effective.Site and sdk's site are
-// both still empty, and the group creates below need a real one.
-//
-// groupMu closes the create-on-miss race for both usergroups and
-// network-members groups. Each miss path locks it inside its own
-// function-scoped helper (clientResolveGroupLocked,
-// clientResolveMemberGroupsLocked), so the lock always releases before the
-// next branch needs it -- sync.Mutex is non-reentrant, so nothing may hold
-// it across two of these helpers in the same call.
-func clientKitBeforeSend(
-	client *ui.ApiClient,
-	defaultSite string,
-	groupMu *sync.Mutex,
-) func(context.Context, *clientModel, *clientModel, clientModel, *ui.Client, any) diag.Diagnostics {
-	return func(
-		ctx context.Context,
-		_, effective *clientModel,
-		_ clientModel,
-		sdk *ui.Client,
-		prefetched any,
-	) diag.Diagnostics {
-		var diags diag.Diagnostics
-		groups, _ := prefetched.(*clientGroups)
+// clientFlag writes the switch next to a value: the controller ignores the
+// value while its switch is off.
+func clientFlag(
+	value func(*clientModel) string, flag func(*ui.ClientPatch) *ui.Opt[bool],
+) func(context.Context, resourcekit.Change[clientModel], *ui.ClientPatch) diag.Diagnostics {
+	return func(_ context.Context, c resourcekit.Change[clientModel], p *ui.ClientPatch) diag.Diagnostics {
+		*flag(p) = ui.Set(value(c.Next) != "")
+		return nil
+	}
+}
 
-		site := effective.Site.ValueString()
-		if site == "" {
-			site = defaultSite
-		}
-
-		// The companions. The practitioner sets the value; the flag follows it,
-		// and the controller ignores the value without the flag.
-		//
-		// ValueString() returns "" for both null and unknown (neither
-		// NewStringNull nor NewStringUnknown ever sets the backing value), so
-		// comparing it to "" already covers those states; a separate IsNull()
-		// check would be redundant.
-		sdk.UseFixedIP = effective.FixedIP.ValueString() != ""
-		sdk.FixedApEnabled = effective.FixedAPMAC.ValueString() != ""
-		sdk.LocalDNSRecordEnabled = effective.LocalDNSRecord.ValueString() != ""
-		// virtual_network_override_enabled is in AlwaysWire, so this must never
-		// be nil: a nil *bool serializes as JSON null, which the controller
-		// rejects (api.err.InvalidValue) rather than treating as clearing the flag.
-		sdk.VirtualNetworkOverrideEnabled = util.Ptr(effective.NetworkID.ValueString() != "")
-
-		if !effective.QoSRate.IsNull() && !effective.QoSRate.IsUnknown() {
-			var qos qosRateModel
-			diags.Append(effective.QoSRate.As(ctx, &qos, basetypes.ObjectAsOptions{})...)
-			if diags.HasError() {
-				return diags
-			}
-			id, d := clientResolveGroup(ctx, client, site, groupMu, groups, qos)
-			diags.Append(d...)
-			if diags.HasError() {
-				return diags
-			}
-			sdk.UserGroupID = id
-		}
-
-		if !effective.Groups.IsNull() && !effective.Groups.IsUnknown() {
-			var names []string
-			diags.Append(effective.Groups.ElementsAs(ctx, &names, false)...)
-			if diags.HasError() {
-				return diags
-			}
-			// misses only holds what this operation's own Prefetch didn't
-			// already resolve, so the common case (every name already in
-			// groups.memberIDByName) never locks at all.
-			var misses []string
-			for _, name := range names {
-				if _, ok := groups.memberIDByName[name]; !ok {
-					misses = append(misses, name)
-				}
-			}
-			if len(misses) > 0 {
-				resolved, d := clientResolveMemberGroupsLocked(ctx, client, site, groupMu, misses)
-				diags.Append(d...)
-				if diags.HasError() {
-					return diags
-				}
-				for name, id := range resolved {
-					groups.memberIDByName[name] = id
-				}
-			}
-			ids := make([]string, 0, len(names))
-			for _, name := range names {
-				ids = append(ids, groups.memberIDByName[name])
-			}
-			sdk.NetworkMembersGroupIDs = ids
+// clientWriteQoSRate names the usergroup a qos_rate block stands for, which
+// it may have to create or re-rate first.
+func clientWriteQoSRate(
+	ctx context.Context, c resourcekit.Change[clientModel], p *ui.ClientPatch,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+	// Not Next's block: it has the id of the group the client is leaving.
+	block := c.Plan.QoSRate
+	if block.IsUnknown() {
+		block = c.Next.QoSRate
+	}
+	if block.IsNull() || block.IsUnknown() {
+		if c.Prior != nil {
+			p.UserGroupID = ui.Set("")
 		}
 		return diags
 	}
+	var qos qosRateModel
+	diags.Append(block.As(ctx, &qos, basetypes.ObjectAsOptions{})...)
+	groups, ok := c.Prefetched.(*clientGroups)
+	if !ok || diags.HasError() {
+		return diags
+	}
+	id, d := clientResolveGroup(ctx, groups, qos)
+	diags.Append(d...)
+	p.UserGroupID = ui.Set(id)
+	return diags
+}
+
+// clientWriteGroups turns group names into ids, creating the groups that do
+// not exist.
+func clientWriteGroups(
+	ctx context.Context, c resourcekit.Change[clientModel], p *ui.ClientPatch,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if c.Next.Groups.IsNull() || c.Next.Groups.IsUnknown() {
+		if c.Prior != nil {
+			p.NetworkMembersGroupIDs = ui.SetSlice[string](nil)
+		}
+		return diags
+	}
+	var names []string
+	diags.Append(c.Next.Groups.ElementsAs(ctx, &names, false)...)
+	groups, ok := c.Prefetched.(*clientGroups)
+	if !ok || diags.HasError() {
+		return diags
+	}
+	var misses []string
+	for _, name := range names {
+		if _, ok := groups.memberIDByName[name]; !ok {
+			misses = append(misses, name)
+		}
+	}
+	if len(misses) > 0 {
+		resolved, d := clientResolveMemberGroupsLocked(ctx, groups, misses)
+		diags.Append(d...)
+		if diags.HasError() {
+			return diags
+		}
+		for name, id := range resolved {
+			groups.memberIDByName[name], groups.memberNameByID[id] = id, name
+		}
+	}
+	ids := make([]string, 0, len(names))
+	for _, name := range names {
+		ids = append(ids, groups.memberIDByName[name])
+	}
+	p.NetworkMembersGroupIDs = ui.SetSlice(ids)
+	return diags
 }
 
 // clientResolveMemberGroupsLocked is the network-members-group miss path:
 // locked for exactly this call, it re-lists to see whatever the lock's
 // previous holder just created, then creates whatever of misses is still
 // absent. Function-scoped so the lock releases the moment this returns
-// rather than spanning the rest of BeforeSend.
+// rather than spanning the rest of the write.
 func clientResolveMemberGroupsLocked(
 	ctx context.Context,
-	client *ui.ApiClient,
-	site string,
-	groupMu *sync.Mutex,
+	groups *clientGroups,
 	misses []string,
 ) (map[string]string, diag.Diagnostics) {
-	groupMu.Lock()
-	defer groupMu.Unlock()
+	groups.mu.Lock()
+	defer groups.mu.Unlock()
 
 	var diags diag.Diagnostics
-	list, err := client.ListNetworkMembersGroups(ctx, site)
+	list, err := groups.client.ListNetworkMembersGroups(ctx, groups.site)
 	if err != nil {
 		diags.AddError("Error Listing Network Members Groups",
 			fmt.Sprintf("Could not list network members groups: %s", resourcekit.DiagErrorText(err)))
@@ -229,7 +214,7 @@ func clientResolveMemberGroupsLocked(
 		// A name with no network-members group behind it gets one created
 		// rather than erroring; fresh is updated too so a second colliding
 		// name in this same call reuses it instead of creating a duplicate.
-		created, err := client.CreateNetworkMembersGroup(ctx, site,
+		created, err := groups.client.CreateNetworkMembersGroup(ctx, groups.site,
 			&ui.NetworkMembersGroup{Name: name, Members: []string{}, Type: "CLIENTS"})
 		if err != nil {
 			diags.AddError("Error Creating Network Members Group",
@@ -242,71 +227,68 @@ func clientResolveMemberGroupsLocked(
 	return resolved, diags
 }
 
-// clientKitAfterReceive fills the two attributes read back from ids, and
-// corrects two more that ToModel read too literally. It does no IO: the
-// vocabularies Prefetch already holds answer it.
-func clientKitAfterReceive(
-	_ context.Context, sdk *ui.Client, model *clientModel, prior clientModel, prefetched any,
+// clientReadDefaults fills what the controller leaves out: blocked for a
+// client that is not, and the two attributes it never hears of, which an
+// import would otherwise leave null and plan.
+func clientReadDefaults(
+	_ context.Context, sdk *ui.Client, _ resourcekit.Received[clientModel], model *clientModel,
 ) diag.Diagnostics {
-	var diags diag.Diagnostics
-
-	// The controller keeps echoing the last fixed IP/DNS record after its
-	// enable flag turns off, so the plain read would surface a stale value
-	// forever and a practitioner's fixed_ip = "" could never round-trip.
-	// Mirror the disabled state as a known empty string instead.
-	if !sdk.UseFixedIP {
-		model.FixedIP = types.StringValue("")
-	}
-	if !sdk.LocalDNSRecordEnabled {
-		model.LocalDNSRecord = types.StringValue("")
-	}
-
-	// allow_existing and skip_forget_on_destroy have no Field -- the controller
-	// never hears of them -- so ToModel never touches them; schema Default()
-	// covers Create, but ImportState seeds only id/site, leaving both null
-	// through the first Read and manufacturing a spurious diff on import.
-	// Default them here for that path.
+	model.Blocked = types.BoolValue(sdk.Blocked != nil && *sdk.Blocked)
 	if model.AllowExisting.IsNull() || model.AllowExisting.IsUnknown() {
-		model.AllowExisting = types.BoolValue(true)
+		model.AllowExisting = types.BoolValue(defaultAllowExisting)
 	}
 	if model.SkipForgetOnDestroy.IsNull() || model.SkipForgetOnDestroy.IsUnknown() {
-		model.SkipForgetOnDestroy = types.BoolValue(false)
+		model.SkipForgetOnDestroy = types.BoolValue(defaultSkipForgetOnDestroy)
 	}
+	return nil
+}
 
-	// blocked reads back false, not null, when the controller omits it -- the
-	// schema defaults it to false, so null here is an inconsistent-result
-	// error. BoolPtrField can't express this (a nil pointer is always null),
-	// so the default lives here.
-	if sdk.Blocked == nil {
-		model.Blocked = types.BoolValue(false)
-	}
-
-	// A zero types.Object is null but untyped, which doesn't fit the schema,
-	// so the no-prefetch path sets these explicitly rather than leaving them.
-	groups, ok := prefetched.(*clientGroups)
+func clientReadQoSRate(
+	ctx context.Context, sdk *ui.Client, in resourcekit.Received[clientModel], model *clientModel,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+	model.QoSRate = types.ObjectNull(qosRateModel{}.AttributeTypes())
+	groups, ok := in.Prefetched.(*clientGroups)
 	if !ok {
-		model.QoSRate = types.ObjectNull(qosRateModel{}.AttributeTypes())
-		model.Groups = types.ListNull(types.StringType)
 		return diags
 	}
-
-	if group, found := groups.byID[sdk.UserGroupID]; found {
-		object, d := types.ObjectValueFrom(
-			context.Background(), qosRateModel{}.AttributeTypes(), qosRateModel{
-				ID:      types.StringValue(group.ID),
-				Name:    types.StringValue(group.Name),
-				MaxUp:   types.Int64PointerValue(group.QOSRateMaxUp),
-				MaxDown: types.Int64PointerValue(group.QOSRateMaxDown),
-			})
-		diags.Append(d...)
-		model.QoSRate = object
-	} else {
-		model.QoSRate = types.ObjectNull(qosRateModel{}.AttributeTypes())
-	}
-
-	if len(sdk.NetworkMembersGroupIDs) == 0 {
-		model.Groups = types.ListNull(types.StringType)
+	group, found := groups.byID[sdk.UserGroupID]
+	if !found {
 		return diags
+	}
+	rate := qosRateModel{
+		ID:      types.StringValue(group.ID),
+		Name:    types.StringValue(group.Name),
+		MaxUp:   types.Int64PointerValue(group.QOSRateMaxUp),
+		MaxDown: types.Int64PointerValue(group.QOSRateMaxDown),
+	}
+	// An empty id or name asks for the group the rest of the block names, and
+	// stays empty while the client is in it.
+	var known qosRateModel
+	if !in.Known.QoSRate.IsNull() && !in.Known.QoSRate.IsUnknown() {
+		diags.Append(in.Known.QoSRate.As(ctx, &known, basetypes.ObjectAsOptions{})...)
+	}
+	if known.ID.ValueString() == group.ID || clientQoSGroupName(known) == group.Name {
+		if known.ID.Equal(types.StringValue("")) {
+			rate.ID = known.ID
+		}
+		if known.Name.Equal(types.StringValue("")) {
+			rate.Name = known.Name
+		}
+	}
+	object, d := types.ObjectValueFrom(ctx, qosRateModel{}.AttributeTypes(), rate)
+	diags.Append(d...)
+	model.QoSRate = object
+	return diags
+}
+
+func clientReadGroups(
+	ctx context.Context, sdk *ui.Client, in resourcekit.Received[clientModel], model *clientModel,
+) diag.Diagnostics {
+	model.Groups = types.ListNull(types.StringType)
+	groups, ok := in.Prefetched.(*clientGroups)
+	if !ok || len(sdk.NetworkMembersGroupIDs) == 0 {
+		return nil
 	}
 	names := make([]string, 0, len(sdk.NetworkMembersGroupIDs))
 	for _, id := range sdk.NetworkMembersGroupIDs {
@@ -321,12 +303,11 @@ func clientKitAfterReceive(
 	// Network 11 answers with the ids in its own order, not the order
 	// written. Membership is all it stores, so same members keep the
 	// prior order rather than planning a reorder on every refresh.
-	if clientSameGroupMembers(prior.Groups, names) {
-		model.Groups = prior.Groups
-		return diags
+	if clientSameGroupMembers(in.Known.Groups, names) {
+		model.Groups = in.Known.Groups
+		return nil
 	}
-	list, d := types.ListValueFrom(context.Background(), types.StringType, names)
-	diags.Append(d...)
+	list, diags := types.ListValueFrom(ctx, types.StringType, names)
 	model.Groups = list
 	return diags
 }
@@ -351,9 +332,6 @@ func clientSameGroupMembers(prior types.List, names []string) bool {
 // same limits share one group instead of accumulating duplicates.
 func clientResolveGroup(
 	ctx context.Context,
-	client *ui.ApiClient,
-	site string,
-	groupMu *sync.Mutex,
 	groups *clientGroups,
 	qos qosRateModel,
 ) (string, diag.Diagnostics) {
@@ -366,43 +344,45 @@ func clientResolveGroup(
 		return qos.ID.ValueString(), diags
 	}
 
-	name := qos.Name.ValueString()
-	if name == "" {
-		maxUp, maxDown := int64(-1), int64(-1)
-		if !qos.MaxUp.IsNull() && !qos.MaxUp.IsUnknown() {
-			maxUp = qos.MaxUp.ValueInt64()
-		}
-		if !qos.MaxDown.IsNull() && !qos.MaxDown.IsUnknown() {
-			maxDown = qos.MaxDown.ValueInt64()
-		}
-		name = fmt.Sprintf("qos-up%d-down%d", maxUp, maxDown)
-	}
-
+	name := clientQoSGroupName(qos)
 	if existing, found := groups.byName[name]; found {
-		return clientUpdateGroupIfNeeded(ctx, client, site, existing, qos)
+		return clientUpdateGroupIfNeeded(ctx, groups, existing, qos)
 	}
 
-	return clientResolveGroupLocked(ctx, client, site, groupMu, name, qos)
+	return clientResolveGroupLocked(ctx, groups, name, qos)
+}
+
+// clientQoSGroupName is the usergroup a block without an id asks for.
+func clientQoSGroupName(qos qosRateModel) string {
+	if name := qos.Name.ValueString(); name != "" {
+		return name
+	}
+	maxUp, maxDown := int64(-1), int64(-1)
+	if !qos.MaxUp.IsNull() && !qos.MaxUp.IsUnknown() {
+		maxUp = qos.MaxUp.ValueInt64()
+	}
+	if !qos.MaxDown.IsNull() && !qos.MaxDown.IsUnknown() {
+		maxDown = qos.MaxDown.ValueInt64()
+	}
+	return fmt.Sprintf("qos-up%d-down%d", maxUp, maxDown)
 }
 
 // clientResolveGroupLocked is clientResolveGroup's miss path: locked for
 // exactly this call, it re-lists to see whatever the lock's previous holder
 // just created, and only creates when the miss survives the re-list.
 // Function-scoped so the lock releases the moment this returns rather than
-// spanning the rest of BeforeSend.
+// spanning the rest of the write.
 func clientResolveGroupLocked(
 	ctx context.Context,
-	client *ui.ApiClient,
-	site string,
-	groupMu *sync.Mutex,
+	groups *clientGroups,
 	name string,
 	qos qosRateModel,
 ) (string, diag.Diagnostics) {
-	groupMu.Lock()
-	defer groupMu.Unlock()
+	groups.mu.Lock()
+	defer groups.mu.Unlock()
 
 	var diags diag.Diagnostics
-	list, err := client.ListClientGroup(ctx, site)
+	list, err := groups.client.ListClientGroup(ctx, groups.site)
 	if err != nil {
 		diags.AddError("Error Listing Client Groups",
 			fmt.Sprintf("Could not list client groups: %s", resourcekit.DiagErrorText(err)))
@@ -410,7 +390,7 @@ func clientResolveGroupLocked(
 	}
 	for _, existing := range list {
 		if existing.Name == name {
-			return clientUpdateGroupIfNeeded(ctx, client, site, existing, qos)
+			return clientUpdateGroupIfNeeded(ctx, groups, existing, qos)
 		}
 	}
 
@@ -423,12 +403,13 @@ func clientResolveGroupLocked(
 		v := qos.MaxDown.ValueInt64()
 		created.QOSRateMaxDown = &v
 	}
-	made, err := client.CreateClientGroup(ctx, site, created)
+	made, err := groups.client.CreateClientGroup(ctx, groups.site, created)
 	if err != nil {
 		diags.AddError("Error Creating Client Group",
 			fmt.Sprintf("Could not create client group %q: %s", name, resourcekit.DiagErrorText(err)))
 		return "", diags
 	}
+	groups.byID[made.ID] = *made
 	return made.ID, diags
 }
 
@@ -437,8 +418,7 @@ func clientResolveGroupLocked(
 // returns its id unchanged otherwise.
 func clientUpdateGroupIfNeeded(
 	ctx context.Context,
-	client *ui.ApiClient,
-	site string,
+	groups *clientGroups,
 	existing ui.ClientGroup,
 	qos qosRateModel,
 ) (string, diag.Diagnostics) {
@@ -460,42 +440,119 @@ func clientUpdateGroupIfNeeded(
 		}
 	}
 	if update {
-		if _, err := client.UpdateClientGroup(ctx, site, &existing); err != nil {
+		updated, err := groups.client.UpdateClientGroup(ctx, groups.site, &existing)
+		if err != nil {
 			diags.AddError("Error Updating Client Group",
 				fmt.Sprintf("Could not update client group %q: %s", existing.Name, resourcekit.DiagErrorText(err)))
 			return "", diags
 		}
+		existing = *updated
 	}
+	groups.byID[existing.ID] = existing
 	return existing.ID, diags
 }
 
 func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 	return resourcekit.Spec[clientModel, ui.Client]{
+		Patch:    clientPatchBackend(nil),
 		TypeName: "client",
 		Subject:  "Client",
-		New:      func() *ui.Client { return &ui.Client{} },
 		ID:       func(m *clientModel) *types.String { return &m.ID },
 		Site:     func(m *clientModel) *types.String { return &m.Site },
 		Timeouts: func(m *clientModel) *timeouts.Value { return &m.Timeouts },
 		// Fields is one literal because an instrument parses this file rather
 		// than running it; a list built via a helper would be invisible to it.
 		Fields: resourcekit.Override(clientGenFields(), []resourcekit.Field[clientKitModel, ui.Client]{
-			resourcekit.StringLikeField[clientModel, ui.Client, hwtypes.MACAddress]{
+			resourcekit.Patched(resourcekit.StringLikeField[clientModel, ui.Client, hwtypes.MACAddress]{
 				Wire:  "mac",
 				Model: func(m *clientModel) *hwtypes.MACAddress { return &m.MAC },
 				SDK:   func(s *ui.Client) *string { return &s.MAC },
 				New: func(v basetypes.StringValue) hwtypes.MACAddress {
 					return hwtypes.MACAddress{StringValue: v}
 				},
+			}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.MAC }),
+			// The controller's to report: writing them back would undo what it
+			// learned since the last refresh.
+			resourcekit.ReadOnly[clientModel, ui.Client](resourcekit.StringField[clientModel, ui.Client]{
+				Wire:  "hostname",
+				Model: func(m *clientModel) *types.String { return &m.Hostname },
+				SDK:   func(s *ui.Client) *string { return &s.Hostname },
+				Elide: resourcekit.KeepZero,
+			}),
+			resourcekit.ReadOnly[clientModel, ui.Client](resourcekit.StringField[clientModel, ui.Client]{
+				Wire:  "last_ip",
+				Model: func(m *clientModel) *types.String { return &m.LastIP },
+				SDK:   func(s *ui.Client) *string { return &s.LastIP },
+				Elide: resourcekit.KeepZero,
+			}),
+			resourcekit.Extend(
+				resourcekit.Patched(resourcekit.BoolPtrField[clientModel, ui.Client]{
+					Wire:  "blocked",
+					Model: func(m *clientModel) *types.Bool { return &m.Blocked },
+					SDK:   func(s *ui.Client) **bool { return &s.Blocked },
+				}, func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.Blocked }),
+				nil,
+				clientReadDefaults),
+			resourcekit.Extend(
+				resourcekit.Patched(resourcekit.StringLikeField[clientModel, ui.Client, hwtypes.MACAddress]{
+					Wire:  "fixed_ap_mac",
+					Model: func(m *clientModel) *hwtypes.MACAddress { return &m.FixedAPMAC },
+					SDK:   func(s *ui.Client) *string { return &s.FixedApMAC },
+					New: func(v basetypes.StringValue) hwtypes.MACAddress {
+						return hwtypes.MACAddress{StringValue: v}
+					},
+					Elide: resourcekit.NullZero,
+				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedApMAC }),
+				clientFlag(func(m *clientModel) string { return m.FixedAPMAC.ValueString() },
+					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.FixedApEnabled }),
+				nil),
+			// The controller keeps the last address and DNS record after their
+			// switch goes off, so off reads as empty.
+			resourcekit.Extend(
+				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
+					Wire:  "fixed_ip",
+					Model: func(m *clientModel) *types.String { return &m.FixedIP },
+					SDK:   func(s *ui.Client) *string { return &s.FixedIP },
+					Elide: resourcekit.KeepZero,
+				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedIP }),
+				clientFlag(func(m *clientModel) string { return m.FixedIP.ValueString() },
+					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.UseFixedIP }),
+				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+					if !s.UseFixedIP {
+						m.FixedIP = types.StringValue("")
+					}
+					return nil
+				}),
+			resourcekit.Extend(
+				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
+					Wire:  "local_dns_record",
+					Model: func(m *clientModel) *types.String { return &m.LocalDNSRecord },
+					SDK:   func(s *ui.Client) *string { return &s.LocalDNSRecord },
+					Elide: resourcekit.KeepZero,
+				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.LocalDNSRecord }),
+				clientFlag(func(m *clientModel) string { return m.LocalDNSRecord.ValueString() },
+					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.LocalDNSRecordEnabled }),
+				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+					if !s.LocalDNSRecordEnabled {
+						m.LocalDNSRecord = types.StringValue("")
+					}
+					return nil
+				}),
+			resourcekit.Extend(
+				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
+					Wire:  "virtual_network_override_id",
+					Model: func(m *clientModel) *types.String { return &m.NetworkID },
+					SDK:   func(s *ui.Client) *string { return &s.VirtualNetworkOverrideID },
+					Elide: resourcekit.KeepZero,
+				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.VirtualNetworkOverrideID }),
+				clientFlag(func(m *clientModel) string { return m.NetworkID.ValueString() },
+					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.VirtualNetworkOverrideEnabled }),
+				nil),
+			resourcekit.CustomField[clientModel, ui.Client, ui.ClientPatch]{
+				Wires: []string{"usergroup_id"}, Write: clientWriteQoSRate, Read: clientReadQoSRate,
 			},
-			resourcekit.StringLikeField[clientModel, ui.Client, hwtypes.MACAddress]{
-				Wire:  "fixed_ap_mac",
-				Model: func(m *clientModel) *hwtypes.MACAddress { return &m.FixedAPMAC },
-				SDK:   func(s *ui.Client) *string { return &s.FixedApMAC },
-				New: func(v basetypes.StringValue) hwtypes.MACAddress {
-					return hwtypes.MACAddress{StringValue: v}
-				},
-				Elide: resourcekit.NullZero,
+			resourcekit.CustomField[clientModel, ui.Client, ui.ClientPatch]{
+				Wires: []string{"network_members_group_ids"}, Write: clientWriteGroups, Read: clientReadGroups,
 			},
 		}),
 
@@ -504,16 +561,6 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 			// never calls Configure.
 			GetID: func(s *ui.Client) string { return s.ID },
 			SetID: func(s *ui.Client, id string) { s.ID = id },
-		},
-
-		AfterReceive: clientKitAfterReceive,
-
-		// Every one of these is set by BeforeSend from something that is not a
-		// Field, so nothing in the plan can put them in the mask.
-		AlwaysWire: []string{
-			"usergroup_id", "network_members_group_ids",
-			"use_fixedip", "fixed_ap_enabled",
-			"local_dns_record_enabled", "virtual_network_override_enabled",
 		},
 
 		// A client is a record on the controller, and forgetting it is the

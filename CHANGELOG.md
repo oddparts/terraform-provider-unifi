@@ -42,8 +42,8 @@ All notable changes to this project will be documented in this file.
   Removing an optional attribute the provider cannot clear is reported the
   same way, by name, where it failed with "Provider produced inconsistent
   result".
-- **`unifi_traffic_route` now fails an update when the controller does not
-  keep a configured value**, as described above for `unifi_wlan`.
+- **`unifi_traffic_route` and `unifi_client` now fail an update when the
+  controller does not keep a configured value**, as described above for `unifi_wlan`.
 
 ### 🔒 Fixed
 
@@ -53,6 +53,11 @@ All notable changes to this project will be documented in this file.
   `source` entry, `next_hop` or `description` stayed too.
 - **Updating `unifi_traffic_route` keeps the ports a domain has on the
   controller**, which the resource has no attribute for.
+- **Updating `unifi_client` no longer writes `hostname` and `last_ip`
+  back.** Both are the controller's to report, and the update sent what the
+  last refresh had read.
+- **`groups = []` and an empty `qos_rate` `id` or `name` in `unifi_client`
+  no longer fail the apply or come back as a change.**
 - **Empty strings, lists and blocks in `unifi_traffic_route`, ranges listed
   before addresses, and spaces in a range no longer fail the apply.**
 - **`unifi_device` no longer crashes the provider over

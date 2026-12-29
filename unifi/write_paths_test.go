@@ -36,10 +36,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 
 	seen = append(seen, patchedSurface(t, apGroupKitSpec()))
 	seen = append(seen, patchedSurface(t, bgpKitSpec()))
-	{
-		backend := clientKitBackend(api)
-		record("client", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, clientKitSpec()))
 	seen = append(seen, patchedSurface(t, clientQosRateKitSpec()))
 	seen = append(seen, patchedSurface(t, contentFilteringKitSpec()))
 	{

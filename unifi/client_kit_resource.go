@@ -234,8 +234,8 @@ func (r *clientKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = clientKitBackend(client.ApiClient)
-	r.Spec.Prefetch = clientKitPrefetch(client.ApiClient)
-	r.Spec.BeforeSend = clientKitBeforeSend(client.ApiClient, client.Site, &client.clientGroupMu)
+	r.Spec.Patch = clientPatchBackend(client.ApiClient)
+	r.Spec.Prefetch = clientKitPrefetch(client.ApiClient, &client.clientGroupMu)
 	r.api = client.ApiClient
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version

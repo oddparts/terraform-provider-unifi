@@ -36,58 +36,26 @@ type clientKitModel struct {
 // over these with resourcekit.Override.
 func clientGenFields() []resourcekit.Field[clientKitModel, ui.Client] {
 	return []resourcekit.Field[clientKitModel, ui.Client]{
-		resourcekit.BoolPtrField[clientKitModel, ui.Client]{
-			Wire:  "blocked",
-			Model: func(m *clientKitModel) *types.Bool { return &m.Blocked },
-			SDK:   func(s *ui.Client) **bool { return &s.Blocked },
-		},
-		resourcekit.StringField[clientKitModel, ui.Client]{
-			Wire:  "display_name",
-			Model: func(m *clientKitModel) *types.String { return &m.DisplayName },
-			SDK:   func(s *ui.Client) *string { return &s.DisplayName },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[clientKitModel, ui.Client]{
-			Wire:  "fixed_ip",
-			Model: func(m *clientKitModel) *types.String { return &m.FixedIP },
-			SDK:   func(s *ui.Client) *string { return &s.FixedIP },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[clientKitModel, ui.Client]{
-			Wire:  "hostname",
-			Model: func(m *clientKitModel) *types.String { return &m.Hostname },
-			SDK:   func(s *ui.Client) *string { return &s.Hostname },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[clientKitModel, ui.Client]{
-			Wire:  "last_ip",
-			Model: func(m *clientKitModel) *types.String { return &m.LastIP },
-			SDK:   func(s *ui.Client) *string { return &s.LastIP },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[clientKitModel, ui.Client]{
-			Wire:  "local_dns_record",
-			Model: func(m *clientKitModel) *types.String { return &m.LocalDNSRecord },
-			SDK:   func(s *ui.Client) *string { return &s.LocalDNSRecord },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[clientKitModel, ui.Client]{
-			Wire:  "name",
-			Model: func(m *clientKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.Client) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[clientKitModel, ui.Client]{
-			Wire:  "note",
-			Model: func(m *clientKitModel) *types.String { return &m.Note },
-			SDK:   func(s *ui.Client) *string { return &s.Note },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[clientKitModel, ui.Client]{
-			Wire:  "virtual_network_override_id",
-			Model: func(m *clientKitModel) *types.String { return &m.NetworkID },
-			SDK:   func(s *ui.Client) *string { return &s.VirtualNetworkOverrideID },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[clientKitModel, ui.Client]{
+				Wire:  "display_name",
+				Model: func(m *clientKitModel) *types.String { return &m.DisplayName },
+				SDK:   func(s *ui.Client) *string { return &s.DisplayName },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.DisplayName }),
+		resourcekit.Patched(
+			resourcekit.StringField[clientKitModel, ui.Client]{
+				Wire:  "name",
+				Model: func(m *clientKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.Client) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.StringField[clientKitModel, ui.Client]{
+				Wire:  "note",
+				Model: func(m *clientKitModel) *types.String { return &m.Note },
+				SDK:   func(s *ui.Client) *string { return &s.Note },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.Note }),
 	}
 }

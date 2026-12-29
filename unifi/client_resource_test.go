@@ -27,6 +27,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -396,7 +397,7 @@ func TestAccClientFramework_fixedIP(t *testing.T) {
 			// fixed_ip = "" is the documented way to clear a previously
 			// assigned address. A naive fix that only allowed the empty
 			// string would still re-send the old address, because clearing
-			// has to turn use_fixedip off too (see clientKitBeforeSend's
+			// has to turn use_fixedip off too (see clientFlag's
 			// companion-flag derivation).
 			{
 				Config: testAccClientFrameworkConfig_fixedIPCleared(),
@@ -909,13 +910,13 @@ func Test_clientResource_Schema(t *testing.T) {
 	}
 }
 
-// TestClientBeforeSendDerivesTheCompanionFlags asserts BeforeSend's
+// TestClientWriteDerivesTheCompanionFlags asserts the write's
 // derivation of use_fixedip from whether fixed_ip is set, and
 // local_dns_record_enabled likewise -- the controller ignores the value
 // without the flag. The clearing direction matters most: an emptied
 // fixed_ip has to turn the flag off, or the controller keeps applying the
 // old address.
-func TestClientBeforeSendDerivesTheCompanionFlags(t *testing.T) {
+func TestClientWriteDerivesTheCompanionFlags(t *testing.T) {
 	for _, testCase := range []struct {
 		name         string
 		fixedIP      types.String
@@ -1001,38 +1002,23 @@ func TestClientBeforeSendDerivesTheCompanionFlags(t *testing.T) {
 				QoSRate:        types.ObjectNull(qosRateModel{}.AttributeTypes()),
 				Groups:         types.ListNull(types.StringType),
 			}
-			sdk := &unifi.Client{}
-			// A nil api and mutex are safe here: with qos_rate and groups both
-			// null there is nothing for BeforeSend to look up or create.
-			hook := clientKitBeforeSend(nil, "default", &sync.Mutex{})
-			if diags := hook(t.Context(), &model, &model, model, sdk, &clientGroups{}); diags.HasError() {
-				t.Fatalf("BeforeSend: %v", diags)
+			body, diags := clientKitSpec().PatchBody(t.Context(), &model, nil)
+			if diags.HasError() {
+				t.Fatalf("PatchBody: %v", diags)
 			}
-			if sdk.UseFixedIP != testCase.wantFixed {
-				t.Errorf("use_fixedip = %v, want %v", sdk.UseFixedIP, testCase.wantFixed)
-			}
-			if sdk.FixedApEnabled != testCase.wantFixedAp {
-				t.Errorf("fixed_ap_enabled = %v, want %v", sdk.FixedApEnabled, testCase.wantFixedAp)
-			}
-			if sdk.LocalDNSRecordEnabled != testCase.wantDNSFlag {
-				t.Errorf("local_dns_record_enabled = %v, want %v",
-					sdk.LocalDNSRecordEnabled, testCase.wantDNSFlag)
-			}
-			// Never nil: virtual_network_override_enabled is in AlwaysWire, so
-			// every update sends it, and a nil *bool serializes as a literal
-			// JSON null the controller rejects with api.err.InvalidValue.
-			if sdk.VirtualNetworkOverrideEnabled == nil {
-				t.Fatal("virtual_network_override_enabled = nil, want a concrete bool")
-			}
-			if *sdk.VirtualNetworkOverrideEnabled != testCase.wantOverride {
-				t.Errorf("virtual_network_override_enabled = %v, want %v",
-					*sdk.VirtualNetworkOverrideEnabled, testCase.wantOverride)
+			for wire, want := range map[string]bool{
+				"use_fixedip": testCase.wantFixed, "fixed_ap_enabled": testCase.wantFixedAp,
+				"local_dns_record_enabled": testCase.wantDNSFlag, "virtual_network_override_enabled": testCase.wantOverride,
+			} {
+				if body[wire] != want {
+					t.Errorf("%s = %v, want %v", wire, body[wire], want)
+				}
 			}
 		})
 	}
 }
 
-// TestClientBeforeSendSerializesNetworkMembersGroupCreateOnMiss guards a
+// TestClientWriteSerializesNetworkMembersGroupCreateOnMiss guards a
 // race: N concurrent unifi_client creates sharing one groups = [...] name
 // each start from their own prefetch snapshot with that name absent (no
 // cache across RPCs), so without groupMu serializing the create-on-miss
@@ -1044,7 +1030,7 @@ func TestClientBeforeSendDerivesTheCompanionFlags(t *testing.T) {
 // own empty *clientGroups rather than sharing one, standing in for "the
 // framework builds a fresh clientResource per RPC" without racing real
 // goroutines.
-func TestClientBeforeSendSerializesNetworkMembersGroupCreateOnMiss(t *testing.T) {
+func TestClientWriteSerializesNetworkMembersGroupCreateOnMiss(t *testing.T) {
 	const groupName = "tfacc-shared-group"
 	const workers = 8
 
@@ -1100,7 +1086,6 @@ func TestClientBeforeSendSerializesNetworkMembersGroupCreateOnMiss(t *testing.T)
 	}
 
 	var groupMu sync.Mutex
-	hook := clientKitBeforeSend(api, "default", &groupMu)
 
 	var wg sync.WaitGroup
 	start := make(chan struct{})
@@ -1118,10 +1103,10 @@ func TestClientBeforeSendSerializesNetworkMembersGroupCreateOnMiss(t *testing.T)
 				QoSRate:        types.ObjectNull(qosRateModel{}.AttributeTypes()),
 				Groups:         groupsValue,
 			}
-			sdk := &unifi.Client{}
-			prefetched := &clientGroups{memberIDByName: map[string]string{}}
-			if d := hook(context.Background(), &model, &model, model, sdk, prefetched); d.HasError() {
-				errs <- fmt.Errorf("BeforeSend: %v", d)
+			prefetched := &clientGroups{client: api, site: "default", mu: &groupMu, memberIDByName: map[string]string{}, memberNameByID: map[string]string{}}
+			change := resourcekit.Change[clientModel]{Plan: &model, Next: &model, Prefetched: prefetched}
+			if d := clientWriteGroups(context.Background(), change, &unifi.ClientPatch{}); d.HasError() {
+				errs <- fmt.Errorf("clientWriteGroups: %v", d)
 			}
 		}()
 	}
@@ -1138,13 +1123,13 @@ func TestClientBeforeSendSerializesNetworkMembersGroupCreateOnMiss(t *testing.T)
 	}
 }
 
-// TestClientBeforeSendSerializesUserGroupCreateOnMiss is
-// TestClientBeforeSendSerializesNetworkMembersGroupCreateOnMiss's twin for the
+// TestClientWriteSerializesUserGroupCreateOnMiss is
+// TestClientWriteSerializesNetworkMembersGroupCreateOnMiss's twin for the
 // qos_rate path: N concurrent unifi_client creates sharing one qos_rate =
 // { name = ... } each start from their own empty prefetch snapshot, so
 // without the same create-on-miss serialization clientResolveGroup uses for
 // usergroups, each of the N would create its own usergroup of the same name.
-func TestClientBeforeSendSerializesUserGroupCreateOnMiss(t *testing.T) {
+func TestClientWriteSerializesUserGroupCreateOnMiss(t *testing.T) {
 	const groupName = "tfacc-shared-qos-group"
 	const workers = 8
 
@@ -1210,7 +1195,6 @@ func TestClientBeforeSendSerializesUserGroupCreateOnMiss(t *testing.T) {
 	}
 
 	var groupMu sync.Mutex
-	hook := clientKitBeforeSend(api, "default", &groupMu)
 
 	var wg sync.WaitGroup
 	start := make(chan struct{})
@@ -1228,10 +1212,10 @@ func TestClientBeforeSendSerializesUserGroupCreateOnMiss(t *testing.T) {
 				QoSRate:        qosValue,
 				Groups:         types.ListNull(types.StringType),
 			}
-			sdk := &unifi.Client{}
-			prefetched := &clientGroups{byName: map[string]unifi.ClientGroup{}}
-			if d := hook(context.Background(), &model, &model, model, sdk, prefetched); d.HasError() {
-				errs <- fmt.Errorf("BeforeSend: %v", d)
+			prefetched := &clientGroups{client: api, site: "default", mu: &groupMu, byName: map[string]unifi.ClientGroup{}, byID: map[string]unifi.ClientGroup{}}
+			change := resourcekit.Change[clientModel]{Plan: &model, Next: &model, Prefetched: prefetched}
+			if d := clientWriteQoSRate(context.Background(), change, &unifi.ClientPatch{}); d.HasError() {
+				errs <- fmt.Errorf("clientWriteQoSRate: %v", d)
 			}
 		}()
 	}
@@ -1248,13 +1232,8 @@ func TestClientBeforeSendSerializesUserGroupCreateOnMiss(t *testing.T) {
 	}
 }
 
-// TestClientBeforeSendWithQosRateAndGroupsDoesNotDeadlock is the test the
-// naive fix for the race above fails: locking groupMu at the top of the
-// qos_rate branch with a defer ties the unlock to clientKitBeforeSend's
-// whole closure (Go defers to the enclosing func, not the enclosing block),
-// so by the time the groups branch tries to lock the same non-reentrant
-// mutex on its own miss, the goroutine already holds it -- forever.
-func TestClientBeforeSendWithQosRateAndGroupsDoesNotDeadlock(t *testing.T) {
+// One client can create both kinds of group, and each takes the same lock.
+func TestClientWriteWithQosRateAndGroupsDoesNotDeadlock(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.URL.Path == "/proxy/network/status" {
 			w.Header().Set("Content-Type", "application/json")
@@ -1314,7 +1293,6 @@ func TestClientBeforeSendWithQosRateAndGroupsDoesNotDeadlock(t *testing.T) {
 	}
 
 	var groupMu sync.Mutex
-	hook := clientKitBeforeSend(api, "default", &groupMu)
 
 	model := clientModel{
 		FixedIP:        types.StringNull(),
@@ -1324,21 +1302,28 @@ func TestClientBeforeSendWithQosRateAndGroupsDoesNotDeadlock(t *testing.T) {
 		QoSRate:        qosValue,
 		Groups:         groupsValue,
 	}
-	sdk := &unifi.Client{}
-	prefetched := &clientGroups{byName: map[string]unifi.ClientGroup{}, memberIDByName: map[string]string{}}
+	prefetched := &clientGroups{
+		client: api, site: "default", mu: &groupMu,
+		byName: map[string]unifi.ClientGroup{}, byID: map[string]unifi.ClientGroup{},
+		memberIDByName: map[string]string{}, memberNameByID: map[string]string{},
+	}
+	change := resourcekit.Change[clientModel]{Plan: &model, Next: &model, Prefetched: prefetched}
 
 	done := make(chan diag.Diagnostics, 1)
 	go func() {
-		done <- hook(context.Background(), &model, &model, model, sdk, prefetched)
+		var p unifi.ClientPatch
+		diags := clientWriteQoSRate(context.Background(), change, &p)
+		diags.Append(clientWriteGroups(context.Background(), change, &p)...)
+		done <- diags
 	}()
 
 	select {
 	case d := <-done:
 		if d.HasError() {
-			t.Fatalf("BeforeSend: %v", d)
+			t.Fatalf("write: %v", d)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("deadlock: BeforeSend did not return within 5s with both qos_rate and groups set")
+		t.Fatal("deadlock: the write did not return within 5s with both qos_rate and groups set")
 	}
 }
 
@@ -1520,22 +1505,13 @@ func TestAccClientList_basic(t *testing.T) {
 	})
 }
 
-// clientToModel is a shim: the original method is gone (ToModel now fills
-// the Fields and AfterReceive derives qos_rate and groups), and this
-// preserves it so the read-path tests above keep asserting exactly what
-// they asserted before the surface moved onto the kit.
-//
-// nil prefetched is the point of these two cases rather than an omission:
-// this client has no usergroup and no member groups, so there is nothing
-// to look up and the typed nulls are what the assertions are about.
+// clientToModel reads a client that has no groups to look up.
 func (r *clientKitResource) clientToModel(
 	ctx context.Context,
 	client *unifi.Client,
 	model *clientModel,
 ) diag.Diagnostics {
-	diags := r.Spec.ToModel(ctx, client, model, "default")
-	diags.Append(r.Spec.AfterReceive(ctx, client, model, clientModel{}, nil)...)
-	return diags
+	return r.Spec.ToModel(ctx, client, model, "default")
 }
 
 // TestClientGroupsKeepTheirOrderWhenTheControllerReordersThem: Network 11
@@ -1621,8 +1597,8 @@ func TestClientGroupsKeepTheirOrderWhenTheControllerReordersThem(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			sdk := &unifi.Client{NetworkMembersGroupIDs: tc.wire}
 			var model clientModel
-			prior := clientModel{Groups: tc.prior}
-			if d := clientKitAfterReceive(ctx, sdk, &model, prior, prefetched); d.HasError() {
+			in := resourcekit.Received[clientModel]{Known: clientModel{Groups: tc.prior}, Prefetched: prefetched}
+			if d := clientReadGroups(ctx, sdk, in, &model); d.HasError() {
 				t.Fatal(d)
 			}
 			var got []string

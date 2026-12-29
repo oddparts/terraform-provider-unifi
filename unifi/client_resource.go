@@ -86,7 +86,7 @@ func (r *clientKitResource) List(
 		site = r.DefaultSite
 	}
 
-	// One fetch for the whole stream: AfterReceive needs the site's group
+	// One fetch for the whole stream: a row needs the site's group
 	// vocabularies to turn ids into names, rather than one call per client.
 	groups, groupDiags := r.Spec.Prefetch(ctx, site)
 	if groupDiags.HasError() {
@@ -237,12 +237,13 @@ func (r *clientKitResource) List(
 					hwtypes.NewMACAddressValue(client.MAC),
 				)...)
 
-			// Uses the same ToModel/AfterReceive path the kit's refresh uses,
-			// rather than a separate mapper, so a list row and a refreshed resource are guaranteed to agree.
+			// ToModel has no groups to resolve ids with, so the two fields that
+			// need them are read again.
 			var model clientModel
 			result.Diagnostics.Append(r.Spec.ToModel(ctx, &client, &model, site)...)
-			result.Diagnostics.Append(
-				r.Spec.AfterReceive(ctx, &client, &model, clientModel{}, groups)...)
+			in := resourcekit.Received[clientModel]{Prefetched: groups}
+			result.Diagnostics.Append(clientReadQoSRate(ctx, &client, in, &model)...)
+			result.Diagnostics.Append(clientReadGroups(ctx, &client, in, &model)...)
 			if !result.Diagnostics.HasError() {
 				model.Timeouts = timeoutsNullValue()
 				result.Diagnostics.Append(result.Resource.Set(ctx, model)...)

@@ -6,13 +6,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "blocked": false,
           "display_name": "",
           "fixed_ap_enabled": false,
           "fixed_ip": "",
-          "hostname": "desk-pc",
-          "last_ip": "10.0.0.77",
           "local_dns_record": "",
           "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",
