@@ -42,8 +42,12 @@ All notable changes to this project will be documented in this file.
   Removing an optional attribute the provider cannot clear is reported the
   same way, by name, where it failed with "Provider produced inconsistent
   result".
-- **`unifi_traffic_route` and `unifi_client` now fail an update when the
-  controller does not keep a configured value**, as described above for `unifi_wlan`.
+- **`unifi_traffic_route`, `unifi_client` and `unifi_vpn_client` now fail an
+  update when the controller does not keep a configured value**, as described
+  above for `unifi_wlan`.
+- **Removing `preshared_key` from `unifi_vpn_client` now turns the preshared
+  key off**, unless `preshared_key_enabled` is set. The controller cannot
+  forget the key itself, and the apply used to fail.
 
 ### 🔒 Fixed
 
@@ -64,6 +68,11 @@ All notable changes to this project will be documented in this file.
   last refresh had read.
 - **`groups = []` and an empty `qos_rate` `id` or `name` in `unifi_client`
   no longer fail the apply or come back as a change.**
+- **`unifi_vpn_client` can be updated when its configuration file has no
+  preshared key**, and replacing the file with a `peer` now sends that peer.
+  The first failed after the create, and the second sent the file's peer again.
+- **Importing `unifi_vpn_client` reads the private key and the preshared key**
+  when the login may see them, so the next plan does not set them again.
 - **Empty strings, lists and blocks in `unifi_traffic_route`, ranges listed
   before addresses, and spaces in a range no longer fail the apply.**
 - **`unifi_device` no longer crashes the provider over

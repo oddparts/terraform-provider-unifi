@@ -310,22 +310,15 @@ func renderImports(b *bytes.Buffer, imports map[string]string) {
 	fmt.Fprintf(b, ")\n\n")
 }
 
-// renderBranch emits, for a surface whose policy names a branch, the wires
-// that select it and a function setting their values on a fresh SDK object,
-// so the hand descriptor's New and AlwaysWire read the policy's one copy.
+// renderBranch emits, for a surface whose policy names a branch, a function
+// setting its wires on a fresh SDK object, so the hand descriptor reads the
+// policy's one copy.
 func renderBranch(b *bytes.Buffer, s surface, doc *mapping, members map[string]sdkshape.Member, sdkType string) error {
 	if len(doc.Branch) == 0 {
 		return nil
 	}
 	name := lowerCamelNaive(s.name)
 	wires := branchWires(doc)
-	quoted := make([]string, len(wires))
-	for i, wire := range wires {
-		quoted[i] = strconv.Quote(wire)
-	}
-	fmt.Fprintf(b, "\n// %sBranchWires names the discriminator wires every %s object\n", name, surfaceLabel(s))
-	fmt.Fprintf(b, "// carries, from its policy's branch.\n")
-	fmt.Fprintf(b, "var %sBranchWires = []string{%s}\n", name, strings.Join(quoted, ", "))
 	fmt.Fprintf(b, "\n// %sBranch sets the discriminator values every %s object carries,\n", name, surfaceLabel(s))
 	fmt.Fprintf(b, "// from its policy's branch.\n")
 	fmt.Fprintf(b, "func %sBranch(s *%s) {\n", name, sdkType)
@@ -356,12 +349,4 @@ func branchWires(doc *mapping) []string {
 	}
 	sort.Strings(wires)
 	return wires
-}
-
-// generatedLists names the string-list variables renderBranch writes for s.
-func generatedLists(s surface, doc *mapping) map[string][]string {
-	if len(doc.Branch) == 0 {
-		return nil
-	}
-	return map[string][]string{lowerCamelNaive(s.name) + "BranchWires": branchWires(doc)}
 }

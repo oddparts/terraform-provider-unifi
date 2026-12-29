@@ -79,7 +79,7 @@ func emit(ctx context.Context, s surface, sdk *sdkshape.Package, mappings, descr
 	if err != nil {
 		return err
 	}
-	hand, err := scanHandDescriptor(filepath.Join(descriptors, s.name+"_descriptor.go"), generatedLists(s, mapping))
+	hand, err := scanHandDescriptor(filepath.Join(descriptors, s.name+"_descriptor.go"))
 	if err != nil {
 		return err
 	}

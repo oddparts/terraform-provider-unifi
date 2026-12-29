@@ -10,15 +10,14 @@ import (
 )
 
 // branchSurfaceObjects builds the object each branch-declaring surface's
-// descriptor starts a create from, keyed by policy file prefix. The emitter
-// generates the branch values from the policy, but the hand Spec's New is
-// what a create starts from, and it can stop applying them.
+// descriptor creates, keyed by policy file prefix. The emitter generates the
+// branch values from the policy, but the hand descriptor applies them.
 var branchSurfaceObjects = map[string]func() any{
-	"vpn_client": func() any { return vpnClientKitSpec().New() },
+	"vpn_client": func() any { return newVPNClient() },
 }
 
 // TestPolicyBranchMatchesTheDescriptor holds every policy's declared branch
-// to what its descriptor's New actually builds, so the facts the compiler
+// to what its descriptor actually builds, so the facts the compiler
 // applies are the facts of the objects the provider creates.
 func TestPolicyBranchMatchesTheDescriptor(t *testing.T) {
 	policies, err := filepath.Glob(filepath.Join("..", "provider-codegen", "policy", "*.json"))

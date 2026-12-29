@@ -106,10 +106,7 @@ type handFacts struct {
 	Mentions map[string]bool
 }
 
-// generated names the string-list variables the emitter writes for the
-// surface (its branch wires), which a hand list may name instead of
-// spelling the wires again.
-func scanHandDescriptor(path string, generated map[string][]string) (handFacts, error) {
+func scanHandDescriptor(path string) (handFacts, error) {
 	facts := handFacts{
 		AlwaysWire:            map[string]bool{},
 		MappedElsewhere:       map[string]bool{},
@@ -187,17 +184,6 @@ func scanHandDescriptor(path string, generated map[string][]string) (handFacts, 
 		into := facts.AlwaysWire
 		if key.Name == "MappedElsewhere" {
 			into = facts.MappedElsewhere
-		}
-		if id, ok := kv.Value.(*ast.Ident); ok {
-			wires, known := generated[id.Name]
-			if !known {
-				bad = fmt.Errorf("%s: %s names %s, which the emitter does not generate", path, key.Name, id.Name)
-				return false
-			}
-			for _, wire := range wires {
-				into[wire] = true
-			}
-			return true
 		}
 		lit, ok := kv.Value.(*ast.CompositeLit)
 		if !ok {

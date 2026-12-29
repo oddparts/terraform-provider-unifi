@@ -98,12 +98,9 @@ func vpnClientWriteOnlySteps() []wireStep {
 }
 
 const (
-	vpnClientKeepsRemoved     = "removing an optional member leaves its value on the controller"
-	vpnClientFileWithoutPSK   = "a configuration file without a preshared key can be created and then never updated"
-	vpnClientImportedKey      = "an import leaves the keys null, so the next plan writes them again"
-	vpnClientFileOutlivesPeer = "a configuration in state wins over the peer that replaces it, so the old peer is sent again"
-	vpnClientPeerBesideFile   = "peer beside configuration passes validation and is then ignored"
-	vpnClientEmptyString      = "an empty string fails the update or reads back as null"
+	vpnClientKeepsRemoved   = "the controller refuses to clear the last DNS server or the peer, so removing one leaves it there"
+	vpnClientPeerBesideFile = "peer beside configuration passes validation and is then ignored"
+	vpnClientRefusesEmpty   = "the controller refuses it empty"
 )
 
 func vpnClientScenarios() map[string]wireScenario {
@@ -113,10 +110,9 @@ func vpnClientScenarios() map[string]wireScenario {
 			"rotate the private key": vpnClientKeepsRemoved,
 		}},
 		"vpn_client_file": {vpnClientFileSteps(), map[string]string{
-			"a file without DNS": vpnClientKeepsRemoved, "a stated preshared key beside the file": vpnClientKeepsRemoved,
-			"swap the file for a peer": vpnClientFileOutlivesPeer, "swap the peer for a file": vpnClientKeepsRemoved,
+			"swap the file for a peer": vpnClientKeepsRemoved,
 		}},
-		"vpn_client_write_only": {vpnClientWriteOnlySteps(), map[string]string{"back to the plain attribute": vpnClientFileOutlivesPeer}},
+		"vpn_client_write_only": {steps: vpnClientWriteOnlySteps()},
 		"vpn_client_file_without_psk": {steps: []wireStep{
 			{"create from a file with neither DNS nor a preshared key", vpnClientFile(vpnClientFilePeer, nil)},
 		}},
@@ -136,8 +132,8 @@ func TestVPNClientWireCoverage(t *testing.T) {
 	requireWireCoverage(t, "unifi_vpn_client", map[string]string{
 		`wireguard.configuration.content=""`:  "a file without a peer is refused when it is applied",
 		`wireguard.configuration.filename=""`: "never sent; the traps cover it",
-		`wireguard.peer.ip=""`:                vpnClientEmptyString, `wireguard.peer.public_key=""`: vpnClientEmptyString,
-		`wireguard.preshared_key=""`: vpnClientEmptyString, `wireguard.private_key=""`: vpnClientEmptyString,
+		`wireguard.peer.ip=""`:                vpnClientRefusesEmpty, `wireguard.peer.public_key=""`: vpnClientRefusesEmpty,
+		`wireguard.preshared_key=""`: vpnClientRefusesEmpty, `wireguard.private_key=""`: vpnClientRefusesEmpty,
 		`wireguard.private_key_wo=""`: "an empty write-only key counts as none, so nothing is written",
 		`site=""`:                     "an empty site is the provider's own site, as if unset",
 	}, vpnClientScenarios())
@@ -150,24 +146,24 @@ func vpnClientFixture(config map[string]any) wireFixture {
 func TestVPNClientTraps(t *testing.T) {
 	pair := func(before, after map[string]any) []map[string]any { return []map[string]any{before, after} }
 	runWireTraps(t, "unifi_vpn_client", vpnClientCollections, map[string]wireTrap{
-		"preshared key removed": {vpnClientKeepsRemoved, pair(
+		"preshared key removed": {"", pair(
 			vpnClientManual(map[string]any{"preshared_key_enabled": true, "preshared_key": "shared-key"}), vpnClientManual(nil))},
 		"DNS servers removed": {vpnClientKeepsRemoved, pair(vpnClientManual(map[string]any{"dns_servers": []any{"10.0.0.53"}}), vpnClientManual(nil))},
 		"peer removed":        {vpnClientKeepsRemoved, pair(vpnClientManual(nil), vpnClientWith(nil))},
-		"file without a preshared key updated": {vpnClientFileWithoutPSK, pair(
+		"file without a preshared key updated": {"", pair(
 			vpnClientFile(vpnClientFilePeer, nil), merged(vpnClientFile(vpnClientFilePeer, nil), map[string]any{"name": "tunnel-2"}))},
-		"preshared key emptied": {vpnClientEmptyString, pair(
+		"preshared key emptied": {"", pair(
 			vpnClientManual(map[string]any{"preshared_key_enabled": true, "preshared_key": "shared-key"}),
 			vpnClientManual(map[string]any{"preshared_key_enabled": true, "preshared_key": ""}))},
-		"private key emptied": {vpnClientEmptyString, pair(vpnClientManual(nil), vpnClientManual(map[string]any{"private_key": ""}))},
-		"peer address emptied": {vpnClientEmptyString, pair(vpnClientManual(nil),
+		"private key emptied": {"", pair(vpnClientManual(nil), vpnClientManual(map[string]any{"private_key": ""}))},
+		"peer address emptied": {"", pair(vpnClientManual(nil),
 			vpnClientManual(map[string]any{"peer": vpnClientPeer(map[string]any{"ip": ""})}))},
-		"peer key emptied": {vpnClientEmptyString, pair(vpnClientManual(nil),
+		"peer key emptied": {"", pair(vpnClientManual(nil),
 			vpnClientManual(map[string]any{"peer": vpnClientPeer(map[string]any{"public_key": ""})}))},
 		"file name emptied": {"", pair(vpnClientManual(nil), vpnClientWith(map[string]any{"configuration": map[string]any{
 			"filename": "", "content": vpnClientFileContent(vpnClientFilePeer + vpnClientFilePSK),
 		}}))},
-		"file swapped for a peer": {vpnClientFileOutlivesPeer, pair(
+		"file swapped for a peer": {"", pair(
 			vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, nil), vpnClientManual(nil))},
 		"peer and file together": {vpnClientPeerBesideFile, pair(vpnClientManual(nil),
 			vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, map[string]any{"peer": vpnClientPeer(nil)}))},
@@ -175,8 +171,9 @@ func TestVPNClientTraps(t *testing.T) {
 }
 
 func TestVPNClientImportThenEmptyPlan(t *testing.T) {
-	skipKnown(t, vpnClientImportedKey)
-	vpnClientFixture(vpnClientManual(map[string]any{"dns_servers": []any{"10.0.0.53"}})).requireImport(t, networkID)
+	vpnClientFixture(vpnClientManual(map[string]any{
+		"dns_servers": []any{"10.0.0.53"}, "preshared_key_enabled": true, "preshared_key": "shared-key",
+	})).requireImport(t, networkID)
 }
 
 func TestVPNClientUnmodelledKeySurvives(t *testing.T) {

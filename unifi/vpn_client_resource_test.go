@@ -78,7 +78,7 @@ func TestAccVPNClient_manual_mode(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccVPNClientConfig_manual_mode(),
+				Config: testAccVPNClientConfig_manual_mode("test-wireguard-manual", `["8.8.8.8", "8.8.4.4"]`),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(
 						"unifi_vpn_client.test",
@@ -113,10 +113,15 @@ func TestAccVPNClient_manual_mode(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 				ImportStateVerifyIgnore: []string{
-					"wireguard.private_key",
 					"wireguard.peer.public_key",
-					"wireguard.preshared_key",
 				},
+			},
+			{
+				Config: testAccVPNClientConfig_manual_mode("test-wireguard-renamed", `["8.8.8.8"]`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("unifi_vpn_client.test", "name", "test-wireguard-renamed"),
+					resource.TestCheckResourceAttr("unifi_vpn_client.test", "wireguard.dns_servers.#", "1"),
+				),
 			},
 		},
 	})
@@ -128,7 +133,9 @@ func TestAccVPNClient_with_preshared_key(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccVPNClientConfig_with_preshared_key(),
+				Config: testAccVPNClientConfig_with_preshared_key(`
+    preshared_key_enabled  = true
+    preshared_key          = "F3JcsRyn9Hywwyhl4EznlV4ZThatbB5Hi4U9b3emM+g="`),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(
 						"unifi_vpn_client.test",
@@ -144,6 +151,13 @@ func TestAccVPNClient_with_preshared_key(t *testing.T) {
 						"unifi_vpn_client.test",
 						"wireguard.preshared_key",
 					),
+				),
+			},
+			{
+				Config: testAccVPNClientConfig_with_preshared_key(""),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("unifi_vpn_client.test", "wireguard.preshared_key_enabled", "false"),
+					resource.TestCheckNoResourceAttr("unifi_vpn_client.test", "wireguard.preshared_key"),
 				),
 			},
 		},
@@ -252,10 +266,10 @@ resource "unifi_vpn_client" "test" {
 `
 }
 
-func testAccVPNClientConfig_manual_mode() string {
-	return `
+func testAccVPNClientConfig_manual_mode(name, dns string) string {
+	return fmt.Sprintf(`
 resource "unifi_vpn_client" "test" {
-  name          = "test-wireguard-manual"
+  name          = %q
   enabled       = true
   subnet        = "10.0.1.2/24"
   default_route = false
@@ -264,7 +278,7 @@ resource "unifi_vpn_client" "test" {
   wireguard = {
     private_key = "WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg="
     interface   = "wan"
-    dns_servers = ["8.8.8.8", "8.8.4.4"]
+    dns_servers = %s
 
     peer = {
       ip         = "192.0.2.1"
@@ -273,11 +287,11 @@ resource "unifi_vpn_client" "test" {
     }
   }
 }
-`
+`, name, dns)
 }
 
-func testAccVPNClientConfig_with_preshared_key() string {
-	return `
+func testAccVPNClientConfig_with_preshared_key(presharedKey string) string {
+	return fmt.Sprintf(`
 resource "unifi_vpn_client" "test" {
   name          = "test-wireguard-psk"
   enabled       = true
@@ -287,8 +301,7 @@ resource "unifi_vpn_client" "test" {
 
   wireguard = {
     private_key            = "WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg="
-    preshared_key_enabled  = true
-    preshared_key          = "F3JcsRyn9Hywwyhl4EznlV4ZThatbB5Hi4U9b3emM+g="
+%s
     interface              = "wan"
     dns_servers            = ["8.8.8.8", "8.8.4.4"]
 
@@ -299,7 +312,7 @@ resource "unifi_vpn_client" "test" {
     }
   }
 }
-`
+`, presharedKey)
 }
 
 func TestNewVPNClientResource(t *testing.T) {
@@ -482,48 +495,5 @@ func TestWireguardDNSServersFillTwoSlotsInOrder(t *testing.T) {
 	}
 	if network.DHCPDDNS2 == nil || *network.DHCPDDNS2 != "2.2.2.2" {
 		t.Errorf("DHCPDDNS2 = %v, want %q", network.DHCPDDNS2, "2.2.2.2")
-	}
-}
-
-// TestWireguardDNSServersClearTheSlotDropped pins the clearing half: a slot
-// the controller currently fills and the new list no longer reaches gets an
-// explicit "" so the write clears it, not nil -- go-unifi's masked write
-// synthesizes JSON null for a nil pointer named in the mask, and null is not
-// "leave alone". The slot the new list still covers is left for Encode to
-// write.
-func TestWireguardDNSServersClearTheSlotDropped(t *testing.T) {
-	current := &unifi.Network{
-		DHCPDDNS1: strPtr("1.1.1.1"),
-		DHCPDDNS2: strPtr("2.2.2.2"),
-	}
-
-	dropped := wireguardDNSServersClearDropped([]string{"9.9.9.9"}, current)
-
-	if len(dropped) != 1 || dropped[0] != "dhcpd_dns_2" {
-		t.Fatalf("dropped wires = %v, want exactly [dhcpd_dns_2]", dropped)
-	}
-	if current.DHCPDDNS2 == nil || *current.DHCPDDNS2 != "" {
-		t.Errorf("DHCPDDNS2 = %v, want a non-nil pointer to \"\"", current.DHCPDDNS2)
-	}
-	// The slot the new list still covers is left for Encode to write; this
-	// helper only ever adds to what Encode already decided.
-	if current.DHCPDDNS1 == nil || *current.DHCPDDNS1 != "1.1.1.1" {
-		t.Errorf("DHCPDDNS1 = %v, want untouched at \"1.1.1.1\"", current.DHCPDDNS1)
-	}
-}
-
-// TestWireguardDNSServersClearDroppedTouchesNothingWhenNothingDropped is the
-// control: a plan that still covers every slot prior filled must leave the
-// mask unchanged, or the drop check above is not proof of anything.
-func TestWireguardDNSServersClearDroppedTouchesNothingWhenNothingDropped(t *testing.T) {
-	current := &unifi.Network{
-		DHCPDDNS1: strPtr("1.1.1.1"),
-		DHCPDDNS2: strPtr("2.2.2.2"),
-	}
-
-	dropped := wireguardDNSServersClearDropped([]string{"1.1.1.1", "2.2.2.2"}, current)
-
-	if len(dropped) != 0 {
-		t.Errorf("dropped wires = %v, want none; the new list still covers both slots", dropped)
 	}
 }

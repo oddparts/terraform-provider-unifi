@@ -44,7 +44,6 @@ func TestRenderBranchSetsEachWireFromThePolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`var vpnClientBranchWires = []string{"purpose", "vpn_type"}`,
 		`s.Purpose = "vpn-client"`,
 		`s.VPNType = new("wireguard-client")`,
 	} {
@@ -78,6 +77,9 @@ func TestEmitWritesThePatch(t *testing.T) {
 		},
 		"site_to_site_vpn": {
 			"func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.IPSecPfs }",
+		},
+		"vpn_client": {
+			"func(p *ui.VPNClientPatch) *ui.Opt[bool] { return &p.VPNClientPullDNS }",
 		},
 		"setting_country": {
 			"func(p *settings.CountryPatch) *ui.Opt[int64] { return &p.Code }),",

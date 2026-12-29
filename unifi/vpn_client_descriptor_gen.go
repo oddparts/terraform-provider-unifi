@@ -30,11 +30,12 @@ type vpnClientKitModel struct {
 // over these with resourcekit.Override.
 func vpnClientGenFields() []resourcekit.Field[vpnClientKitModel, ui.Network] {
 	return []resourcekit.Field[vpnClientKitModel, ui.Network]{
-		resourcekit.BoolField[vpnClientKitModel, ui.Network]{
-			Wire:  "enabled",
-			Model: func(m *vpnClientKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.Network) *bool { return &s.Enabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[vpnClientKitModel, ui.Network]{
+				Wire:  "enabled",
+				Model: func(m *vpnClientKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.Network) *bool { return &s.Enabled },
+			}, func(p *ui.VPNClientPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.ReadOnly[vpnClientKitModel, ui.Network](
 			resourcekit.StringLikePtrField[vpnClientKitModel, ui.Network, types.String]{
 				Wire:  "mss_clamp_ipv6",
@@ -42,22 +43,25 @@ func vpnClientGenFields() []resourcekit.Field[vpnClientKitModel, ui.Network] {
 				SDK:   func(s *ui.Network) **string { return &s.MssClampIPV6 },
 				New:   func(v basetypes.StringValue) types.String { return v },
 			}),
-		resourcekit.StringLikePtrField[vpnClientKitModel, ui.Network, types.String]{
-			Wire:  "name",
-			Model: func(m *vpnClientKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.Network) **string { return &s.Name },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.BoolField[vpnClientKitModel, ui.Network]{
-			Wire:  "vpn_client_default_route",
-			Model: func(m *vpnClientKitModel) *types.Bool { return &m.DefaultRoute },
-			SDK:   func(s *ui.Network) *bool { return &s.VPNClientDefaultRoute },
-		},
-		resourcekit.BoolField[vpnClientKitModel, ui.Network]{
-			Wire:  "vpn_client_pull_dns",
-			Model: func(m *vpnClientKitModel) *types.Bool { return &m.PullDNS },
-			SDK:   func(s *ui.Network) *bool { return &s.VPNClientPullDNS },
-		},
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[vpnClientKitModel, ui.Network, types.String]{
+				Wire:  "name",
+				Model: func(m *vpnClientKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.Network) **string { return &s.Name },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.VPNClientPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.BoolField[vpnClientKitModel, ui.Network]{
+				Wire:  "vpn_client_default_route",
+				Model: func(m *vpnClientKitModel) *types.Bool { return &m.DefaultRoute },
+				SDK:   func(s *ui.Network) *bool { return &s.VPNClientDefaultRoute },
+			}, func(p *ui.VPNClientPatch) *ui.Opt[bool] { return &p.VPNClientDefaultRoute }),
+		resourcekit.Patched(
+			resourcekit.BoolField[vpnClientKitModel, ui.Network]{
+				Wire:  "vpn_client_pull_dns",
+				Model: func(m *vpnClientKitModel) *types.Bool { return &m.PullDNS },
+				SDK:   func(s *ui.Network) *bool { return &s.VPNClientPullDNS },
+			}, func(p *ui.VPNClientPatch) *ui.Opt[bool] { return &p.VPNClientPullDNS }),
 		resourcekit.ReadOnly[vpnClientKitModel, ui.Network](
 			resourcekit.StringLikePtrField[vpnClientKitModel, ui.Network, types.String]{
 				Wire:  "wireguard_public_key",
@@ -67,10 +71,6 @@ func vpnClientGenFields() []resourcekit.Field[vpnClientKitModel, ui.Network] {
 			}),
 	}
 }
-
-// vpnClientBranchWires names the discriminator wires every unifi_vpn_client object
-// carries, from its policy's branch.
-var vpnClientBranchWires = []string{"purpose", "vpn_type"}
 
 // vpnClientBranch sets the discriminator values every unifi_vpn_client object carries,
 // from its policy's branch.

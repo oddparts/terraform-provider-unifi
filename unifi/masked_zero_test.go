@@ -109,13 +109,12 @@ func descriptorsDeclaringScatteredObjectField(t *testing.T) []string {
 // take a generated value reports here rather than joining a silent list, and
 // is pinned below so a new one fails instead of going unnoticed.
 //
-// The walk below is a hand-picked list of five surfaces, checked against
-// the descriptor files themselves before walking anything, so a sixth
+// The walk below is a hand-picked list of surfaces, checked against
+// the descriptor files themselves before walking anything, so a new
 // ScatteredObjectField fails here rather than shipping unmeasured.
 func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	wantScattered := []string{
 		"network_descriptor.go",
-		"vpn_client_descriptor.go",
 		"vpn_server_descriptor.go",
 		"wan_descriptor.go",
 	}
@@ -162,27 +161,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 			t.Errorf("network: %s", problem)
 		}
 		alwaysAssigned["network"] += len(report.AlwaysAssigned)
-	}
-
-	for _, field := range vpnClientKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[vpnClientKitModel, ui.Network])
-		if !ok {
-			continue
-		}
-		report, err := resourcekit.MaskedZeroProblems(t.Context(), scattered,
-			fullProbeObject(t, scattered.AttrTypes), func(n *ui.Network) {
-				n.Purpose = ui.PurposeVPNClient
-			})
-		if err != nil {
-			note("vpn_client/"+scattered.Wires[0], err)
-			continue
-		}
-		for _, problem := range report.Guarded {
-			t.Errorf("vpn_client: %s", problem)
-		}
-		for _, problem := range report.AlwaysAssigned {
-			t.Errorf("vpn_client: %s", problem)
-		}
 	}
 
 	for _, field := range wanKitSpec().Fields {
@@ -245,7 +223,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	// Pinned, so the silence is a measurement: each of these needs a fixture
 	// its members will accept before this check can say anything about it.
 	wantUnmeasured := []string{
-		"vpn_client/x_wireguard_private_key",
 		// The wire's backing field is a *struct, which the sentinel probe
 		// cannot fill distinguishably; the field declares no conditional
 		// wires and Encode writes it whenever the object is set, so there is

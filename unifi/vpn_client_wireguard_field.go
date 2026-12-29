@@ -11,143 +11,75 @@ import (
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
-// vpnClientWireguardWires and vpnClientWireguardField read the shipped
-// descriptor rather than declaring a second copy: a hand-enumerated list
-// would miss dhcpd_dns_1/dhcpd_dns_2 (written from dns_servers, not
-// wireguard-named) and could mistranscribe x_wireguard_private_key (the Go
-// field is WireguardPrivateKey) -- a wrong wire name is accepted and silently
-// no-ops rather than erroring.
-func vpnClientWireguardField() resourcekit.ScatteredObjectField[vpnClientKitModel, ui.Network] {
-	for _, field := range vpnClientKitSpec().Fields {
-		if scattered, ok := field.(resourcekit.ScatteredObjectField[vpnClientKitModel, ui.Network]); ok {
-			return scattered
-		}
-	}
-	panic("the vpn_client descriptor declares no scattered object field")
-}
-
-func vpnClientWireguardWires() []string { return vpnClientWireguardField().Wires }
-
-func vpnClientWireguardWritesDNS(nth int) func(types.Object) bool {
-	return func(object types.Object) bool {
-		attributes := object.Attributes()
-		if servers, ok := attributes["dns_servers"].(types.List); ok &&
-			!servers.IsNull() && !servers.IsUnknown() {
-			return len(servers.Elements()) >= nth
-		}
-		configuration, ok := attributes["configuration"].(types.Object)
-		if !ok || configuration.IsNull() || configuration.IsUnknown() {
-			return false
-		}
-		content, ok := configuration.Attributes()["content"].(types.String)
-		if !ok || content.IsNull() || content.IsUnknown() {
-			return false
-		}
-		parsed, err := parseWireGuardBase64Config(content.ValueString())
-		if err != nil {
-			// Encode surfaces the error and writes nothing, so nothing is
-			// written here either.
-			return false
-		}
-		return len(parsed.DNS) >= nth
-	}
-}
-
-// wireguardEffectiveDNSServers returns the DNS servers Encode will actually
-// derive for wireguard, matching encodeVPNClientWireguard's own precedence:
-// the explicit dns_servers list when set, else what's parsed from a
-// configuration file. Empty (not an error) when the object is null/unknown
-// or neither source supplies anything -- used by vpnClientClearDroppedDNS
-// to compare what this apply gives against what prior gave, regardless of
-// which source either one used.
-func wireguardEffectiveDNSServers(ctx context.Context, object types.Object) ([]string, diag.Diagnostics) {
-	var diags diag.Diagnostics
-	if object.IsNull() || object.IsUnknown() {
-		return nil, diags
-	}
-	attributes := object.Attributes()
-	if servers, ok := attributes["dns_servers"].(types.List); ok &&
-		!servers.IsNull() && !servers.IsUnknown() {
-		var out []string
-		diags.Append(servers.ElementsAs(ctx, &out, false)...)
-		return out, diags
-	}
-	configuration, ok := attributes["configuration"].(types.Object)
-	if !ok || configuration.IsNull() || configuration.IsUnknown() {
-		return nil, diags
-	}
-	content, ok := configuration.Attributes()["content"].(types.String)
-	if !ok || content.IsNull() || content.IsUnknown() {
-		return nil, diags
-	}
-	parsed, err := parseWireGuardBase64Config(content.ValueString())
-	if err != nil {
-		// Encode surfaces this same parse error and writes nothing; matching
-		// that here rather than failing the apply a second time for it.
-		return nil, diags
-	}
-	return parsed.DNS, diags
-}
-
-// vpnClientClearDroppedDNS clears a DNS slot prior fills that this apply's
-// effective server list no longer reaches, writing directly onto sdk -- the
-// SAME object the kit's one masked write sends, not a second one. See
-// vpn_server's vpnServerClearDroppedDNS for the four-slot twin of this; kept
-// separate rather than shared, since wireguardDNSServersClearDropped only
-// ever touches the two wires this schema's SizeBetween(1,2) list can reach.
-func vpnClientClearDroppedDNS(
-	ctx context.Context,
-	prior, effective *vpnClientKitModel,
-	sdk *ui.Network,
+// vpnClientWriteWireguard writes what the block gives and leaves out the rest:
+// the controller refuses an empty peer, key or first DNS server, so none of
+// them can be cleared.
+func vpnClientWriteWireguard(
+	ctx context.Context, c resourcekit.Change[vpnClientKitModel], p *ui.VPNClientPatch,
 ) diag.Diagnostics {
-	var diags diag.Diagnostics
-	newServers, d := wireguardEffectiveDNSServers(ctx, effective.Wireguard)
-	diags.Append(d...)
-	priorServers, d := wireguardEffectiveDNSServers(ctx, prior.Wireguard)
-	diags.Append(d...)
+	var network ui.Network
+	diags := encodeVPNClientWireguard(ctx, c.Next.Wireguard, &network)
+	if key, ok := c.Config.Wireguard.Attributes()["private_key_wo"].(types.String); ok && key.ValueString() != "" {
+		network.WireguardPrivateKey = key.ValueStringPointer()
+	}
+	if c.Prior != nil && !c.Prior.Wireguard.IsNull() && network.DHCPDDNS1 != nil && network.DHCPDDNS2 == nil {
+		var before ui.Network
+		diags.Append(encodeVPNClientWireguard(ctx, c.Prior.Wireguard, &before)...)
+		if before.DHCPDDNS2 != nil {
+			network.DHCPDDNS2 = util.Ptr("")
+		}
+	}
 	if diags.HasError() {
 		return diags
 	}
-	priorNetwork := &ui.Network{}
-	wireguardDNSServersToNetwork(priorServers, priorNetwork)
-	for _, wire := range wireguardDNSServersClearDropped(newServers, priorNetwork) {
-		switch wire {
-		case "dhcpd_dns_1":
-			sdk.DHCPDDNS1 = util.Ptr("")
-		case "dhcpd_dns_2":
-			sdk.DHCPDDNS2 = util.Ptr("")
-		}
-	}
+	p.WireguardClientPresharedKeyEnabled = ui.Set(network.WireguardClientPresharedKeyEnabled)
+	setPresent(&p.WireguardPrivateKey, network.WireguardPrivateKey)
+	setPresent(&p.WireguardInterface, network.WireguardInterface)
+	setPresent(&p.WireguardClientPresharedKey, network.WireguardClientPresharedKey)
+	setPresent(&p.WireguardClientMode, network.WireguardClientMode)
+	setPresent(&p.WireguardClientPeerPublicKey, network.WireguardClientPeerPublicKey)
+	setPresent(&p.WireguardClientPeerIP, network.WireguardClientPeerIP)
+	setPresent(&p.WireguardClientPeerPort, network.WireguardClientPeerPort)
+	setPresent(&p.DHCPDDNS1, network.DHCPDDNS1)
+	setPresent(&p.DHCPDDNS2, network.DHCPDDNS2)
 	return diags
 }
 
-// vpnClientWireguardWritesPeer reports whether Encode will write the four wires
-// of the manual-mode switch. Both arms write all four: the configuration arm
-// derives them from the parsed file, the peer arm copies them from the block.
-// Neither arm runs when the practitioner supplied neither.
-func vpnClientWireguardWritesPeer(object types.Object) bool {
-	attributes := object.Attributes()
-	if configuration, ok := attributes["configuration"].(types.Object); ok &&
-		!configuration.IsNull() && !configuration.IsUnknown() {
-		return true
+// setPresent sets a patch member from an optional value.
+func setPresent[T any](member *ui.Opt[T], value *T) {
+	if value != nil {
+		*member = ui.Set(*value)
 	}
-	peer, ok := attributes["peer"].(types.Object)
-	return ok && !peer.IsNull() && !peer.IsUnknown()
 }
 
-// vpnClientWireguardWritesPresharedKey reports whether Encode will write the
-// key itself. It writes it when preshared_key_enabled is true, and ALSO from a
-// configuration file that carries one -- which cannot be judged without parsing,
-// so a configuration present answers true. Over-masking a wire Encode might
-// write is safe; failing to mask one it did write is the silent drop.
-func vpnClientWireguardWritesPresharedKey(object types.Object) bool {
-	attributes := object.Attributes()
-	if enabled, ok := attributes["preshared_key_enabled"].(types.Bool); ok &&
-		enabled.ValueBool() {
-		return true
+// vpnClientReadWireguard reads the block back. The controller reports a peer
+// even for a tunnel described by a file, so a known file stands in for it.
+func vpnClientReadWireguard(
+	ctx context.Context, sdk *ui.Network, in resourcekit.Received[vpnClientKitModel], m *vpnClientKitModel,
+) diag.Diagnostics {
+	object, diags := decodeVPNClientWireguard(ctx, sdk, in.Known.Wireguard, in.Imported)
+	m.Wireguard = object
+	known := in.Known.Wireguard
+	if diags.HasError() || known.IsNull() || known.IsUnknown() {
+		return diags
 	}
-	configuration, ok := attributes["configuration"].(types.Object)
-	return ok && !configuration.IsNull() && !configuration.IsUnknown()
+	var before, after wireguardModel
+	diags.Append(known.As(ctx, &before, basetypes.ObjectAsOptions{})...)
+	diags.Append(object.As(ctx, &after, basetypes.ObjectAsOptions{})...)
+	if diags.HasError() || before.Configuration.IsNull() || before.Configuration.IsUnknown() {
+		return diags
+	}
+	after.Configuration = before.Configuration
+	after.Peer = types.ObjectNull(wireguardPeerModel{}.AttributeTypes())
+	// What the file supplied is not in the block, so neither is it here.
+	after.DnsServers = before.DnsServers
+	after.PrivateKey = before.PrivateKey
+	after.PresharedKey = before.PresharedKey
+	after.PresharedKeyEnabled = before.PresharedKeyEnabled
+	object, d := types.ObjectValueFrom(ctx, after.AttributeTypes(), after)
+	diags.Append(d...)
+	m.Wireguard = object
+	return diags
 }
 
 func encodeVPNClientWireguard(
@@ -213,7 +145,7 @@ func encodeVPNClientWireguard(
 		wireguardPeerToNetwork(peer, network)
 	}
 
-	if wireguard.PresharedKeyEnabled.ValueBool() {
+	if wireguard.PresharedKeyEnabled.ValueBool() && !wireguard.PresharedKey.IsNull() {
 		network.WireguardClientPresharedKey = wireguard.PresharedKey.ValueStringPointer()
 	}
 	return diags
@@ -224,7 +156,7 @@ func encodeVPNClientWireguard(
 //
 // The controller always reports manual mode, even for a config file
 // converted to it on the way out, so this alone can't tell a peer config from
-// a file config -- only prior state (vpnClientAfterReceive) can, and it
+// a file config -- only prior state (vpnClientReadWireguard) can, and it
 // overrides this answer for the file case.
 func decodeVPNClientPeer(
 	ctx context.Context,
@@ -237,25 +169,17 @@ func decodeVPNClientPeer(
 	return wireguardPeerFromNetwork(ctx, diags, network)
 }
 
-// decodeVPNClientWireguard reads private_key and preshared_key straight off
-// the SDK response.
+// decodeVPNClientWireguard reads the keys only into attributes that already
+// hold one: a null private_key means the key came from private_key_wo or a
+// file, and reading it would put it in state. An import knows neither, so it
+// takes what the controller returns.
 //
-// Both are Optional (private_key_wo can also supply the first), so echoing
-// the controller's response unconditionally would leak a write-only secret
-// through its sibling. Both default to null and are only adopted from the
-// echo when prior is non-null AND the prior attribute itself is non-null --
-// not just "the last apply used the write-only path" but also "there is a
-// prior state at all". terraform import leaves prior null outright, on the
-// object's first Read, which the old before.PrivateKey.IsNull() check never
-// saw because it lived inside the `!prior.IsNull()` branch.
-//
-// private_key_wo_version has no wire -- it's an invented rotation counter so
-// an unchanged write-only key still triggers an update -- so prior is the
-// only place a bare refresh can get its value from.
+// private_key_wo_version is on no wire, so only prior has it.
 func decodeVPNClientWireguard(
 	ctx context.Context,
 	network *ui.Network,
 	prior types.Object,
+	imported bool,
 ) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
@@ -275,6 +199,14 @@ func decodeVPNClientWireguard(
 			presharedKey = types.StringPointerValue(network.WireguardClientPresharedKey)
 		}
 		version = before.PrivateKeyWOVersion
+	}
+	if imported {
+		if key := network.WireguardPrivateKey; key != nil && *key != "" {
+			privateKey = types.StringValue(*key)
+		}
+		if key := network.WireguardClientPresharedKey; network.WireguardClientPresharedKeyEnabled && key != nil && *key != "" {
+			presharedKey = types.StringValue(*key)
+		}
 	}
 
 	value := wireguardModel{

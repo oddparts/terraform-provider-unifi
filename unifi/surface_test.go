@@ -395,7 +395,7 @@ func TestSurfaceMatchAgreesWithTheProvider(t *testing.T) {
 
 	check("unifi_wan", "purpose", wanKitSpec().New().Purpose)
 	check("unifi_site_to_site_vpn", "purpose", siteToSiteVPNKitSpec().New().Purpose)
-	client := vpnClientKitSpec().New()
+	client := newVPNClient()
 	check("unifi_vpn_client", "purpose", client.Purpose)
 	check("unifi_vpn_client", "vpn_type", *client.VPNType)
 	server := &ui.Network{}
@@ -492,10 +492,10 @@ func TestSurfaceHandWrittenWires(t *testing.T) {
 	}
 	assert("unifi_site_to_site_vpn", "pre_shared_key_wo", tunnel, secret)
 
-	network := vpnClientKitSpec().New()
 	vpn := vpnClientKitModel{Wireguard: nullObject(t, wireguardModel{}.AttributeTypes(),
 		map[string]attr.Value{"private_key_wo": types.StringValue(secret)})}
-	if diags := vpnClientBeforeSend(ctx, &vpn, &vpn, vpnClientKitModel{}, network, nil); diags.HasError() {
+	network, diags := vpnClientKitSpec().PatchBody(ctx, &vpn, nil)
+	if diags.HasError() {
 		t.Fatal(diags)
 	}
 	assert("unifi_vpn_client", "wireguard.private_key_wo", network, secret)

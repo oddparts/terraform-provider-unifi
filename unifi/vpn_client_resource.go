@@ -54,7 +54,8 @@ func (m wireguardPeerModel) AttributeTypes() map[string]attr.Type {
 type wireguardModel struct {
 	PrivateKey types.String `tfsdk:"private_key"`
 	// PrivateKeyWO/PrivateKeyWOVersion are grafted onto the schema below, not
-	// generated, and have no Field in the descriptor -- vpnClientBeforeSend and decodeVPNClientWireguard carry them the same way site_to_site_vpn's pre_shared_key_wo does.
+	// generated, and have no wire of their own: vpnClientWriteWireguard and
+	// decodeVPNClientWireguard carry them.
 	PrivateKeyWO        types.String `tfsdk:"private_key_wo"`
 	PrivateKeyWOVersion types.Int64  `tfsdk:"private_key_wo_version"`
 	Configuration       types.Object `tfsdk:"configuration"`
@@ -86,12 +87,12 @@ type vpnClientResource struct {
 }
 
 var (
-	_ resource.Resource                   = &vpnClientResource{}
-	_ resource.ResourceWithImportState    = &vpnClientResource{}
-	_ resource.ResourceWithIdentity       = &vpnClientResource{}
-	_ resource.ResourceWithValidateConfig = &vpnClientResource{}
-	_ list.ListResource                   = &vpnClientResource{}
-	_ list.ListResourceWithConfigure      = &vpnClientResource{}
+	_ resource.Resource                = &vpnClientResource{}
+	_ resource.ResourceWithImportState = &vpnClientResource{}
+	_ resource.ResourceWithIdentity    = &vpnClientResource{}
+	_ resource.ResourceWithModifyPlan  = &vpnClientResource{}
+	_ list.ListResource                = &vpnClientResource{}
+	_ list.ListResourceWithConfigure   = &vpnClientResource{}
 )
 
 func newVPNClientKitResource() *vpnClientResource {
@@ -186,31 +187,34 @@ func (r *vpnClientResource) Configure(
 		return
 	}
 	r.Spec.Backend = vpnClientKitBackend(client.ApiClient)
+	r.Spec.Patch = vpnClientPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }
 
-// ValidateConfig warns about values the encoder will not send.
-//
-// The assertion above is the guard, not decoration: the framework only calls
-// ValidateConfig if the type satisfies the interface, so a mistyped signature would otherwise silently drop the warning.
-func (r *vpnClientResource) ValidateConfig(
+// ModifyPlan turns the preshared key off when it is removed from the
+// configuration. The controller cannot forget the key, and would go on using
+// it.
+func (r *vpnClientResource) ModifyPlan(
 	ctx context.Context,
-	req resource.ValidateConfigRequest,
-	resp *resource.ValidateConfigResponse,
+	req resource.ModifyPlanRequest,
+	resp *resource.ModifyPlanResponse,
 ) {
-	var model vpnClientKitModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)
-	if resp.Diagnostics.HasError() {
+	r.Resource.ModifyPlan(ctx, req, resp)
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
 		return
 	}
-	network, diags := r.Spec.ToSDK(ctx, &model)
-	// A configuration this mapper can't build is a problem the apply will report
-	// properly; warning about its fields here would just be noise on top of a real error.
-	if diags.HasError() || network == nil {
-		return
+	block := path.Root("wireguard")
+	var held, wanted types.String
+	var enabled types.Bool
+	var file types.Object
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, block.AtName("preshared_key"), &held)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, block.AtName("preshared_key"), &wanted)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, block.AtName("preshared_key_enabled"), &enabled)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, block.AtName("configuration"), &file)...)
+	if !held.IsNull() && wanted.IsNull() && enabled.IsNull() && file.IsNull() {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, block.AtName("preshared_key_enabled"), false)...)
 	}
-	resp.Diagnostics.Append(droppedOnWrite("VPN client", network)...)
 }
 
 // wireguardPeerToNetwork writes the peer block's four observed fields,
@@ -224,10 +228,8 @@ func wireguardPeerToNetwork(peer wireguardPeerModel, network *unifi.Network) {
 }
 
 // wireguardDNSServersToNetwork distributes dns_servers positionally into the
-// two observed slots without clearing the ones it does not use -- that half
-// is wireguardDNSServersClearDropped's job, since it needs to know what the
-// controller currently holds, which this function is never given. A third
-// never reaches here (schema carries SizeBetween(1,2)). Both the configured
+// two observed slots. A third never reaches here (schema carries
+// SizeBetween(1,2)). Both the configured
 // list and one parsed from a file arrive here, since the distribution is the
 // same either way.
 func wireguardDNSServersToNetwork(dnsServers []string, network *unifi.Network) {
@@ -237,34 +239,6 @@ func wireguardDNSServersToNetwork(dnsServers []string, network *unifi.Network) {
 	if len(dnsServers) > 1 {
 		network.DHCPDDNS2 = util.Ptr(dnsServers[1])
 	}
-}
-
-// wireguardDNSServersClearDropped mutates current's dhcpd_dns_N slots to an
-// explicit "" for any position newServers no longer reaches but current
-// still fills, and reports the wire names it changed. See vpn_server's
-// vpnServerDNSServersClearDropped for the identical four-slot shape of this;
-// kept as a separate function since this schema's SizeBetween(1,2) list
-// only ever reaches two.
-//
-// A position neither side ever fills is left at its current Go value (nil,
-// if current never held one) and reported nowhere: go-unifi's masked write
-// synthesizes JSON null for a nil pointer named in the mask, and null is not
-// "leave alone" -- so a slot with nothing to clear must stay off whatever
-// list of wires the caller is about to write.
-func wireguardDNSServersClearDropped(newServers []string, current *unifi.Network) []string {
-	slots := []**string{&current.DHCPDDNS1, &current.DHCPDDNS2}
-	wires := [2]string{"dhcpd_dns_1", "dhcpd_dns_2"}
-	var dropped []string
-	for i, slot := range slots {
-		if i < len(newServers) {
-			continue // the new list still covers this slot.
-		}
-		if *slot != nil && **slot != "" {
-			*slot = util.Ptr("")
-			dropped = append(dropped, wires[i])
-		}
-	}
-	return dropped
 }
 
 // wireguardPeerFromNetwork reads wireguard.peer back from the three flat

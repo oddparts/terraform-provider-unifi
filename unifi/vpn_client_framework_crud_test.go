@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -93,9 +94,14 @@ func (n *networkServer) start(t *testing.T) *Client {
 			}
 			n.bodies = append(n.bodies, keyed)
 			// Echoed as a map, not ui.Network: a zero Network can't marshal at
-			// all (MarshalJSON switches on Purpose and errors on unknown), so
-			// echoing what arrived keeps the discriminator the provider's own.
+			// all (MarshalJSON switches on Purpose and errors on unknown). An
+			// update answers with the stored network merged with the body.
 			echoed := map[string]any{}
+			if req.Method == http.MethodPut {
+				for _, held := range n.networks {
+					maps.Copy(echoed, held)
+				}
+			}
 			for key, value := range keyed {
 				echoed[key] = value
 			}
@@ -255,9 +261,7 @@ func createVPNClient(t *testing.T, r vpnClientCRUD, state tfsdk.State,
 		t.Fatalf("set the plan: %v", diags)
 	}
 	resp := &fwresource.CreateResponse{State: state, Identity: &identity}
-	// Config mirrors the plan deliberately: vpnClientBeforeSend reads
-	// req.Config unconditionally, so a zero Config would panic (Data.Get on
-	// a nil Schema). Tests needing plan and config to differ build the
+	// Config mirrors the plan because Create reads it. Tests needing plan and config to differ build the
 	// request by hand instead of through this helper.
 	r.Create(ctx, fwresource.CreateRequest{
 		Plan:   tfsdk.Plan(plan),
@@ -500,9 +504,7 @@ func manualModeNetwork() []map[string]any {
 
 // The controller reports manual mode whichever the practitioner wrote, so a
 // read that didn't ask prior state would replace the configuration block
-// with a peer block on every refresh -- a permanent diff. This is why
-// AfterReceive is given the prior model: Spec.ToModel overwrites the model
-// before any other hook runs.
+// with a peer block on every refresh -- a permanent diff.
 func TestVPNClientReadKeepsTheConfigurationBlockPriorStateHeld(t *testing.T) {
 	server := &networkServer{networks: manualModeNetwork()}
 	r, state, identity := vpnClientHarness(t, server.start(t))
@@ -567,12 +569,9 @@ func TestVPNClientReadReportsThePeerWhenPriorStateHeldNoConfiguration(t *testing
 	}
 }
 
-// The mask must name only what the object carries: the mapper assigns seven
-// wireguard wires conditionally, and networkMaskFor then drops any name the
-// vpn-client encoder leaves out of the encoding. A name that survives either
-// filter with nothing behind it would clear the controller's value, since
-// go-unifi sends a masked field's zero.
-func TestVPNClientUpdateMasksOnlyWhatTheObjectCarries(t *testing.T) {
+// An update names only what the configuration sets, so that it does not clear
+// the rest of what the controller holds.
+func TestVPNClientUpdateSendsOnlyWhatTheConfigurationSets(t *testing.T) {
 	ctx := context.Background()
 	server := &networkServer{networks: manualModeNetwork()}
 	r, state, identity := vpnClientHarness(t, server.start(t))
@@ -594,9 +593,6 @@ func TestVPNClientUpdateMasksOnlyWhatTheObjectCarries(t *testing.T) {
 	}
 
 	resp := &fwresource.UpdateResponse{State: state, Identity: &identity}
-	// Config mirrors the plan for the same reason createVPNClient's does: no
-	// write-only value is under test here, and vpnClientBeforeSend now makes
-	// Update read req.Config unconditionally.
 	r.Update(ctx, fwresource.UpdateRequest{
 		Plan:   tfsdk.Plan(plan),
 		State:  state,
@@ -617,29 +613,16 @@ func TestVPNClientUpdateMasksOnlyWhatTheObjectCarries(t *testing.T) {
 		"wireguard_client_preshared_key",
 	} {
 		if _, sent := body[unwritten]; sent {
-			t.Errorf("%s reached the controller although nothing wrote it; go-unifi sends "+
-				"the masked zero and the controller's value is cleared", unwritten)
+			t.Errorf("%s reached the controller although nothing sets it", unwritten)
 		}
 	}
 	// The other half, and not optional: everything above is also absent from
 	// a write that sends nothing at all, which is the write-drop pointing
 	// the other way.
-	for _, written := range []string{"name", "x_wireguard_private_key", "wireguard_interface"} {
+	for _, written := range []string{"name", "vpn_type", "x_wireguard_private_key", "wireguard_interface"} {
 		if _, sent := body[written]; !sent {
-			t.Errorf("%s did not reach the controller although the plan sets it", written)
+			t.Errorf("%s did not reach the controller", written)
 		}
-	}
-	// purpose and vpn_type are constants no attribute carries, so a masked
-	// update deriving its names from the plan alone would omit both; they
-	// reach the mask only by being declared in AlwaysWire.
-	for _, constant := range []string{"purpose", "vpn_type"} {
-		if _, sent := body[constant]; !sent {
-			t.Errorf("the update did not send %s; no attribute carries it, so it reaches "+
-				"the mask only by being declared", constant)
-		}
-	}
-	if got := server.sent(t, "purpose"); got != "vpn-client" {
-		t.Errorf("purpose = %q, want vpn-client: it selects the encoder", got)
 	}
 	if got := server.sent(t, "name"); got != "tunnel-renamed" {
 		t.Errorf("name = %q, want the planned one", got)

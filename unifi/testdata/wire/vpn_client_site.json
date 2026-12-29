@@ -32,11 +32,9 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "ip_subnet": "10.50.0.2/24",
           "name": "tunnel-2",
-          "purpose": "vpn-client",
           "vpn_client_default_route": false,
           "vpn_client_pull_dns": false,
           "vpn_type": "wireguard-client",
