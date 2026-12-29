@@ -35,7 +35,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/dddddddddddddddddddddd02",
         "body": {
-          "_id": "dddddddddddddddddddddd02",
           "attr_hidden_id": "WAN2",
           "enabled": true,
           "name": "Backup",
@@ -52,7 +51,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/dddddddddddddddddddddd02",
         "body": {
-          "_id": "dddddddddddddddddddddd02",
           "attr_hidden_id": "WAN2",
           "enabled": true,
           "name": "Backup 2",
@@ -78,7 +76,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/dddddddddddddddddddddd02",
         "body": {
-          "_id": "dddddddddddddddddddddd02",
           "attr_hidden_id": "WAN2",
           "enabled": true,
           "name": "Backup",

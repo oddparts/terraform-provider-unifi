@@ -75,9 +75,8 @@ func descriptorsDeclaringScatteredObjectField(t *testing.T) []string {
 // including ones whose members are null and whose zero then overwrites
 // whatever the controller holds.
 //
-// The unmeasured ones are named, not skipped: a surface whose members can't
-// take a generated value reports here rather than joining a silent list, and
-// is pinned below so a new one fails instead of going unnoticed.
+// A surface whose members can't take a generated value fails here rather
+// than going unmeasured.
 //
 // The walk below is a hand-picked list of surfaces, checked against
 // the descriptor files themselves before walking anything, so a new
@@ -85,7 +84,6 @@ func descriptorsDeclaringScatteredObjectField(t *testing.T) []string {
 func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	wantScattered := []string{
 		"network_descriptor.go",
-		"wan_descriptor.go",
 	}
 	haveScattered := descriptorsDeclaringScatteredObjectField(t)
 	mismatch := len(haveScattered) != len(wantScattered)
@@ -132,27 +130,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 		alwaysAssigned["network"] += len(report.AlwaysAssigned)
 	}
 
-	for _, field := range wanKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[wanKitModel, ui.Network])
-		if !ok {
-			continue
-		}
-		report, err := resourcekit.MaskedZeroProblems(t.Context(), scattered,
-			fullProbeObject(t, scattered.AttrTypes), func(n *ui.Network) {
-				n.Purpose = ui.PurposeWAN
-			})
-		if err != nil {
-			note("wan/"+scattered.Wires[0], err)
-			continue
-		}
-		for _, problem := range report.Guarded {
-			t.Errorf("wan: %s", problem)
-		}
-		for _, problem := range report.AlwaysAssigned {
-			t.Errorf("wan: %s", problem)
-		}
-	}
-
 	// network's own pin is the other half of this check, and it has to be
 	// non-empty or the two have drifted apart.
 	if alwaysAssigned["network"] == 0 {
@@ -161,58 +138,8 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 			"of them; one of the two instruments has stopped seeing its subject")
 	}
 
-	sort.Strings(unmeasured)
-	// Pinned, so the silence is a measurement: each of these needs a fixture
-	// its members will accept before this check can say anything about it.
-	wantUnmeasured := []string{
-		// The wire's backing field is a *struct, which the sentinel probe
-		// cannot fill distinguishably; the field declares no conditional
-		// wires and Encode writes it whenever the object is set, so there is
-		// no guarded direction to measure.
-		"wan/wan_provider_capabilities",
-	}
-	if len(unmeasured) != len(wantUnmeasured) {
-		t.Errorf("unmeasured = %v, pinned as %v", unmeasured, wantUnmeasured)
-	}
-	for index, name := range unmeasured {
-		if index < len(wantUnmeasured) && name != wantUnmeasured[index] {
-			t.Errorf("unmeasured[%d] = %s, pinned as %s", index, name, wantUnmeasured[index])
-		}
-	}
-}
-
-// TestWANConditionalWiresAgreeWithEncode exists because a declared predicate
-// that no longer matches Encode is invisible to TestNoSurfaceMasksAZeroForAPartlyFilledBlock, which
-// takes the declaration as the answer. The full object and each partial
-// derived from it exercise every predicate in both directions.
-func TestWANConditionalWiresAgreeWithEncode(t *testing.T) {
-	checked := 0
-	for _, field := range wanKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[wanKitModel, ui.Network])
-		if !ok {
-			continue
-		}
-		// wan_provider_capabilities declares no conditional wire and its
-		// backing field is a *struct the sentinel probe cannot fill
-		// distinguishably (see the wantUnmeasured pin above); with nothing
-		// declared there is nothing here to compare.
-		if len(scattered.ConditionalWires) == 0 {
-			continue
-		}
-		full := fullProbeObject(t, scattered.AttrTypes)
-		objects := []types.Object{full}
-		for name := range scattered.AttrTypes {
-			objects = append(objects, withoutProbeMember(t, full, name))
-		}
-		seed := func(n *ui.Network) { n.Purpose = ui.PurposeWAN }
-		for _, problem := range resourcekit.ConditionalWireProblems(scattered, objects, seed) {
-			t.Errorf("wan/%s: %s", scattered.Wires[0], problem)
-		}
-		checked++
-	}
-	if checked != 9 {
-		t.Errorf("checked %d scattered field(s) on wan, want 9; a field the walk "+
-			"missed is a field nothing here compares against its Encode", checked)
+	if len(unmeasured) != 0 {
+		t.Errorf("unmeasured = %v, want none", unmeasured)
 	}
 }
 

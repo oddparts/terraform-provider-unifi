@@ -195,10 +195,7 @@ var (
 	_ resource.Resource                = &wanKitResource{}
 	_ resource.ResourceWithImportState = &wanKitResource{}
 	_ resource.ResourceWithIdentity    = &wanKitResource{}
-	// The assertion is the guard, not decoration: the framework calls
-	// ValidateConfig only if the type satisfies this interface, so a mistyped
-	// signature would mean the warning is simply never raised, with nothing
-	// failing to say so. This makes that a compile error.
+	// The framework calls ValidateConfig only if the type satisfies this.
 	_ resource.ResourceWithValidateConfig = &wanKitResource{}
 	_ list.ListResource                   = &wanKitResource{}
 	_ list.ListResourceWithConfigure      = &wanKitResource{}
@@ -226,15 +223,12 @@ func (r *wanKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = wanKitBackend(client.ApiClient)
+	r.Spec.Patch = wanPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }
 
-// ValidateConfig warns when the configuration sets a value the controller
-// will not receive for a WAN: go-unifi serializes a Network through one of
-// seven per-purpose structs, and any field the WAN one omits is discarded
-// with no diagnostic at any layer. At plan time, so a still-unknown attribute
-// goes unreported (a miss, not a false alarm).
+// ValidateConfig refuses a static WAN, which has no attributes for its address.
 func (r *wanKitResource) ValidateConfig(
 	ctx context.Context,
 	req resource.ValidateConfigRequest,
@@ -257,23 +251,6 @@ func (r *wanKitResource) ValidateConfig(
 				"Use type = \"dhcp\" or configure the WAN's static address in the UniFi controller directly.",
 		)
 	}
-	network, diags := r.Spec.ToSDK(ctx, &model)
-	// A configuration this mapper can't build is a problem the apply will
-	// report properly; warning about its fields here would just be noise on
-	// top of a real error.
-	if diags.HasError() || network == nil {
-		return
-	}
-	// The two ReadOnly fields never reach ToSDK's output, so they are set
-	// here for the warning's benefit: droppedOnWrite reporting them is the
-	// whole reason they are safe to leave in the schema.
-	if !model.MACOverrideEnabled.IsNull() && !model.MACOverrideEnabled.IsUnknown() {
-		network.MACOverrideEnabled = model.MACOverrideEnabled.ValueBool()
-	}
-	if !model.SingleNetworkLAN.IsNull() && !model.SingleNetworkLAN.IsUnknown() {
-		network.SingleNetworkLan = model.SingleNetworkLAN.ValueStringPointer()
-	}
-	resp.Diagnostics.Append(droppedOnWrite("WAN", network)...)
 }
 
 // wanAdoptedKey is the private-state key recording whether this resource took

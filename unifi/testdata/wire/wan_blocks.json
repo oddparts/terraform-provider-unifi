@@ -82,7 +82,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "igmp_proxy_for": "some",
@@ -144,7 +143,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "igmp_proxy_for": "none",
@@ -206,7 +204,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "igmp_proxy_for": "none",
@@ -258,7 +255,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "igmp_proxy_for": "none",
@@ -286,6 +282,57 @@
           "wan_failover_priority": 3,
           "wan_ipv6_dns1": "fd00::53",
           "wan_ipv6_dns2": "fd00::54",
+          "wan_ipv6_dns_preference": "manual",
+          "wan_load_balance_type": "failover-only",
+          "wan_load_balance_weight": 50,
+          "wan_networkgroup": "WAN",
+          "wan_provider_capabilities": {
+            "download_kilobits_per_second": 0,
+            "upload_kilobits_per_second": 0
+          },
+          "wan_smartq_down_rate": 0,
+          "wan_smartq_enabled": false,
+          "wan_smartq_up_rate": 0,
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty strings",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "igmp_proxy_for": "none",
+          "igmp_proxy_upstream": false,
+          "ipv6_wan_delegation_type": "none",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "upnp_enabled": false,
+          "upnp_nat_pmp_enabled": false,
+          "upnp_secure_mode": false,
+          "upnp_wan_interface": "",
+          "wan_dhcp_cos": 0,
+          "wan_dhcp_options": [],
+          "wan_dhcpv6_cos": 0,
+          "wan_dhcpv6_options": [],
+          "wan_dhcpv6_pd_size": 48,
+          "wan_dhcpv6_pd_size_auto": false,
+          "wan_dns1": "10.0.0.53",
+          "wan_dns2": "",
+          "wan_dns_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_egress_qos": 4,
+          "wan_egress_qos_enabled": false,
+          "wan_failover_priority": 3,
+          "wan_ipv6_dns1": "",
+          "wan_ipv6_dns2": "",
           "wan_ipv6_dns_preference": "manual",
           "wan_load_balance_type": "failover-only",
           "wan_load_balance_weight": 50,

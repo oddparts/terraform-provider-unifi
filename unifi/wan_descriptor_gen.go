@@ -44,62 +44,65 @@ type wanKitModel struct {
 // over these with resourcekit.Override.
 func wanGenFields() []resourcekit.Field[wanKitModel, ui.Network] {
 	return []resourcekit.Field[wanKitModel, ui.Network]{
-		resourcekit.BoolField[wanKitModel, ui.Network]{
-			Wire:  "enabled",
-			Model: func(m *wanKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.Network) *bool { return &s.Enabled },
-		},
-		resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
-			Wire:  "ipv6_setting_preference",
-			Model: func(m *wanKitModel) *types.String { return &m.IPv6SettingPreference },
-			SDK:   func(s *ui.Network) **string { return &s.IPV6SettingPreference },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
-			Wire:  "name",
-			Model: func(m *wanKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.Network) **string { return &s.Name },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.BoolField[wanKitModel, ui.Network]{
-			Wire:  "report_wan_event",
-			Model: func(m *wanKitModel) *types.Bool { return &m.ReportWANEvent },
-			SDK:   func(s *ui.Network) *bool { return &s.ReportWANEvent },
-		},
-		resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
-			Wire:  "setting_preference",
-			Model: func(m *wanKitModel) *types.String { return &m.SettingPreference },
-			SDK:   func(s *ui.Network) **string { return &s.SettingPreference },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
-			Wire:  "wan_dslite_remote_host",
-			Model: func(m *wanKitModel) *types.String { return &m.WANDsliteRemoteHost },
-			SDK:   func(s *ui.Network) **string { return &s.WANDsliteRemoteHost },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.BoolField[wanKitModel, ui.Network]{
-			Wire:  "wan_dslite_remote_host_auto",
-			Model: func(m *wanKitModel) *types.Bool { return &m.WANDsliteRemoteHostAuto },
-			SDK:   func(s *ui.Network) *bool { return &s.WANDsliteRemoteHostAuto },
-		},
-		resourcekit.StringListField[wanKitModel, ui.Network]{
-			Wire:  "wan_ip_aliases",
-			Model: func(m *wanKitModel) *types.List { return &m.IPAliases },
-			SDK:   func(s *ui.Network) *[]string { return &s.WANIPAliases },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
-			Wire:  "wan_type",
-			Model: func(m *wanKitModel) *types.String { return &m.Type },
-			SDK:   func(s *ui.Network) **string { return &s.WANType },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
-			Wire:  "wan_type_v6",
-			Model: func(m *wanKitModel) *types.String { return &m.TypeV6 },
-			SDK:   func(s *ui.Network) **string { return &s.WANTypeV6 },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[wanKitModel, ui.Network]{
+				Wire:  "enabled",
+				Model: func(m *wanKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.Network) *bool { return &s.Enabled },
+			}, func(p *wanPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
+				Wire:  "ipv6_setting_preference",
+				Model: func(m *wanKitModel) *types.String { return &m.IPv6SettingPreference },
+				SDK:   func(s *ui.Network) **string { return &s.IPV6SettingPreference },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *wanPatch) *ui.Opt[string] { return &p.IPV6SettingPreference }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
+				Wire:  "name",
+				Model: func(m *wanKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.Network) **string { return &s.Name },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *wanPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.BoolField[wanKitModel, ui.Network]{
+				Wire:  "report_wan_event",
+				Model: func(m *wanKitModel) *types.Bool { return &m.ReportWANEvent },
+				SDK:   func(s *ui.Network) *bool { return &s.ReportWANEvent },
+			}, func(p *wanPatch) *ui.Opt[bool] { return &p.ReportWANEvent }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
+				Wire:  "setting_preference",
+				Model: func(m *wanKitModel) *types.String { return &m.SettingPreference },
+				SDK:   func(s *ui.Network) **string { return &s.SettingPreference },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *wanPatch) *ui.Opt[string] { return &p.SettingPreference }),
+		resourcekit.Patched(
+			resourcekit.BoolField[wanKitModel, ui.Network]{
+				Wire:  "wan_dslite_remote_host_auto",
+				Model: func(m *wanKitModel) *types.Bool { return &m.WANDsliteRemoteHostAuto },
+				SDK:   func(s *ui.Network) *bool { return &s.WANDsliteRemoteHostAuto },
+			}, func(p *wanPatch) *ui.Opt[bool] { return &p.WANDsliteRemoteHostAuto }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[wanKitModel, ui.Network]{
+				Wire:  "wan_ip_aliases",
+				Model: func(m *wanKitModel) *types.List { return &m.IPAliases },
+				SDK:   func(s *ui.Network) *[]string { return &s.WANIPAliases },
+				Elide: resourcekit.NullZero,
+			}, func(p *wanPatch) *ui.OptSlice[string] { return &p.WANIPAliases }, resourcekit.ClearZero),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
+				Wire:  "wan_type",
+				Model: func(m *wanKitModel) *types.String { return &m.Type },
+				SDK:   func(s *ui.Network) **string { return &s.WANType },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *wanPatch) *ui.Opt[string] { return &p.WANType }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{
+				Wire:  "wan_type_v6",
+				Model: func(m *wanKitModel) *types.String { return &m.TypeV6 },
+				SDK:   func(s *ui.Network) **string { return &s.WANTypeV6 },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *wanPatch) *ui.Opt[string] { return &p.WANTypeV6 }),
 	}
 }

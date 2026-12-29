@@ -34,8 +34,7 @@
           "wan_pppoe_rfc4638_enabled": false,
           "wan_pppoe_username_enabled": false,
           "wan_provider_capabilities": {
-            "download_kilobits_per_second": 1000000,
-            "upload_kilobits_per_second": 0
+            "download_kilobits_per_second": 1000000
           },
           "wan_smartq_enabled": true,
           "wan_username": "",
@@ -53,7 +52,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "igmp_proxy_for": "all",
@@ -100,7 +98,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "igmp_proxy_for": "all",

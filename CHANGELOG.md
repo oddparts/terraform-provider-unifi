@@ -83,7 +83,7 @@ All notable changes to this project will be documented in this file.
   `unifi_client_qos_rate`, `unifi_firewall_group`, `unifi_firewall_rule`,
   `unifi_hotspot_package`, `unifi_static_route`, `unifi_schedule_task`,
   `unifi_dynamic_dns`, `unifi_radius_user`, `unifi_radius_profile`,
-  `unifi_port_profile` and `unifi_device`.**
+  `unifi_port_profile`, `unifi_device` and `unifi_wan`.**
   Removing an optional attribute the provider cannot clear is reported the
   same way, by name, where it failed with "Provider produced inconsistent
   result".
@@ -95,6 +95,16 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **`mac_override_enabled` and `single_network_lan` on a `unifi_wan` are now
+  sent.** The provider warned about both and dropped them.
+- **Setting one member of a `unifi_wan`'s `provider_capabilities` no longer
+  writes 0 for the other.**
+- **Removing `ip_aliases`, `dns.secondary`, `dns.ipv6_primary`,
+  `dns.ipv6_secondary`, a `smartq` rate or the `dhcp` or `dhcpv6` options from
+  a `unifi_wan` now clears them**, and `ip_aliases = []` no longer plans a
+  change forever.
+- **`""` for `dns.ipv6_primary` or `dns.ipv6_secondary` on a `unifi_wan` no
+  longer fails the update.**
 - **Changing `outlet_overrides` on a `unifi_device` now sends the outlets as
   planned.** An update could send the stored ones, and an outlet that left
   out a member could take another outlet's value.

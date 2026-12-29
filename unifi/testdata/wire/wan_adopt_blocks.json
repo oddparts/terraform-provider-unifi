@@ -78,7 +78,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/dddddddddddddddddddddd01",
         "body": {
-          "_id": "dddddddddddddddddddddd01",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "igmp_proxy_for": "all",

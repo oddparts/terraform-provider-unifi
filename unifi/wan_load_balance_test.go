@@ -1,92 +1,40 @@
 package unifi
 
 import (
-	"context"
-	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"slices"
-	"strings"
 	"testing"
 
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
-// wanCreateController reports version and records the body of every
-// networkconf create, answering each with the body echoed back.
-func wanCreateController(t *testing.T, version string, bodies *[]map[string]any) *ui.ApiClient {
-	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if req.URL.Path == "/proxy/network/status" {
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"` + version + `"}}`))
-			return
-		}
-		if req.Method != http.MethodPost || !strings.HasSuffix(req.URL.Path, "/rest/networkconf") {
-			t.Errorf("unexpected request: %s %s", req.Method, req.URL.Path)
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		raw, _ := io.ReadAll(req.Body)
-		var body map[string]any
-		if err := json.Unmarshal(raw, &body); err != nil {
-			t.Errorf("decode the create body: %v", err)
-		}
-		*bodies = append(*bodies, body)
-		body["_id"] = "wan-1"
-		echo, _ := json.Marshal(map[string]any{"meta": map[string]any{"rc": "ok"}, "data": []any{body}})
-		_, _ = w.Write(echo)
-	}))
-	t.Cleanup(server.Close)
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
-	}
-	return api
-}
-
 func TestWANCreateSendsALoadBalanceTypeOnlyWhereRequired(t *testing.T) {
-	weighted := "weighted"
-	tests := []struct {
-		name    string
+	for _, tt := range []struct {
 		version string
-		set     *string
+		set     string
 		want    any // nil: the key is absent
 	}{
-		{"11 unset is sent as failover-only", "11.1.61", nil, wanProviderLoadBalanceType},
-		{"11 keeps the type the configuration set", "11.1.61", &weighted, "weighted"},
-		{"10.6 unset stays unset", "10.6.109", nil, nil},
-		{"10.6 keeps the type the configuration set", "10.6.109", &weighted, "weighted"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var bodies []map[string]any
-			backend := wanKitBackend(wanCreateController(t, tt.version, &bodies))
-			name := "tf-wan"
-			in := &ui.Network{Name: &name, Purpose: ui.PurposeWAN, WANLoadBalanceType: tt.set}
-			created, err := backend.CreateFields(context.Background(), "default", in)
+		{"11.1.61", "", wanProviderLoadBalanceType},
+		{"11.1.61", "weighted", "weighted"},
+		{"10.6.109", "", nil},
+		{"10.6.109", "weighted", "weighted"},
+	} {
+		t.Run(tt.version+" "+tt.set, func(t *testing.T) {
+			p := wanPatch{Purpose: ui.Set(ui.PurposeWAN)}
+			if tt.set != "" {
+				p.WANLoadBalanceType = ui.Set(tt.set)
+			}
+			body, err := wanCreateBody(&p, tt.version)
 			if err != nil {
-				t.Fatalf("create: %v", err)
+				t.Fatal(err)
 			}
-			if len(bodies) != 1 {
-				t.Fatalf("%d creates sent, want 1", len(bodies))
+			if got := body["wan_load_balance_type"]; got != tt.want {
+				t.Errorf("wan_load_balance_type = %v, want %v", got, tt.want)
 			}
-			got, present := bodies[0]["wan_load_balance_type"]
-			switch {
-			case tt.want == nil && present:
-				t.Fatalf("wan_load_balance_type sent as %v, want it absent", got)
-			case tt.want != nil && got != tt.want:
-				t.Fatalf("wan_load_balance_type sent as %v, want %v", got, tt.want)
-			}
-			if _, sent := bodies[0]["wan_load_balance_weight"]; sent {
+			if _, sent := body["wan_load_balance_weight"]; sent {
 				t.Error("wan_load_balance_weight sent; the provider's choice carries no weight")
 			}
-			if in.WANLoadBalanceType != tt.set {
-				t.Error("the caller's network was modified")
-			}
-			if created.ID != "wan-1" {
-				t.Errorf("created id %q, want wan-1", created.ID)
+			if _, set := p.WANLoadBalanceType.Get(); set != (tt.set != "") {
+				t.Error("the patch was changed, so adopting a WAN would overwrite its type")
 			}
 		})
 	}

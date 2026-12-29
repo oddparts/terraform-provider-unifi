@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -131,145 +130,6 @@ func TestNetworkUpdateUsesTheMaskedCall(t *testing.T) {
 	}
 }
 
-// wanWireFields answers what the surface can write on ANY plan -- the
-// descriptor's Fields wires plus AlwaysWire -- narrowed to what this
-// object's encoding carries, the same shape networkWireFields has.
-func wanWireFields(network *ui.Network) []string {
-	spec := wanKitSpec()
-	declared := map[string]bool{}
-	for _, name := range spec.WireNames() {
-		declared[name] = true
-	}
-	for _, name := range spec.AlwaysWire {
-		declared[name] = true
-	}
-	out := make([]string, 0, len(declared))
-	for name := range declared {
-		out = append(out, name)
-	}
-	sort.Strings(out)
-	return networkMaskFor(out, network)
-}
-
-// unifi_wan has TWO masked call sites -- Backend.UpdateFields (every apply)
-// and adoptExistingWAN (once, on a create conflict) -- so this counts call
-// sites rather than checking that a masked call exists somewhere, which a
-// fix to only one site would still pass.
-func TestWANUsesTheMaskedCallAtEverySite(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "unifi", "wan_descriptor.go"))
-	if err != nil {
-		t.Fatalf("reading the descriptor: %v", err)
-	}
-	src := string(raw)
-
-	if n := strings.Count(src, "UpdateNetworkFields("); n != 2 {
-		t.Errorf("found %d masked calls, want 2 -- Backend.UpdateFields and adoptExistingWAN", n)
-	}
-	if regexp.MustCompile(`UpdateNetwork\(ctx`).MatchString(src) {
-		t.Error("a whole-object UpdateNetwork( call remains in wan_descriptor.go")
-	}
-	if !strings.Contains(src, "func adoptExistingWAN(") {
-		t.Fatal("the file read is not wan_descriptor.go; the assertions above prove nothing")
-	}
-}
-
-// Every wire the descriptor can put on a mask must be one the WAN purpose's
-// encoder can emit: go-unifi refuses a mask naming a field the purpose
-// drops, so a wire failing this check fails every apply that plans it. A
-// ReadOnly field never reaches a mask, which is exactly why
-// single_network_lan and mac_override_enabled are ReadOnly -- the WAN
-// encoder drops both -- so those are excluded rather than special-cased.
-func TestWANDeclaredWiresAreAllWANEncodable(t *testing.T) {
-	spec := wanKitSpec()
-	readOnly := map[string]bool{}
-	for _, field := range spec.Fields {
-		if _, ok := field.(interface {
-			Unwrap() resourcekit.Field[wanKitModel, ui.Network]
-		}); ok {
-			readOnly[field.WireName()] = true
-		}
-	}
-	names := append(spec.WireNames(), spec.AlwaysWire...)
-	if len(names) == 0 {
-		t.Fatal("the descriptor declares no wires, so this would check nothing")
-	}
-	if len(readOnly) != 2 {
-		t.Errorf("found %d ReadOnly wires, want 2 (single_network_lan, mac_override_enabled); "+
-			"a new one is a new claim that the WAN encoder drops it", len(readOnly))
-	}
-	for _, wire := range names {
-		if readOnly[wire] {
-			continue
-		}
-		if !ui.NetworkEncodesField(ui.PurposeWAN, wire) {
-			t.Errorf("the descriptor declares %q, which a WAN's encoder never emits; "+
-				"a mask naming it is refused outright", wire)
-		}
-	}
-}
-
-// The seven fields unifi_wan was blanking, two of them credentials.
-func TestWANMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
-	unmanaged := []string{
-		"x_wan_password", "wan_username",
-		"wan_pppoe_password_enabled", "wan_pppoe_username_enabled",
-		"interface_mtu_enabled", "wan_ipv6", "wan_gateway_v6",
-	}
-	name := "probe"
-	network := &ui.Network{Purpose: ui.PurposeWAN, Name: &name, Enabled: true}
-	mask := wanWireFields(network)
-	if len(mask) == 0 {
-		t.Fatal("the mask is empty, so the assertions below would pass vacuously")
-	}
-
-	raw, err := json.Marshal(network)
-	if err != nil {
-		t.Fatalf("encoding a WAN: %v", err)
-	}
-	var encoded map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &encoded); err != nil {
-		t.Fatalf("reading back: %v", err)
-	}
-
-	for _, field := range unmanaged {
-		if slices.Contains(mask, field) {
-			t.Errorf("%s is in the mask; the resource does not assign it and the "+
-				"whole-object write was blanking it", field)
-		}
-		// The control: the encoder DOES send it for this purpose, so excluding
-		// it from the mask is what stops the write.
-		if _, carried := encoded[field]; !carried {
-			t.Errorf("marshalWAN does not emit %s at all, so excluding it proves nothing", field)
-		}
-	}
-	if !slices.Contains(mask, "name") {
-		t.Error("name is missing from the mask, so a rename would not be written")
-	}
-}
-
-// A mask may name only what the purpose encodes, or go-unifi refuses the write.
-func TestWANMaskNamesOnlyWhatThePurposeEncodes(t *testing.T) {
-	name := "probe"
-	network := &ui.Network{Purpose: ui.PurposeWAN, Name: &name, Enabled: true}
-	raw, err := json.Marshal(network)
-	if err != nil {
-		t.Fatalf("encoding: %v", err)
-	}
-	var encoded map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &encoded); err != nil {
-		t.Fatalf("reading back: %v", err)
-	}
-	mask := wanWireFields(network)
-	if len(mask) == 0 {
-		t.Fatal("the mask is empty")
-	}
-	for _, field := range mask {
-		if _, carried := encoded[field]; !carried {
-			t.Errorf("the mask names %q, which a WAN does not encode", field)
-		}
-	}
-}
-
 // Several purpose encoders strip omitempty, so unmanaged list fields emit []
 // unconditionally -- and for a list, [] means "clear this", not silence.
 // maskedBody marshals first and copies only the named keys out, so a key the
@@ -289,11 +149,6 @@ func TestUnconditionalEmptySlicesAreMaskedOnlyWhereManaged(t *testing.T) {
 			managed: []string{
 				"ip_aliases", "ipv6_aliases", "nat_outbound_ip_addresses", "dhcp_relay_servers",
 			},
-			excluded: nil,
-		},
-		{
-			purpose: ui.PurposeWAN, mask: wanWireFields,
-			managed:  []string{"wan_ip_aliases"},
 			excluded: nil,
 		},
 	} {

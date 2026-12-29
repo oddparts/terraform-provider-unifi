@@ -1,0 +1,38 @@
+[
+  {
+    "step": "create with the members the SDK leaves out",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "igmp_proxy_upstream": false,
+          "interface_mtu_enabled": false,
+          "ipv6_enabled": false,
+          "mac_override_enabled": true,
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "sdwan_underlay": false,
+          "single_network_lan": "net1",
+          "wan_dhcp_options": [],
+          "wan_dhcpv6_pd_size_auto": false,
+          "wan_dslite_remote_host_auto": false,
+          "wan_gateway_v6": "",
+          "wan_ip_aliases": [],
+          "wan_ipv6": "",
+          "wan_networkgroup": "WAN",
+          "wan_pppoe_password_enabled": false,
+          "wan_pppoe_rfc4638_enabled": false,
+          "wan_pppoe_username_enabled": false,
+          "wan_smartq_enabled": false,
+          "wan_username": "",
+          "wan_vlan_enabled": false,
+          "x_wan_password": ""
+        }
+      }
+    ]
+  }
+]

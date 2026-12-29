@@ -450,85 +450,19 @@ func Test_dhcpOptionModel_AttributeTypes(t *testing.T) {
 	}
 }
 
-// wanEncodedForWrite builds the SDK object the way the write path does: the
-// spec's ToSDK for the Fields, then BeforeSend for the hook-derived wires.
-func wanEncodedForWrite(t *testing.T, model *wanKitModel) *unifi.Network {
-	t.Helper()
-	ctx := context.Background()
-	spec := wanKitSpec()
-	sdk, diags := spec.ToSDK(ctx, model)
-	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
-	}
-	var config wanKitModel
-	var prior wanKitModel
-	if d := spec.BeforeSend(ctx, &config, model, prior, sdk, nil); d.HasError() {
-		t.Fatalf("BeforeSend: %v", d)
-	}
-	return sdk
-}
-
-// Test_wanNetworkGroup checks the WAN network group is preserved on every
-// write (and HiddenID mirrors it) instead of being hard-coded to "WAN" --
-// otherwise a secondary uplink (WAN2) collides with the primary and the
-// controller rejects it (#334).
+// The WAN network group goes out on every write, and attr_hidden_id mirrors
+// it: a second uplink written as "WAN" is refused (#334).
 func Test_wanNetworkGroup(t *testing.T) {
-	base := wanKitModel{
-		Name:    types.StringValue("CC Internet SFP"),
-		Enabled: types.BoolValue(true),
-		Type:    types.StringValue("dhcp"),
+	for want, group := range map[string]types.String{"WAN2": types.StringValue("WAN2"), "WAN": types.StringNull()} {
+		plan := wanKitModel{Name: types.StringValue("uplink"), Networkgroup: group}
+		body, diags := wanKitSpec().PatchBody(t.Context(), &plan, &wanKitModel{})
+		if diags.HasError() {
+			t.Fatal(diags)
+		}
+		if sent, hidden := body["wan_networkgroup"], body["attr_hidden_id"]; sent != want || hidden != want {
+			t.Errorf("group %v sends %v and attr_hidden_id %v, want %v", group, sent, hidden, want)
+		}
 	}
-
-	t.Run("WAN2 is preserved and mirrored to hidden id", func(t *testing.T) {
-		m := base
-		m.Networkgroup = types.StringValue("WAN2")
-		n := wanEncodedForWrite(t, &m)
-		if n.WANNetworkGroup == nil || *n.WANNetworkGroup != "WAN2" {
-			t.Errorf("WANNetworkGroup = %v, want WAN2", n.WANNetworkGroup)
-		}
-		if n.HiddenID != "WAN2" {
-			t.Errorf("HiddenID = %q, want WAN2", n.HiddenID)
-		}
-	})
-
-	t.Run("unset defaults to WAN", func(t *testing.T) {
-		m := base
-		m.Networkgroup = types.StringNull()
-		n := wanEncodedForWrite(t, &m)
-		if n.WANNetworkGroup == nil || *n.WANNetworkGroup != "WAN" {
-			t.Errorf("WANNetworkGroup = %v, want WAN", n.WANNetworkGroup)
-		}
-		if n.HiddenID != "WAN" {
-			t.Errorf("HiddenID = %q, want WAN", n.HiddenID)
-		}
-	})
-}
-
-// Test_wanDslitePlanOutranksTheEcho pins the #281 behaviour through the
-// kit's plan-over-response rule: the controller forces
-// wan_dslite_remote_host_auto back to true on AFTR auto-detection, so a
-// planned false must survive the read-back, while an unset plan keeps the
-// controller's answer.
-func Test_wanDslitePlanOutranksTheEcho(t *testing.T) {
-	spec := wanKitSpec()
-
-	t.Run("configured false overrides controller true", func(t *testing.T) {
-		state := wanKitModel{WANDsliteRemoteHostAuto: types.BoolValue(true)}
-		plan := wanKitModel{WANDsliteRemoteHostAuto: types.BoolValue(false)}
-		spec.ApplyPlanToState(&plan, &state)
-		if state.WANDsliteRemoteHostAuto.ValueBool() {
-			t.Errorf("WANDsliteRemoteHostAuto = true, want false (planned value)")
-		}
-	})
-
-	t.Run("unset keeps controller value", func(t *testing.T) {
-		state := wanKitModel{WANDsliteRemoteHostAuto: types.BoolValue(true)}
-		plan := wanKitModel{WANDsliteRemoteHostAuto: types.BoolNull()}
-		spec.ApplyPlanToState(&plan, &state)
-		if !state.WANDsliteRemoteHostAuto.ValueBool() {
-			t.Errorf("WANDsliteRemoteHostAuto = false, want true (controller value kept)")
-		}
-	})
 }
 
 // Test_dnsAddrValue checks that "" and a nil pointer both map to null, since
@@ -802,18 +736,14 @@ func Test_wanToSDK(t *testing.T) {
 		model.Name = types.StringValue("test")
 		model.Type = types.StringValue("dhcp")
 		model.Enabled = types.BoolValue(true)
-		got := wanEncodedForWrite(t, model)
-		if got.Name == nil || *got.Name != "test" {
-			t.Errorf("expected Name=test, got %v", got.Name)
+		got, diags := wanKitSpec().PatchBody(t.Context(), model, nullWANKitModel())
+		if diags.HasError() {
+			t.Fatal(diags)
 		}
-		if got.WANType == nil || *got.WANType != "dhcp" {
-			t.Errorf("expected WANType=dhcp, got %v", got.WANType)
-		}
-		if got.Purpose != "wan" {
-			t.Errorf("expected Purpose=wan, got %v", got.Purpose)
-		}
-		if !got.Enabled {
-			t.Error("expected Enabled=true")
+		for key, want := range map[string]any{"name": "test", "wan_type": "dhcp", "purpose": "wan", "enabled": true} {
+			if got[key] != want {
+				t.Errorf("%s = %v, want %v", key, got[key], want)
+			}
 		}
 	})
 }
@@ -835,11 +765,6 @@ func Test_wanToModel(t *testing.T) {
 		diags := spec.ToModel(ctx, network, model, "default")
 		if diags.HasError() {
 			t.Fatalf("ToModel() returned errors: %v", diags)
-		}
-		var prior wanKitModel
-		diags = spec.AfterReceive(ctx, network, model, prior, nil)
-		if diags.HasError() {
-			t.Fatalf("AfterReceive() returned errors: %v", diags)
 		}
 		if model.ID.ValueString() != "abc123" {
 			t.Errorf("expected ID=abc123, got %v", model.ID.ValueString())
@@ -918,50 +843,47 @@ func unknownWANAttr(t *testing.T, typ attr.Type) attr.Value {
 	return nil
 }
 
-// Test_wanDecodeResolvesUnknownPriorMembers hands every scattered Decode a
-// prior whose members are all unknown -- the shape a create hands it when
-// the configuration sets the object but omits its Optional+Computed
-// members -- against a response carrying none of the wires. Every member
-// must come back known (a value or null): Terraform refuses an unknown
-// after apply, which is how dns.ipv6_preference, load_balance.type and
-// load_balance.weight failed TestAccWANFramework_withNestedObjects.
+// Test_wanDecodeResolvesUnknownPriorMembers reads an answer that carries no
+// block after a create that planned every member as unknown. Terraform refuses
+// an unknown after apply, so each must come back as a value or null.
 func Test_wanDecodeResolvesUnknownPriorMembers(t *testing.T) {
-	ctx := context.Background()
-	checked := 0
+	planned, model := nullWANKitModel(), nullWANKitModel()
+	blocks := func(m *wanKitModel) map[string]*types.Object {
+		return map[string]*types.Object{
+			"vlan": &m.VLAN, "egress_qos": &m.EgressQoS, "dns": &m.DNS, "dhcp": &m.DHCP,
+			"dhcpv6": &m.DHCPv6, "smartq": &m.Smartq, "upnp": &m.UPnP, "load_balance": &m.LoadBalance,
+			"igmp_proxy": &m.IGMPProxy, "provider_capabilities": &m.ProviderCapabilities,
+		}
+	}
+	for _, block := range blocks(planned) {
+		members := map[string]attr.Value{}
+		for name, typ := range block.AttributeTypes(t.Context()) {
+			members[name] = unknownWANAttr(t, typ)
+		}
+		*block = types.ObjectValueMust(block.AttributeTypes(t.Context()), members)
+	}
+	for name, block := range blocks(model) {
+		*block = types.ObjectUnknown(blocks(planned)[name].AttributeTypes(t.Context()))
+	}
 	for _, field := range wanKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[wanKitModel, unifi.Network])
+		custom, ok := field.(resourcekit.CustomField[wanKitModel, unifi.Network, wanPatch])
 		if !ok {
 			continue
 		}
-		members := make(map[string]attr.Value, len(scattered.AttrTypes))
-		for name, typ := range scattered.AttrTypes {
-			members[name] = unknownWANAttr(t, typ)
-		}
-		prior, d := types.ObjectValue(scattered.AttrTypes, members)
-		if d.HasError() {
-			t.Fatalf("%s: building the all-unknown prior: %v", scattered.Wires[0], d)
-		}
-		object, d := scattered.Decode(ctx, &unifi.Network{Purpose: unifi.PurposeWAN}, prior)
-		if d.HasError() {
-			t.Fatalf("%s: Decode: %v", scattered.Wires[0], d)
-		}
-		checked++
-		if object.IsUnknown() {
-			t.Errorf("%s: Decode returned an unknown object", scattered.Wires[0])
-			continue
-		}
-		if object.IsNull() {
-			continue
-		}
-		for name, value := range object.Attributes() {
-			if value.IsUnknown() {
-				t.Errorf("%s: member %q is still unknown after Decode; Terraform refuses "+
-					"an unknown after apply", scattered.Wires[0], name)
-			}
+		diags := custom.Read(t.Context(), &unifi.Network{Purpose: unifi.PurposeWAN},
+			resourcekit.Received[wanKitModel]{Known: *planned, Written: true}, model)
+		if diags.HasError() {
+			t.Fatalf("%s: %v", custom.WireName(), diags)
 		}
 	}
-	if checked != 10 {
-		t.Errorf("checked %d scattered field(s), want 10; a field the walk missed is one "+
-			"whose Decode nothing here holds to the known-members rule", checked)
+	for name, block := range blocks(model) {
+		if block.IsUnknown() {
+			t.Errorf("%s is still unknown", name)
+		}
+		for member, value := range block.Attributes() {
+			if value.IsUnknown() {
+				t.Errorf("%s.%s is still unknown", name, member)
+			}
+		}
 	}
 }

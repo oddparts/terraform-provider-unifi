@@ -40,7 +40,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet",
@@ -61,7 +60,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN2",
           "enabled": false,
           "ipv6_setting_preference": "manual",
@@ -90,7 +88,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN2",
           "enabled": false,
           "ipv6_setting_preference": "auto",
@@ -119,7 +116,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN2",
           "enabled": true,
           "ipv6_setting_preference": "manual",
@@ -147,7 +143,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN2",
           "enabled": false,
           "ipv6_setting_preference": "manual",
@@ -167,20 +162,48 @@
     ]
   },
   {
-    "step": "what the WAN encoder drops",
+    "step": "the members the SDK leaves out of a WAN",
     "writes": [
       {
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN2",
           "enabled": false,
           "ipv6_setting_preference": "manual",
+          "mac_override_enabled": true,
           "name": "Internet 1",
           "purpose": "wan",
           "report_wan_event": true,
           "setting_preference": "manual",
+          "single_network_lan": "net1",
+          "wan_dslite_remote_host_auto": false,
+          "wan_ip_aliases": [],
+          "wan_networkgroup": "WAN2",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "their false and empty values",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "attr_hidden_id": "WAN2",
+          "enabled": false,
+          "ipv6_setting_preference": "manual",
+          "mac_override_enabled": false,
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": true,
+          "setting_preference": "manual",
+          "single_network_lan": "",
           "wan_dslite_remote_host_auto": false,
           "wan_networkgroup": "WAN2",
           "wan_type": "dhcp",
@@ -198,7 +221,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN2",
           "enabled": false,
           "ipv6_setting_preference": "manual",

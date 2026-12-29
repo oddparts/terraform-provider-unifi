@@ -70,10 +70,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	seen = append(seen, patchedSurface(t, trafficRouteKitSpec()))
 	seen = append(seen, patchedSurface(t, vpnClientKitSpec()))
 	seen = append(seen, patchedSurface(t, vpnServerKitSpec()))
-	{
-		backend := wanKitBackend(api)
-		record("wan", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, wanKitSpec()))
 	seen = append(seen, patchedSurface(t, wlanKitSpec()))
 	seen = append(seen, patchedSurface(t, scheduleTaskKitSpec()))
 	seen = append(seen, patchedSurface(t, wireguardPeerKitSpec()))
@@ -88,7 +85,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	}
 
 	// Pinned by name, not just count: a new adopting surface is a decision to
-	// state, and device losing its patch is a regression either way.
+	// state.
 	var patchingCreates []string
 	for _, name := range seen {
 		if maskedCreate[name] {
@@ -96,11 +93,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		}
 	}
 	sort.Strings(patchingCreates)
-	// wan's create POSTs a whole new object first, but on a WanConfigurationForNetworkGroupAlreadyExists
-	// conflict it adopts the existing WAN with a masked overlay, and only
-	// CreateFields hands that path a mask (the plan's own) instead of
-	// asserting unset plan fields to zero over the interface's live config.
-	want := []string{"wan"}
+	want := []string{}
 	if len(patchingCreates) != len(want) {
 		t.Errorf("surfaces whose create is a patch = %v, want exactly %v; a create "+
 			"that patches is one whose object the controller already holds, and that is a "+

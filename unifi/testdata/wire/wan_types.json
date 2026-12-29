@@ -42,7 +42,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -65,7 +64,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -88,7 +86,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -111,7 +108,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -134,7 +130,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -157,7 +152,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -180,7 +174,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -203,7 +196,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -226,7 +218,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -249,7 +240,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -272,7 +262,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -295,7 +284,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -318,7 +306,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -341,7 +328,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
@@ -365,13 +351,35 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "attr_hidden_id": "WAN",
           "enabled": true,
           "name": "Internet 1",
           "purpose": "wan",
           "report_wan_event": false,
           "wan_dslite_remote_host": "aftr.example",
+          "wan_dslite_remote_host_auto": true,
+          "wan_networkgroup": "WAN",
+          "wan_type": "dslite",
+          "wan_type_v6": "static",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "dslite with an empty host",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "wan_dslite_remote_host": "",
           "wan_dslite_remote_host_auto": true,
           "wan_networkgroup": "WAN",
           "wan_type": "dslite",

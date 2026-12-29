@@ -33,8 +33,11 @@ func wanFlatSteps() []wireStep {
 			"enabled": true, "ip_aliases": []any{"10.99.0.3/24"},
 		}))},
 		{"empty the aliases", wanWith(merged(flat, map[string]any{"ip_aliases": []any{}}))},
-		{"what the WAN encoder drops", wanWith(map[string]any{
+		{"the members the SDK leaves out of a WAN", wanWith(map[string]any{
 			"networkgroup": "WAN2", "mac_override_enabled": true, "single_network_lan": "net1",
+		})},
+		{"their false and empty values", wanWith(map[string]any{
+			"networkgroup": "WAN2", "mac_override_enabled": false, "single_network_lan": "",
 		})},
 		{"remove the aliases", wanWith(map[string]any{"networkgroup": "WAN2", "name": "uplink-2"})},
 	}
@@ -59,7 +62,8 @@ func wanTypeSteps() []wireStep {
 		})},
 		wireStep{"dslite with a discovered host", wanWith(map[string]any{
 			"type": "dslite", "wan_dslite_remote_host_auto": true,
-		})})
+		})},
+		wireStep{"dslite with an empty host", wanWith(map[string]any{"type": "dslite", "wan_dslite_remote_host": ""})})
 }
 
 func wanFullBlocks() map[string]any {
@@ -132,6 +136,10 @@ func wanBlockSteps() []wireStep {
 			"upnp": map[string]any{"wan_interface": "WAN"},
 		})},
 		{"remove every block", wanWith(map[string]any{"name": "uplink-2"})},
+		{"empty strings", wanWith(map[string]any{
+			"dns":  map[string]any{"primary": "10.0.0.53", "ipv6_primary": "", "ipv6_secondary": ""},
+			"upnp": map[string]any{"wan_interface": ""},
+		})},
 	}
 }
 
@@ -166,21 +174,17 @@ func wanSparseBlockSteps() []wireStep {
 	}
 }
 
-const (
-	wanEmptyAliases   = "ip_aliases = [] is stored, read back as null and planned again"
-	wanReadOnlyFields = "mac_override_enabled and single_network_lan are accepted and never sent"
-	wanEmptyString    = "an empty string fails the update: the SDK refuses to write it"
-	wanKeepsRemoved   = "removing an optional member leaves its value on the controller"
-)
+const wanKeepsInterface = "removing upnp.wan_interface is reported by name: nobody measured how to clear it"
 
 func wanScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
-		"wan": {wanFlatSteps(), map[string]string{
-			"empty the aliases": wanEmptyAliases, "what the WAN encoder drops": wanReadOnlyFields,
-		}},
+		"wan":               {steps: wanFlatSteps()},
 		"wan_types":         {steps: wanTypeSteps()},
 		"wan_blocks":        {steps: wanBlockSteps()},
 		"wan_sparse_blocks": {steps: wanSparseBlockSteps()},
+		"wan_create_dropped": {steps: []wireStep{
+			{"create with the members the SDK leaves out", wanWith(map[string]any{"mac_override_enabled": true, "single_network_lan": "net1"})},
+		}},
 		"wan_site": {steps: []wireStep{
 			{"create in another site", wanWith(map[string]any{"site": "branch"})},
 			{"change one attribute", wanWith(map[string]any{"site": "branch", "name": "Internet"})},
@@ -194,9 +198,6 @@ func TestWANWire(t *testing.T) {
 
 func TestWANWireCoverage(t *testing.T) {
 	requireWireCoverage(t, "unifi_wan", map[string]string{
-		`dns.ipv6_primary=""`: wanEmptyString, `dns.ipv6_secondary=""`: wanEmptyString,
-		`upnp.wan_interface=""`: wanEmptyString, `wan_dslite_remote_host=""`: wanEmptyString,
-		`mac_override_enabled=false`: "never sent, true or false", `single_network_lan=""`: "never sent, whatever its value",
 		`site=""`: "an empty site is the provider's own site, as if unset",
 	}, wanScenarios())
 }
@@ -330,17 +331,17 @@ func TestWANTraps(t *testing.T) {
 	block := func(name string, value map[string]any) map[string]any { return wanWith(map[string]any{name: value}) }
 	pair := func(before, after map[string]any) []map[string]any { return []map[string]any{before, after} }
 	runWireTraps(t, "unifi_wan", wanCollections, map[string]wireTrap{
-		"ip_aliases removed": {wanKeepsRemoved, pair(wanWith(map[string]any{"ip_aliases": []any{"10.99.0.2/24"}}), wanWith(nil))},
-		"ip_aliases emptied": {wanEmptyAliases, pair(
+		"ip_aliases removed": {"", pair(wanWith(map[string]any{"ip_aliases": []any{"10.99.0.2/24"}}), wanWith(nil))},
+		"ip_aliases emptied": {"", pair(
 			wanWith(map[string]any{"ip_aliases": []any{"10.99.0.2/24"}}), wanWith(map[string]any{"ip_aliases": []any{}}))},
-		"dns member removed": {wanKeepsRemoved, pair(
+		"dns member removed": {"", pair(
 			block("dns", map[string]any{"primary": "10.0.0.53", "secondary": "10.0.0.54"}),
 			block("dns", map[string]any{"primary": "10.0.0.53"}))},
-		"smartq rate removed": {wanKeepsRemoved, pair(
+		"smartq rate removed": {"", pair(
 			block("smartq", map[string]any{"enabled": true, "up_rate": 1000}), block("smartq", map[string]any{"enabled": true}))},
-		"upnp interface removed": {wanKeepsRemoved, pair(
+		"upnp interface removed": {wanKeepsInterface, pair(
 			block("upnp", map[string]any{"enabled": true, "wan_interface": "WAN"}), block("upnp", map[string]any{"enabled": true}))},
-		"DHCP options removed": {wanKeepsRemoved, pair(
+		"DHCP options removed": {"", pair(
 			block("dhcp", map[string]any{"cos": 1, "options": []any{map[string]any{"option_number": 60, "value": "vendor"}}}),
 			block("dhcp", map[string]any{"cos": 1}))},
 		"DHCP options emptied": {"", pair(
@@ -349,18 +350,18 @@ func TestWANTraps(t *testing.T) {
 		"DHCPv6 options emptied": {"", pair(
 			block("dhcpv6", map[string]any{"options": []any{map[string]any{"option_number": 16, "value": "vendor"}}}),
 			block("dhcpv6", map[string]any{"options": []any{}}))},
-		"DHCPv6 options removed": {wanKeepsRemoved, pair(
+		"DHCPv6 options removed": {"", pair(
 			block("dhcpv6", map[string]any{"cos": 1, "options": []any{map[string]any{"option_number": 16, "value": "vendor"}}}),
 			block("dhcpv6", map[string]any{"cos": 1}))},
-		"dns ipv6_primary emptied": {wanEmptyString, pair(
+		"dns ipv6_primary emptied": {"", pair(
 			block("dns", map[string]any{"ipv6_primary": "fd00::53"}), block("dns", map[string]any{"ipv6_primary": ""}))},
-		"upnp interface emptied": {wanEmptyString, pair(
+		"upnp interface emptied": {"", pair(
 			block("upnp", map[string]any{"wan_interface": "WAN"}), block("upnp", map[string]any{"wan_interface": ""}))},
-		"DS-Lite host emptied": {wanEmptyString, pair(
+		"DS-Lite host emptied": {"", pair(
 			wanWith(map[string]any{"type": "dslite", "wan_dslite_remote_host": "aftr.example"}),
 			wanWith(map[string]any{"type": "dslite", "wan_dslite_remote_host": ""}))},
-		"mac_override_enabled set": {wanReadOnlyFields, []map[string]any{wanWith(map[string]any{"mac_override_enabled": true})}},
-		"single_network_lan set":   {wanReadOnlyFields, []map[string]any{wanWith(map[string]any{"single_network_lan": "net1"})}},
+		"mac_override_enabled set": {"", []map[string]any{wanWith(map[string]any{"mac_override_enabled": true})}},
+		"single_network_lan set":   {"", []map[string]any{wanWith(map[string]any{"single_network_lan": "net1"})}},
 	})
 }
 
