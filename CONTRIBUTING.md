@@ -56,8 +56,9 @@ Merge the CHANGELOG entry, then run the `cut release` workflow from main with
 the version and the full sha of a commit on main. It tags that commit only if
 the newest result of each of these passed on it: `Build`, `GolangCI Lint`,
 `forge-test` and a run of the Acceptance Tests workflow, scheduled or
-dispatched. A dispatch whose `ref` input names something else does not count,
-and a run still in progress counts as not passed. It lists whatever is missing.
+dispatched. A dispatch whose `ref` input names something else, or that set `run`
+or `controller`, does not count, and a run still in progress counts as not
+passed. It lists whatever is missing.
 
 The release workflow refuses any tag that was not cut this way, so do not tag
 by hand. Tags never move: fix a bad release with the next patch release.

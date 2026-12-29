@@ -10,6 +10,23 @@ on:
         description: Branch or commit to test (default the dispatched branch)
         required: false
         default: ""
+      run:
+        description: go test -run pattern (default every test; uos-upgrade ignores it)
+        required: false
+        default: ""
+      controller:
+        description: Controller version or lane to run
+        type: choice
+        default: all
+        options:
+          - all
+          - "10.6.109"
+          - "11.1.61"
+          - standalone
+          - uos-seeded
+          - uos-migrated
+          - uos-migrated-zbf
+          - uos-upgrade
 
 # Repeated dispatches for the same ref and stale daily runs cancel superseded
 # runs. Releases group on their tag ref, so distinct releases run to the end.
@@ -34,26 +51,42 @@ jobs:
       matrix:
         include:
           - name: standalone
+            version: "10.6.109"
             marker: "UniFi controller image: ghcr.io/oddparts/unifi-network:10.6.109-sim@"
           - name: uos-seeded
+            version: "11.1.61"
             lane: uos
             fixture: seeded
             marker: "UniFi OS console fixture seeded: ghcr.io/oddparts/unifi-os-server:11.1.61-"
           - name: uos-migrated
+            version: "11.1.61"
             lane: uos
             fixture: migrated
             marker: "UniFi OS console fixture migrated: ghcr.io/oddparts/unifi-os-server:11.1.61-"
           - name: uos-migrated-zbf
+            version: "11.1.61"
             lane: uos
             fixture: migrated-zbf
             marker: "UniFi OS console fixture migrated-zbf: ghcr.io/oddparts/unifi-os-server:11.1.61-"
           # The in-place 10.6 to 11 upgrade. The test boots its own console,
           # so the lane runs that one test.
           - name: uos-upgrade
+            version: "11.1.61"
             upgrade: "1"
             make_args: TEST=./unifi TESTARGS=-run=TestAccNetwork11UpgradeRehomesEveryObject
             marker: '"Test":"TestAccNetwork11UpgradeRehomesEveryObject"'
     steps:
+      - name: Select this lane
+        id: select
+        env:
+          WANT: ${{ inputs.controller }}
+          NAME: ${{ matrix.name }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          case "$WANT" in
+            ''|all|"$NAME"|"$VERSION") echo "run=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
@@ -85,6 +118,7 @@ jobs:
 
       # The acceptance tests sometimes timeout for some unknown reason.
       - name: TF acceptance tests
+        if: steps.select.outputs.run
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4
         # The harness takes the herder from this variable, not from PATH.
         # It shares go-unifi's name: both suites drive the same process.
@@ -93,6 +127,7 @@ jobs:
           UNIFI_TEST_LANE: ${{ matrix.lane }}
           UNIFI_TEST_UOS_FIXTURE: ${{ matrix.fixture }}
           UNIFI_TEST_UOS_UPGRADE: ${{ matrix.upgrade }}
+          TEST_RUN: ${{ !matrix.upgrade && inputs.run || '' }}
           GOTESTSUM_FORMAT: standard-verbose
           GOTESTSUM_JSONFILE: acctest.json
         with:
@@ -104,6 +139,7 @@ jobs:
       # go test exits 0 when every test skips, and a UniFi OS lane run on a
       # tree without that lane quietly starts the standalone controller.
       - name: Fail a lane that tested nothing
+        if: steps.select.outputs.run
         env:
           MARKER: ${{ matrix.marker }}
         # gotestsum leaves skipped off the root element, so count the cases.

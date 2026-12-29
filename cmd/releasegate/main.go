@@ -30,9 +30,11 @@ var requiredChecks = []string{
 // no commit status, so the gate reads the runs themselves.
 const liveWorkflow = "acctest.yaml"
 
-// fullRun rejects a dispatch that tested another ref than the commit it ran on.
+// fullRun rejects a dispatch that tested another ref than the commit it ran on,
+// or only some of the tests or controllers.
 func fullRun(inputs map[string]string, sha string) bool {
-	return inputs["ref"] == "" || inputs["ref"] == sha
+	return (inputs["ref"] == "" || inputs["ref"] == sha) && inputs["run"] == "" &&
+		(inputs["controller"] == "" || inputs["controller"] == "all")
 }
 
 var (

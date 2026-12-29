@@ -79,6 +79,15 @@ func TestMissingChecks(t *testing.T) {
 		{"dispatch of another ref is no evidence", rebuilt, []actionRun{
 			liveRun(1, "success", recorded, `{"inputs":{"ref":"`+other+`"}}`),
 		}, []string{"full run of " + liveWorkflow + ": none"}},
+		{"dispatch with every test selected", rebuilt, []actionRun{
+			liveRun(1, "success", recorded, `{"inputs":{"ref":"","run":"","controller":"all"}}`),
+		}, nil},
+		{"dispatch narrowed by test pattern is no evidence", rebuilt, []actionRun{
+			liveRun(1, "success", recorded, `{"inputs":{"run":"TestAccSite","controller":"all"}}`),
+		}, []string{"full run of " + liveWorkflow + ": none"}},
+		{"dispatch narrowed by controller is no evidence", rebuilt, []actionRun{
+			liveRun(1, "success", recorded, `{"inputs":{"run":"","controller":"10.6.109"}}`),
+		}, []string{"full run of " + liveWorkflow + ": none"}},
 		{"another commit's run", rebuilt, []actionRun{
 			liveRun(1, "success", other, `{}`),
 		}, []string{"full run of " + liveWorkflow + ": none"}},
