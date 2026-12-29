@@ -236,11 +236,10 @@ func render(
 		}
 		imports[goUnifiPackage] = "ui"
 		fmt.Fprintf(&b, "\t\t}, func(p *%s) *ui.%s { return &p.%s }", patchType, optType(f.Kind), f.SDK)
-		if s.replaces && (f.Clears || f.SuppressEmpty) {
-			fmt.Fprintf(&b, ", resourcekit.ClearDelete")
-		}
 		if slices.Contains(s.clearZero, f.Wire) {
 			fmt.Fprintf(&b, ", resourcekit.ClearZero")
+		} else if s.replaces && (f.Clears || f.SuppressEmpty) {
+			fmt.Fprintf(&b, ", resourcekit.ClearDelete")
 		}
 		fmt.Fprintf(&b, "),\n")
 	}

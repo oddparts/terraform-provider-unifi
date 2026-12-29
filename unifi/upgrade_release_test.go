@@ -335,6 +335,26 @@ resource "unifi_qos_rule" "test" {
   source              = { matching_target = "ANY" }
   destination         = { matching_target = "ANY" }
 }`},
+	{name: "acl_rule", unreleased: true, before: `"tfacc-up-aclrule"`, after: `"tfacc-up-aclrule-2"`, config: `
+resource "unifi_network" "dependency" {
+  name   = "tfacc-up-acl-net"
+  subnet = "10.231.23.1/24"
+  vlan   = 343
+}
+
+resource "unifi_acl_rule" "test" {
+  name   = %s
+  type   = "IPV4"
+  action = "BLOCK"
+  source = {
+    type        = "NETWORK"
+    network_ids = [unifi_network.dependency.id]
+  }
+  destination = {
+    type = "IP_OR_SUBNET"
+    ips  = ["192.0.2.0/24"]
+  }
+}`},
 	{name: "wan_sla", unreleased: true, before: `"tfacc-up-wansla"`, after: `"tfacc-up-wansla-2"`, config: `
 resource "unifi_wan_sla" "test" {
   name                = %s

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	resource_acl_rule "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_acl_rule"
 	resource_ap_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_ap_group"
 	resource_bgp "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_bgp"
 	resource_client "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_client"
@@ -391,6 +392,16 @@ func TestEveryDescriptorAgreesWithItsSchemaAndItsSDK(t *testing.T) {
 			}
 			problems := resourcekit.ElideProblems(
 				qosRuleKitSpec(), resource_qos_rule.QosRuleResourceSchema(ctx))
+			for _, problem := range problems {
+				t.Error(problem)
+			}
+		},
+		"acl_rule": func(t *testing.T) {
+			for _, problem := range resourcekit.WireNameProblems(aclRuleKitSpec()) {
+				t.Error(problem)
+			}
+			problems := resourcekit.ElideProblems(
+				aclRuleKitSpec(), resource_acl_rule.AclRuleResourceSchema(ctx))
 			for _, problem := range problems {
 				t.Error(problem)
 			}

@@ -10,6 +10,7 @@ import (
 // against the SDK patch they write.
 func TestEveryKitSurfaceWritesTheMembersItNames(t *testing.T) {
 	seen := []string{
+		patchedSurface(t, aclRuleKitSpec()),
 		patchedSurface(t, apGroupKitSpec()),
 		patchedSurface(t, bgpKitSpec()),
 		patchedSurface(t, clientKitSpec()),

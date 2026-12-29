@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	resource_acl_rule "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_acl_rule"
 	resource_ap_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_ap_group"
 	resource_bgp "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_bgp"
 	resource_client "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_client"
@@ -91,7 +92,7 @@ type surface struct {
 	// removed optional attribute is cleared by deleting its key.
 	replaces bool
 	// clearZero names the wires a controller was measured to clear when sent
-	// "", 0 or [], for a merging endpoint.
+	// "", 0 or [], for a merging endpoint, or requires on a replaced object.
 	clearZero []string
 	// subject names the surface in diagnostics ("NetFlow Setting"). The one
 	// token no artifact spells: the schema carries the wire name, not the
@@ -166,6 +167,7 @@ var surfaces = []surface{
 	{name: "hotspot_package", schema: resource_hotspot_package.HotspotPackageResourceSchema, clearZero: []string{"charged_as", "index", "limit_down", "limit_quota", "limit_up"}},
 	{name: "qos_rule", schema: resource_qos_rule.QosRuleResourceSchema, replaces: true},
 	{name: "wan_sla", schema: resource_wan_sla.WanSlaResourceSchema, replaces: true},
+	{name: "acl_rule", schema: resource_acl_rule.AclRuleResourceSchema, replaces: true, clearZero: []string{"specific_enforcers"}},
 	{name: "radius_user", schema: resource_radius_user.RadiusUserResourceSchema, clearZero: []string{"networkconf_id"}},
 	{name: "schedule_task", schema: resource_schedule_task.ScheduleTaskResourceSchema},
 	{name: "setting_auto_speedtest", section: "auto_speedtest", mirror: true, subject: "Auto Speedtest Setting"},

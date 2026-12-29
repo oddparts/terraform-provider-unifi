@@ -34,6 +34,10 @@ All notable changes to this project will be documented in this file.
   monitors that probe a WAN, their latency, jitter and loss thresholds, and how
   many must fail before the WAN counts as down. The new `sla_profile_id` on
   `unifi_wan` chooses the profile a WAN uses. Removing it keeps the profile.
+- **New resource `unifi_acl_rule`** manages the ACL rules that switches apply,
+  by hardware address, network, IP address or port. Without a `rule_index` the
+  provider puts a new rule after the site's last one. An empty list matches any
+  network or address.
 
 ### 🔄 Changed
 

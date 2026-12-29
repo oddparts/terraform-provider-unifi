@@ -1,0 +1,268 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/acl-rules",
+        "body": {
+          "acl_index": 0,
+          "action": "BLOCK",
+          "enabled": true,
+          "ip_acl_protocol": "ALL",
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "ips_or_subnets": [
+              "192.0.2.0/24"
+            ],
+            "type": "IP_OR_SUBNET"
+          },
+          "traffic_source": {
+            "network_ids": [
+              "net1"
+            ],
+            "type": "NETWORK"
+          },
+          "type": "IPV4"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/acl-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "acl_index": 0,
+          "action": "ALLOW",
+          "enabled": true,
+          "ip_acl_protocol": "ALL",
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "ips_or_subnets": [
+              "192.0.2.0/24"
+            ],
+            "type": "IP_OR_SUBNET"
+          },
+          "traffic_source": {
+            "network_ids": [
+              "net1"
+            ],
+            "type": "NETWORK"
+          },
+          "type": "IPV4"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/acl-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "acl_index": 5,
+          "action": "ALLOW",
+          "description": "Cameras only answer the recorder",
+          "enabled": false,
+          "ip_acl_protocol": "TCP_AND_UDP",
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [
+            "00:00:5e:00:53:01",
+            "00:00:5e:00:53:02"
+          ],
+          "traffic_destination": {
+            "ips_or_subnets": [
+              "192.0.2.0/24"
+            ],
+            "ports": [
+              80,
+              443
+            ],
+            "type": "IP_OR_SUBNET"
+          },
+          "traffic_source": {
+            "network_ids": [
+              "net1",
+              "net2"
+            ],
+            "ports": [
+              1024
+            ],
+            "type": "NETWORK"
+          },
+          "type": "IPV4"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/acl-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "acl_index": 5,
+          "action": "BLOCK",
+          "enabled": false,
+          "ip_acl_protocol": "ALL",
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "ips_or_subnets": [
+              "192.0.2.0/24"
+            ],
+            "type": "IP_OR_SUBNET"
+          },
+          "traffic_source": {
+            "network_ids": [
+              "net1"
+            ],
+            "type": "NETWORK"
+          },
+          "type": "IPV4"
+        }
+      }
+    ]
+  },
+  {
+    "step": "zero, false and empty values",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/acl-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "acl_index": 0,
+          "action": "BLOCK",
+          "description": "",
+          "enabled": false,
+          "ip_acl_protocol": "ALL",
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "ips_or_subnets": [
+              "192.0.2.0/24"
+            ],
+            "type": "IP_OR_SUBNET"
+          },
+          "traffic_source": {
+            "network_ids": [],
+            "type": "NETWORK"
+          },
+          "type": "IPV4"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match hardware addresses",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/acl-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "acl_index": 0,
+          "action": "BLOCK",
+          "enabled": false,
+          "mac_acl_network_id": "net1",
+          "name": "one camera",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "specific_mac_addresses": [
+              "00:00:5e:00:53:04"
+            ],
+            "type": "CLIENT_MAC"
+          },
+          "traffic_source": {
+            "mac_mask": "ff:ff:ff:00:00:00",
+            "specific_mac_addresses": [
+              "00:00:5e:00:53:03"
+            ],
+            "type": "CLIENT_MAC"
+          },
+          "type": "MAC"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match IPv6",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/acl-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "acl_index": 0,
+          "action": "ALLOW",
+          "enabled": false,
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "ips_or_subnets": [
+              "2001:db8::/64"
+            ],
+            "type": "IP_OR_SUBNET"
+          },
+          "traffic_source": {
+            "network_ids": [
+              "net1"
+            ],
+            "type": "NETWORK"
+          },
+          "type": "IPV6"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match IPv4 again",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/acl-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "acl_index": 0,
+          "action": "BLOCK",
+          "enabled": false,
+          "ip_acl_protocol": "ALL",
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "ips_or_subnets": [
+              "192.0.2.0/24"
+            ],
+            "type": "IP_OR_SUBNET"
+          },
+          "traffic_source": {
+            "network_ids": [
+              "net1"
+            ],
+            "type": "NETWORK"
+          },
+          "type": "IPV4"
+        }
+      }
+    ]
+  }
+]

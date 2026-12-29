@@ -23,6 +23,20 @@
     "wrong on exactly one surface."
   ],
   "surfaces": {
+    "unifi_acl_rule": {
+      "sdk_type": "ACLRule",
+      "duration_units": {},
+      "list": {
+        "display_field": "Name",
+        "filters": [
+          "name",
+          "type",
+          "action",
+          "enabled"
+        ]
+      },
+      "schema_version": 0
+    },
     "unifi_ap_group": {
       "sdk_type": "APGroup",
       "list": {

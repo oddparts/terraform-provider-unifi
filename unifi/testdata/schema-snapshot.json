@@ -155,6 +155,260 @@
         }
       }
     },
+    "unifi_acl_rule": {
+      "version": 0,
+      "description": "Manages an ACL rule, which switches apply to the traffic they forward, including traffic inside one network that never reaches the gateway. The rules are in the policy table under Settings in the UniFi UI. The site needs a switch that supports ACL rules.",
+      "description_kind": "markdown",
+      "attributes": {
+        "action": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "What the rule does with matching traffic: `ALLOW` or `BLOCK`.",
+          "description_kind": "markdown"
+        },
+        "description": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A description of the rule.",
+          "description_kind": "markdown"
+        },
+        "destination": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "required": true,
+          "description": "Which traffic the rule matches by where it goes.",
+          "description_kind": "markdown"
+        },
+        "destination.client_macs": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "MAC addresses to match. Required when `type` is `CLIENT_MAC`, and only used then. An empty list matches any address.",
+          "description_kind": "markdown"
+        },
+        "destination.ips": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "IP addresses and subnets to match. Required when `type` is `IP_OR_SUBNET`, and only used then. An empty list matches any address.",
+          "description_kind": "markdown"
+        },
+        "destination.mac_mask": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "Mask applied to the address in `client_macs`, for example `ff:ff:ff:00:00:00` to match a vendor prefix. Leave unset to match whole addresses. The UniFi UI takes a mask only with a single address.",
+          "description_kind": "markdown"
+        },
+        "destination.network_ids": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "IDs of the networks to match. Required when `type` is `NETWORK`, and only used then. An empty list matches any network.",
+          "description_kind": "markdown"
+        },
+        "destination.ports": {
+          "kind": "attribute",
+          "type": "[\"list\",\"number\"]",
+          "optional": true,
+          "description": "Destination ports to match. Only allowed in an `IPV4` rule whose `protocol` is `TCP`, `UDP` or `TCP_AND_UDP`. Leave unset to match any port.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "destination.type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "What to match: `CLIENT_MAC` in a `MAC` rule, `NETWORK` or `IP_OR_SUBNET` in an `IPV4` or `IPV6` rule.",
+          "description_kind": "markdown"
+        },
+        "enabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "optional": true,
+          "computed": true,
+          "description": "Whether the rule is enabled. Defaults to `true`.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "createdefault.boolModifier: Defaults to true when the resource is created; otherwise keeps the state's value."
+          ]
+        },
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The ID of the ACL rule.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the rule.",
+          "description_kind": "markdown"
+        },
+        "network_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The ID of the network a `MAC` rule applies in. Required for an enabled `MAC` rule.",
+          "description_kind": "markdown"
+        },
+        "protocol": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The protocol an `IPV4` rule matches: `ALL`, `TCP`, `UDP` or `TCP_AND_UDP`. `ALL` when unset.",
+          "description_kind": "markdown"
+        },
+        "rule_index": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "computed": true,
+          "description": "The rule's position among the site's ACL rules, from 0. The UniFi UI gives a new rule the highest. Left unset, the provider does the same, so rules created together land in no set order: set it on each of them, or chain them with `depends_on`. The controller accepts two rules with one index and does not say which comes first.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the UniFi site. Defaults to the site configured in the provider.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.requiresReplaceIfModifier: If the value of this attribute changes, Terraform will destroy and recreate the resource.",
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "source": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "required": true,
+          "description": "Which traffic the rule matches by where it comes from.",
+          "description_kind": "markdown"
+        },
+        "source.client_macs": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "MAC addresses to match. Required when `type` is `CLIENT_MAC`, and only used then. An empty list matches any address.",
+          "description_kind": "markdown"
+        },
+        "source.ips": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "IP addresses and subnets to match. Required when `type` is `IP_OR_SUBNET`, and only used then. An empty list matches any address.",
+          "description_kind": "markdown"
+        },
+        "source.mac_mask": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "Mask applied to the address in `client_macs`, for example `ff:ff:ff:00:00:00` to match a vendor prefix. Leave unset to match whole addresses. The UniFi UI takes a mask only with a single address.",
+          "description_kind": "markdown"
+        },
+        "source.network_ids": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "IDs of the networks to match. Required when `type` is `NETWORK`, and only used then. An empty list matches any network.",
+          "description_kind": "markdown"
+        },
+        "source.ports": {
+          "kind": "attribute",
+          "type": "[\"list\",\"number\"]",
+          "optional": true,
+          "description": "Source ports to match. Only allowed in an `IPV4` rule whose `protocol` is `TCP`, `UDP` or `TCP_AND_UDP`. Leave unset to match any port.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "source.type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "What to match: `CLIENT_MAC` in a `MAC` rule, `NETWORK` or `IP_OR_SUBNET` in an `IPV4` or `IPV6` rule.",
+          "description_kind": "markdown"
+        },
+        "specific_enforcers": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "MAC addresses of the switches that apply the rule. Leave unset for every switch that can.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.create": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.delete": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours). Setting a timeout for a Delete operation is only applicable if changes are saved into state before the destroy operation occurs.",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours). Read operations occur during any refresh or planning operation when refresh is enabled.",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.update": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "type": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "What the rule matches on: `MAC`, `IPV4` or `IPV6`. Network 10.6 and 11.1 refuse an enabled `IPV6` rule that blocks.",
+          "description_kind": "markdown"
+        }
+      }
+    },
     "unifi_ap_group": {
       "version": 0,
       "description": "`unifi_ap_group` manages a group of access points, which can be referenced from wireless networks (`unifi_wlan`) to control where an SSID is broadcast. The controller's built-in default group (\"All APs\") is read-only; updating or deleting it through this resource fails with a controller error.",
@@ -21297,6 +21551,39 @@
     }
   },
   "list_resources": {
+    "unifi_acl_rule": {
+      "version": 0,
+      "description": "List ACL rules in a site.",
+      "description_kind": "markdown",
+      "attributes": {
+        "filter": {
+          "kind": "block",
+          "nesting_mode": "list",
+          "description_kind": "plain"
+        },
+        "filter.name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the filter to apply. Supported values are: `name`, `type`, `action`, `enabled`.",
+          "description_kind": "markdown"
+        },
+        "filter.value": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The value to filter by.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The name of the site to list ACL rules from.",
+          "description_kind": "markdown"
+        }
+      }
+    },
     "unifi_ap_group": {
       "version": 0,
       "description": "List AP groups in a site.",

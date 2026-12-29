@@ -55,6 +55,9 @@ type Client struct {
 	// reason as clientGroupMu.
 	natIndexLocks siteLocks
 
+	// aclIndexLocks does the same for unifi_acl_rule creates.
+	aclIndexLocks siteLocks
+
 	// movedZones maps the firewall zone ids Network 11 replaced to the new ones.
 	movedZones sync.Map
 	// movedPolicies maps the firewall policy ids Network 11 replaced to the
@@ -322,6 +325,7 @@ func (p *unifiProvider) Resources(ctx context.Context) []func() resource.Resourc
 		NewPortProfileFrameworkResource,
 		NewPowerSupervisorResource,
 		NewQosRuleResource,
+		NewAclRuleResource,
 		NewWanSlaResource,
 		NewRadiusProfileResource,
 		NewScheduleTaskResource,
@@ -410,6 +414,7 @@ func (p *unifiProvider) ListResources(context.Context) []func() list.ListResourc
 		NewScheduleTaskListResource,
 		NewPowerSupervisorListResource,
 		NewQosRuleListResource,
+		NewAclRuleListResource,
 		NewWanSlaListResource,
 		NewClientQosRateListResource,
 		NewSiteListResource,

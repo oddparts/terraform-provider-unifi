@@ -78,6 +78,7 @@ package providercodegen
 //go:generate sdkbootstrap -struct FirewallPolicyOrder -resource unifi_firewall_policy_order -output bootstrap/go-unifi-v1.103.0-firewall-policy-order.json
 //go:generate sdkbootstrap -struct QOSRule -resource unifi_qos_rule -output bootstrap/go-unifi-v1.103.0-qos-rule.json
 //go:generate sdkbootstrap -struct WANSLA -resource unifi_wan_sla -output bootstrap/go-unifi-v1.103.0-wan-sla.json
+//go:generate sdkbootstrap -struct ACLRule -resource unifi_acl_rule -output bootstrap/go-unifi-v1.103.0-acl-rule.json
 
 // Compiles every policy and writes its mapping report and schema package.
 // New sdkbootstrap lines must go above this.

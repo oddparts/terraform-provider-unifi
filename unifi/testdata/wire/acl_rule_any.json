@@ -1,0 +1,63 @@
+[
+  {
+    "step": "create with a destination that matches any network",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/acl-rules",
+        "body": {
+          "acl_index": 0,
+          "action": "BLOCK",
+          "enabled": true,
+          "ip_acl_protocol": "ALL",
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "network_ids": [],
+            "type": "NETWORK"
+          },
+          "traffic_source": {
+            "network_ids": [
+              "net1"
+            ],
+            "type": "NETWORK"
+          },
+          "type": "IPV4"
+        }
+      }
+    ]
+  },
+  {
+    "step": "name the network",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/acl-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "acl_index": 0,
+          "action": "BLOCK",
+          "enabled": true,
+          "ip_acl_protocol": "ALL",
+          "name": "no cameras to servers",
+          "predefined": false,
+          "specific_enforcers": [],
+          "traffic_destination": {
+            "network_ids": [
+              "net2"
+            ],
+            "type": "NETWORK"
+          },
+          "traffic_source": {
+            "network_ids": [
+              "net1"
+            ],
+            "type": "NETWORK"
+          },
+          "type": "IPV4"
+        }
+      }
+    ]
+  }
+]

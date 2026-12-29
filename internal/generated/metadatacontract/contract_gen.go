@@ -6,6 +6,7 @@ package metadatacontract
 
 // FrozenTypeNames maps a receiver's Go type name to the type name it serves.
 var FrozenTypeNames = map[string]string{
+	"aclRuleKitResource":             "unifi_acl_rule",
 	"apGroupDataSource":              "unifi_ap_group",
 	"apGroupKitResource":             "unifi_ap_group",
 	"bgpKitResource":                 "unifi_bgp",

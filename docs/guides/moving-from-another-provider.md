@@ -27,11 +27,14 @@ State written by this provider cannot be read by
 ### 2. Remove what this provider does not have
 
 This provider has no `unifi_device_port` (use `port_override` on
-`unifi_device`), `unifi_qos_rule`, `unifi_traffic_matching_list` or
-`unifi_wan_sla` resource, and no `unifi_teleport` data source.
-`unifi_content_filter` is called `unifi_content_filtering` here. Run
-`tofu state rm` on each such resource, and [import](#importing-instead) the
-content filters afterwards.
+`unifi_device`) or `unifi_traffic_matching_list` resource, and no
+`unifi_teleport` data source. `unifi_firewall_group` manages the same lists as
+`unifi_traffic_matching_list`: `port-group` for ports, `address-group` for IPv4
+and `ipv6-address-group` for IPv6 addresses. `unifi_content_filter` is called
+`unifi_content_filtering` here. State of `unifi_qos_rule` and `unifi_wan_sla`
+is not converted. Run `tofu state rm` on each such resource, and
+[import](#importing-instead) the matching lists, content filters, QoS rules and
+WAN SLA profiles afterwards.
 
 ### 3. Change the provider
 
