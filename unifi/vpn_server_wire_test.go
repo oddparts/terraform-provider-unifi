@@ -254,9 +254,9 @@ func TestVPNServerUnmodelledKeySurvives(t *testing.T) {
 func TestVPNServerDriftIsSeen(t *testing.T) {
 	stated := merged(merged(vpnServerDNS(true, "10.0.0.53"), vpnServerWAN("any", "wan")), map[string]any{"enabled": true})
 	wireguard, l2tp, openvpn := vpnServerWireguard(stated), vpnServerL2TP(stated), vpnServerOpenVPN(stated)
-	wireguard["wireguard"].(map[string]any)["port"] = 51820
-	l2tp["l2tp"].(map[string]any)["allow_weak_ciphers"] = false
-	openvpn["openvpn"].(map[string]any)["encryption_cipher"] = "AES_256_CBC"
+	wireBlock(wireguard, "wireguard")["port"] = 51820
+	wireBlock(l2tp, "l2tp")["allow_weak_ciphers"] = false
+	wireBlock(openvpn, "openvpn")["encryption_cipher"] = "AES_256_CBC"
 	for _, drift := range []struct {
 		config    map[string]any
 		attribute string

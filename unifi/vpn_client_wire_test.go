@@ -14,16 +14,16 @@ func vpnClientPeer(extra map[string]any) map[string]any {
 	return merged(map[string]any{"ip": "10.99.0.1", "port": 51820, "public_key": "peer-public-key"}, extra)
 }
 
-func vpnClientWith(wireguard, extra map[string]any) map[string]any {
-	return merged(map[string]any{
+func vpnClientWith(wireguard map[string]any) map[string]any {
+	return map[string]any{
 		"name": "tunnel", "subnet": "10.50.0.2/24",
 		"wireguard": merged(map[string]any{"private_key": "client-private-key"}, wireguard),
-	}, extra)
+	}
 }
 
 // vpnClientManual is a tunnel to one peer, with the key in the plain attribute.
 func vpnClientManual(wireguard map[string]any) map[string]any {
-	return vpnClientWith(merged(map[string]any{"peer": vpnClientPeer(nil)}, wireguard), nil)
+	return vpnClientWith(merged(map[string]any{"peer": vpnClientPeer(nil)}, wireguard))
 }
 
 func vpnClientFileContent(lines string) string {
@@ -35,7 +35,7 @@ func vpnClientFileContent(lines string) string {
 func vpnClientFile(lines string, wireguard map[string]any) map[string]any {
 	return vpnClientWith(merged(map[string]any{"configuration": map[string]any{
 		"filename": "wg0.conf", "content": vpnClientFileContent(lines),
-	}}, wireguard), nil)
+	}}, wireguard))
 }
 
 const (
@@ -84,7 +84,7 @@ func vpnClientFileSteps() []wireStep {
 
 func vpnClientWriteOnlySteps() []wireStep {
 	wo := func(key string, version int, base map[string]any, wireguard map[string]any) map[string]any {
-		block := merged(base["wireguard"].(map[string]any), wireguard)
+		block := merged(wireBlock(base, "wireguard"), wireguard)
 		block = merged(block, map[string]any{"private_key": nil, "private_key_wo": key, "private_key_wo_version": version})
 		return merged(base, map[string]any{"wireguard": block})
 	}
@@ -120,7 +120,7 @@ func vpnClientScenarios() map[string]wireScenario {
 		"vpn_client_file_without_psk": {steps: []wireStep{
 			{"create from a file with neither DNS nor a preshared key", vpnClientFile(vpnClientFilePeer, nil)},
 		}},
-		"vpn_client_bare": {steps: []wireStep{{"create with no peer and no file", vpnClientWith(nil, nil)}}},
+		"vpn_client_bare": {steps: []wireStep{{"create with no peer and no file", vpnClientWith(nil)}}},
 		"vpn_client_site": {steps: []wireStep{
 			{"create in another site", merged(vpnClientManual(nil), map[string]any{"site": "branch"})},
 			{"change one attribute", merged(vpnClientManual(nil), map[string]any{"site": "branch", "name": "tunnel-2"})},
@@ -153,7 +153,7 @@ func TestVPNClientTraps(t *testing.T) {
 		"preshared key removed": {vpnClientKeepsRemoved, pair(
 			vpnClientManual(map[string]any{"preshared_key_enabled": true, "preshared_key": "shared-key"}), vpnClientManual(nil))},
 		"DNS servers removed": {vpnClientKeepsRemoved, pair(vpnClientManual(map[string]any{"dns_servers": []any{"10.0.0.53"}}), vpnClientManual(nil))},
-		"peer removed":        {vpnClientKeepsRemoved, pair(vpnClientManual(nil), vpnClientWith(nil, nil))},
+		"peer removed":        {vpnClientKeepsRemoved, pair(vpnClientManual(nil), vpnClientWith(nil))},
 		"file without a preshared key updated": {vpnClientFileWithoutPSK, pair(
 			vpnClientFile(vpnClientFilePeer, nil), merged(vpnClientFile(vpnClientFilePeer, nil), map[string]any{"name": "tunnel-2"}))},
 		"preshared key emptied": {vpnClientEmptyString, pair(
@@ -166,7 +166,7 @@ func TestVPNClientTraps(t *testing.T) {
 			vpnClientManual(map[string]any{"peer": vpnClientPeer(map[string]any{"public_key": ""})}))},
 		"file name emptied": {"", pair(vpnClientManual(nil), vpnClientWith(map[string]any{"configuration": map[string]any{
 			"filename": "", "content": vpnClientFileContent(vpnClientFilePeer + vpnClientFilePSK),
-		}}, nil))},
+		}}))},
 		"file swapped for a peer": {vpnClientFileOutlivesPeer, pair(
 			vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, nil), vpnClientManual(nil))},
 		"peer and file together": {vpnClientPeerBesideFile, pair(vpnClientManual(nil),

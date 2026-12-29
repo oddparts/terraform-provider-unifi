@@ -113,6 +113,12 @@ func (f wireFixture) requireDroppedValueSeen(t *testing.T, attribute string, key
 	requireChangeOf(t, r.changes(t, f.config), attribute)
 }
 
+// wireBlock is a nested object of a configuration or a stored document.
+func wireBlock(holder map[string]any, name string) map[string]any {
+	block, _ := holder[name].(map[string]any)
+	return block
+}
+
 func requireChangeOf(t *testing.T, changes []string, attribute string) {
 	t.Helper()
 	if !strings.Contains(strings.Join(changes, "\n"), `"`+attribute+`"`) {

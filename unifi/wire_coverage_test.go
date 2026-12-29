@@ -157,11 +157,12 @@ func acceptsAnywhere(t *testing.T, r *wireResource, configs []map[string]any, pa
 	t.Helper()
 	for _, config := range configs {
 		changed, ok := wireReplace(config, strings.Split(path, "."), value)
-		if !ok {
+		zeroed, isObject := changed.(map[string]any)
+		if !ok || !isObject {
 			continue
 		}
 		resp, err := r.server.ValidateResourceConfig(context.Background(), &tfprotov6.ValidateResourceConfigRequest{
-			TypeName: r.typeName, Config: dynamicValue(t, r.typ, r.config(t, changed.(map[string]any))),
+			TypeName: r.typeName, Config: dynamicValue(t, r.typ, r.config(t, zeroed)),
 			ClientCapabilities: &tfprotov6.ValidateResourceConfigClientCapabilities{WriteOnlyAttributesAllowed: true},
 		})
 		if err != nil {

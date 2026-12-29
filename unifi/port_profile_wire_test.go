@@ -29,8 +29,10 @@ func portProfileNetworks() *wireCollection {
 
 func portProfileCollections() []*wireCollection {
 	return []*wireCollection{
-		{path: "/api/s/default/rest/portconf", v1: true}, portProfileNetworks(),
-		{path: "/api/s/branch/rest/portconf", v1: true}, {path: "/api/s/branch/rest/networkconf", v1: true},
+		{path: "/api/s/default/rest/portconf", v1: true},
+		portProfileNetworks(),
+		{path: "/api/s/branch/rest/portconf", v1: true},
+		{path: "/api/s/branch/rest/networkconf", v1: true},
 	}
 }
 
@@ -159,7 +161,9 @@ func portProfileScenarios() map[string]wireScenario {
 		"port_profile_create_full": {steps: []wireStep{{"create", portProfileFull()}}},
 		"port_profile_nameless":    {steps: []wireStep{{"create with nothing set", map[string]any{}}}},
 		"port_profile_rates": {[]wireStep{
-			{"create", portProfileRates(1000)}, {"change", portProfileRates(2000)}, {"zero", portProfileRates(0)},
+			{"create", portProfileRates(1000)},
+			{"change", portProfileRates(2000)},
+			{"zero", portProfileRates(0)},
 			{"back to a rate", portProfileRates(1000)},
 			{"levels", portProfileLevels(20)},
 		}, map[string]string{"zero": portProfileZeroIsNull, "levels": portProfileBothStorms}},

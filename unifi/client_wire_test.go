@@ -2,7 +2,7 @@ package unifi
 
 import (
 	"net/http"
-	"slices"
+	"reflect"
 	"testing"
 )
 
@@ -227,7 +227,7 @@ func TestClientDestroyWire(t *testing.T) {
 	r.destroy(t)
 	writes := c.takeWrites()
 	if len(writes) != 1 || writes[0].Path != "/api/s/default/cmd/stamgr" || writes[0].Body["cmd"] != "forget-sta" ||
-		!slices.Equal(writes[0].Body["macs"].([]any), []any{clientMAC}) {
+		!reflect.DeepEqual(writes[0].Body["macs"], []any{clientMAC}) {
 		t.Errorf("the destroy sent %v, want one forget-sta for %s", writes, clientMAC)
 	}
 	_, c, r = clientFixture(clientWith(map[string]any{"skip_forget_on_destroy": true})).apply(t)

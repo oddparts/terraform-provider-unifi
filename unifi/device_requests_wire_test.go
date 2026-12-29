@@ -236,9 +236,9 @@ func deviceRadios(radios ...any) map[string]any {
 	return deviceWith(map[string]any{"radio_table": radios})
 }
 
-func deviceRadioFull(name string, extra map[string]any) map[string]any {
+func deviceRadioFull(extra map[string]any) map[string]any {
 	return merged(map[string]any{
-		"name": name, "radio": "ng", "channel": "6", "ht": 40, "tx_power": "12", "tx_power_mode": "custom",
+		"name": "wifi0", "radio": "ng", "channel": "6", "ht": 40, "tx_power": "12", "tx_power_mode": "custom",
 		"antenna_gain": 6, "antenna_id": 1, "dfs": true, "hard_noise_floor_enabled": true, "loadbalance_enabled": true,
 		"maxsta": 60, "min_rssi_enabled": true, "min_rssi": -75, "sens_level_enabled": true, "sens_level": -80, "vwire_enabled": true,
 	}, extra)
@@ -247,8 +247,8 @@ func deviceRadioFull(name string, extra map[string]any) map[string]any {
 func deviceRadioSteps() []wireStep {
 	return []wireStep{
 		{"create with one member of one radio", deviceRadios(map[string]any{"name": "wifi0", "channel": "1"})},
-		{"every member", deviceRadios(deviceRadioFull("wifi0", nil))},
-		{"every zero, floors left behind", deviceRadios(deviceRadioFull("wifi0", map[string]any{
+		{"every member", deviceRadios(deviceRadioFull(nil))},
+		{"every zero, floors left behind", deviceRadios(deviceRadioFull(map[string]any{
 			"antenna_gain": 0, "antenna_id": 0, "dfs": false, "hard_noise_floor_enabled": false, "loadbalance_enabled": false,
 			"min_rssi_enabled": false, "min_rssi": nil, "sens_level_enabled": false, "sens_level": nil, "vwire_enabled": false,
 		}))},
@@ -385,7 +385,7 @@ func TestDeviceTraps(t *testing.T) {
 
 func TestDeviceRadioTraps(t *testing.T) {
 	pair := func(before, after map[string]any) []map[string]any { return []map[string]any{before, after} }
-	full := deviceRadioFull("wifi0", nil)
+	full := deviceRadioFull(nil)
 	narrow := func(ht int) []map[string]any {
 		return pair(deviceWith(nil), deviceRadios(map[string]any{"name": "wifi0", "ht": ht}))
 	}
@@ -569,7 +569,7 @@ func TestDevicePortDriftIsSeen(t *testing.T) {
 }
 
 func TestDeviceRadioDriftIsSeen(t *testing.T) {
-	config := deviceRadios(deviceRadioFull("wifi0", nil))
+	config := deviceRadios(deviceRadioFull(nil))
 	for wire, drift := range map[string]struct {
 		attribute string
 		value     any
