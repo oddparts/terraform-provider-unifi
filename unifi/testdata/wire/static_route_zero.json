@@ -1,0 +1,22 @@
+[
+  {
+    "step": "create a disabled blackhole",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/routing",
+        "body": {
+          "enabled": false,
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_interface": "",
+          "static-route_network": "10.20.0.0/16",
+          "static-route_nexthop": "",
+          "static-route_type": "blackhole",
+          "type": "static-route"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,60 @@
+[
+  {
+    "step": "create an interface route",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/routing",
+        "body": {
+          "enabled": true,
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_interface": "WAN2",
+          "static-route_network": "10.20.0.0/16",
+          "static-route_nexthop": "",
+          "static-route_type": "interface-route",
+          "type": "static-route"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the interface",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/routing/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_interface": "WAN1",
+          "static-route_network": "10.20.0.0/16",
+          "static-route_type": "interface-route"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty interface",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/routing/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": false,
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_interface": "",
+          "static-route_network": "10.20.0.0/16",
+          "static-route_type": "interface-route"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,117 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/routing",
+        "body": {
+          "enabled": true,
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_interface": "",
+          "static-route_network": "10.20.0.0/16",
+          "static-route_nexthop": "",
+          "static-route_type": "nexthop-route",
+          "type": "static-route"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/routing/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 5,
+          "static-route_network": "10.20.0.0/16",
+          "static-route_type": "nexthop-route"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional next-hop attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/routing/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "gateway_device": "00:00:5e:00:53:01",
+          "gateway_type": "switch",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_network": "10.20.0.0/16",
+          "static-route_nexthop": "10.0.0.254",
+          "static-route_type": "nexthop-route"
+        }
+      }
+    ]
+  },
+  {
+    "step": "false",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/routing/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": false,
+          "gateway_device": "00:00:5e:00:53:01",
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_network": "10.20.0.0/16",
+          "static-route_nexthop": "10.0.0.254",
+          "static-route_type": "nexthop-route"
+        }
+      }
+    ]
+  },
+  {
+    "step": "become an interface route",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/routing/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": false,
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_interface": "WAN2",
+          "static-route_network": "10.20.0.0/16",
+          "static-route_type": "interface-route"
+        }
+      }
+    ]
+  },
+  {
+    "step": "become a blackhole",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/routing/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": false,
+          "gateway_type": "default",
+          "name": "to-lab",
+          "static-route_distance": 1,
+          "static-route_network": "10.20.0.0/16",
+          "static-route_type": "blackhole"
+        }
+      }
+    ]
+  }
+]
