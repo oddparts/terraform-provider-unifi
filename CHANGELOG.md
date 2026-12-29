@@ -123,6 +123,11 @@ All notable changes to this project will be documented in this file.
   `ip_group_id` to `ips` or back, now removes the old match.** Every later
   update kept sending it, and a policy moved from a group to addresses was
   still sent as a match by group.
+- **An imported `unifi_wlan` the controller stores without `iapp_enabled` or a
+  user group can be updated.** The import read them as `false` and `""`, which
+  the controller does not accept, so the first apply failed with "WLAN Not
+  Stored As Configured". `user_group_id` is now optional: without it the
+  controller uses the site's default group.
 - **`unifi_radius_user` and `unifi_account` without a VLAN can be updated.**
   The controller refused every such update with `api.err.InvalidValue`.
 - **State from `ubiquiti-community/unifi` 0.70.2 now loads.** It failed to

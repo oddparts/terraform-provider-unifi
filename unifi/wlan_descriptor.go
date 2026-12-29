@@ -409,6 +409,12 @@ func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 					Elide: resourcekit.KeepZero,
 				}, func(p *ui.WLANPatch) *ui.OptSlice[string] { return &p.ApGroupIDs }), wlanDefaultAPGroup, nil),
 			wlanDerivedField(),
+			// The controller turns a missing iapp_enabled on, so it is not a false.
+			resourcekit.Patched(resourcekit.BoolPtrField[wlanKitModel, ui.WLAN]{
+				Wire:  "iapp_enabled",
+				Model: func(m *wlanKitModel) *types.Bool { return &m.IappEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.IappEnabled },
+			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.IappEnabled }),
 			wlanBandField(),
 			wlanMacFilterField(),
 			wlanScheduleField(),

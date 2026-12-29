@@ -807,8 +807,20 @@
     },
     {
       "attribute": {
-        "computed_optional_required": "required",
-        "description": "ID of the user group to use for this network."
+        "computed_optional_required": "computed_optional",
+        "description": "ID of the user group to use for this network. When not set, the controller uses the site's default group.",
+        "plan_modifiers": [
+          {
+            "custom": {
+              "imports": [
+                {
+                  "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+                }
+              ],
+              "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
+            }
+          }
+        ]
       },
       "disposition": "managed",
       "structural_name": "usergroup_id",

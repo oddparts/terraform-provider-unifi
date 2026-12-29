@@ -71,7 +71,6 @@ resource "unifi_wlan" "wifi" {
 
 - `name` (String) The SSID of the network. 1 to 32 characters.
 - `security` (String) The type of WiFi security for this network.
-- `user_group_id` (String) ID of the user group to use for this network.
 
 ### Optional
 
@@ -120,6 +119,7 @@ resource "unifi_wlan" "wifi" {
 - `site` (String) The name of the site to associate the WLAN with.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `uapsd` (Boolean) Enable Unscheduled Automatic Power Save Delivery.
+- `user_group_id` (String) ID of the user group to use for this network. When not set, the controller uses the site's default group.
 - `vlan` (Number) VLAN ID. From 2 to 4095.
 - `vlan_enabled` (Boolean) Enable VLAN tagging.
 - `wlan_band` (String) WLAN band.

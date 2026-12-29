@@ -120,12 +120,6 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.Hotspot2ConfEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
-				Wire:  "iapp_enabled",
-				Model: func(m *wlanKitModel) *types.Bool { return &m.IappEnabled },
-				SDK:   func(s *ui.WLAN) **bool { return &s.IappEnabled },
-			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.IappEnabled }),
-		resourcekit.Patched(
-			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "is_guest",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.IsGuest },
 				SDK:   func(s *ui.WLAN) **bool { return &s.IsGuest },

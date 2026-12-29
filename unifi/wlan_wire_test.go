@@ -303,3 +303,24 @@ func TestWLANRemovedVLANIsReported(t *testing.T) {
 	}
 	r.requireAttr(t, "vlan", 20)
 }
+
+// A WLAN stored without iapp_enabled and usergroup_id can be imported and then
+// changed: the controller fills both in on any write and ignores false and "".
+func TestWLANStoredWithoutItsDefaultsIsAdopted(t *testing.T) {
+	col := wlanCollection()
+	col.docs = []map[string]any{{
+		"_id": "aaaaaaaaaaaaaaaaaaaaaaa3", "name": "lab", "security": "wpapsk", "x_passphrase": "correct-horse",
+	}}
+	col.store = func(body map[string]any) { body["iapp_enabled"], body["usergroup_id"] = true, "ug1" }
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.importID(t, "aaaaaaaaaaaaaaaaaaaaaaa3")
+	r.requireAttr(t, "iapp_enabled", nil)
+	r.requireAttr(t, "user_group_id", "")
+
+	config := map[string]any{"name": "lab", "security": "wpapsk", "passphrase": "battery-staple"}
+	r.apply(t, config)
+	r.requireNoChanges(t, config)
+	r.requireAttr(t, "iapp_enabled", true)
+	r.requireAttr(t, "user_group_id", "ug1")
+}

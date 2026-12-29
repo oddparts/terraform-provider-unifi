@@ -15849,9 +15849,13 @@
         "user_group_id": {
           "kind": "attribute",
           "type": "\"string\"",
-          "required": true,
-          "description": "ID of the user group to use for this network.",
-          "description_kind": "markdown"
+          "optional": true,
+          "computed": true,
+          "description": "ID of the user group to use for this network. When not set, the controller uses the site's default group.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
         },
         "vlan": {
           "kind": "attribute",

@@ -501,9 +501,13 @@ func WlanResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"user_group_id": schema.StringAttribute{
-				Required:            true,
-				Description:         "ID of the user group to use for this network.",
-				MarkdownDescription: "ID of the user group to use for this network.",
+				Optional:            true,
+				Computed:            true,
+				Description:         "ID of the user group to use for this network. When not set, the controller uses the site's default group.",
+				MarkdownDescription: "ID of the user group to use for this network. When not set, the controller uses the site's default group.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseNonNullStateForUnknown(),
+				},
 			},
 			"vlan": schema.Int64Attribute{
 				Optional:            true,
