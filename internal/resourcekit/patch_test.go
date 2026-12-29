@@ -323,3 +323,47 @@ func TestUnmet(t *testing.T) {
 		}
 	}
 }
+
+// A settings section takes what the controller answered with, never the plan,
+// and one that plans nothing sends nothing.
+func TestSpecDocumentWritesThePatch(t *testing.T) {
+	var sent []string
+	spec := patchSpec(patchedText(), patchedCount(false))
+	spec.Patch = PatchBackend[patchModel, patchSDK, patchBody]{
+		Patch: func(_ context.Context, _, _ string, p *patchBody) (*patchSDK, error) {
+			body, err := json.Marshal(p)
+			sent = append(sent, string(body))
+			if p.Text.IsZero() {
+				return nil, &ui.NotFoundError{}
+			}
+			return &patchSDK{}, err
+		},
+	}
+	doc := SpecDocument[patchModel, patchSDK]{
+		Spec: spec,
+		OnWriteNotFound: func(error) diag.Diagnostics {
+			return diag.Diagnostics{diag.NewErrorDiagnostic("absent", "")}
+		},
+	}
+	write := func(plan, state *patchModel) diag.Diagnostics {
+		return doc.Write(t.Context(), "default", plan, state, "Updating")
+	}
+
+	if diags := write(&patchModel{Text: types.StringUnknown()}, &patchModel{}); diags.HasError() || sent != nil {
+		t.Errorf("a plan that sets nothing sent %v (%v), want no request", sent, diags)
+	}
+	var state patchModel
+	if diags := write(&patchModel{Text: types.StringValue("a")}, &state); diags.HasError() {
+		t.Fatal(diags)
+	}
+	if len(sent) != 1 || sent[0] != `{"text":"a"}` {
+		t.Errorf("sent %v, want the planned member alone", sent)
+	}
+	if !state.Text.IsNull() {
+		t.Errorf("text = %s, want null: the controller did not keep it", state.Text)
+	}
+	diags := write(&patchModel{Count: types.Int64Value(1)}, &state)
+	if len(diags) != 1 || diags[0].Summary() != "absent" {
+		t.Errorf("a section that does not exist gave %v, want the document's own diagnostics", diags)
+	}
+}

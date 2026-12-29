@@ -70,6 +70,24 @@ func specDocumentWrite[SM any, S any](
 	onNotFound func(error) diag.Diagnostics,
 ) (*S, diag.Diagnostics) {
 	var diags diag.Diagnostics
+	if spec.Patch != nil {
+		// A section exists before anyone writes it, so this is an update of
+		// one with nothing known, never a create.
+		change := Change[SM]{Config: plan, Plan: plan, Prior: new(SM), Next: plan}
+		body, d := spec.Patch.body(ctx, spec.Fields, change)
+		diags.Append(d...)
+		if diags.HasError() || string(body) == "{}" {
+			return nil, diags
+		}
+		updated, d, err := spec.Patch.update(ctx, spec.Fields, site, "", change)
+		diags.Append(d...)
+		if err != nil {
+			diags.Append(documentWriteError(err, errSummary, onNotFound)...)
+			return nil, diags
+		}
+		diags.Append(spec.ToModel(ctx, updated, model, "")...)
+		return updated, diags
+	}
 	sdk, d := spec.ToSDK(ctx, plan)
 	diags.Append(d...)
 	if diags.HasError() {
@@ -87,17 +105,20 @@ func specDocumentWrite[SM any, S any](
 
 	updated, err := spec.Backend.UpdateFields(ctx, site, sdk, fields...)
 	if err != nil {
-		var notFound *ui.NotFoundError
-		if errors.As(err, &notFound) && onNotFound != nil {
-			diags.Append(onNotFound(err)...)
-			return nil, diags
-		}
-		diags.AddError(errSummary, DiagErrorText(err))
+		diags.Append(documentWriteError(err, errSummary, onNotFound)...)
 		return nil, diags
 	}
 
 	diags.Append(spec.ToModel(ctx, updated, model, "")...)
 	return updated, diags
+}
+
+func documentWriteError(err error, summary string, onNotFound func(error) diag.Diagnostics) diag.Diagnostics {
+	var notFound *ui.NotFoundError
+	if errors.As(err, &notFound) && onNotFound != nil {
+		return onNotFound(err)
+	}
+	return diag.Diagnostics{diag.NewErrorDiagnostic(summary, DiagErrorText(err))}
 }
 
 func (d SpecDocument[SM, S]) Write(ctx context.Context, site string, plan, prior *SM, verb string) diag.Diagnostics {
@@ -112,7 +133,9 @@ func (d SpecDocument[SM, S]) Write(ctx context.Context, site string, plan, prior
 	// shares with the primary (and any sibling Extras), so applying the
 	// catch-up here would treat the primary's own attributes as uncovered
 	// and overwrite them -- see applyOwnFieldsToState's own comment.
-	d.Spec.applyOwnFieldsToState(plan, prior)
+	if d.Spec.Patch == nil {
+		d.Spec.applyOwnFieldsToState(plan, prior)
+	}
 	return diags
 }
 
@@ -269,7 +292,7 @@ func (s SpecSection[M, SM, S]) Write(
 		// legitimate no-op instead.
 		return diags
 	}
-	if updated != nil {
+	if updated != nil && s.Spec.Patch == nil {
 		// The response doesn't outrank the plan for a value the plan set,
 		// the same rule Resource[M,S]'s Create/Update tail applies.
 		s.Spec.ApplyPlanToState(&planModel, &fresh)
