@@ -493,6 +493,13 @@ func (r *wireResource) changes(t *testing.T, set map[string]any) []string {
 	var known, unknown []string
 	for _, d := range diffs {
 		switch {
+		case isSetElement(d.Path):
+			change := fmt.Sprintf("%s: an element comes or goes", d.Path.WithoutLastStep())
+			if d.Value1 == nil && d.Value2.IsFullyKnown() {
+				known = append(known, change)
+			} else {
+				unknown = append(unknown, change)
+			}
 		case len(d.Path.Steps()) == 0, d.Value1 == nil, d.Value2 == nil:
 		case !d.Value2.IsFullyKnown():
 			unknown = append(unknown, d.String())
@@ -505,6 +512,17 @@ func (r *wireResource) changes(t *testing.T, set map[string]any) []string {
 		return known
 	}
 	return unknown
+}
+
+// isSetElement reports a diff that is a whole element of a set. A set that
+// changes has no diff of its own, only these, each on one side.
+func isSetElement(at *tftypes.AttributePath) bool {
+	steps := at.Steps()
+	first := slices.IndexFunc(steps, func(step tftypes.AttributePathStep) bool {
+		_, ok := step.(tftypes.ElementKeyValue)
+		return ok
+	})
+	return first >= 0 && first == len(steps)-1
 }
 
 func (r *wireResource) requireNoChanges(t *testing.T, set map[string]any) {
@@ -786,5 +804,21 @@ func TestWireHarnessSeesARemovedObject(t *testing.T) {
 	r.apply(t, merged(base, map[string]any{"source_limiting": map[string]any{"ip": "10.0.0.9"}}))
 	if len(r.changes(t, base)) == 0 {
 		t.Error("removing source_limiting plans nothing")
+	}
+}
+
+// A set element that comes or goes is a change, though the set has no diff of
+// its own.
+func TestWireHarnessSeesASetElement(t *testing.T) {
+	c := newWireController(t, storedSwitch())
+	r := newWireResource(t, c.url, "unifi_device")
+	r.apply(t, withPorts(portBlock(1, "uplink")))
+	for name, config := range map[string]map[string]any{
+		"changed": withPorts(portBlock(1, "trunk")), "removed": deviceBase(), "added": withPorts(portBlock(1, "uplink"), portBlock(2, "printer")),
+	} {
+		requireChangeOf(t, r.changes(t, config), "port_override")
+		if t.Failed() {
+			t.Fatalf("a port that is %s plans nothing", name)
+		}
 	}
 }
