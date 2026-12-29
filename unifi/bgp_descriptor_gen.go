@@ -47,12 +47,13 @@ var bgpPeersAttrTypes = map[string]attr.Type{
 // over these with resourcekit.Override.
 func bgpGenFields() []resourcekit.Field[bgpKitModel, ui.BGPConfig] {
 	return []resourcekit.Field[bgpKitModel, ui.BGPConfig]{
-		resourcekit.StringField[bgpKitModel, ui.BGPConfig]{
-			Wire:  "description",
-			Model: func(m *bgpKitModel) *types.String { return &m.Description },
-			SDK:   func(s *ui.BGPConfig) *string { return &s.Description },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[bgpKitModel, ui.BGPConfig]{
+				Wire:  "description",
+				Model: func(m *bgpKitModel) *types.String { return &m.Description },
+				SDK:   func(s *ui.BGPConfig) *string { return &s.Description },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.BGPConfigPatch) *ui.Opt[string] { return &p.Description }),
 		resourcekit.ReadOnly[bgpKitModel, ui.BGPConfig](
 			resourcekit.StringField[bgpKitModel, ui.BGPConfig]{
 				Wire:  "device_mac",
@@ -60,11 +61,12 @@ func bgpGenFields() []resourcekit.Field[bgpKitModel, ui.BGPConfig] {
 				SDK:   func(s *ui.BGPConfig) *string { return &s.DeviceMAC },
 				Elide: resourcekit.KeepZero,
 			}),
-		resourcekit.BoolField[bgpKitModel, ui.BGPConfig]{
-			Wire:  "enabled",
-			Model: func(m *bgpKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.BGPConfig) *bool { return &s.Enabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[bgpKitModel, ui.BGPConfig]{
+				Wire:  "enabled",
+				Model: func(m *bgpKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.BGPConfig) *bool { return &s.Enabled },
+			}, func(p *ui.BGPConfigPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.ReadOnly[bgpKitModel, ui.BGPConfig](
 			resourcekit.BoolField[bgpKitModel, ui.BGPConfig]{
 				Wire:  "error",
@@ -91,11 +93,12 @@ func bgpGenFields() []resourcekit.Field[bgpKitModel, ui.BGPConfig] {
 				SDK:   func(s *ui.BGPConfig) *string { return &s.RedistributeToSdWANType },
 				Elide: resourcekit.KeepZero,
 			}),
-		resourcekit.StringField[bgpKitModel, ui.BGPConfig]{
-			Wire:  "uploaded_file_name",
-			Model: func(m *bgpKitModel) *types.String { return &m.UploadFileName },
-			SDK:   func(s *ui.BGPConfig) *string { return &s.UploadedFileName },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[bgpKitModel, ui.BGPConfig]{
+				Wire:  "uploaded_file_name",
+				Model: func(m *bgpKitModel) *types.String { return &m.UploadFileName },
+				SDK:   func(s *ui.BGPConfig) *string { return &s.UploadedFileName },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.BGPConfigPatch) *ui.Opt[string] { return &p.UploadedFileName }),
 	}
 }

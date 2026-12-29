@@ -138,7 +138,6 @@ func TestBGPRemovedDescriptionStays(t *testing.T) {
 // Moving from asn, router_id and peers to a written configuration must send
 // that configuration.
 func TestBGPStructuredToRawConfig(t *testing.T) {
-	t.Skip("known: asn, router_id and peers stay in state once removed, so the rendered config is sent instead of the written one")
 	col, _, r := bgpWireStored(t, bgpWireStructured(bgpWirePeer("spine", nil)))
 	config := map[string]any{"config": "router bgp 64500\n"}
 	diags, inconsistent := r.tryApply(t, r.config(t, config))

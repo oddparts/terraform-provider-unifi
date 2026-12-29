@@ -129,25 +129,18 @@ func renderFRRConfig(ctx context.Context, model *bgpKitModel) (string, diag.Diag
 	return buf.String(), diags
 }
 
-// bgpBeforeSend renders frr_bgpd_config from asn, router_id and peers when
-// the structured attributes are in use. Derived from effective, not config:
-// on update the merged state carries the values an unrelated apply left
-// unmentioned.
-func bgpBeforeSend(
-	ctx context.Context,
-	_, effective *bgpKitModel,
-	_ bgpKitModel,
-	sdk *ui.BGPConfig,
-	_ any,
+// bgpWriteRendered writes the configuration rendered from asn, router_id and
+// peers while those are in use.
+func bgpWriteRendered(
+	ctx context.Context, c resourcekit.Change[bgpKitModel], p *ui.BGPConfigPatch,
 ) diag.Diagnostics {
-	if effective.ASN.IsNull() || effective.ASN.IsUnknown() {
+	if c.Next.ASN.IsNull() || c.Next.ASN.IsUnknown() {
 		return nil
 	}
-	rendered, diags := renderFRRConfig(ctx, effective)
-	if diags.HasError() {
-		return diags
+	rendered, diags := renderFRRConfig(ctx, c.Next)
+	if !diags.HasError() {
+		p.Config = ui.Set(rendered)
 	}
-	sdk.Config = rendered
 	return diags
 }
 
@@ -161,18 +154,14 @@ func bgpKitSpec() resourcekit.Spec[bgpKitModel, ui.BGPConfig] {
 		Site:     func(m *bgpKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *bgpKitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: resourcekit.Override(bgpGenFields(), []resourcekit.Field[bgpKitModel, ui.BGPConfig]{
-			resourcekit.StringField[bgpKitModel, ui.BGPConfig]{
+			resourcekit.Extend(resourcekit.Patched(resourcekit.StringField[bgpKitModel, ui.BGPConfig]{
 				Wire:  "frr_bgpd_config",
 				Model: func(m *bgpKitModel) *types.String { return &m.Config },
 				SDK:   func(s *ui.BGPConfig) *string { return &s.Config },
 				Elide: resourcekit.KeepZero,
-			},
+			}, func(p *ui.BGPConfigPatch) *ui.Opt[string] { return &p.Config }), bgpWriteRendered, nil),
 		}),
-		BeforeSend: bgpBeforeSend,
-		// frr_bgpd_config is set by bgpBeforeSend when the structured
-		// attributes are in use, and asn/router_id/peers are not Fields, so
-		// nothing else would put the rendered config on the update mask.
-		AlwaysWire: []string{"frr_bgpd_config"},
+		Patch: bgpPatchBackend(nil),
 		// Seeded here as well as in bgpKitBackend, so a unit test calling
 		// ToModel on an unconfigured spec does not dereference nil.
 		Backend: resourcekit.Backend[ui.BGPConfig]{
@@ -194,36 +183,40 @@ func bgpKitSchema() resourcekit.SchemaSpec {
 // hands over goes unused.
 func bgpKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.BGPConfig] {
 	return resourcekit.Backend[ui.BGPConfig]{
-		Create: func(ctx context.Context, site string, in *ui.BGPConfig) (*ui.BGPConfig, error) {
-			// The endpoint can answer a create with not-found while the BGP
-			// feature is still coming up; retry those, as the hand-written
-			// resource did, and fail on anything else immediately.
-			var created *ui.BGPConfig
-			var err error
-			for attempt := 0; attempt <= 3; attempt++ {
-				created, err = client.CreateBGPConfig(ctx, site, in)
-				if err == nil {
-					return created, nil
-				}
-				var notFound *ui.NotFoundError
-				if !errors.As(err, &notFound) {
-					return nil, err
-				}
-			}
-			return nil, err
-		},
 		Read: func(ctx context.Context, site, _ string) (*ui.BGPConfig, error) {
 			return client.GetBGPConfig(ctx, site)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.BGPConfig, fields ...string,
-		) (*ui.BGPConfig, error) {
-			return client.UpdateBGPConfigFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, _ string) error {
 			return client.DeleteBGPConfig(ctx, site)
 		},
 		GetID: func(s *ui.BGPConfig) string { return s.ID },
 		SetID: func(s *ui.BGPConfig, id string) { s.ID = id },
+	}
+}
+
+func bgpPatchBackend(client *ui.ApiClient) resourcekit.Patcher[bgpKitModel, ui.BGPConfig] {
+	create := func(ctx context.Context, site string, in *ui.BGPConfig) (*ui.BGPConfig, error) {
+		// The endpoint can answer a create with not-found while the BGP
+		// feature is still coming up; retry those, as the hand-written
+		// resource did, and fail on anything else immediately.
+		var created *ui.BGPConfig
+		var err error
+		for attempt := 0; attempt <= 3; attempt++ {
+			created, err = client.CreateBGPConfig(ctx, site, in)
+			if err == nil {
+				return created, nil
+			}
+			var notFound *ui.NotFoundError
+			if !errors.As(err, &notFound) {
+				return nil, err
+			}
+		}
+		return nil, err
+	}
+	return resourcekit.PatchBackend[bgpKitModel, ui.BGPConfig, ui.BGPConfigPatch]{
+		Create: resourcekit.CreateFrom[bgpKitModel, ui.BGPConfig, ui.BGPConfigPatch](create),
+		Patch: func(ctx context.Context, site, _ string, p *ui.BGPConfigPatch) (*ui.BGPConfig, error) {
+			return client.PatchBGPConfig(ctx, site, p)
+		},
 	}
 }

@@ -500,10 +500,10 @@ func TestSurfaceHandWrittenWires(t *testing.T) {
 	}
 	assert("unifi_vpn_client", "wireguard.private_key_wo", network, secret)
 
-	bgp := &ui.BGPConfig{}
 	routing := bgpKitModel{ASN: types.Int64Value(65123), RouterID: types.StringValue("192.0.2.1")}
 	routing.Peers = types.ListNull(types.ObjectType{AttrTypes: bgpPeersAttrTypes})
-	if diags := bgpBeforeSend(ctx, &routing, &routing, bgpKitModel{}, bgp, nil); diags.HasError() {
+	bgp, diags := bgpKitSpec().PatchBody(ctx, &routing, nil)
+	if diags.HasError() {
 		t.Fatal(diags)
 	}
 	assert("unifi_bgp", "asn", bgp, "65123")

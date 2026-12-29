@@ -361,142 +361,6 @@ func Test_bgpResource_Schema(t *testing.T) {
 	}
 }
 
-func Test_bgpSpec_ApplyPlanToState(t *testing.T) {
-	spec := bgpKitSpec()
-	tests := []struct {
-		name  string
-		plan  *bgpKitModel
-		state *bgpKitModel
-		check func(t *testing.T, state *bgpKitModel)
-	}{
-		{
-			name: "plan values override state",
-			plan: &bgpKitModel{
-				Enabled:  types.BoolValue(true),
-				Config:   types.StringValue("new config"),
-				ASN:      types.Int64Value(65001),
-				RouterID: types.StringValue("10.0.0.2"),
-				Peers: types.ListNull(
-					types.ObjectType{AttrTypes: bgpPeersAttrTypes},
-				),
-				UploadFileName: types.StringValue("new.conf"),
-				Description:    types.StringValue("new desc"),
-			},
-			state: &bgpKitModel{
-				ID:       types.StringValue("existing-id"),
-				Enabled:  types.BoolValue(false),
-				Config:   types.StringValue("old config"),
-				ASN:      types.Int64Value(65000),
-				RouterID: types.StringValue("10.0.0.1"),
-				Peers: types.ListNull(
-					types.ObjectType{AttrTypes: bgpPeersAttrTypes},
-				),
-				UploadFileName: types.StringValue("old.conf"),
-				Description:    types.StringValue("old desc"),
-			},
-			check: func(t *testing.T, state *bgpKitModel) {
-				if state.ID.ValueString() != "existing-id" {
-					t.Error("ID should be preserved from state")
-				}
-				if !state.Enabled.ValueBool() {
-					t.Error("Enabled should be updated to true")
-				}
-				if state.Config.ValueString() != "new config" {
-					t.Error("Config should be updated")
-				}
-				if state.ASN.ValueInt64() != 65001 {
-					t.Error("ASN should be updated")
-				}
-				if state.RouterID.ValueString() != "10.0.0.2" {
-					t.Error("RouterID should be updated")
-				}
-				if state.UploadFileName.ValueString() != "new.conf" {
-					t.Error("UploadFileName should be updated")
-				}
-				if state.Description.ValueString() != "new desc" {
-					t.Error("Description should be updated")
-				}
-			},
-		},
-		{
-			name: "null plan values preserve state",
-			plan: &bgpKitModel{
-				Enabled:  types.BoolNull(),
-				Config:   types.StringNull(),
-				ASN:      types.Int64Null(),
-				RouterID: types.StringNull(),
-				Peers: types.ListNull(
-					types.ObjectType{AttrTypes: bgpPeersAttrTypes},
-				),
-				UploadFileName: types.StringNull(),
-				Description:    types.StringNull(),
-			},
-			state: &bgpKitModel{
-				ID:       types.StringValue("keep-id"),
-				Enabled:  types.BoolValue(true),
-				Config:   types.StringValue("keep config"),
-				ASN:      types.Int64Value(65000),
-				RouterID: types.StringValue("10.0.0.1"),
-				Peers: types.ListNull(
-					types.ObjectType{AttrTypes: bgpPeersAttrTypes},
-				),
-				UploadFileName: types.StringValue("keep.conf"),
-				Description:    types.StringValue("keep desc"),
-			},
-			check: func(t *testing.T, state *bgpKitModel) {
-				if state.Enabled.ValueBool() != true {
-					t.Error("Enabled should be preserved")
-				}
-				if state.Config.ValueString() != "keep config" {
-					t.Error("Config should be preserved")
-				}
-				if state.ASN.ValueInt64() != 65000 {
-					t.Error("ASN should be preserved")
-				}
-			},
-		},
-		{
-			name: "unknown plan values preserve state",
-			plan: &bgpKitModel{
-				Enabled:  types.BoolUnknown(),
-				Config:   types.StringUnknown(),
-				ASN:      types.Int64Unknown(),
-				RouterID: types.StringUnknown(),
-				Peers: types.ListUnknown(
-					types.ObjectType{AttrTypes: bgpPeersAttrTypes},
-				),
-				UploadFileName: types.StringUnknown(),
-				Description:    types.StringUnknown(),
-			},
-			state: &bgpKitModel{
-				Enabled:  types.BoolValue(false),
-				Config:   types.StringValue("kept"),
-				ASN:      types.Int64Value(65002),
-				RouterID: types.StringValue("1.2.3.4"),
-				Peers: types.ListNull(
-					types.ObjectType{AttrTypes: bgpPeersAttrTypes},
-				),
-				UploadFileName: types.StringValue("kept.conf"),
-				Description:    types.StringValue("kept desc"),
-			},
-			check: func(t *testing.T, state *bgpKitModel) {
-				if state.Config.ValueString() != "kept" {
-					t.Error("Config should be preserved when plan is unknown")
-				}
-				if state.ASN.ValueInt64() != 65002 {
-					t.Error("ASN should be preserved when plan is unknown")
-				}
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			spec.ApplyPlanToState(tt.plan, tt.state)
-			tt.check(t, tt.state)
-		})
-	}
-}
-
 // helper to build a peers list for testing.
 func testBuildPeersList(t *testing.T, peers []bgpPeersModel) types.List {
 	t.Helper()
@@ -606,82 +470,34 @@ func Test_bgp_renderFRRConfig(t *testing.T) {
 	}
 }
 
-// bgpModelToSDK composes the write path the kit runs: ToSDK builds the
-// object from the model, then bgpBeforeSend renders frr_bgpd_config over it
-// when the structured attributes are in use.
-func bgpModelToSDK(
-	ctx context.Context,
-	t *testing.T,
-	model *bgpKitModel,
-) (*unifi.BGPConfig, bool) {
-	t.Helper()
-	spec := bgpKitSpec()
-	sdk, diags := spec.ToSDK(ctx, model)
-	diags.Append(bgpBeforeSend(ctx, model, model, bgpKitModel{}, sdk, nil)...)
-	return sdk, diags.HasError()
-}
+func Test_bgp_patch(t *testing.T) {
+	model := &bgpKitModel{
+		Enabled:        types.BoolValue(true),
+		Config:         types.StringValue("router bgp 65001"),
+		Peers:          types.ListNull(types.ObjectType{AttrTypes: bgpPeersAttrTypes}),
+		UploadFileName: types.StringValue("frr.conf"),
+		Description:    types.StringValue("BGP Config"),
+	}
+	body, diags := bgpKitSpec().PatchBody(context.Background(), model, nil)
+	if diags.HasError() {
+		t.Fatal(diags)
+	}
+	want := map[string]any{
+		"enabled": true, "frr_bgpd_config": "router bgp 65001",
+		"uploaded_file_name": "frr.conf", "description": "BGP Config",
+	}
+	if !reflect.DeepEqual(body, want) {
+		t.Errorf("raw configuration: body = %v, want %v", body, want)
+	}
 
-func Test_bgp_modelToSDK(t *testing.T) {
-	ctx := context.Background()
-	peerObjType := types.ObjectType{AttrTypes: bgpPeersAttrTypes}
-
-	t.Run("raw config mode", func(t *testing.T) {
-		got, errored := bgpModelToSDK(ctx, t, &bgpKitModel{
-			Enabled:        types.BoolValue(true),
-			Config:         types.StringValue("router bgp 65001"),
-			ASN:            types.Int64Null(),
-			RouterID:       types.StringNull(),
-			Peers:          types.ListNull(peerObjType),
-			UploadFileName: types.StringValue("frr.conf"),
-			Description:    types.StringValue("BGP Config"),
-		})
-		if errored {
-			t.Fatal("unexpected diagnostics")
-		}
-		want := &unifi.BGPConfig{
-			Enabled:          true,
-			Config:           "router bgp 65001",
-			UploadedFileName: "frr.conf",
-			Description:      "BGP Config",
-		}
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("modelToSDK = %+v, want %+v", got, want)
-		}
-	})
-
-	t.Run("structured mode renders template", func(t *testing.T) {
-		got, errored := bgpModelToSDK(ctx, t, &bgpKitModel{
-			Enabled:  types.BoolValue(true),
-			Config:   types.StringNull(),
-			ASN:      types.Int64Value(65000),
-			RouterID: types.StringValue("10.0.0.1"),
-			Peers: testBuildPeersList(t, []bgpPeersModel{
-				{
-					Name:        types.StringValue("TEST"),
-					RemoteAS:    types.Int64Value(65001),
-					Description: types.StringValue(""),
-					Networks:    types.ListNull(types.StringType),
-				},
-			}),
-			UploadFileName: types.StringValue("frr.conf"),
-			Description:    types.StringValue("BGP"),
-		})
-		if errored {
-			t.Fatal("unexpected diagnostics")
-		}
-		if !strings.Contains(got.Config, "router bgp 65000") {
-			t.Errorf(
-				"expected rendered config to contain 'router bgp 65000', got %q",
-				got.Config,
-			)
-		}
-		if got.Enabled != true {
-			t.Error("expected Enabled=true")
-		}
-		if got.UploadedFileName != "frr.conf" {
-			t.Errorf("expected UploadedFileName=frr.conf, got %q", got.UploadedFileName)
-		}
-	})
+	model.Config, model.ASN = types.StringUnknown(), types.Int64Value(65000)
+	body, diags = bgpKitSpec().PatchBody(context.Background(), model, nil)
+	if diags.HasError() {
+		t.Fatal(diags)
+	}
+	if got, _ := body["frr_bgpd_config"].(string); !strings.Contains(got, "router bgp 65000") {
+		t.Errorf("structured configuration: rendered %q, want router bgp 65000 in it", got)
+	}
 }
 
 func Test_bgp_ToModel(t *testing.T) {

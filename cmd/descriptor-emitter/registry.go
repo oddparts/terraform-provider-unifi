@@ -137,7 +137,7 @@ var surfaces = []surface{
 	{name: "vpn_server", schema: resource_vpn_server.VpnServerResourceSchema, handNested: true},
 	{name: "wan", schema: resource_wan.WanResourceSchema, handNested: true},
 	{name: "wlan", schema: resource_wlan.WlanResourceSchema, handModel: true, patch: true},
-	{name: "bgp", schema: resource_bgp.BgpResourceSchema},
+	{name: "bgp", schema: resource_bgp.BgpResourceSchema, patch: true, replaces: true},
 	{name: "client_qos_rate", schema: resource_client_qos_rate.ClientQosRateResourceSchema, patch: true},
 	// content_filtering: schedule is a plain single_nested object with no
 	// injected secret, so the emitter writes its model and attr-type map and

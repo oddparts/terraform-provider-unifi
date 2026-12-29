@@ -30,8 +30,8 @@ All notable changes to this project will be documented in this file.
 - **The same now holds for `unifi_firewall_zone` and `unifi_ap_group`.**
 - **The same now holds for `unifi_firewall_zone`, `unifi_ap_group`,
   `unifi_content_filtering`, `unifi_nat`, `unifi_power_supervisor`,
-  `unifi_port_forward`, `unifi_site_to_site_vpn`, `unifi_ospf_router` and
-  `unifi_firewall_policy`.**
+  `unifi_port_forward`, `unifi_site_to_site_vpn`, `unifi_ospf_router`,
+  `unifi_firewall_policy`, `unifi_wireguard_peer` and `unifi_bgp`.**
 - **`unifi_site_to_site_vpn` reads `pre_shared_key` back.** A key changed on
   the controller is now shown as a change, and an import finds the key.
   With `pre_shared_key_wo`, the first apply after an import takes the key
@@ -102,6 +102,9 @@ All notable changes to this project will be documented in this file.
   or when an interface was pointed at another network, an interface was
   sent the authentication keys of the one that had its place. The keys now
   follow the network. Removing the whole list, or a metric type, clears it.
+- **A `unifi_bgp` can move from `asn`, `router_id` and `peers` to
+  `config`.** The configuration rendered from the old attributes was sent
+  in place of the written one.
 - **`source_limiting` of a `unifi_port_forward` can go back from a firewall
   group to an address.** The apply failed, because the rule still stores
   the group it no longer uses.
