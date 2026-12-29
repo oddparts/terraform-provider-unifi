@@ -326,7 +326,7 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 						pool = value
 					}
 					object, d := types.ObjectValue(natOutboundIPAddresses(), map[string]attr.Value{
-						"ip_address":        types.StringValue(util.OrZero(entry.IPAddress)),
+						"ip_address":        util.StringValueOrNull(entry.IPAddress),
 						"ip_address_pool":   pool,
 						"mode":              types.StringPointerValue(entry.Mode),
 						"wan_network_group": types.StringPointerValue(entry.WANNetworkGroup),

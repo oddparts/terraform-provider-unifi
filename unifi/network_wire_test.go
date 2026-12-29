@@ -408,7 +408,8 @@ func networkFixture(config map[string]any) wireFixture {
 
 func TestNetworkImportThenEmptyPlan(t *testing.T) {
 	for name, config := range map[string]map[string]any{
-		"corporate": networkBase(),
+		"NAT without an address": networkNATSteps()[0].config,
+		"corporate":              networkBase(),
 		"every block": networkWith(map[string]any{
 			"vlan": 20, "dhcp_server": networkFullDHCP(nil), "domain_name": "lab.example",
 			"dhcp_guarding":       map[string]any{"enabled": true, "servers": []any{"10.20.0.1"}},

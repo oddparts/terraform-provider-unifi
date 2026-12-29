@@ -117,6 +117,8 @@ All notable changes to this project will be documented in this file.
   `UNIFI_INSECURE` and `UNIFI_CLOUD_CONNECTOR`.** The environment applies only
   when the argument is left out. A configuration that says `false` and relied
   on the variable must drop the argument.
+- **Importing a `unifi_network` with an outbound NAT entry that has no address
+  no longer plans a change.** The address was read as an empty string.
 - **Updating a `unifi_wlan` no longer turns on a minimum data rate that is
   off.** Every update did, when the configuration set no rate and the controller
   still held one.
