@@ -100,6 +100,16 @@ All notable changes to this project will be documented in this file.
   block has named are not touched, and neither is a port that an import put in
   state and no apply has declared. Before you upgrade, check that no block you
   have already deleted from the configuration is still waiting for an apply.
+- **Taking an outlet out of `outlet_overrides` on `unifi_device`, or removing
+  the attribute, now resets the outlets an earlier apply declared.** They lose
+  their name and **turn on**, also when they were off. Removing the attribute
+  used to change nothing. An outlet that no apply has declared since the
+  upgrade or an import is not touched. `outlet_overrides = []` still resets
+  every outlet.
+- **Two `outlet_overrides` entries of a `unifi_device` with the same `index`
+  are refused at plan time.**
+- **`outlet_overrides` in state now lists only the outlets you declare.** It
+  still lists every outlet of the device when you leave the attribute out.
 - **A `port_override` deleted outside Terraform now shows as drift** and is
   written again. State used to keep it as if it were still there.
 - **`unifi_device` refuses blocks it cannot tell apart at plan time**: two
@@ -238,6 +248,12 @@ All notable changes to this project will be documented in this file.
 - **Changing `outlet_overrides` on a `unifi_device` now sends the outlets as
   planned.** An update could send the stored ones, and an outlet that left
   out a member could take another outlet's value.
+- **Declaring one outlet in `outlet_overrides` on `unifi_device` no longer
+  resets the others.** Outlets you left out lost their name, and those that
+  were off turned on.
+- **`relay_state = false` and `cycle_enabled = false` in `outlet_overrides`
+  are now sent.** They were dropped, so an outlet declared off turned on or
+  stayed on.
 - **`op_mode = "switch"` in a `unifi_device` `port_override` block now
   returns a port in another mode to normal switching.** It was never sent.
 - **A `unifi_device` radio's `ht` of 1, 2, 4 or 8 is now sent.** The provider

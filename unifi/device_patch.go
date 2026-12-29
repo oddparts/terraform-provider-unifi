@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -14,7 +15,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
@@ -29,6 +29,9 @@ type devicePatch struct {
 	Radios []ui.DeviceRadioTablePatch    `json:"radio_table,omitempty"`
 	// RemovedPorts are the ports whose override goes.
 	RemovedPorts []int64 `json:"-"`
+	// Outlets and RemovedOutlets are the same for the outlets of a PDU.
+	Outlets        []jsonObject `json:"outlet_overrides,omitempty"`
+	RemovedOutlets []int64      `json:"-"`
 }
 
 type deviceChange = resourcekit.Change[deviceKitModel]
@@ -82,6 +85,9 @@ func writeDevice(ctx context.Context, client *ui.ApiClient, site, id string, p *
 		if _, err := client.PatchDeviceRadios(ctx, site, id, p.Radios); err != nil {
 			return nil, fmt.Errorf("could not update the radio table: %w", err)
 		}
+	}
+	if err := writeDeviceOutlets(ctx, client, site, id, p); err != nil {
+		return nil, fmt.Errorf("could not update the outlets: %w", err)
 	}
 	return keepingV1(client, "device", client.PatchDevice, client.GetDevice, nil)(ctx, site, id, &p.DevicePatch)
 }
@@ -408,52 +414,77 @@ func sanitizeRadioForUpdate(radioName string, p *ui.DeviceRadioTablePatch) diag.
 	return diags
 }
 
-// deviceWriteOutlets sends the planned outlets. A member the plan leaves
-// unknown keeps the value the same outlet had; the engine pairs by position.
+// deviceWriteOutlets writes the configured members of each outlet. An explicit
+// empty list resets them all.
 func deviceWriteOutlets(ctx context.Context, c deviceChange, p *devicePatch) diag.Diagnostics {
-	if !known(c.Plan.OutletOverrides) {
+	if c.Config.OutletOverrides.IsUnknown() {
 		return nil
 	}
-	var planned, prior []outletOverrideModel
-	diags := c.Plan.OutletOverrides.ElementsAs(ctx, &planned, false)
-	if c.Prior != nil && known(c.Prior.OutletOverrides) {
-		diags.Append(c.Prior.OutletOverrides.ElementsAs(ctx, &prior, false)...)
+	var outlets []outletOverrideModel
+	var diags diag.Diagnostics
+	var declared []int64
+	if !c.Config.OutletOverrides.IsNull() {
+		diags = c.Config.OutletOverrides.ElementsAs(ctx, &outlets, false)
+		declared = make([]int64, 0, len(outlets))
 	}
-	was := map[int64]outletOverrideModel{}
-	for _, outlet := range prior {
-		was[outlet.Index.ValueInt64()] = outlet
+	for _, m := range outlets {
+		outlet := jsonObject{"index": m.Index.ValueInt64()}
+		if known(m.Name) {
+			outlet["name"] = m.Name.ValueString()
+		}
+		if known(m.RelayState) {
+			outlet["relay_state"] = m.RelayState.ValueBool()
+		}
+		if known(m.CycleEnabled) {
+			outlet["cycle_enabled"] = m.CycleEnabled.ValueBool()
+		}
+		p.Outlets = append(p.Outlets, outlet)
+		declared = append(declared, m.Index.ValueInt64())
 	}
-	outlets := make([]ui.DeviceOutletOverrides, 0, len(planned))
-	for _, outlet := range planned {
-		before := was[outlet.Index.ValueInt64()]
-		if outlet.Name.IsUnknown() {
-			outlet.Name = before.Name
-		}
-		if outlet.RelayState.IsUnknown() {
-			outlet.RelayState = before.RelayState
-		}
-		if outlet.CycleEnabled.IsUnknown() {
-			outlet.CycleEnabled = before.CycleEnabled
-		}
-		outlets = append(outlets, deviceOutletToSDK(outlet))
+	if held, _ := ctx.Value(devicePortsContext{}).(*devicePorts); held != nil {
+		p.RemovedOutlets = slices.DeleteFunc(held.outlets, func(outlet int64) bool { return slices.Contains(declared, outlet) })
+		held.outlets = declared
 	}
-	p.OutletOverrides = ui.SetSlice(outlets)
+	if declared != nil && len(declared) == 0 {
+		p.RemovedOutlets, p.OutletOverrides = nil, ui.SetSlice([]ui.DeviceOutletOverrides{})
+	}
 	return diags
 }
 
-func deviceOutletToSDK(m outletOverrideModel) ui.DeviceOutletOverrides {
-	return ui.DeviceOutletOverrides{
-		Index:        m.Index.ValueInt64Pointer(),
-		Name:         new(m.Name.ValueString()),
-		RelayState:   new(m.RelayState.ValueBool()),
-		CycleEnabled: new(m.CycleEnabled.ValueBool()),
+// writeDeviceOutlets merges by index: the controller replaces the list, and
+// turns on every outlet of a PDU that the list or its relay_state leaves out.
+func writeDeviceOutlets(ctx context.Context, client *ui.ApiClient, site, id string, p *devicePatch) error {
+	if len(p.Outlets) == 0 && len(p.RemovedOutlets) == 0 {
+		return nil
 	}
-}
-
-func deviceOutletFromObject(ctx context.Context, object types.Object) (ui.DeviceOutletOverrides, diag.Diagnostics) {
-	var m outletOverrideModel
-	diags := object.As(ctx, &m, basetypes.ObjectAsOptions{})
-	return deviceOutletToSDK(m), diags
+	path := "api/s/" + url.PathEscape(site)
+	device, err := storedV1(ctx, client, path+"/stat/device", id)
+	if err != nil {
+		return err
+	}
+	stored, _ := device["outlet_overrides"].([]any)
+	merged, at := []any{}, map[string]jsonObject{}
+	for _, element := range stored {
+		outlet, _ := element.(jsonObject)
+		index := canonical(outlet["index"])
+		if !slices.ContainsFunc(p.RemovedOutlets, func(removed int64) bool { return canonical(removed) == index }) {
+			at[index] = maps.Clone(outlet)
+			merged = append(merged, at[index])
+		}
+	}
+	for _, outlet := range p.Outlets {
+		index := canonical(outlet["index"])
+		if at[index] == nil {
+			at[index] = jsonObject{}
+			merged = append(merged, at[index])
+		}
+		maps.Copy(at[index], outlet)
+	}
+	if canonical(merged) == canonical(stored) {
+		return nil
+	}
+	return client.Do(ctx, http.MethodPut, path+"/rest/device/"+url.PathEscape(id),
+		map[string]any{"outlet_overrides": merged}, nil)
 }
 
 func deviceOutletToObject(ctx context.Context, outlet ui.DeviceOutletOverrides) (types.Object, diag.Diagnostics) {

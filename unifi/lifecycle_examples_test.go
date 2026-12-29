@@ -76,9 +76,9 @@ func lifecycleObjects() map[string]lifecycleObject {
 			skip:    map[string]string{"mac": "the fake controller has one device"},
 			wires: map[string]string{
 				"port_override": "port_overrides.port_idx", "port_override.index": "port_overrides port_overrides.port_idx",
-				"radio_table.name": "radio_table",
+				"radio_table.name": "radio_table", "outlet_overrides.index": "outlet_overrides outlet_overrides.index",
 			},
-			identity: "port_overrides.port_idx",
+			identity: "outlet_overrides.index port_overrides.port_idx",
 			reimport: map[string]string{
 				"port_override": "an import declares no port", "radio_table.dfs": "the controller discards it",
 			},
@@ -86,7 +86,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 				"port_override.tagged_networkconf_ids": "the controller discards it",
 				"radio_table.dfs":                      "the controller discards it",
 			},
-			rewritten: "outlet_overrides", whole: "config_network",
+			whole: "config_network",
 		},
 		"unifi_dhcp_option": simple("dhcpoption", dhcpOptionBase(), dhcpOptionFull()).keeps("width"),
 		"unifi_dns_record": {

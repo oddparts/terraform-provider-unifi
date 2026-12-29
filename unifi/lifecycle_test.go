@@ -44,8 +44,6 @@ type lifecycleObject struct {
 	// space separated. An element that changes one is another element, so it
 	// does not get what the provider does not model on the old one.
 	identity string
-	// rewritten names stored objects that lose such a member to any write.
-	rewritten string
 	// whole names stored objects that get no defaults: a write leaves out the
 	// false and empty members of one, and means them.
 	whole string
@@ -101,7 +99,7 @@ type lifecycleSubject struct {
 	defaults map[string]any
 	// sdkType names the stored object in metatest.Constraints.
 	sdkType string
-	// lost records which of rewritten and identity did lose a member.
+	// lost records which of identity did lose a member.
 	lost sync.Map
 }
 
@@ -162,7 +160,7 @@ func TestLifecycle(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			t.Cleanup(func() {
-				for _, at := range strings.Fields(s.rewritten + " " + s.identity) {
+				for _, at := range strings.Fields(s.identity) {
 					if _, lost := s.lost.Load(at); !lost && !t.Failed() {
 						t.Errorf("no write lost an unmodelled member to %s", at)
 					}
@@ -412,7 +410,7 @@ func (run *lifecycleRun) step(t *testing.T, config map[string]any, changed bool,
 			}
 			return run.mayChange(path, at)
 		}
-		if !slices.ContainsFunc(paths, may) && !run.rewrites(at) {
+		if !slices.ContainsFunc(paths, may) {
 			t.Errorf("changing %s also changed %s on the controller: %s", paths, at, changes[at])
 		}
 	}
@@ -464,9 +462,7 @@ func (run *lifecycleRun) importBack(t *testing.T, shape map[string]any) {
 	imported.apply(t, shape)
 	imported.requireNoChanges(t, shape)
 	for at, change := range storedChanges(before, run.stored(t)) {
-		if !run.rewrites(at) {
-			t.Errorf("applying the same configuration after an import changed %s: %s", at, change)
-		}
+		t.Errorf("applying the same configuration after an import changed %s: %s", at, change)
 	}
 }
 
@@ -594,16 +590,6 @@ func (s *lifecycleSubject) replaces(path, holder string) bool {
 		}
 	}
 	return found
-}
-
-// rewrites reports the loss of an unmodelled member from a rewritten object.
-func (s *lifecycleSubject) rewrites(at string) bool {
-	holder, found := strings.CutSuffix(at, ".future_key")
-	if !found || !slices.Contains(strings.Fields(s.rewritten), holder) {
-		return false
-	}
-	s.lost.Store(holder, true)
-	return true
 }
 
 // changed is shape with another valid value at path, and the paths that differ,

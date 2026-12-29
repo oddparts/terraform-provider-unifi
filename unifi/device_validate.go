@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// ValidateConfig refuses port and radio blocks that cannot be told apart, and
+// ValidateConfig refuses ports, outlets and radios that cannot be told apart, and
 // warns about tagged_networkconf_ids, which has no effect. That one is no
 // error, as configurations that set it apply today.
 func (r *deviceKitResource) ValidateConfig(
@@ -24,6 +24,7 @@ func (r *deviceKitResource) ValidateConfig(
 		return
 	}
 	resp.Diagnostics.Append(validateDevicePorts(ctx, model)...)
+	resp.Diagnostics.Append(validateDeviceOutlets(model)...)
 	resp.Diagnostics.Append(validateDeviceRadios(model)...)
 }
 
@@ -48,6 +49,28 @@ func validateDevicePorts(ctx context.Context, model deviceKitModel) diag.Diagnos
 					"not send it. To choose a port's tagged networks, set tagged_networkconf_ids on a "+
 					"unifi_port_profile and name that profile in port_profile_id.")
 		}
+	}
+	return diags
+}
+
+func validateDeviceOutlets(model deviceKitModel) diag.Diagnostics {
+	if !known(model.OutletOverrides) {
+		return nil
+	}
+	var diags diag.Diagnostics
+	seen := map[int64]bool{}
+	for i, element := range model.OutletOverrides.Elements() {
+		outlet, _ := element.(types.Object)
+		index, _ := outlet.Attributes()["index"].(types.Int64)
+		if !known(index) {
+			continue
+		}
+		if seen[index.ValueInt64()] {
+			diags.AddAttributeError(path.Root("outlet_overrides").AtListIndex(i), "Outlet Declared Twice",
+				fmt.Sprintf("Two outlet_overrides entries have index = %d. Put the outlet's settings in one entry.",
+					index.ValueInt64()))
+		}
+		seen[index.ValueInt64()] = true
 	}
 	return diags
 }

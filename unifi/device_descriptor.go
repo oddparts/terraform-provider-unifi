@@ -382,7 +382,13 @@ type devicePorts struct {
 	// last apply declared there: the rest of that state is not ours to remove.
 	imported bool
 	applied  []int64
+	// outlets are those the last apply declared, nil when it left them out.
+	outlets []int64
 }
+
+// deviceOutletsKey is the private-state key that holds devicePorts.outlets.
+// State alone cannot tell: it lists every outlet while none is declared.
+const deviceOutletsKey = "outlets"
 
 type devicePortsContext struct{}
 
@@ -494,6 +500,46 @@ func deviceReadPorts(
 	if mirrored, d := deviceMirrorPortOverrides(ctx, model.PortOverride, sdk.PortOverrides); !d.HasError() {
 		ports.whole = mirrored.Equal(model.PortOverride)
 	}
+	return diags
+}
+
+// deviceReadOutlets reads the outlets the last apply declared, or every outlet
+// when it declared none.
+func deviceReadOutlets(
+	ctx context.Context, sdk *ui.Device, in resourcekit.Received[deviceKitModel], model *deviceKitModel,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+	held, _ := ctx.Value(devicePortsContext{}).(*devicePorts)
+	declared := held != nil && held.outlets != nil
+	if !declared && in.Written && known(in.Known.OutletOverrides) {
+		model.OutletOverrides = in.Known.OutletOverrides // nothing was sent
+		return nil
+	}
+	reported := map[int64]attr.Value{}
+	order := []int64{}
+	for _, outlet := range sdk.OutletOverrides {
+		object, d := deviceOutletToObject(ctx, outlet)
+		diags.Append(d...)
+		reported[util.OrZero(outlet.Index)] = object
+		order = append(order, util.OrZero(outlet.Index))
+	}
+	if declared {
+		var was []outletOverrideModel
+		diags.Append(in.Known.OutletOverrides.ElementsAs(ctx, &was, false)...)
+		order = order[:0]
+		for _, outlet := range was {
+			order = append(order, outlet.Index.ValueInt64())
+		}
+	}
+	elements := []attr.Value{}
+	for _, index := range order {
+		if outlet, ok := reported[index]; ok {
+			elements = append(elements, outlet)
+		}
+	}
+	list, d := types.ListValue(types.ObjectType{AttrTypes: outletOverrideAttrTypes()}, elements)
+	diags.Append(d...)
+	model.OutletOverrides = list
 	return diags
 }
 
@@ -709,16 +755,9 @@ func deviceKitSpec() resourcekit.Spec[deviceKitModel, ui.Device] {
 					return nil
 				},
 			}),
-			resourcekit.Extend(resourcekit.PatchedSlice(resourcekit.ObjectListField[deviceKitModel, ui.Device, ui.DeviceOutletOverrides]{
-				Wire:      "outlet_overrides",
-				Model:     func(m *deviceKitModel) *types.List { return &m.OutletOverrides },
-				SDK:       func(s *ui.Device) *[]ui.DeviceOutletOverrides { return &s.OutletOverrides },
-				AttrTypes: outletOverrideAttrTypes(),
-				Encode:    deviceOutletFromObject,
-				Decode:    deviceOutletToObject,
-				Elide:     resourcekit.KeepZero,
-			}, func(p *devicePatch) *ui.OptSlice[ui.DeviceOutletOverrides] { return &p.OutletOverrides }),
-				deviceWriteOutlets, nil),
+			resourcekit.CustomField[deviceKitModel, ui.Device, devicePatch]{
+				Wires: []string{"outlet_overrides"}, Write: deviceWriteOutlets, Read: deviceReadOutlets,
+			},
 			resourcekit.Patched(resourcekit.ObjectField[deviceKitModel, ui.Device, ui.DeviceConfigNetwork]{
 				Wire:      "config_network",
 				Model:     func(m *deviceKitModel) *types.Object { return &m.ConfigNetwork },

@@ -6,6 +6,26 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
+          "outlet_overrides": [
+            {
+              "cycle_enabled": true,
+              "index": 1,
+              "name": "modem",
+              "relay_state": true
+            },
+            {
+              "cycle_enabled": false,
+              "index": 2,
+              "name": "lamp",
+              "relay_state": true
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
           "bandsteering_mode": "prefer_5g",
           "config_network": {
             "bonding_enabled": true,
@@ -35,19 +55,6 @@
           "name": "core",
           "outdoor_mode_override": "on",
           "outlet_enabled": true,
-          "outlet_overrides": [
-            {
-              "cycle_enabled": true,
-              "index": 1,
-              "name": "modem",
-              "relay_state": true
-            },
-            {
-              "index": 2,
-              "name": "lamp",
-              "relay_state": true
-            }
-          ],
           "poe_mode": "auto",
           "stp_priority": 4096,
           "stp_version": "rstp",

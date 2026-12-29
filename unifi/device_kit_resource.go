@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -264,6 +266,18 @@ func (r *deviceKitResource) ModifyPlan(
 		}
 	}
 	r.Resource.ModifyPlan(ctx, req, resp)
+	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() || resp.Diagnostics.HasError() {
+		return
+	}
+	// Outlets no longer declared are reset. Without this the plan is empty.
+	var outlets types.List
+	var ports devicePorts
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("outlet_overrides"), &outlets)...)
+	resp.Diagnostics.Append(ports.readOutlets(ctx, req.Private)...)
+	if outlets.IsNull() && len(ports.outlets) > 0 {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("outlet_overrides"),
+			types.ListUnknown(types.ObjectType{AttrTypes: outletOverrideAttrTypes()}))...)
+	}
 }
 
 func deviceRadiosHold(configured, held types.List) bool {
@@ -300,7 +314,49 @@ func (r *deviceKitResource) Read(
 ) {
 	mirror, diags := req.Private.GetKey(ctx, devicePortsKey)
 	resp.Diagnostics.Append(diags...)
-	r.Resource.Read(context.WithValue(ctx, devicePortsContext{}, &devicePorts{mirror: len(mirror) > 0}), req, resp)
+	ports := &devicePorts{mirror: len(mirror) > 0}
+	resp.Diagnostics.Append(ports.readOutlets(ctx, req.Private)...)
+	r.Resource.Read(context.WithValue(ctx, devicePortsContext{}, ports), req, resp)
+}
+
+// readOutlets and keepOutlets carry the declared outlets over in private state.
+func (p *devicePorts) readOutlets(ctx context.Context, private interface {
+	GetKey(ctx context.Context, key string) ([]byte, diag.Diagnostics)
+},
+) diag.Diagnostics {
+	stored, diags := private.GetKey(ctx, deviceOutletsKey)
+	if len(stored) > 0 && json.Unmarshal(stored, &p.outlets) != nil {
+		p.outlets = nil
+	}
+	return diags
+}
+
+func (p *devicePorts) keepOutlets(ctx context.Context, private interface {
+	GetKey(ctx context.Context, key string) ([]byte, diag.Diagnostics)
+	SetKey(ctx context.Context, key string, value []byte) diag.Diagnostics
+},
+) diag.Diagnostics {
+	var stored []byte
+	if p.outlets != nil {
+		stored, _ = json.Marshal(p.outlets)
+	}
+	held, diags := private.GetKey(ctx, deviceOutletsKey)
+	if diags.HasError() || bytes.Equal(held, stored) {
+		return diags
+	}
+	return private.SetKey(ctx, deviceOutletsKey, stored)
+}
+
+func (r *deviceKitResource) Create(
+	ctx context.Context,
+	req resource.CreateRequest,
+	resp *resource.CreateResponse,
+) {
+	ports := &devicePorts{}
+	r.Resource.Create(context.WithValue(ctx, devicePortsContext{}, ports), req, resp)
+	if !resp.Diagnostics.HasError() {
+		resp.Diagnostics.Append(ports.keepOutlets(ctx, resp.Private)...)
+	}
 }
 
 func (r *deviceKitResource) Update(
@@ -314,8 +370,13 @@ func (r *deviceKitResource) Update(
 	if ports.imported && json.Unmarshal(mirror, &ports.applied) != nil {
 		ports.applied = nil // only imported so far
 	}
+	resp.Diagnostics.Append(ports.readOutlets(ctx, req.Private)...)
 	r.Resource.Update(context.WithValue(ctx, devicePortsContext{}, ports), req, resp)
-	if !ports.imported || resp.Diagnostics.HasError() {
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(ports.keepOutlets(ctx, resp.Private)...)
+	if !ports.imported {
 		return
 	}
 	var applied []byte

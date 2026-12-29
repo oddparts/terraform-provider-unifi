@@ -412,11 +412,62 @@ func TestDeviceOutletKeepsItsOwnRelay(t *testing.T) {
 	}
 }
 
+// Outlet 2 is on the PDU, off, and in no configuration.
+func TestDeviceOutletsMergeByIndex(t *testing.T) {
+	other := map[string]any{"index": 2.0, "name": "router", "relay_state": false, "future_key": "kept"}
+	pdu := func() []*wireCollection {
+		return deviceStored("default", map[string]any{"outlet_overrides": []any{
+			map[string]any{"index": 1.0, "relay_state": true}, other,
+		}})
+	}
+	outlets := func(outlets ...any) map[string]any {
+		return deviceWith(map[string]any{"outlet_overrides": outlets})
+	}
+	one := map[string]any{"index": 1, "name": "modem", "relay_state": false}
+	stored := map[string]any{"index": 1.0, "name": "modem", "relay_state": false}
+	three := map[string]any{"index": 3, "name": "lamp"}
+	for name, start := range map[string]func(r *wireResource){
+		"created": func(*wireResource) {}, "imported": func(r *wireResource) { r.importID(t, deviceID) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			collections := pdu()
+			r := newWireResource(t, newWireController(t, collections...).url, "unifi_device")
+			device := collections[0].docs[0]
+			requireStored := func(want ...any) {
+				t.Helper()
+				if !reflect.DeepEqual(device["outlet_overrides"], want) {
+					t.Errorf("the device holds %v, want %v", device["outlet_overrides"], want)
+				}
+			}
+			start(r)
+			r.apply(t, outlets(one, three))
+			requireStored(stored, other, map[string]any{"index": 3.0, "name": "lamp"})
+			r.requireNoChanges(t, outlets(one, three))
+			r.apply(t, outlets(one))
+			requireStored(stored, other)
+
+			device["outlet_overrides"] = []any{other}
+			r.refresh(t)
+			requireChangeOf(t, r.changes(t, outlets(one)), "outlet_overrides")
+			r.apply(t, outlets(one))
+			requireStored(other, stored)
+
+			requireChangeOf(t, r.changes(t, deviceWith(nil)), "outlet_overrides")
+			r.apply(t, deviceWith(nil))
+			requireStored(other)
+			r.requireNoChanges(t, deviceWith(nil))
+			r.apply(t, deviceWith(map[string]any{"name": "rack"}))
+			requireStored(other)
+		})
+	}
+}
+
 // Blocks that cannot be told apart, or that name no radio, fail the plan.
 func TestDeviceAmbiguousBlocksAreRefused(t *testing.T) {
 	r := newWireResource(t, newWireController(t).url, "unifi_device")
 	for want, config := range map[string]map[string]any{
 		"index = 2":            deviceDeclaring(portBlock(2, "first"), portBlock(2, "second")),
+		"index = 3":            deviceWith(map[string]any{"outlet_overrides": []any{deviceOutlet(3, "first", true), deviceOutlet(3, "second", true)}}),
 		`name = "wifi0"`:       deviceRadios(map[string]any{"name": "wifi0", "channel": "1"}, map[string]any{"name": "wifi0", "ht": 20}),
 		"Radio Without A Name": deviceRadios(map[string]any{"radio": "ng", "channel": "6"}),
 	} {

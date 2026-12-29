@@ -138,8 +138,14 @@ func TestDeviceUpdateReturnsThePlannedNestedBlocks(t *testing.T) {
 		identity := tfsdk.ResourceIdentity{Schema: identityResp.IdentitySchema}
 		identity.Raw = tftypes.NewValue(identityResp.IdentitySchema.Type().TerraformType(ctx), nil)
 		updated := &fwresource.UpdateResponse{State: state, Identity: &identity}
+		// The outlets in the plan are computed, not configured.
+		config := tfsdk.Plan{Schema: plan.Schema, Raw: plan.Raw.Copy()}
+		if diags := config.SetAttribute(ctx, path.Root("outlet_overrides"),
+			types.ListNull(types.ObjectType{AttrTypes: outletOverrideAttrTypes()})); diags.HasError() {
+			t.Fatalf("%s: set the configuration: %v", step.name, diags)
+		}
 		r.Update(ctx, fwresource.UpdateRequest{
-			State: state, Plan: plan, Config: tfsdk.Config(plan),
+			State: state, Plan: plan, Config: tfsdk.Config(config),
 		}, updated)
 		if updated.Diagnostics.HasError() {
 			t.Fatalf("%s: Update: %v", step.name, updated.Diagnostics)

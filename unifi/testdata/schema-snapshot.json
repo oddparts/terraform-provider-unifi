@@ -1780,7 +1780,7 @@
           "nesting_mode": "list",
           "optional": true,
           "computed": true,
-          "description": "Outlet configuration overrides.",
+          "description": "Settings of single outlets of a PDU. Only the outlets and settings you list are written, and the others keep theirs. Taking an outlet out of the list, or removing the attribute, resets the outlets an earlier apply declared: they lose their name and turn on. An empty list resets every outlet. Left out from the start, it shows every outlet of the device.",
           "description_kind": "plain",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
