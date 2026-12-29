@@ -33,17 +33,19 @@ type trafficRouteKitModel struct {
 // over these with resourcekit.Override.
 func trafficRouteGenFields() []resourcekit.Field[trafficRouteKitModel, ui.TrafficRoute] {
 	return []resourcekit.Field[trafficRouteKitModel, ui.TrafficRoute]{
-		resourcekit.StringField[trafficRouteKitModel, ui.TrafficRoute]{
-			Wire:  "description",
-			Model: func(m *trafficRouteKitModel) *types.String { return &m.Description },
-			SDK:   func(s *ui.TrafficRoute) *string { return &s.Description },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[trafficRouteKitModel, ui.TrafficRoute]{
-			Wire:  "enabled",
-			Model: func(m *trafficRouteKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.TrafficRoute) *bool { return &s.Enabled },
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[trafficRouteKitModel, ui.TrafficRoute]{
+				Wire:  "description",
+				Model: func(m *trafficRouteKitModel) *types.String { return &m.Description },
+				SDK:   func(s *ui.TrafficRoute) *string { return &s.Description },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.TrafficRoutePatch) *ui.Opt[string] { return &p.Description }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.BoolField[trafficRouteKitModel, ui.TrafficRoute]{
+				Wire:  "enabled",
+				Model: func(m *trafficRouteKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.TrafficRoute) *bool { return &s.Enabled },
+			}, func(p *ui.TrafficRoutePatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.ReadOnly[trafficRouteKitModel, ui.TrafficRoute](
 			resourcekit.StringField[trafficRouteKitModel, ui.TrafficRoute]{
 				Wire:  "hidden_id",
@@ -51,11 +53,12 @@ func trafficRouteGenFields() []resourcekit.Field[trafficRouteKitModel, ui.Traffi
 				SDK:   func(s *ui.TrafficRoute) *string { return &s.HiddenID },
 				Elide: resourcekit.KeepZero,
 			}),
-		resourcekit.BoolField[trafficRouteKitModel, ui.TrafficRoute]{
-			Wire:  "kill_switch_enabled",
-			Model: func(m *trafficRouteKitModel) *types.Bool { return &m.KillSwitchEnabled },
-			SDK:   func(s *ui.TrafficRoute) *bool { return &s.KillSwitchEnabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[trafficRouteKitModel, ui.TrafficRoute]{
+				Wire:  "kill_switch_enabled",
+				Model: func(m *trafficRouteKitModel) *types.Bool { return &m.KillSwitchEnabled },
+				SDK:   func(s *ui.TrafficRoute) *bool { return &s.KillSwitchEnabled },
+			}, func(p *ui.TrafficRoutePatch) *ui.Opt[bool] { return &p.KillSwitchEnabled }),
 		resourcekit.ReadOnly[trafficRouteKitModel, ui.TrafficRoute](
 			resourcekit.StringField[trafficRouteKitModel, ui.TrafficRoute]{
 				Wire:  "origin_id",

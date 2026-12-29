@@ -43,6 +43,7 @@ func (r *trafficRouteKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = trafficRouteKitBackend(client.ApiClient)
+	r.Spec.Patch = trafficRoutePatchBackend(client.ApiClient)
 	// Prefetch is bound here, not in the spec, because it needs the client and
 	// the spec is built before one exists (Backend, above, is bound the same way).
 	r.Spec.Prefetch = trafficRoutePrefetchWANID(client.ApiClient)

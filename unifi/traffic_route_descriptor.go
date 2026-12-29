@@ -2,8 +2,10 @@ package unifi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -83,33 +85,15 @@ func (m destinationModel) AttributeTypes() map[string]attr.Type {
 	}
 }
 
-// trafficRouteKitSpec is the whole of what varies.
-//
-// matching_target defaults to INTERNET and target_devices to a single
-// ALL_CLIENTS entry in New, so a route naming neither destination nor source
-// still says "all traffic, all clients." Seeding alone isn't enough to reach
-// the controller though: ScatteredObjectField writes nothing when its model
-// value is null, so both names also need AlwaysWire to travel.
-//
-// network_id is AlwaysWire for a different reason: it's Optional+Computed, so
-// a plan that omits it holds unknown and SetInPlan has nothing to send.
-// BeforeSend fills it from Prefetch's inventory when left empty.
 func trafficRouteKitSpec() resourcekit.Spec[trafficRouteKitModel, ui.TrafficRoute] {
 	return resourcekit.Spec[trafficRouteKitModel, ui.TrafficRoute]{
+		Patch:    trafficRoutePatchBackend(nil),
 		TypeName: "traffic_route",
 		Subject:  "Traffic Route",
-		New: func() *ui.TrafficRoute {
-			return &ui.TrafficRoute{
-				MatchingTarget: "INTERNET",
-				TargetDevices:  []ui.TrafficRouteTargetDevices{{Type: trafficRouteAllClients}},
-			}
-		},
 		ID:       func(m *trafficRouteKitModel) *types.String { return &m.ID },
 		Site:     func(m *trafficRouteKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *trafficRouteKitModel) *timeouts.Value { return &m.Timeouts },
 		// Prefetch is bound in Configure, where the client exists.
-		BeforeSend: trafficRouteBeforeSend,
-		AlwaysWire: []string{"matching_target", "target_devices", "network_id"},
 		Fields: resourcekit.Override(trafficRouteGenFields(), []resourcekit.Field[trafficRouteKitModel, ui.TrafficRoute]{
 			// Computed-only: go-unifi publishes no write evidence for it.
 			resourcekit.ReadOnly[trafficRouteKitModel, ui.TrafficRoute](
@@ -126,13 +110,12 @@ func trafficRouteKitSpec() resourcekit.Spec[trafficRouteKitModel, ui.TrafficRout
 					},
 					Elide: resourcekit.KeepZero,
 				}),
-			resourcekit.StringField[trafficRouteKitModel, ui.TrafficRoute]{
-				Wire:  "network_id",
-				Model: func(m *trafficRouteKitModel) *types.String { return &m.NetworkID },
-				SDK:   func(s *ui.TrafficRoute) *string { return &s.NetworkID },
-				Elide: resourcekit.KeepZero,
+			resourcekit.CustomField[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRoutePatch]{
+				Wires: []string{"network_id"},
+				Write: trafficRouteWriteNetwork,
+				Read:  trafficRouteReadNetwork,
 			},
-			resourcekit.StringLikeField[trafficRouteKitModel, ui.TrafficRoute, iptypes.IPAddress]{
+			resourcekit.Patched(resourcekit.StringLikeField[trafficRouteKitModel, ui.TrafficRoute, iptypes.IPAddress]{
 				Wire:  "next_hop",
 				Model: func(m *trafficRouteKitModel) *iptypes.IPAddress { return &m.NextHop },
 				SDK:   func(s *ui.TrafficRoute) *string { return &s.NextHop },
@@ -140,40 +123,16 @@ func trafficRouteKitSpec() resourcekit.Spec[trafficRouteKitModel, ui.TrafficRout
 					return iptypes.IPAddress{StringValue: v}
 				},
 				Elide: resourcekit.NullZero,
+			}, func(p *ui.TrafficRoutePatch) *ui.Opt[string] { return &p.NextHop }, resourcekit.ClearDelete),
+			resourcekit.CustomField[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRoutePatch]{
+				Wires: []string{"domains", "regions", "ip_addresses", "ip_ranges", "matching_target"},
+				Write: trafficRouteWriteDestination,
+				Read:  trafficRouteReadDestination,
 			},
-			// destination spans five wires and the fifth is a discriminator:
-			// domains, regions, ip_addresses and ip_ranges hold the values, and
-			// matching_target says which one the controller reads -- omitting
-			// it on a change would leave the route matching nothing. If a
-			// practitioner fills in two members, ip beats region beats domain
-			// (branch order below); that precedence is preserved intentionally.
-			resourcekit.ScatteredObjectField[trafficRouteKitModel, ui.TrafficRoute]{
-				Wires: []string{
-					"domains",
-					"regions",
-					"ip_addresses",
-					"ip_ranges",
-					"matching_target",
-				},
-				Model:     func(m *trafficRouteKitModel) *types.Object { return &m.Destination },
-				AttrTypes: destinationModel{}.AttributeTypes(),
-				Elide:     resourcekit.NullZero,
-				Encode:    trafficRouteDestinationToAPI,
-				Decode:    trafficRouteDestinationFromAPI,
-			},
-			// source scatters across exactly one wire: ObjectListField needs a
-			// list on the model (target_devices is one object), and
-			// ObjectField needs an SDK struct per model object (there is no
-			// TrafficRouteSource). This kind is about a model object with no
-			// SDK object to correspond to; how many wires it lands on is
-			// incidental.
-			resourcekit.ScatteredObjectField[trafficRouteKitModel, ui.TrafficRoute]{
-				Wires:     []string{"target_devices"},
-				Model:     func(m *trafficRouteKitModel) *types.Object { return &m.Source },
-				AttrTypes: sourceModel{}.AttributeTypes(),
-				Elide:     resourcekit.NullZero,
-				Encode:    trafficRouteSourceToAPI,
-				Decode:    trafficRouteSourceDecode,
+			resourcekit.CustomField[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRoutePatch]{
+				Wires: []string{"target_devices"},
+				Write: trafficRouteWriteSource,
+				Read:  trafficRouteReadSource,
 			},
 		}),
 		// The identity accessors are seeded here rather than left to Configure,
@@ -187,49 +146,151 @@ func trafficRouteKitSpec() resourcekit.Spec[trafficRouteKitModel, ui.TrafficRout
 	}
 }
 
+// trafficRouteWriteNetwork names the primary WAN when no network is planned.
+func trafficRouteWriteNetwork(
+	ctx context.Context, c resourcekit.Change[trafficRouteKitModel], p *ui.TrafficRoutePatch,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+	id := c.Next.NetworkID.ValueString()
+	if id == "" {
+		found, err := trafficRouteDefaultWAN(ctx, c.Prefetched)
+		if err != nil {
+			diags.AddError("Error Finding Default WAN Network", resourcekit.DiagErrorText(err))
+			return diags
+		}
+		id = found
+	}
+	p.NetworkID = ui.Set(id)
+	return diags
+}
+
+// trafficRouteReadNetwork keeps an empty network_id while the route still goes
+// out of the WAN the empty value stands for.
+func trafficRouteReadNetwork(
+	ctx context.Context, sdk *ui.TrafficRoute, in resourcekit.Received[trafficRouteKitModel], m *trafficRouteKitModel,
+) diag.Diagnostics {
+	m.NetworkID = types.StringValue(sdk.NetworkID)
+	known := in.Known.NetworkID
+	if known.IsNull() || known.IsUnknown() || known.ValueString() != "" {
+		return nil
+	}
+	if id, err := trafficRouteDefaultWAN(ctx, in.Prefetched); err == nil && id == sdk.NetworkID {
+		m.NetworkID = known
+	}
+	return nil
+}
+
+func trafficRouteDefaultWAN(ctx context.Context, prefetched any) (string, error) {
+	lookup, ok := prefetched.(func(context.Context) (string, error))
+	if !ok {
+		return "", errors.New("the traffic_route resource was configured without a network lookup")
+	}
+	return lookup(ctx)
+}
+
+// trafficRouteWriteDestination writes all four lists, so that the kinds the
+// destination does not use are emptied: the controller refuses an update that
+// lacks one. If several kinds are configured, ip outranks region, and region
+// outranks domain.
+func trafficRouteWriteDestination(
+	ctx context.Context, c resourcekit.Change[trafficRouteKitModel], p *ui.TrafficRoutePatch,
+) diag.Diagnostics {
+	route, diags := trafficRouteDestination(ctx, c.Next.Destination)
+	if diags.HasError() {
+		return diags
+	}
+	p.MatchingTarget = ui.Set(route.MatchingTarget)
+	if c.Next.Destination.IsNull() && (c.Prior == nil || c.Prior.Destination.IsNull()) {
+		return diags
+	}
+	p.Domains = ui.SetSlice(route.Domains)
+	p.Regions = ui.SetSlice(route.Regions)
+	p.IPAddresses = ui.SetSlice(route.IPAddresses)
+	p.IPRanges = ui.SetSlice(route.IPRanges)
+	return diags
+}
+
+// trafficRouteReadDestination keeps the configured form when it means what the
+// controller reports: the wire has no order between addresses and ranges, and
+// no spaces in a range.
+func trafficRouteReadDestination(
+	ctx context.Context, sdk *ui.TrafficRoute, in resourcekit.Received[trafficRouteKitModel], m *trafficRouteKitModel,
+) diag.Diagnostics {
+	answer, diags := trafficRouteDestinationFromAPI(ctx, sdk)
+	m.Destination = answer
+	known := in.Known.Destination
+	if known.IsNull() || known.IsUnknown() || trafficRouteRangeHasPorts(ctx, known) {
+		return diags
+	}
+	sent, d := trafficRouteDestination(ctx, known)
+	if d.HasError() {
+		return diags
+	}
+	if same, d := trafficRouteDestinationFromAPI(ctx, sent); !d.HasError() && same.Equal(answer) {
+		m.Destination = known
+	}
+	return diags
+}
+
+// trafficRouteRangeHasPorts reports ports on an address range, which the wire
+// cannot hold.
+func trafficRouteRangeHasPorts(ctx context.Context, destination types.Object) bool {
+	var dest destinationModel
+	var ips []destinationIPModel
+	if destination.As(ctx, &dest, basetypes.ObjectAsOptions{}).HasError() || dest.IP.ElementsAs(ctx, &ips, false).HasError() {
+		return false
+	}
+	return slices.ContainsFunc(ips, func(ip destinationIPModel) bool {
+		return strings.Contains(ip.Address.ValueString(), "-") && len(ip.Ports.Elements()) > 0
+	})
+}
+
+func trafficRouteWriteSource(
+	ctx context.Context, c resourcekit.Change[trafficRouteKitModel], p *ui.TrafficRoutePatch,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if devices, ok := trafficRouteTargetDevicesToAPI(ctx, &diags, c.Next.Source); ok {
+		p.TargetDevices = ui.SetSlice(devices)
+	}
+	return diags
+}
+
+// trafficRouteReadSource keeps a configured source that names nobody, which the
+// controller stores as every client.
+func trafficRouteReadSource(
+	ctx context.Context, sdk *ui.TrafficRoute, in resourcekit.Received[trafficRouteKitModel], m *trafficRouteKitModel,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+	m.Source = trafficRouteSourceFromAPI(ctx, &diags, sdk)
+	known := in.Known.Source
+	if known.IsNull() || known.IsUnknown() {
+		return diags
+	}
+	var d diag.Diagnostics
+	devices, ok := trafficRouteTargetDevicesToAPI(ctx, &d, known)
+	if ok && trafficRouteSourceFromAPI(ctx, &d, &ui.TrafficRoute{TargetDevices: devices}).Equal(m.Source) {
+		m.Source = known
+	}
+	return diags
+}
+
 // trafficRouteAllClients is the target_devices entry meaning "every client",
 // which is what an absent source means.
 const trafficRouteAllClients = "ALL_CLIENTS"
 
-// trafficRouteSourceToAPI is the source object's Encode half: two model lists
-// partitioned into the one observed array.
-func trafficRouteSourceToAPI(
-	ctx context.Context,
-	object types.Object,
-	sdk *ui.TrafficRoute,
-) diag.Diagnostics {
+// trafficRouteDestination spreads the object's three members over the four
+// arrays and sets the discriminator. No destination is all traffic.
+func trafficRouteDestination(ctx context.Context, object types.Object) (*ui.TrafficRoute, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	devices, ok := trafficRouteTargetDevicesToAPI(ctx, &diags, object)
-	if !ok {
-		return diags
+	route := &ui.TrafficRoute{MatchingTarget: "INTERNET"}
+	if object.IsNull() || object.IsUnknown() {
+		return route, diags
 	}
-	sdk.TargetDevices = devices
-	return diags
-}
-
-// trafficRouteSourceDecode is its counterpart, splitting the array back out.
-func trafficRouteSourceDecode(
-	ctx context.Context,
-	sdk *ui.TrafficRoute,
-	_ types.Object,
-) (types.Object, diag.Diagnostics) {
-	var diags diag.Diagnostics
-	return trafficRouteSourceFromAPI(ctx, &diags, sdk), diags
-}
-
-// trafficRouteDestinationToAPI writes the object's three members onto the four
-// arrays and sets the discriminator.
-func trafficRouteDestinationToAPI(
-	ctx context.Context,
-	object types.Object,
-	route *ui.TrafficRoute,
-) diag.Diagnostics {
-	var diags diag.Diagnostics
 
 	var dest destinationModel
 	diags.Append(object.As(ctx, &dest, basetypes.ObjectAsOptions{})...)
 	if diags.HasError() {
-		return diags
+		return route, diags
 	}
 
 	if !dest.Domain.IsNull() && !dest.Domain.IsUnknown() {
@@ -237,7 +298,7 @@ func trafficRouteDestinationToAPI(
 		var domains []string
 		diags.Append(dest.Domain.ElementsAs(ctx, &domains, false)...)
 		if diags.HasError() {
-			return diags
+			return route, diags
 		}
 		route.Domains = make([]ui.TrafficRouteDomains, len(domains))
 		for i, d := range domains {
@@ -257,17 +318,17 @@ func trafficRouteDestinationToAPI(
 		var ips []destinationIPModel
 		diags.Append(dest.IP.ElementsAs(ctx, &ips, false)...)
 		if diags.HasError() {
-			return diags
+			return route, diags
 		}
 		addresses, ranges, ok := trafficRouteDestinationIPToAPI(ctx, &diags, ips)
 		if !ok {
-			return diags
+			return route, diags
 		}
 		route.IPAddresses = append(route.IPAddresses, addresses...)
 		route.IPRanges = append(route.IPRanges, ranges...)
 	}
 
-	return diags
+	return route, diags
 }
 
 // trafficRouteDestinationIPToAPI splits destination.ip into the two observed
@@ -404,7 +465,6 @@ func trafficRouteTargetDevicesToAPI(
 func trafficRouteDestinationFromAPI(
 	ctx context.Context,
 	route *ui.TrafficRoute,
-	_ types.Object,
 ) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
@@ -591,39 +651,6 @@ func trafficRoutePrefetchWANID(
 	}
 }
 
-// trafficRouteBeforeSend fills network_id from the primary WAN when the
-// encoded object left it empty. Reads sdk, not the model: network_id is
-// Optional+Computed, so an omitted plan holds the prior value, not null --
-// checking the model would re-derive a network_id the practitioner had
-// pinned.
-func trafficRouteBeforeSend(
-	ctx context.Context,
-	_, _ *trafficRouteKitModel,
-	_ trafficRouteKitModel,
-	sdk *ui.TrafficRoute,
-	prefetched any,
-) diag.Diagnostics {
-	var diags diag.Diagnostics
-	if sdk.NetworkID != "" {
-		return diags
-	}
-	lookup, ok := prefetched.(func(context.Context) (string, error))
-	if !ok {
-		diags.AddError(
-			"Error Finding Default WAN Network",
-			"the traffic_route resource was configured without a network lookup",
-		)
-		return diags
-	}
-	id, err := lookup(ctx)
-	if err != nil {
-		diags.AddError("Error Finding Default WAN Network", resourcekit.DiagErrorText(err))
-		return diags
-	}
-	sdk.NetworkID = id
-	return diags
-}
-
 func trafficRouteKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
 		Resource: resource_traffic_route.TrafficRouteResourceSchema,
@@ -651,14 +678,8 @@ func trafficRouteKitList() resourcekit.ListSpec[ui.TrafficRoute] {
 
 func trafficRouteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.TrafficRoute] {
 	return resourcekit.Backend[ui.TrafficRoute]{
-		Create: func(ctx context.Context, site string, in *ui.TrafficRoute) (*ui.TrafficRoute, error) {
-			return client.CreateTrafficRoute(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.TrafficRoute, error) {
 			return client.GetTrafficRoute(ctx, site, id)
-		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.TrafficRoute, fields ...string) (*ui.TrafficRoute, error) {
-			return client.UpdateTrafficRouteFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteTrafficRoute(ctx, site, id)
@@ -669,4 +690,35 @@ func trafficRouteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Traffic
 		GetID: func(s *ui.TrafficRoute) string { return s.ID },
 		SetID: func(s *ui.TrafficRoute, id string) { s.ID = id },
 	}
+}
+
+func trafficRoutePatchBackend(client *ui.ApiClient) resourcekit.Patcher[trafficRouteKitModel, ui.TrafficRoute] {
+	return resourcekit.PatchBackend[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRoutePatch]{
+		Create: resourcekit.CreateFrom[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRoutePatch](client.CreateTrafficRoute),
+		Patch: func(ctx context.Context, site, id string, p *ui.TrafficRoutePatch) (*ui.TrafficRoute, error) {
+			if domains, _ := p.Domains.Get(); len(domains) > 0 {
+				stored, err := client.GetTrafficRoute(ctx, site, id)
+				if err != nil {
+					return nil, err
+				}
+				p.Domains = ui.SetSlice(trafficRouteKeepDomainPorts(domains, stored.Domains))
+			}
+			return client.PatchTrafficRoute(ctx, site, id, p)
+		},
+	}
+}
+
+// trafficRouteKeepDomainPorts carries over the ports of each domain that
+// stays: the resource has no attribute for them, and the array is replaced
+// whole.
+func trafficRouteKeepDomainPorts(planned, stored []ui.TrafficRouteDomains) []ui.TrafficRouteDomains {
+	held := map[string]ui.TrafficRouteDomains{}
+	for _, domain := range stored {
+		held[domain.Domain] = domain
+	}
+	kept := slices.Clone(planned)
+	for i, domain := range kept {
+		kept[i].Ports, kept[i].PortRanges = held[domain.Domain].Ports, held[domain.Domain].PortRanges
+	}
+	return kept
 }

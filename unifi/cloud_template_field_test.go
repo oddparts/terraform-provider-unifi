@@ -62,18 +62,15 @@ func cloudTemplateSurfaces() map[string]cloudTemplateCase {
 			spec := trafficRouteKitSpec()
 			tmpl := ui.TrafficRouteCloudTemplate(populatedCloudTemplate)
 			var model trafficRouteKitModel
-			if diags := spec.ToModel(ctx, &ui.TrafficRoute{ID: "x", CloudTemplate: &tmpl}, &model, "default"); diags.HasError() {
+			if diags := spec.ToModel(ctx, &ui.TrafficRoute{ID: "x", NetworkID: "n", CloudTemplate: &tmpl}, &model, "default"); diags.HasError() {
 				t.Fatalf("ToModel() errors: %v", diags)
 			}
-			sdk, diags := spec.ToSDK(ctx, &model)
+			body, diags := spec.PatchBody(ctx, &model, nil)
 			if diags.HasError() {
-				t.Fatalf("ToSDK() errors: %v", diags)
+				t.Fatalf("PatchBody() errors: %v", diags)
 			}
-			mask, err := spec.WireFields(&model)
-			if err != nil {
-				t.Fatal(err)
-			}
-			return model.CloudTemplate, mask, sdk.CloudTemplate != nil
+			_, sent := body["cloud_template"]
+			return model.CloudTemplate, slices.Collect(maps.Keys(body)), sent
 		}},
 		"content_filtering": {read: func(t *testing.T) (types.Object, []string, bool) {
 			ctx := context.Background()

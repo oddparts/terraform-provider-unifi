@@ -140,18 +140,11 @@ func trafficRouteSourceSteps() []wireStep {
 	}
 }
 
-const (
-	trafficRouteKeepsRemoved = "removing an optional attribute leaves its value on the controller"
-	trafficRouteKeepsKind    = "swapping one kind of destination for another sends both, and an address or a region outranks the new one"
-	trafficRouteEmptyIsNull  = "an empty string, list or block reads back as null, so the next plan sets it again"
-	trafficRouteReordered    = "addresses read back before ranges and ports before port ranges, whatever the configuration says"
-	trafficRouteRangeSpaces  = "spaces around the hyphen of a range are lost, so the next plan sets them again"
-	trafficRouteRangePorts   = "ports of an address range are never sent"
-)
+const trafficRouteRangePorts = "ports of an address range are never sent"
 
 func trafficRouteScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
-		"traffic_route":           {trafficRouteSteps(), map[string]string{"every false": trafficRouteKeepsRemoved}},
+		"traffic_route":           {steps: trafficRouteSteps()},
 		"traffic_route_addresses": {steps: trafficRouteAddressSteps()},
 		"traffic_route_domains": {steps: []wireStep{
 			{"create", trafficRouteToDomains("example.com", "example.net")}, {"fewer", trafficRouteToDomains("example.net")},
@@ -159,14 +152,9 @@ func trafficRouteScenarios() map[string]wireScenario {
 		"traffic_route_regions": {steps: []wireStep{
 			{"create", trafficRouteToRegions("NL", "DE")}, {"fewer", trafficRouteToRegions("DE")},
 		}},
-		"traffic_route_swap": {trafficRouteSwapSteps(), map[string]string{
-			"to a region": trafficRouteKeepsKind, "to an address": trafficRouteKeepsKind, "back to the domain": trafficRouteKeepsKind,
-		}},
-		"traffic_route_source": {trafficRouteSourceSteps(), map[string]string{"to clients": trafficRouteKeepsRemoved}},
-		"traffic_route_empty": {trafficRouteEmptySteps(), map[string]string{
-			"create with empty strings": trafficRouteEmptyIsNull, "no domain": trafficRouteEmptyIsNull, "no region": trafficRouteEmptyIsNull,
-			"no address": trafficRouteEmptyIsNull, "no source": trafficRouteEmptyIsNull, "empty members": trafficRouteEmptyIsNull,
-		}},
+		"traffic_route_swap":        {steps: trafficRouteSwapSteps()},
+		"traffic_route_source":      {steps: trafficRouteSourceSteps()},
+		"traffic_route_empty":       {steps: trafficRouteEmptySteps()},
 		"traffic_route_create_full": {steps: []wireStep{{"create", trafficRouteSteps()[2].config}}},
 		"traffic_route_site": {steps: []wireStep{
 			{"create in another site", map[string]any{"site": "branch", "network_id": trafficRouteTunnel}},
@@ -199,28 +187,28 @@ func TestTrafficRouteTraps(t *testing.T) {
 	full, bare := trafficRouteSteps()[2].config, map[string]any{"network_id": trafficRouteTunnel}
 	domains := trafficRouteToDomains("example.com")
 	runWireTraps(t, "unifi_traffic_route", trafficRouteCollections, map[string]wireTrap{
-		"addresses to a domain":   {trafficRouteKeepsKind, pair(trafficRouteAddressSteps()[0].config, domains)},
-		"domain to a region":      {trafficRouteKeepsKind, pair(domains, trafficRouteToRegions("NL"))},
-		"networks to clients":     {trafficRouteKeepsRemoved, pair(trafficRouteSourceSteps()[0].config, trafficRouteSourceSteps()[1].config)},
-		"destination removed":     {trafficRouteKeepsRemoved, pair(domains, merged(domains, map[string]any{"destination": nil}))},
-		"source removed":          {trafficRouteKeepsRemoved, pair(trafficRouteSourceSteps()[0].config, trafficRouteFrom(nil))},
-		"next hop removed":        {trafficRouteKeepsRemoved, pair(full, merged(full, map[string]any{"next_hop": nil}))},
-		"description removed":     {trafficRouteKeepsRemoved, pair(full, merged(full, map[string]any{"description": nil}))},
-		"description emptied":     {trafficRouteEmptyIsNull, pair(full, merged(full, map[string]any{"description": ""}))},
-		"network emptied":         {trafficRouteEmptyIsNull, pair(bare, map[string]any{"network_id": ""})},
-		"empty destination block": {trafficRouteEmptyIsNull, pair(bare, trafficRouteTo(map[string]any{}))},
-		"empty source block":      {trafficRouteEmptyIsNull, pair(bare, trafficRouteFrom(map[string]any{}))},
-		"no domain":               {trafficRouteEmptyIsNull, pair(domains, trafficRouteToDomains())},
-		"no region":               {trafficRouteEmptyIsNull, pair(bare, trafficRouteToRegions())},
-		"no address":              {trafficRouteEmptyIsNull, pair(bare, trafficRouteTo(map[string]any{"ip": []any{}}))},
-		"no port":                 {trafficRouteEmptyIsNull, pair(bare, trafficRouteTo(map[string]any{"ip": []any{map[string]any{"address": "10.20.0.1", "ports": []any{}}}}))},
-		"no source network":       {trafficRouteEmptyIsNull, pair(bare, trafficRouteFrom(map[string]any{"networks": []any{}}))},
-		"no source client":        {trafficRouteEmptyIsNull, pair(bare, trafficRouteFrom(map[string]any{"clients": []any{}}))},
-		"range before address": {trafficRouteReordered, pair(bare, trafficRouteTo(map[string]any{"ip": []any{
+		"addresses to a domain":   {configs: pair(trafficRouteAddressSteps()[0].config, domains)},
+		"domain to a region":      {configs: pair(domains, trafficRouteToRegions("NL"))},
+		"networks to clients":     {configs: pair(trafficRouteSourceSteps()[0].config, trafficRouteSourceSteps()[1].config)},
+		"destination removed":     {configs: pair(domains, merged(domains, map[string]any{"destination": nil}))},
+		"source removed":          {configs: pair(trafficRouteSourceSteps()[0].config, trafficRouteFrom(nil))},
+		"next hop removed":        {configs: pair(full, merged(full, map[string]any{"next_hop": nil}))},
+		"description removed":     {configs: pair(full, merged(full, map[string]any{"description": nil}))},
+		"description emptied":     {configs: pair(full, merged(full, map[string]any{"description": ""}))},
+		"network emptied":         {configs: pair(bare, map[string]any{"network_id": ""})},
+		"empty destination block": {configs: pair(bare, trafficRouteTo(map[string]any{}))},
+		"empty source block":      {configs: pair(bare, trafficRouteFrom(map[string]any{}))},
+		"no domain":               {configs: pair(domains, trafficRouteToDomains())},
+		"no region":               {configs: pair(bare, trafficRouteToRegions())},
+		"no address":              {configs: pair(bare, trafficRouteTo(map[string]any{"ip": []any{}}))},
+		"no port":                 {configs: pair(bare, trafficRouteTo(map[string]any{"ip": []any{map[string]any{"address": "10.20.0.1", "ports": []any{}}}}))},
+		"no source network":       {configs: pair(bare, trafficRouteFrom(map[string]any{"networks": []any{}}))},
+		"no source client":        {configs: pair(bare, trafficRouteFrom(map[string]any{"clients": []any{}}))},
+		"range before address": {configs: pair(bare, trafficRouteTo(map[string]any{"ip": []any{
 			trafficRouteIP("10.20.2.1-10.20.2.9"), trafficRouteIP("10.20.0.1"),
 		}}))},
-		"port range before port": {trafficRouteReordered, pair(bare, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.0.1", "8000-8080", "443")}}))},
-		"range with spaces":      {trafficRouteRangeSpaces, pair(bare, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.2.1 - 10.20.2.9")}}))},
+		"port range before port": {configs: pair(bare, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.0.1", "8000-8080", "443")}}))},
+		"range with spaces":      {configs: pair(bare, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.2.1 - 10.20.2.9")}}))},
 		"range with ports":       {trafficRouteRangePorts, pair(bare, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.2.1-10.20.2.9", "443")}}))},
 	})
 }
@@ -284,14 +272,13 @@ func TestTrafficRouteDroppedValueIsSeen(t *testing.T) {
 // A domain can carry ports of its own, which this resource has no attribute
 // for.
 func TestTrafficRouteKeepsDomainPorts(t *testing.T) {
-	skipKnown(t, "any update rewrites the domains without the ports they carry on the controller")
 	config := trafficRouteToDomains("example.com")
 	col, _, r := trafficRouteFixture(config).apply(t)
 	col.docs[0]["domains"] = []any{map[string]any{"domain": "example.com", "ports": []any{443}}}
 	r.requireNoChanges(t, config)
-	r.apply(t, merged(config, map[string]any{"enabled": false}))
+	r.apply(t, trafficRouteToDomains("example.net", "example.com"))
 	domains, _ := col.docs[0]["domains"].([]any)
-	if domain, _ := domains[0].(map[string]any); domain["ports"] == nil {
+	if domain, _ := domains[1].(map[string]any); domain["ports"] == nil {
 		t.Errorf("the update left %v", domains)
 	}
 }

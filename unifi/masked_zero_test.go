@@ -109,13 +109,12 @@ func descriptorsDeclaringScatteredObjectField(t *testing.T) []string {
 // take a generated value reports here rather than joining a silent list, and
 // is pinned below so a new one fails instead of going unnoticed.
 //
-// The walk below is a hand-picked list of six surfaces, checked against
-// the descriptor files themselves before walking anything, so a seventh
+// The walk below is a hand-picked list of five surfaces, checked against
+// the descriptor files themselves before walking anything, so a sixth
 // ScatteredObjectField fails here rather than shipping unmeasured.
 func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	wantScattered := []string{
 		"network_descriptor.go",
-		"traffic_route_descriptor.go",
 		"vpn_client_descriptor.go",
 		"vpn_server_descriptor.go",
 		"wan_descriptor.go",
@@ -186,25 +185,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 		}
 	}
 
-	for _, field := range trafficRouteKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[trafficRouteKitModel, ui.TrafficRoute])
-		if !ok {
-			continue
-		}
-		report, err := resourcekit.MaskedZeroProblems(t.Context(), scattered,
-			fullProbeObject(t, scattered.AttrTypes), nil)
-		if err != nil {
-			note("traffic_route/"+scattered.Wires[0], err)
-			continue
-		}
-		for _, problem := range report.Guarded {
-			t.Errorf("traffic_route: %s", problem)
-		}
-		for _, problem := range report.AlwaysAssigned {
-			t.Errorf("traffic_route: %s", problem)
-		}
-	}
-
 	for _, field := range wanKitSpec().Fields {
 		scattered, ok := field.(resourcekit.ScatteredObjectField[wanKitModel, ui.Network])
 		if !ok {
@@ -265,7 +245,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	// Pinned, so the silence is a measurement: each of these needs a fixture
 	// its members will accept before this check can say anything about it.
 	wantUnmeasured := []string{
-		"traffic_route/domains",
 		"vpn_client/x_wireguard_private_key",
 		// The wire's backing field is a *struct, which the sentinel probe
 		// cannot fill distinguishably; the field declares no conditional

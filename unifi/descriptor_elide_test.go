@@ -194,11 +194,6 @@ func TestEveryDescriptorAgreesWithItsSchemaAndItsSDK(t *testing.T) {
 				t.Error(problem)
 			}
 		},
-		// traffic_route's two ScatteredObjectFields are the reason WireNameProblems
-		// matters more here than anywhere else: destination puts FIVE names on
-		// the mask and one of them, matching_target, is spelled after nothing in
-		// the model. A typo there drops the discriminator and the route matches
-		// on whatever it matched on before.
 		"traffic_route": func(t *testing.T) {
 			for _, problem := range resourcekit.WireNameProblems(trafficRouteKitSpec()) {
 				t.Error(problem)

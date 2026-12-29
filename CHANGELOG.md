@@ -34,9 +34,27 @@ All notable changes to this project will be documented in this file.
   the controller is now shown as a change, and an import finds the key.
   With `pre_shared_key_wo`, the first apply after an import takes the key
   back out of state.
+- **The same now holds for `unifi_wlan_group`, `unifi_hotspot_op`,
+  `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dhcp_option`,
+  `unifi_client_qos_rate`, `unifi_firewall_group`, `unifi_firewall_rule`,
+  `unifi_hotspot_package`, `unifi_static_route`, `unifi_schedule_task`,
+  `unifi_dynamic_dns`, `unifi_radius_user` and `unifi_radius_profile`.**
+  Removing an optional attribute the provider cannot clear is reported the
+  same way, by name, where it failed with "Provider produced inconsistent
+  result".
+- **`unifi_traffic_route` now fails an update when the controller does not
+  keep a configured value**, as described above for `unifi_wlan`.
 
 ### 🔒 Fixed
 
+- **`unifi_traffic_route` can now change what it matches.** Going from one
+  kind of `destination` to another, or removing it, left the old one on the
+  controller, where an address or region outranked the new kind. A removed
+  `source` entry, `next_hop` or `description` stayed too.
+- **Updating `unifi_traffic_route` keeps the ports a domain has on the
+  controller**, which the resource has no attribute for.
+- **Empty strings, lists and blocks in `unifi_traffic_route`, ranges listed
+  before addresses, and spaces in a range no longer fail the apply.**
 - **`unifi_device` no longer crashes the provider over
   `lcm_idle_timeout`.** Setting it crashed, and so did any update of a
   device that reported one. Broken since v0.106.0.

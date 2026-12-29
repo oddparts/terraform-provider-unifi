@@ -36,11 +36,7 @@
         "body": {
           "_id": "000000000000000000000001",
           "description": "stream",
-          "domains": [
-            {
-              "domain": "example.com"
-            }
-          ],
+          "domains": [],
           "enabled": true,
           "ip_addresses": [],
           "ip_ranges": [],
@@ -70,11 +66,7 @@
         "body": {
           "_id": "000000000000000000000001",
           "description": "stream",
-          "domains": [
-            {
-              "domain": "example.com"
-            }
-          ],
+          "domains": [],
           "enabled": true,
           "ip_addresses": [
             {
@@ -90,9 +82,7 @@
           "matching_target": "IP",
           "network_id": "0000000000000000000000b2",
           "predefined": false,
-          "regions": [
-            "NL"
-          ],
+          "regions": [],
           "target_devices": [
             {
               "network_id": "",
@@ -118,23 +108,13 @@
             }
           ],
           "enabled": true,
-          "ip_addresses": [
-            {
-              "ip_or_subnet": "10.20.0.1",
-              "ip_version": "v4",
-              "ports": [
-                443
-              ]
-            }
-          ],
+          "ip_addresses": [],
           "ip_ranges": [],
           "kill_switch_enabled": false,
-          "matching_target": "IP",
+          "matching_target": "DOMAIN",
           "network_id": "0000000000000000000000b2",
           "predefined": false,
-          "regions": [
-            "NL"
-          ],
+          "regions": [],
           "target_devices": [
             {
               "network_id": "",

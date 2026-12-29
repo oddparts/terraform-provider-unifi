@@ -132,7 +132,7 @@ var surfaces = []surface{
 	{name: "site", schema: resource_site.SiteResourceSchema, handModel: true},
 	{name: "site_to_site_vpn", schema: resource_site_to_site_vpn.SiteToSiteVpnResourceSchema, handModel: true, patch: true, patchType: "ui.SiteVPNPatch"},
 	{name: "static_route", schema: resource_static_route.StaticRouteResourceSchema, patch: true},
-	{name: "traffic_route", schema: resource_traffic_route.TrafficRouteResourceSchema, handNested: true},
+	{name: "traffic_route", schema: resource_traffic_route.TrafficRouteResourceSchema, handNested: true, patch: true, replaces: true},
 	{name: "vpn_client", schema: resource_vpn_client.VpnClientResourceSchema, handNested: true},
 	{name: "vpn_server", schema: resource_vpn_server.VpnServerResourceSchema, handNested: true},
 	{name: "wan", schema: resource_wan.WanResourceSchema, handNested: true},

@@ -2,7 +2,7 @@
   "provider_filled_wires": [
     {
       "structural_name": "network_id",
-      "reason": "The controller refuses a create without network_id, but the provider supplies it: traffic_route_descriptor.go lists network_id in AlwaysWire and trafficRouteBeforeSend fills it from the site's primary WAN network (found by trafficRoutePrefetchWANID) whenever the encoded object left it empty, so a config may omit it and the attribute stays Optional+Computed."
+      "reason": "The controller refuses a create without network_id, but the provider supplies it: trafficRouteWriteNetwork in traffic_route_descriptor.go fills it from the site's primary WAN network (found by trafficRoutePrefetchWANID) whenever the plan names none, so a config may omit it and the attribute stays Optional+Computed."
     },
     {
       "structural_name": "target_devices",

@@ -2,10 +2,8 @@ package unifi
 
 import (
 	"context"
-	"fmt"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -355,6 +353,31 @@ resource "unifi_traffic_route" "test" {
 `
 }
 
+func TestAccTrafficRoute_destinationKind(t *testing.T) {
+	const address = "unifi_traffic_route.test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { preCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: testAccTrafficRouteConfig_ipAddresses()},
+			{
+				Config: testAccTrafficRouteConfig_updateStep1(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(address, "destination.domain.0", "before.example.com"),
+					resource.TestCheckNoResourceAttr(address, "destination.ip.#"),
+				),
+			},
+			{
+				Config: testAccTrafficRouteConfig_regions(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(address, "destination.region.#", "2"),
+					resource.TestCheckNoResourceAttr(address, "destination.domain.#"),
+				),
+			},
+		},
+	})
+}
+
 func TestAccTrafficRoute_regions(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
@@ -564,74 +587,6 @@ func Test_trafficRouteResource_IdentitySchema(t *testing.T) {
 	}
 }
 
-func Test_trafficRouteSpec_ToSDK(t *testing.T) {
-	ctx := context.Background()
-
-	t.Run("nil client causes error on network lookup", func(t *testing.T) {
-		// The empty-network_id case is BeforeSend's (Test_trafficRouteBeforeSend);
-		// ToSDK no longer reaches a client at all.
-		model := &trafficRouteKitModel{
-			Description:       types.StringValue("test-route"),
-			Enabled:           types.BoolValue(true),
-			KillSwitchEnabled: types.BoolValue(false),
-			NetworkID:         types.StringValue("some-network-id"),
-			Destination:       types.ObjectNull(destinationModel{}.AttributeTypes()),
-			Source:            types.ObjectNull(sourceModel{}.AttributeTypes()),
-		}
-		got, diags := trafficRouteKitSpec().ToSDK(ctx, model)
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if got == nil {
-			t.Fatal("expected non-nil result")
-		}
-		if got.Description != "test-route" {
-			t.Errorf("Description = %q, want test-route", got.Description)
-		}
-		if !got.Enabled {
-			t.Error("Enabled should be true")
-		}
-		if got.NetworkID != "some-network-id" {
-			t.Errorf("NetworkID = %q, want some-network-id", got.NetworkID)
-		}
-	})
-
-	t.Run("domain destination sets MatchingTarget", func(t *testing.T) {
-		domainList, d := types.ListValueFrom(ctx, types.StringType, []string{"example.com"})
-		if d.HasError() {
-			t.Fatalf("building domain list: %v", d)
-		}
-		dest := destinationModel{
-			Domain: domainList,
-			IP: types.ListNull(
-				types.ObjectType{AttrTypes: destinationIPModel{}.AttributeTypes()},
-			),
-			Region: types.ListNull(types.StringType),
-		}
-		destObj, d := types.ObjectValueFrom(ctx, destinationModel{}.AttributeTypes(), dest)
-		if d.HasError() {
-			t.Fatalf("building destination object: %v", d)
-		}
-		model := &trafficRouteKitModel{
-			Enabled:           types.BoolValue(true),
-			KillSwitchEnabled: types.BoolValue(false),
-			NetworkID:         types.StringValue("net-1"),
-			Destination:       destObj,
-			Source:            types.ObjectNull(sourceModel{}.AttributeTypes()),
-		}
-		got, diags := trafficRouteKitSpec().ToSDK(ctx, model)
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if got.MatchingTarget != "DOMAIN" {
-			t.Errorf("MatchingTarget = %q, want DOMAIN", got.MatchingTarget)
-		}
-		if len(got.Domains) != 1 || got.Domains[0].Domain != "example.com" {
-			t.Errorf("Domains = %v, want [{example.com}]", got.Domains)
-		}
-	})
-}
-
 func Test_trafficRouteSpec_ToModel(t *testing.T) {
 	ctx := context.Background()
 
@@ -713,60 +668,6 @@ func Test_trafficRouteResource_ListResourceConfigSchema(t *testing.T) {
 	}
 }
 
-// Test_trafficRouteSpec_ToSDK_ipRange verifies IP range addresses are
-// converted to TrafficRouteIPRanges (not IPAddresses) in the API struct.
-func Test_trafficRouteSpec_ToSDK_ipRange(t *testing.T) {
-	ctx := context.Background()
-
-	ipEntry := destinationIPModel{
-		Address: types.StringValue("10.0.0.1-10.0.0.100"),
-		Ports:   types.ListNull(types.StringType),
-	}
-	ipObj, d := types.ObjectValueFrom(ctx, destinationIPModel{}.AttributeTypes(), ipEntry)
-	if d.HasError() {
-		t.Fatalf("building ip object: %v", d)
-	}
-	ipList, d := types.ListValue(
-		types.ObjectType{AttrTypes: destinationIPModel{}.AttributeTypes()},
-		[]attr.Value{ipObj},
-	)
-	if d.HasError() {
-		t.Fatalf("building ip list: %v", d)
-	}
-	dest := destinationModel{
-		Domain: types.ListNull(types.StringType),
-		IP:     ipList,
-		Region: types.ListNull(types.StringType),
-	}
-	destObj, d := types.ObjectValueFrom(ctx, destinationModel{}.AttributeTypes(), dest)
-	if d.HasError() {
-		t.Fatalf("building destination object: %v", d)
-	}
-
-	model := &trafficRouteKitModel{
-		Enabled:           types.BoolValue(true),
-		KillSwitchEnabled: types.BoolValue(false),
-		NetworkID:         types.StringValue("net-1"),
-		Destination:       destObj,
-		Source:            types.ObjectNull(sourceModel{}.AttributeTypes()),
-	}
-
-	got, diags := trafficRouteKitSpec().ToSDK(ctx, model)
-	if diags.HasError() {
-		t.Fatalf("unexpected diags: %v", diags)
-	}
-	if len(got.IPRanges) != 1 {
-		t.Fatalf("IPRanges len = %d, want 1", len(got.IPRanges))
-	}
-	if got.IPRanges[0].Start != "10.0.0.1" || got.IPRanges[0].Stop != "10.0.0.100" {
-		t.Errorf("IPRange = {%s-%s}, want {10.0.0.1-10.0.0.100}",
-			got.IPRanges[0].Start, got.IPRanges[0].Stop)
-	}
-	if len(got.IPAddresses) != 0 {
-		t.Errorf("IPAddresses should be empty for a range, got %v", got.IPAddresses)
-	}
-}
-
 func TestAccTrafficRouteList_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
@@ -797,135 +698,5 @@ func TestAccTrafficRouteList_basic(t *testing.T) {
 				},
 			},
 		},
-	})
-}
-
-// Test_trafficRouteWireFields is the check the scattered kind exists for: a
-// mask missing even one of destination's five wire attributes silently
-// under-writes. matching_target is the one that's easy to miss -- no member
-// of the destination object is named that.
-func Test_trafficRouteWireFields(t *testing.T) {
-	ctx := context.Background()
-
-	domainList, d := types.ListValueFrom(ctx, types.StringType, []string{"example.com"})
-	if d.HasError() {
-		t.Fatalf("building domain list: %v", d)
-	}
-	destObj, d := types.ObjectValueFrom(ctx, destinationModel{}.AttributeTypes(), destinationModel{
-		Domain: domainList,
-		IP:     types.ListNull(types.ObjectType{AttrTypes: destinationIPModel{}.AttributeTypes()}),
-		Region: types.ListNull(types.StringType),
-	})
-	if d.HasError() {
-		t.Fatalf("building destination object: %v", d)
-	}
-
-	plan := &trafficRouteKitModel{
-		Description:       types.StringValue("r"),
-		Enabled:           types.BoolValue(true),
-		KillSwitchEnabled: types.BoolValue(false),
-		NetworkID:         types.StringValue("net-1"),
-		Destination:       destObj,
-		Source:            types.ObjectNull(sourceModel{}.AttributeTypes()),
-	}
-
-	fields, err := trafficRouteKitSpec().WireFields(plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	got := make(map[string]bool, len(fields))
-	for _, f := range fields {
-		got[f] = true
-	}
-	for _, want := range []string{"domains", "regions", "ip_addresses", "ip_ranges", "matching_target"} {
-		if !got[want] {
-			t.Errorf("mask is missing %q: the apply succeeds and the controller keeps its old value", want)
-		}
-	}
-
-	// target_devices and network_id are AlwaysWire, so they travel even though
-	// source is null here and nothing in the plan carries the derived WAN id.
-	for _, want := range []string{"target_devices", "network_id"} {
-		if !got[want] {
-			t.Errorf("mask is missing AlwaysWire field %q", want)
-		}
-	}
-}
-
-// Test_trafficRouteWireFields_nullDestination pins the other half: a route
-// with no destination still says INTERNET.
-func Test_trafficRouteWireFields_nullDestination(t *testing.T) {
-	ctx := context.Background()
-
-	plan := &trafficRouteKitModel{
-		Enabled:           types.BoolValue(true),
-		KillSwitchEnabled: types.BoolValue(false),
-		NetworkID:         types.StringValue("net-1"),
-		Destination:       types.ObjectNull(destinationModel{}.AttributeTypes()),
-		Source:            types.ObjectNull(sourceModel{}.AttributeTypes()),
-	}
-
-	fields, err := trafficRouteKitSpec().WireFields(plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	found := false
-	for _, f := range fields {
-		if f == "matching_target" {
-			found = true
-		}
-	}
-	if !found {
-		t.Error("matching_target must stay on the mask when destination is null")
-	}
-
-	sdk, diags := trafficRouteKitSpec().ToSDK(ctx, plan)
-	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
-	}
-	if sdk.MatchingTarget != "INTERNET" {
-		t.Errorf("MatchingTarget = %q, want INTERNET", sdk.MatchingTarget)
-	}
-	if len(sdk.TargetDevices) != 1 || sdk.TargetDevices[0].Type != "ALL_CLIENTS" {
-		t.Errorf("TargetDevices = %v, want one ALL_CLIENTS entry", sdk.TargetDevices)
-	}
-}
-
-// Test_trafficRouteBeforeSend covers the network_id derivation: it fires
-// only when the encoded object left the field empty, so a pinned network_id
-// survives an update that touches anything else.
-func Test_trafficRouteBeforeSend(t *testing.T) {
-	ctx := context.Background()
-	lookup := func(context.Context) (string, error) { return "derived-wan", nil }
-
-	t.Run("fills an empty network_id", func(t *testing.T) {
-		sdk := &unifi.TrafficRoute{}
-		if d := trafficRouteBeforeSend(ctx, nil, nil, trafficRouteKitModel{}, sdk, lookup); d.HasError() {
-			t.Fatalf("unexpected diags: %v", d)
-		}
-		if sdk.NetworkID != "derived-wan" {
-			t.Errorf("NetworkID = %q, want derived-wan", sdk.NetworkID)
-		}
-	})
-
-	t.Run("leaves a set network_id alone", func(t *testing.T) {
-		sdk := &unifi.TrafficRoute{NetworkID: "pinned"}
-		if d := trafficRouteBeforeSend(ctx, nil, nil, trafficRouteKitModel{}, sdk, lookup); d.HasError() {
-			t.Fatalf("unexpected diags: %v", d)
-		}
-		if sdk.NetworkID != "pinned" {
-			t.Errorf("NetworkID = %q, want pinned", sdk.NetworkID)
-		}
-	})
-
-	t.Run("reports a lookup failure", func(t *testing.T) {
-		failing := func(context.Context) (string, error) {
-			return "", fmt.Errorf("no default WAN network found")
-		}
-		sdk := &unifi.TrafficRoute{}
-		d := trafficRouteBeforeSend(ctx, nil, nil, trafficRouteKitModel{}, sdk, failing)
-		if !d.HasError() {
-			t.Fatal("expected an error diagnostic")
-		}
 	})
 }
