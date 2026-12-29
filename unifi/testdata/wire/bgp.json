@@ -1,0 +1,82 @@
+[
+  {
+    "step": "create with nothing configured",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "description": "BGP Configuration",
+          "enabled": false,
+          "error": false,
+          "frr_bgpd_config": "",
+          "redistribute_to_sd_wan": false,
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "BGP Configuration",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "error": false,
+          "frr_bgpd_config": "",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute of a raw configuration",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "lab bgp",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "error": false,
+          "frr_bgpd_config": "router bgp 64500\n",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": "lab.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "false and empty strings",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": false,
+          "error": false,
+          "frr_bgpd_config": "",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": ""
+        }
+      }
+    ]
+  }
+]

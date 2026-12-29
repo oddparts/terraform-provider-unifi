@@ -1,0 +1,145 @@
+[
+  {
+    "step": "create with asn, router_id and one bare peer",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "description": "BGP Configuration",
+          "enabled": false,
+          "error": false,
+          "frr_bgpd_config": "frr defaults traditional\nlog file stdout\n!\nrouter bgp 64600\n  bgp ebgp-requires-policy\n  bgp router-id 10.0.0.1\n  bgp log-neighbor-changes\n  bgp graceful-restart\n  bgp bestpath as-path multipath-relax\n  !\n  neighbor spine peer-group\n  neighbor spine remote-as 64601\n  neighbor spine ebgp-multihop 2\n  neighbor spine timers 3 9\n  neighbor spine timers connect 5\n  neighbor spine soft-reconfiguration inbound\n  !\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN in\n    neighbor spine route-map spine-OUT out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN-V6 in\n    neighbor spine route-map spine-OUT-V6 out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n!\nroute-map spine-IN permit 10\n!\nroute-map spine-OUT permit 10\n!\nroute-map spine-IN-V6 permit 10\n!\nroute-map spine-OUT-V6 permit 10\n!\nline vty\n!",
+          "redistribute_to_sd_wan": false,
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the router id",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "BGP Configuration",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": false,
+          "error": false,
+          "frr_bgpd_config": "frr defaults traditional\nlog file stdout\n!\nrouter bgp 64600\n  bgp ebgp-requires-policy\n  bgp router-id 10.0.0.2\n  bgp log-neighbor-changes\n  bgp graceful-restart\n  bgp bestpath as-path multipath-relax\n  !\n  neighbor spine peer-group\n  neighbor spine remote-as 64601\n  neighbor spine ebgp-multihop 2\n  neighbor spine timers 3 9\n  neighbor spine timers connect 5\n  neighbor spine soft-reconfiguration inbound\n  !\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN in\n    neighbor spine route-map spine-OUT out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN-V6 in\n    neighbor spine route-map spine-OUT-V6 out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n!\nroute-map spine-IN permit 10\n!\nroute-map spine-OUT permit 10\n!\nroute-map spine-IN-V6 permit 10\n!\nroute-map spine-OUT-V6 permit 10\n!\nline vty\n!",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add a peer and set every peer attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "BGP Configuration",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": false,
+          "error": false,
+          "frr_bgpd_config": "frr defaults traditional\nlog file stdout\n!\nrouter bgp 64600\n  bgp ebgp-requires-policy\n  bgp router-id 10.0.0.2\n  bgp log-neighbor-changes\n  bgp graceful-restart\n  bgp bestpath as-path multipath-relax\n  !\n  neighbor spine peer-group\n  neighbor spine remote-as 64601\n  neighbor spine ebgp-multihop 2\n  neighbor spine timers 3 9\n  neighbor spine timers connect 5\n  neighbor spine soft-reconfiguration inbound\n  neighbor spine description spine one\n  !\n  bgp listen range 10.1.0.0/24 peer-group spine\n  bgp listen range 10.2.0.0/24 peer-group spine\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN in\n    neighbor spine route-map spine-OUT out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN-V6 in\n    neighbor spine route-map spine-OUT-V6 out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n!\nroute-map spine-IN permit 10\n!\nroute-map spine-OUT permit 10\n!\nroute-map spine-IN-V6 permit 10\n!\nroute-map spine-OUT-V6 permit 10\n  !\n  neighbor leaf peer-group\n  neighbor leaf remote-as 64602\n  neighbor leaf ebgp-multihop 2\n  neighbor leaf timers 3 9\n  neighbor leaf timers connect 5\n  neighbor leaf soft-reconfiguration inbound\n  !\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor leaf activate\n    neighbor leaf route-map leaf-IN in\n    neighbor leaf route-map leaf-OUT out\n    neighbor leaf maximum-prefix 1000\n    neighbor leaf next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor leaf activate\n    neighbor leaf route-map leaf-IN-V6 in\n    neighbor leaf route-map leaf-OUT-V6 out\n    neighbor leaf maximum-prefix 1000\n    neighbor leaf next-hop-self\n  exit-address-family\n!\nroute-map leaf-IN permit 10\n!\nroute-map leaf-OUT permit 10\n!\nroute-map leaf-IN-V6 permit 10\n!\nroute-map leaf-OUT-V6 permit 10\n!\nline vty\n!",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an unrelated attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "BGP Configuration",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "error": false,
+          "frr_bgpd_config": "frr defaults traditional\nlog file stdout\n!\nrouter bgp 64600\n  bgp ebgp-requires-policy\n  bgp router-id 10.0.0.2\n  bgp log-neighbor-changes\n  bgp graceful-restart\n  bgp bestpath as-path multipath-relax\n  !\n  neighbor spine peer-group\n  neighbor spine remote-as 64601\n  neighbor spine ebgp-multihop 2\n  neighbor spine timers 3 9\n  neighbor spine timers connect 5\n  neighbor spine soft-reconfiguration inbound\n  neighbor spine description spine one\n  !\n  bgp listen range 10.1.0.0/24 peer-group spine\n  bgp listen range 10.2.0.0/24 peer-group spine\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN in\n    neighbor spine route-map spine-OUT out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN-V6 in\n    neighbor spine route-map spine-OUT-V6 out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n!\nroute-map spine-IN permit 10\n!\nroute-map spine-OUT permit 10\n!\nroute-map spine-IN-V6 permit 10\n!\nroute-map spine-OUT-V6 permit 10\n  !\n  neighbor leaf peer-group\n  neighbor leaf remote-as 64602\n  neighbor leaf ebgp-multihop 2\n  neighbor leaf timers 3 9\n  neighbor leaf timers connect 5\n  neighbor leaf soft-reconfiguration inbound\n  !\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor leaf activate\n    neighbor leaf route-map leaf-IN in\n    neighbor leaf route-map leaf-OUT out\n    neighbor leaf maximum-prefix 1000\n    neighbor leaf next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor leaf activate\n    neighbor leaf route-map leaf-IN-V6 in\n    neighbor leaf route-map leaf-OUT-V6 out\n    neighbor leaf maximum-prefix 1000\n    neighbor leaf next-hop-self\n  exit-address-family\n!\nroute-map leaf-IN permit 10\n!\nroute-map leaf-OUT permit 10\n!\nroute-map leaf-IN-V6 permit 10\n!\nroute-map leaf-OUT-V6 permit 10\n!\nline vty\n!",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty a peer's networks and description",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "BGP Configuration",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "error": false,
+          "frr_bgpd_config": "frr defaults traditional\nlog file stdout\n!\nrouter bgp 64600\n  bgp ebgp-requires-policy\n  bgp router-id 10.0.0.2\n  bgp log-neighbor-changes\n  bgp graceful-restart\n  bgp bestpath as-path multipath-relax\n  !\n  neighbor spine peer-group\n  neighbor spine remote-as 64601\n  neighbor spine ebgp-multihop 2\n  neighbor spine timers 3 9\n  neighbor spine timers connect 5\n  neighbor spine soft-reconfiguration inbound\n  !\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN in\n    neighbor spine route-map spine-OUT out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor spine activate\n    neighbor spine route-map spine-IN-V6 in\n    neighbor spine route-map spine-OUT-V6 out\n    neighbor spine maximum-prefix 1000\n    neighbor spine next-hop-self\n  exit-address-family\n!\nroute-map spine-IN permit 10\n!\nroute-map spine-OUT permit 10\n!\nroute-map spine-IN-V6 permit 10\n!\nroute-map spine-OUT-V6 permit 10\n  !\n  neighbor leaf peer-group\n  neighbor leaf remote-as 64602\n  neighbor leaf ebgp-multihop 2\n  neighbor leaf timers 3 9\n  neighbor leaf timers connect 5\n  neighbor leaf soft-reconfiguration inbound\n  !\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor leaf activate\n    neighbor leaf route-map leaf-IN in\n    neighbor leaf route-map leaf-OUT out\n    neighbor leaf maximum-prefix 1000\n    neighbor leaf next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor leaf activate\n    neighbor leaf route-map leaf-IN-V6 in\n    neighbor leaf route-map leaf-OUT-V6 out\n    neighbor leaf maximum-prefix 1000\n    neighbor leaf next-hop-self\n  exit-address-family\n!\nroute-map leaf-IN permit 10\n!\nroute-map leaf-OUT permit 10\n!\nroute-map leaf-IN-V6 permit 10\n!\nroute-map leaf-OUT-V6 permit 10\n!\nline vty\n!",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a peer",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "BGP Configuration",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "error": false,
+          "frr_bgpd_config": "frr defaults traditional\nlog file stdout\n!\nrouter bgp 64600\n  bgp ebgp-requires-policy\n  bgp router-id 10.0.0.2\n  bgp log-neighbor-changes\n  bgp graceful-restart\n  bgp bestpath as-path multipath-relax\n  !\n  neighbor leaf peer-group\n  neighbor leaf remote-as 64602\n  neighbor leaf ebgp-multihop 2\n  neighbor leaf timers 3 9\n  neighbor leaf timers connect 5\n  neighbor leaf soft-reconfiguration inbound\n  !\n  !\n  address-family ipv4 unicast\n    redistribute connected\n    neighbor leaf activate\n    neighbor leaf route-map leaf-IN in\n    neighbor leaf route-map leaf-OUT out\n    neighbor leaf maximum-prefix 1000\n    neighbor leaf next-hop-self\n  exit-address-family\n  !\n  address-family ipv6 unicast\n    redistribute connected\n    neighbor leaf activate\n    neighbor leaf route-map leaf-IN-V6 in\n    neighbor leaf route-map leaf-OUT-V6 out\n    neighbor leaf maximum-prefix 1000\n    neighbor leaf next-hop-self\n  exit-address-family\n!\nroute-map leaf-IN permit 10\n!\nroute-map leaf-OUT permit 10\n!\nroute-map leaf-IN-V6 permit 10\n!\nroute-map leaf-OUT-V6 permit 10\n!\nline vty\n!",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  },
+  {
+    "step": "no peers",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/bgp/config",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "BGP Configuration",
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "error": false,
+          "frr_bgpd_config": "frr defaults traditional\nlog file stdout\n!\nrouter bgp 64600\n  bgp ebgp-requires-policy\n  bgp router-id 10.0.0.2\n  bgp log-neighbor-changes\n  bgp graceful-restart\n  bgp bestpath as-path multipath-relax\n!\nline vty\n!",
+          "future_key": "kept",
+          "redistribute_to_sd_wan": true,
+          "redistribute_to_sd_wan_type": "connected",
+          "uploaded_file_name": "frr.conf"
+        }
+      }
+    ]
+  }
+]
