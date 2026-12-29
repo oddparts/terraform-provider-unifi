@@ -1,0 +1,38 @@
+[
+  {
+    "step": "create with every zero and false",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/hotspotpackage",
+        "body": {
+          "custom_payment_fields_enabled": false,
+          "hours": 0,
+          "index": 0,
+          "limit_down": 0,
+          "limit_overwrite": false,
+          "limit_quota": 0,
+          "limit_up": 0,
+          "name": "free-hour",
+          "payment_fields_address_enabled": false,
+          "payment_fields_address_required": false,
+          "payment_fields_city_enabled": false,
+          "payment_fields_city_required": false,
+          "payment_fields_country_enabled": false,
+          "payment_fields_country_required": false,
+          "payment_fields_email_enabled": false,
+          "payment_fields_email_required": false,
+          "payment_fields_first_name_enabled": false,
+          "payment_fields_first_name_required": false,
+          "payment_fields_last_name_enabled": false,
+          "payment_fields_last_name_required": false,
+          "payment_fields_state_enabled": false,
+          "payment_fields_state_required": false,
+          "payment_fields_zip_enabled": false,
+          "payment_fields_zip_required": false,
+          "trial_duration_minutes": 0
+        }
+      }
+    ]
+  }
+]

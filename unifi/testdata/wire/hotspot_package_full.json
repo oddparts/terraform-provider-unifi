@@ -1,0 +1,83 @@
+[
+  {
+    "step": "create with every optional attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/hotspotpackage",
+        "body": {
+          "amount": 4.5,
+          "charged_as": "hour",
+          "currency": "USD",
+          "custom_payment_fields_enabled": true,
+          "hours": 24,
+          "index": 1,
+          "limit_down": 20000,
+          "limit_overwrite": true,
+          "limit_quota": 1024,
+          "limit_up": 5000,
+          "name": "free-hour",
+          "payment_fields_address_enabled": true,
+          "payment_fields_address_required": true,
+          "payment_fields_city_enabled": true,
+          "payment_fields_city_required": true,
+          "payment_fields_country_enabled": true,
+          "payment_fields_country_required": true,
+          "payment_fields_email_enabled": true,
+          "payment_fields_email_required": true,
+          "payment_fields_first_name_enabled": true,
+          "payment_fields_first_name_required": true,
+          "payment_fields_last_name_enabled": true,
+          "payment_fields_last_name_required": true,
+          "payment_fields_state_enabled": true,
+          "payment_fields_state_required": true,
+          "payment_fields_zip_enabled": true,
+          "payment_fields_zip_required": true,
+          "trial_duration_minutes": 60,
+          "trial_reset": 12.5
+        }
+      }
+    ]
+  },
+  {
+    "step": "change in another site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/hotspotpackage/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "amount": 9,
+          "charged_as": "hour",
+          "currency": "USD",
+          "custom_payment_fields_enabled": true,
+          "hours": 24,
+          "index": 1,
+          "limit_down": 20000,
+          "limit_overwrite": true,
+          "limit_quota": 1024,
+          "limit_up": 5000,
+          "name": "free-hour",
+          "payment_fields_address_enabled": true,
+          "payment_fields_address_required": true,
+          "payment_fields_city_enabled": true,
+          "payment_fields_city_required": true,
+          "payment_fields_country_enabled": true,
+          "payment_fields_country_required": true,
+          "payment_fields_email_enabled": true,
+          "payment_fields_email_required": true,
+          "payment_fields_first_name_enabled": true,
+          "payment_fields_first_name_required": true,
+          "payment_fields_last_name_enabled": true,
+          "payment_fields_last_name_required": true,
+          "payment_fields_state_enabled": true,
+          "payment_fields_state_required": true,
+          "payment_fields_zip_enabled": true,
+          "payment_fields_zip_required": true,
+          "trial_duration_minutes": 60,
+          "trial_reset": 12.5
+        }
+      }
+    ]
+  }
+]
