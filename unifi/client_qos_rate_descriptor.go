@@ -19,6 +19,7 @@ import (
 // The rates are Int64Ptr because the SDK declares them *int64.
 func clientQosRateKitSpec() resourcekit.Spec[clientQosRateKitModel, ui.ClientGroup] {
 	return resourcekit.Spec[clientQosRateKitModel, ui.ClientGroup]{
+		Patch:    clientQosRatePatchBackend(nil),
 		TypeName: "client_qos_rate",
 		Subject:  "Client QOS Rate",
 		New:      func() *ui.ClientGroup { return &ui.ClientGroup{} },
@@ -63,17 +64,8 @@ func clientQosRateKitList() resourcekit.ListSpec[ui.ClientGroup] {
 // method name is a compile error rather than a runtime one.
 func clientQosRateKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.ClientGroup] {
 	return resourcekit.Backend[ui.ClientGroup]{
-		Create: func(ctx context.Context, site string, in *ui.ClientGroup) (*ui.ClientGroup, error) {
-			return client.CreateClientGroup(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.ClientGroup, error) {
 			return client.GetClientGroup(ctx, site, id)
-		},
-		// Field-masked, like every other surface on the kit: the SDK carries
-		// Update<T>Fields for 33 of its types, so the masked form is the
-		// general case, not dns_record's peculiarity.
-		UpdateFields: func(ctx context.Context, site string, in *ui.ClientGroup, fields ...string) (*ui.ClientGroup, error) {
-			return client.UpdateClientGroupFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteClientGroup(ctx, site, id)
@@ -83,5 +75,12 @@ func clientQosRateKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Client
 		},
 		GetID: func(s *ui.ClientGroup) string { return s.ID },
 		SetID: func(s *ui.ClientGroup, id string) { s.ID = id },
+	}
+}
+
+func clientQosRatePatchBackend(client *ui.ApiClient) resourcekit.Patcher[clientQosRateKitModel, ui.ClientGroup] {
+	return resourcekit.PatchBackend[clientQosRateKitModel, ui.ClientGroup, ui.ClientGroupPatch]{
+		Create: resourcekit.CreateFrom[clientQosRateKitModel, ui.ClientGroup, ui.ClientGroupPatch](client.CreateClientGroup),
+		Patch:  client.PatchClientGroup,
 	}
 }

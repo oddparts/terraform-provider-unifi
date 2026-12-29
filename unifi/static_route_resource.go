@@ -49,6 +49,7 @@ func (r *staticRouteKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = staticRouteKitBackend(client.ApiClient)
+	r.Spec.Patch = staticRoutePatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

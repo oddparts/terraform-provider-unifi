@@ -20,7 +20,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/usergroup/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "guests",
           "qos_rate_max_down": 10000,
           "qos_rate_max_up": -1
@@ -35,7 +34,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/usergroup/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "guests",
           "qos_rate_max_down": 20000,
           "qos_rate_max_up": 5000
@@ -50,7 +48,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/usergroup/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "guests",
           "qos_rate_max_down": -1,
           "qos_rate_max_up": -1

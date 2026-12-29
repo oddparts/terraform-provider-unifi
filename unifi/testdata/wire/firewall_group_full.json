@@ -22,7 +22,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/firewallgroup/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "group_members": [
             "10.0.0.11"
           ],

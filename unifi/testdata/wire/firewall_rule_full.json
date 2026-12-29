@@ -51,7 +51,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/firewallrule/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "action": "accept",
           "dst_address": "10.0.1.0/24",
           "dst_address_ipv6": "2001:db8:1::/64",

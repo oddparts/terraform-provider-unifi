@@ -23,6 +23,7 @@ import (
 // object back (which could write a stale concurrent change).
 func firewallGroupKitSpec() resourcekit.Spec[firewallGroupKitModel, ui.FirewallGroup] {
 	return resourcekit.Spec[firewallGroupKitModel, ui.FirewallGroup]{
+		Patch:    firewallGroupPatchBackend(nil),
 		TypeName: "firewall_group",
 		Subject:  "Firewall Group",
 		New:      func() *ui.FirewallGroup { return &ui.FirewallGroup{} },
@@ -60,14 +61,8 @@ func firewallGroupKitList() resourcekit.ListSpec[ui.FirewallGroup] {
 
 func firewallGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.FirewallGroup] {
 	return resourcekit.Backend[ui.FirewallGroup]{
-		Create: func(ctx context.Context, site string, in *ui.FirewallGroup) (*ui.FirewallGroup, error) {
-			return client.CreateFirewallGroup(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.FirewallGroup, error) {
 			return client.GetFirewallGroup(ctx, site, id)
-		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.FirewallGroup, fields ...string) (*ui.FirewallGroup, error) {
-			return client.UpdateFirewallGroupFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteFirewallGroup(ctx, site, id)
@@ -77,5 +72,12 @@ func firewallGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewa
 		},
 		GetID: func(s *ui.FirewallGroup) string { return s.ID },
 		SetID: func(s *ui.FirewallGroup, id string) { s.ID = id },
+	}
+}
+
+func firewallGroupPatchBackend(client *ui.ApiClient) resourcekit.Patcher[firewallGroupKitModel, ui.FirewallGroup] {
+	return resourcekit.PatchBackend[firewallGroupKitModel, ui.FirewallGroup, ui.FirewallGroupPatch]{
+		Create: resourcekit.CreateFrom[firewallGroupKitModel, ui.FirewallGroup, ui.FirewallGroupPatch](client.CreateFirewallGroup),
+		Patch:  client.PatchFirewallGroup,
 	}
 }

@@ -15,6 +15,7 @@ import (
 
 func firewallRuleKitSpec() resourcekit.Spec[firewallRuleKitModel, ui.FirewallRule] {
 	return resourcekit.Spec[firewallRuleKitModel, ui.FirewallRule]{
+		Patch:    firewallRulePatchBackend(nil),
 		TypeName: "firewall_rule",
 		Subject:  "Firewall Rule",
 		New:      func() *ui.FirewallRule { return &ui.FirewallRule{} },
@@ -27,13 +28,13 @@ func firewallRuleKitSpec() resourcekit.Spec[firewallRuleKitModel, ui.FirewallRul
 			// when the config omits the attribute; this fills state when the
 			// controller reports nothing, which is the refresh and import path
 			// a schema default never reaches.
-			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
+			resourcekit.Patched(resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:        "src_networkconf_type",
 				Model:       func(m *firewallRuleKitModel) *types.String { return &m.SrcNetworkType },
 				SDK:         func(s *ui.FirewallRule) *string { return &s.SrcNetworkType },
 				ReadDefault: "NETv4",
-			},
-			resourcekit.StringLikeField[firewallRuleKitModel, ui.FirewallRule, hwtypes.MACAddress]{
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcNetworkType }),
+			resourcekit.Patched(resourcekit.StringLikeField[firewallRuleKitModel, ui.FirewallRule, hwtypes.MACAddress]{
 				Wire:  "src_mac_address",
 				Model: func(m *firewallRuleKitModel) *hwtypes.MACAddress { return &m.SrcMAC },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.SrcMACAddress },
@@ -41,13 +42,13 @@ func firewallRuleKitSpec() resourcekit.Spec[firewallRuleKitModel, ui.FirewallRul
 					return hwtypes.MACAddress{StringValue: v}
 				},
 				Elide: resourcekit.NullZero,
-			},
-			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcMACAddress }),
+			resourcekit.Patched(resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:        "dst_networkconf_type",
 				Model:       func(m *firewallRuleKitModel) *types.String { return &m.DstNetworkType },
 				SDK:         func(s *ui.FirewallRule) *string { return &s.DstNetworkType },
 				ReadDefault: "NETv4",
-			},
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.DstNetworkType }),
 		}),
 		// Seeded here as well as in firewallRuleKitBackend, because Configure binds
 		// the real Backend and a unit test calling ToModel on an unconfigured
@@ -86,14 +87,8 @@ func firewallRuleKitList() resourcekit.ListSpec[ui.FirewallRule] {
 
 func firewallRuleKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.FirewallRule] {
 	return resourcekit.Backend[ui.FirewallRule]{
-		Create: func(ctx context.Context, site string, in *ui.FirewallRule) (*ui.FirewallRule, error) {
-			return client.CreateFirewallRule(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.FirewallRule, error) {
 			return client.GetFirewallRule(ctx, site, id)
-		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.FirewallRule, fields ...string) (*ui.FirewallRule, error) {
-			return client.UpdateFirewallRuleFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteFirewallRule(ctx, site, id)
@@ -103,5 +98,12 @@ func firewallRuleKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewal
 		},
 		GetID: func(s *ui.FirewallRule) string { return s.ID },
 		SetID: func(s *ui.FirewallRule, id string) { s.ID = id },
+	}
+}
+
+func firewallRulePatchBackend(client *ui.ApiClient) resourcekit.Patcher[firewallRuleKitModel, ui.FirewallRule] {
+	return resourcekit.PatchBackend[firewallRuleKitModel, ui.FirewallRule, ui.FirewallRulePatch]{
+		Create: resourcekit.CreateFrom[firewallRuleKitModel, ui.FirewallRule, ui.FirewallRulePatch](client.CreateFirewallRule),
+		Patch:  client.PatchFirewallRule,
 	}
 }

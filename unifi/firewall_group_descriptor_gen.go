@@ -23,23 +23,26 @@ type firewallGroupKitModel struct {
 // over these with resourcekit.Override.
 func firewallGroupGenFields() []resourcekit.Field[firewallGroupKitModel, ui.FirewallGroup] {
 	return []resourcekit.Field[firewallGroupKitModel, ui.FirewallGroup]{
-		resourcekit.StringSetField[firewallGroupKitModel, ui.FirewallGroup]{
-			Wire:  "group_members",
-			Model: func(m *firewallGroupKitModel) *types.Set { return &m.Members },
-			SDK:   func(s *ui.FirewallGroup) *[]string { return &s.GroupMembers },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[firewallGroupKitModel, ui.FirewallGroup]{
-			Wire:  "group_type",
-			Model: func(m *firewallGroupKitModel) *types.String { return &m.Type },
-			SDK:   func(s *ui.FirewallGroup) *string { return &s.GroupType },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[firewallGroupKitModel, ui.FirewallGroup]{
-			Wire:  "name",
-			Model: func(m *firewallGroupKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.FirewallGroup) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.PatchedSlice(
+			resourcekit.StringSetField[firewallGroupKitModel, ui.FirewallGroup]{
+				Wire:  "group_members",
+				Model: func(m *firewallGroupKitModel) *types.Set { return &m.Members },
+				SDK:   func(s *ui.FirewallGroup) *[]string { return &s.GroupMembers },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallGroupPatch) *ui.OptSlice[string] { return &p.GroupMembers }),
+		resourcekit.Patched(
+			resourcekit.StringField[firewallGroupKitModel, ui.FirewallGroup]{
+				Wire:  "group_type",
+				Model: func(m *firewallGroupKitModel) *types.String { return &m.Type },
+				SDK:   func(s *ui.FirewallGroup) *string { return &s.GroupType },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallGroupPatch) *ui.Opt[string] { return &p.GroupType }),
+		resourcekit.Patched(
+			resourcekit.StringField[firewallGroupKitModel, ui.FirewallGroup]{
+				Wire:  "name",
+				Model: func(m *firewallGroupKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.FirewallGroup) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallGroupPatch) *ui.Opt[string] { return &p.Name }),
 	}
 }

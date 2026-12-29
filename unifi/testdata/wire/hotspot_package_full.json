@@ -46,7 +46,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/hotspotpackage/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "amount": 9,
           "charged_as": "hour",
           "currency": "USD",

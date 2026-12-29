@@ -43,6 +43,7 @@ func (r *firewallRuleKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = firewallRuleKitBackend(client.ApiClient)
+	r.Spec.Patch = firewallRulePatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

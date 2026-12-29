@@ -50,6 +50,7 @@ import (
 // unmapped.
 func hotspotPackageKitSpec() resourcekit.Spec[hotspotPackageKitModel, ui.HotspotPackage] {
 	return resourcekit.Spec[hotspotPackageKitModel, ui.HotspotPackage]{
+		Patch:    hotspotPackagePatchBackend(nil),
 		TypeName: "hotspot_package",
 		Subject:  "Hotspot Package",
 		IDWire:   "_id",
@@ -60,18 +61,18 @@ func hotspotPackageKitSpec() resourcekit.Spec[hotspotPackageKitModel, ui.Hotspot
 		Fields: resourcekit.Override(
 			hotspotPackageGenFields(),
 			[]resourcekit.Field[hotspotPackageKitModel, ui.HotspotPackage]{
-				resourcekit.Float64Field[hotspotPackageKitModel, ui.HotspotPackage]{
+				resourcekit.Patched(resourcekit.Float64Field[hotspotPackageKitModel, ui.HotspotPackage]{
 					Wire:  "amount",
 					Model: func(m *hotspotPackageKitModel) *types.Float64 { return &m.Amount },
 					SDK:   func(s *ui.HotspotPackage) *float64 { return &s.Amount },
 					Elide: resourcekit.NullZero,
-				},
-				resourcekit.Float64Field[hotspotPackageKitModel, ui.HotspotPackage]{
+				}, func(p *ui.HotspotPackagePatch) *ui.Opt[float64] { return &p.Amount }),
+				resourcekit.Patched(resourcekit.Float64Field[hotspotPackageKitModel, ui.HotspotPackage]{
 					Wire:  "trial_reset",
 					Model: func(m *hotspotPackageKitModel) *types.Float64 { return &m.TrialReset },
 					SDK:   func(s *ui.HotspotPackage) *float64 { return &s.TrialReset },
 					Elide: resourcekit.NullZero,
-				},
+				}, func(p *ui.HotspotPackagePatch) *ui.Opt[float64] { return &p.TrialReset }),
 			},
 		),
 		// Seeded here as well as in hotspotPackageKitBackend, because
@@ -93,16 +94,8 @@ func hotspotPackageKitSchema() resourcekit.SchemaSpec {
 
 func hotspotPackageKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.HotspotPackage] {
 	return resourcekit.Backend[ui.HotspotPackage]{
-		Create: func(ctx context.Context, site string, in *ui.HotspotPackage) (*ui.HotspotPackage, error) {
-			return client.CreateHotspotPackage(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.HotspotPackage, error) {
 			return client.GetHotspotPackage(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.HotspotPackage, fields ...string,
-		) (*ui.HotspotPackage, error) {
-			return client.UpdateHotspotPackageFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteHotspotPackage(ctx, site, id)
@@ -112,5 +105,12 @@ func hotspotPackageKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Hotsp
 		},
 		GetID: func(s *ui.HotspotPackage) string { return s.ID },
 		SetID: func(s *ui.HotspotPackage, id string) { s.ID = id },
+	}
+}
+
+func hotspotPackagePatchBackend(client *ui.ApiClient) resourcekit.Patcher[hotspotPackageKitModel, ui.HotspotPackage] {
+	return resourcekit.PatchBackend[hotspotPackageKitModel, ui.HotspotPackage, ui.HotspotPackagePatch]{
+		Create: resourcekit.CreateFrom[hotspotPackageKitModel, ui.HotspotPackage, ui.HotspotPackagePatch](client.CreateHotspotPackage),
+		Patch:  client.PatchHotspotPackage,
 	}
 }

@@ -23,25 +23,28 @@ type clientQosRateKitModel struct {
 // over these with resourcekit.Override.
 func clientQosRateGenFields() []resourcekit.Field[clientQosRateKitModel, ui.ClientGroup] {
 	return []resourcekit.Field[clientQosRateKitModel, ui.ClientGroup]{
-		resourcekit.StringField[clientQosRateKitModel, ui.ClientGroup]{
-			Wire:  "name",
-			Model: func(m *clientQosRateKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.ClientGroup) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[clientQosRateKitModel, ui.ClientGroup]{
-			Wire:     "qos_rate_max_down",
-			Model:    func(m *clientQosRateKitModel) *types.Int64 { return &m.QoSRateMaxDown },
-			SDK:      func(s *ui.ClientGroup) **int64 { return &s.QOSRateMaxDown },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[clientQosRateKitModel, ui.ClientGroup]{
-			Wire:     "qos_rate_max_up",
-			Model:    func(m *clientQosRateKitModel) *types.Int64 { return &m.QoSRateMaxUp },
-			SDK:      func(s *ui.ClientGroup) **int64 { return &s.QOSRateMaxUp },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[clientQosRateKitModel, ui.ClientGroup]{
+				Wire:  "name",
+				Model: func(m *clientQosRateKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.ClientGroup) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.ClientGroupPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[clientQosRateKitModel, ui.ClientGroup]{
+				Wire:     "qos_rate_max_down",
+				Model:    func(m *clientQosRateKitModel) *types.Int64 { return &m.QoSRateMaxDown },
+				SDK:      func(s *ui.ClientGroup) **int64 { return &s.QOSRateMaxDown },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *ui.ClientGroupPatch) *ui.Opt[int64] { return &p.QOSRateMaxDown }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[clientQosRateKitModel, ui.ClientGroup]{
+				Wire:     "qos_rate_max_up",
+				Model:    func(m *clientQosRateKitModel) *types.Int64 { return &m.QoSRateMaxUp },
+				SDK:      func(s *ui.ClientGroup) **int64 { return &s.QOSRateMaxUp },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *ui.ClientGroupPatch) *ui.Opt[int64] { return &p.QOSRateMaxUp }),
 	}
 }

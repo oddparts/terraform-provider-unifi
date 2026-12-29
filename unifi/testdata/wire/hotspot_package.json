@@ -37,7 +37,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/hotspotpackage/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "custom_payment_fields_enabled": false,
           "limit_overwrite": false,
           "name": "free-hour",
@@ -69,7 +68,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/hotspotpackage/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "amount": 4.5,
           "charged_as": "hour",
           "currency": "USD",
@@ -110,7 +108,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/hotspotpackage/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "amount": 0,
           "charged_as": "",
           "custom_payment_fields_enabled": false,

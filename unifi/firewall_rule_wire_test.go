@@ -49,7 +49,7 @@ func TestFirewallRuleWire(t *testing.T) {
 		{"change one attribute", merged(firewallRuleBase(), map[string]any{"action": "drop"})},
 		{"set every optional attribute", firewallRuleFull()},
 		{"every zero, false and empty set", firewallRuleZero()},
-	}, "every zero, false and empty set")
+	}, "every zero, false and empty set") // also removes ip_sec and src_mac, which nothing clears
 }
 
 func TestFirewallRuleWireOtherSite(t *testing.T) {
@@ -67,7 +67,7 @@ func TestFirewallRuleWireZeroCreate(t *testing.T) {
 	r := newWireResource(t, c.url, "unifi_firewall_rule")
 	requireWire(t, "firewall_rule_zero", c, r, []wireStep{
 		{"create with every zero, false and empty set", firewallRuleZero()},
-	}, "create with every zero, false and empty set")
+	})
 }
 
 func TestFirewallRuleTraps(t *testing.T) {
@@ -75,12 +75,10 @@ func TestFirewallRuleTraps(t *testing.T) {
 	trap.run(t)
 
 	t.Run("a configured empty value plans nothing", func(t *testing.T) {
-		t.Skip("known: a configured empty value reads back as null, so it plans again forever")
 		trap.requirePlansNothing(t, firewallRuleZero())
 	})
 
 	t.Run("a removed optional attribute", func(t *testing.T) {
-		t.Skip("known: removing an optional attribute sends nothing and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 }

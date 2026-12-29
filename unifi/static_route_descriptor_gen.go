@@ -30,40 +30,46 @@ type staticRouteKitModel struct {
 // over these with resourcekit.Override.
 func staticRouteGenFields() []resourcekit.Field[staticRouteKitModel, ui.Routing] {
 	return []resourcekit.Field[staticRouteKitModel, ui.Routing]{
-		resourcekit.BoolField[staticRouteKitModel, ui.Routing]{
-			Wire:  "enabled",
-			Model: func(m *staticRouteKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.Routing) *bool { return &s.Enabled },
-		},
-		resourcekit.StringField[staticRouteKitModel, ui.Routing]{
-			Wire:  "gateway_device",
-			Model: func(m *staticRouteKitModel) *types.String { return &m.GatewayDevice },
-			SDK:   func(s *ui.Routing) *string { return &s.GatewayDevice },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[staticRouteKitModel, ui.Routing]{
-			Wire:  "name",
-			Model: func(m *staticRouteKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.Routing) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[staticRouteKitModel, ui.Routing]{
-			Wire:  "static-route_distance",
-			Model: func(m *staticRouteKitModel) *types.Int64 { return &m.Distance },
-			SDK:   func(s *ui.Routing) **int64 { return &s.StaticRouteDistance },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[staticRouteKitModel, ui.Routing]{
-			Wire:  "static-route_network",
-			Model: func(m *staticRouteKitModel) *types.String { return &m.Network },
-			SDK:   func(s *ui.Routing) *string { return &s.StaticRouteNetwork },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[staticRouteKitModel, ui.Routing]{
-			Wire:  "static-route_type",
-			Model: func(m *staticRouteKitModel) *types.String { return &m.Type },
-			SDK:   func(s *ui.Routing) *string { return &s.StaticRouteType },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[staticRouteKitModel, ui.Routing]{
+				Wire:  "enabled",
+				Model: func(m *staticRouteKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.Routing) *bool { return &s.Enabled },
+			}, func(p *ui.RoutingPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[staticRouteKitModel, ui.Routing]{
+				Wire:  "gateway_device",
+				Model: func(m *staticRouteKitModel) *types.String { return &m.GatewayDevice },
+				SDK:   func(s *ui.Routing) *string { return &s.GatewayDevice },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.GatewayDevice }),
+		resourcekit.Patched(
+			resourcekit.StringField[staticRouteKitModel, ui.Routing]{
+				Wire:  "name",
+				Model: func(m *staticRouteKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.Routing) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[staticRouteKitModel, ui.Routing]{
+				Wire:  "static-route_distance",
+				Model: func(m *staticRouteKitModel) *types.Int64 { return &m.Distance },
+				SDK:   func(s *ui.Routing) **int64 { return &s.StaticRouteDistance },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.RoutingPatch) *ui.Opt[int64] { return &p.StaticRouteDistance }),
+		resourcekit.Patched(
+			resourcekit.StringField[staticRouteKitModel, ui.Routing]{
+				Wire:  "static-route_network",
+				Model: func(m *staticRouteKitModel) *types.String { return &m.Network },
+				SDK:   func(s *ui.Routing) *string { return &s.StaticRouteNetwork },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.StaticRouteNetwork }),
+		resourcekit.Patched(
+			resourcekit.StringField[staticRouteKitModel, ui.Routing]{
+				Wire:  "static-route_type",
+				Model: func(m *staticRouteKitModel) *types.String { return &m.Type },
+				SDK:   func(s *ui.Routing) *string { return &s.StaticRouteType },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.StaticRouteType }),
 	}
 }

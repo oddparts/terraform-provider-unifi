@@ -46,10 +46,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := clientKitBackend(api)
 		record("client", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := clientQosRateKitBackend(api)
-		record("client_qos_rate", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, clientQosRateKitSpec()))
 	{
 		backend := contentFilteringKitBackend(api)
 		record("content_filtering", backend.Create != nil, backend.CreateFields != nil)
@@ -66,28 +63,19 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := dynamicDNSKitBackend(api)
 		record("dynamic_dns", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := firewallGroupKitBackend(api)
-		record("firewall_group", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, firewallGroupKitSpec()))
 	{
 		backend := firewallPolicyKitBackend(api)
 		record("firewall_policy", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := firewallRuleKitBackend(api)
-		record("firewall_rule", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, firewallRuleKitSpec()))
 	{
 		backend := firewallZoneKitBackend(api)
 		record("firewall_zone", backend.Create != nil, backend.CreateFields != nil)
 	}
 	seen = append(seen, patchedSurface(t, globalConfigNetworkKitSpec()))
 	seen = append(seen, patchedSurface(t, hotspotOpKitSpec()))
-	{
-		backend := hotspotPackageKitBackend(api)
-		record("hotspot_package", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, hotspotPackageKitSpec()))
 	{
 		backend := natKitBackend(api)
 		record("nat", backend.Create != nil, backend.CreateFields != nil)
@@ -128,10 +116,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := siteToSiteVPNKitBackend(api)
 		record("site_to_site_vpn", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := staticRouteKitBackend(api)
-		record("static_route", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, staticRouteKitSpec()))
 	{
 		backend := trafficRouteKitBackend(api)
 		record("traffic_route", backend.Create != nil, backend.CreateFields != nil)
@@ -150,10 +135,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	}
 	seen = append(seen, patchedSurface(t, wlanKitSpec()))
 	seen = append(seen, patchedSurface(t, wlanGroupKitSpec()))
-	{
-		backend := scheduleTaskKitBackend(api)
-		record("schedule_task", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, scheduleTaskKitSpec()))
 	{
 		backend := wireguardPeerKitBackend(api, "")
 		record("wireguard_peer", backend.Create != nil, backend.CreateFields != nil)

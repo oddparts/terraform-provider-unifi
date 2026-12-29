@@ -35,6 +35,7 @@ func TestStaticRouteWire(t *testing.T) {
 		{"false", merged(staticRouteFull(), map[string]any{"enabled": false, "gateway_type": "default"})},
 		{"become an interface route", staticRouteInterface()},
 		{"become a blackhole", merged(staticRouteBase(), map[string]any{"type": "blackhole"})},
+		// Both remove next_hop, which nothing clears.
 	}, "become an interface route", "become a blackhole")
 }
 
@@ -55,7 +56,7 @@ func TestStaticRouteInterfaceWire(t *testing.T) {
 		{"create an interface route", staticRouteInterface()},
 		{"change the interface", merged(staticRouteInterface(), map[string]any{"interface": "WAN1"})},
 		{"empty interface", merged(staticRouteInterface(), map[string]any{"interface": "", "enabled": false})},
-	}, "empty interface")
+	})
 }
 
 func TestStaticRouteWireZeroCreate(t *testing.T) {
@@ -77,17 +78,14 @@ func TestStaticRouteTraps(t *testing.T) {
 	})
 
 	t.Run("a configured empty value plans nothing", func(t *testing.T) {
-		t.Skip("known: a configured empty value or zero reads back as null, so it plans again forever")
 		trap.requirePlansNothing(t, merged(staticRouteInterface(), map[string]any{"interface": ""}))
 	})
 
 	t.Run("a removed optional attribute", func(t *testing.T) {
-		t.Skip("known: removing an optional attribute sends nothing and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 
 	t.Run("a change of route type", func(t *testing.T) {
-		t.Skip("known: the old type's next_hop stays in the controller and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, merged(trap.base, map[string]any{"next_hop": "10.0.0.254"}), staticRouteInterface())
 	})
 }

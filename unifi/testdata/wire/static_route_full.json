@@ -27,7 +27,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/routing/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "gateway_device": "00:00:5e:00:53:01",
           "gateway_type": "switch",

@@ -26,7 +26,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "gateway_type": "default",
           "name": "to-lab",
@@ -44,7 +43,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "gateway_device": "00:00:5e:00:53:01",
           "gateway_type": "switch",
@@ -64,7 +62,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": false,
           "gateway_device": "00:00:5e:00:53:01",
           "gateway_type": "default",
@@ -84,7 +81,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": false,
           "gateway_type": "default",
           "name": "to-lab",
@@ -103,7 +99,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": false,
           "gateway_type": "default",
           "name": "to-lab",

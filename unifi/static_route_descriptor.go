@@ -22,6 +22,7 @@ func isRouteType(want string) func(*staticRouteKitModel) bool {
 
 func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 	return resourcekit.Spec[staticRouteKitModel, ui.Routing]{
+		Patch:    staticRoutePatchBackend(nil),
 		TypeName: "static_route",
 		Subject:  "Static Route",
 		New:      func() *ui.Routing { return &ui.Routing{Type: "static-route"} },
@@ -30,7 +31,7 @@ func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 		Timeouts: func(m *staticRouteKitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: resourcekit.Override(staticRouteGenFields(), []resourcekit.Field[staticRouteKitModel, ui.Routing]{
 			// Custom-typed and conditional: the only field that is both.
-			resourcekit.StringLikeField[staticRouteKitModel, ui.Routing, iptypes.IPAddress]{
+			resourcekit.Patched(resourcekit.StringLikeField[staticRouteKitModel, ui.Routing, iptypes.IPAddress]{
 				Wire:  "static-route_nexthop",
 				Model: func(m *staticRouteKitModel) *iptypes.IPAddress { return &m.NextHop },
 				SDK:   func(s *ui.Routing) *string { return &s.StaticRouteNexthop },
@@ -39,23 +40,23 @@ func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 				},
 				Elide:     resourcekit.NullZero,
 				WriteWhen: isRouteType("nexthop-route"),
-			},
-			resourcekit.StringField[staticRouteKitModel, ui.Routing]{
+			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.StaticRouteNexthop }),
+			resourcekit.Patched(resourcekit.StringField[staticRouteKitModel, ui.Routing]{
 				Wire:      "static-route_interface",
 				Model:     func(m *staticRouteKitModel) *types.String { return &m.Interface },
 				SDK:       func(s *ui.Routing) *string { return &s.StaticRouteInterface },
 				Elide:     resourcekit.NullZero,
 				WriteWhen: isRouteType("interface-route"),
-			},
+			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.StaticRouteInterface }),
 			// No Elide, because the default replaces it: an empty read
 			// reports "default" (ReadDefault below), so there's no zero left
 			// for an elision to judge.
-			resourcekit.StringField[staticRouteKitModel, ui.Routing]{
+			resourcekit.Patched(resourcekit.StringField[staticRouteKitModel, ui.Routing]{
 				Wire:        "gateway_type",
 				Model:       func(m *staticRouteKitModel) *types.String { return &m.GatewayType },
 				SDK:         func(s *ui.Routing) *string { return &s.GatewayType },
 				ReadDefault: "default",
-			},
+			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.GatewayType }),
 		}),
 		// Seeded here as well as in staticRouteKitBackend, because Configure binds
 		// the real Backend and a unit test calling ToModel on an unconfigured
@@ -92,14 +93,8 @@ func staticRouteKitList() resourcekit.ListSpec[ui.Routing] {
 
 func staticRouteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Routing] {
 	return resourcekit.Backend[ui.Routing]{
-		Create: func(ctx context.Context, site string, in *ui.Routing) (*ui.Routing, error) {
-			return client.CreateRouting(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.Routing, error) {
 			return client.GetRouting(ctx, site, id)
-		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.Routing, fields ...string) (*ui.Routing, error) {
-			return client.UpdateRoutingFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteRouting(ctx, site, id)
@@ -109,5 +104,18 @@ func staticRouteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Routing]
 		},
 		GetID: func(s *ui.Routing) string { return s.ID },
 		SetID: func(s *ui.Routing, id string) { s.ID = id },
+	}
+}
+
+func staticRoutePatchBackend(client *ui.ApiClient) resourcekit.Patcher[staticRouteKitModel, ui.Routing] {
+	create := resourcekit.CreateFrom[staticRouteKitModel, ui.Routing, ui.RoutingPatch](client.CreateRouting)
+	return resourcekit.PatchBackend[staticRouteKitModel, ui.Routing, ui.RoutingPatch]{
+		Create: func(
+			ctx context.Context, site string, c resourcekit.Change[staticRouteKitModel], p *ui.RoutingPatch,
+		) (*ui.Routing, error) {
+			p.Type = ui.Set("static-route")
+			return create(ctx, site, c, p)
+		},
+		Patch: client.PatchRouting,
 	}
 }

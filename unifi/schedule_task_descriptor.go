@@ -20,6 +20,7 @@ import (
 // them back on a write.
 func scheduleTaskKitSpec() resourcekit.Spec[scheduleTaskKitModel, ui.ScheduleTask] {
 	return resourcekit.Spec[scheduleTaskKitModel, ui.ScheduleTask]{
+		Patch:    scheduleTaskPatchBackend(nil),
 		TypeName: "schedule_task",
 		Subject:  "Schedule Task",
 		IDWire:   "_id",
@@ -28,7 +29,7 @@ func scheduleTaskKitSpec() resourcekit.Spec[scheduleTaskKitModel, ui.ScheduleTas
 		Site:     func(m *scheduleTaskKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *scheduleTaskKitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: resourcekit.Override(scheduleTaskGenFields(), []resourcekit.Field[scheduleTaskKitModel, ui.ScheduleTask]{
-			resourcekit.ObjectListField[scheduleTaskKitModel, ui.ScheduleTask, ui.ScheduleTaskUpgradeTargets]{
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[scheduleTaskKitModel, ui.ScheduleTask, ui.ScheduleTaskUpgradeTargets]{
 				Wire:      "upgrade_targets",
 				Model:     func(m *scheduleTaskKitModel) *types.List { return &m.UpgradeTargets },
 				SDK:       func(s *ui.ScheduleTask) *[]ui.ScheduleTaskUpgradeTargets { return &s.UpgradeTargets },
@@ -36,7 +37,7 @@ func scheduleTaskKitSpec() resourcekit.Spec[scheduleTaskKitModel, ui.ScheduleTas
 				Encode:    scheduleTaskTargetToAPI,
 				Decode:    scheduleTaskTargetFromAPI,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *ui.ScheduleTaskPatch) *ui.OptSlice[ui.ScheduleTaskUpgradeTargets] { return &p.UpgradeTargets }),
 		}),
 		// Seeded here as well as in scheduleTaskKitBackend, because Configure
 		// binds the real Backend and a unit test calling ToModel on an
@@ -90,16 +91,8 @@ func scheduleTaskKitList() resourcekit.ListSpec[ui.ScheduleTask] {
 
 func scheduleTaskKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.ScheduleTask] {
 	return resourcekit.Backend[ui.ScheduleTask]{
-		Create: func(ctx context.Context, site string, in *ui.ScheduleTask) (*ui.ScheduleTask, error) {
-			return client.CreateScheduleTask(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.ScheduleTask, error) {
 			return client.GetScheduleTask(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.ScheduleTask, fields ...string,
-		) (*ui.ScheduleTask, error) {
-			return client.UpdateScheduleTaskFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteScheduleTask(ctx, site, id)
@@ -109,5 +102,12 @@ func scheduleTaskKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Schedul
 		},
 		GetID: func(s *ui.ScheduleTask) string { return s.ID },
 		SetID: func(s *ui.ScheduleTask, id string) { s.ID = id },
+	}
+}
+
+func scheduleTaskPatchBackend(client *ui.ApiClient) resourcekit.Patcher[scheduleTaskKitModel, ui.ScheduleTask] {
+	return resourcekit.PatchBackend[scheduleTaskKitModel, ui.ScheduleTask, ui.ScheduleTaskPatch]{
+		Create: resourcekit.CreateFrom[scheduleTaskKitModel, ui.ScheduleTask, ui.ScheduleTaskPatch](client.CreateScheduleTask),
+		Patch:  client.PatchScheduleTask,
 	}
 }

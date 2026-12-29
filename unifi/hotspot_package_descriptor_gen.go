@@ -49,149 +49,176 @@ type hotspotPackageKitModel struct {
 // over these with resourcekit.Override.
 func hotspotPackageGenFields() []resourcekit.Field[hotspotPackageKitModel, ui.HotspotPackage] {
 	return []resourcekit.Field[hotspotPackageKitModel, ui.HotspotPackage]{
-		resourcekit.StringField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "charged_as",
-			Model: func(m *hotspotPackageKitModel) *types.String { return &m.ChargedAS },
-			SDK:   func(s *ui.HotspotPackage) *string { return &s.ChargedAs },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "currency",
-			Model: func(m *hotspotPackageKitModel) *types.String { return &m.Currency },
-			SDK:   func(s *ui.HotspotPackage) *string { return &s.Currency },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "custom_payment_fields_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.CustomPaymentFieldsEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.CustomPaymentFieldsEnabled },
-		},
-		resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "hours",
-			Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.Hours },
-			SDK:   func(s *ui.HotspotPackage) **int64 { return &s.Hours },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "index",
-			Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.Index },
-			SDK:   func(s *ui.HotspotPackage) **int64 { return &s.Index },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "limit_down",
-			Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitDown },
-			SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitDown },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "limit_overwrite",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.LimitOverwrite },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.LimitOverwrite },
-		},
-		resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "limit_quota",
-			Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitQuota },
-			SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitQuota },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "limit_up",
-			Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitUp },
-			SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitUp },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "name",
-			Model: func(m *hotspotPackageKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.HotspotPackage) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_address_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsAddressEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsAddressEnabled },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_address_required",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsAddressRequired },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsAddressRequired },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_city_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsCityEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsCityEnabled },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_city_required",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsCityRequired },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsCityRequired },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_country_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsCountryEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsCountryEnabled },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_country_required",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsCountryRequired },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsCountryRequired },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_email_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsEmailEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsEmailEnabled },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_email_required",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsEmailRequired },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsEmailRequired },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_first_name_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsFirstNameEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsFirstNameEnabled },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_first_name_required",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsFirstNameRequired },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsFirstNameRequired },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_last_name_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsLastNameEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsLastNameEnabled },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_last_name_required",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsLastNameRequired },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsLastNameRequired },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_state_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsStateEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsStateEnabled },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_state_required",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsStateRequired },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsStateRequired },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_zip_enabled",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsZipEnabled },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsZipEnabled },
-		},
-		resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "payment_fields_zip_required",
-			Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsZipRequired },
-			SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsZipRequired },
-		},
-		resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
-			Wire:  "trial_duration_minutes",
-			Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.TrialDurationMinutes },
-			SDK:   func(s *ui.HotspotPackage) **int64 { return &s.TrialDurationMinutes },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "charged_as",
+				Model: func(m *hotspotPackageKitModel) *types.String { return &m.ChargedAS },
+				SDK:   func(s *ui.HotspotPackage) *string { return &s.ChargedAs },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[string] { return &p.ChargedAs }, resourcekit.ClearZero),
+		resourcekit.Patched(
+			resourcekit.StringField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "currency",
+				Model: func(m *hotspotPackageKitModel) *types.String { return &m.Currency },
+				SDK:   func(s *ui.HotspotPackage) *string { return &s.Currency },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[string] { return &p.Currency }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "custom_payment_fields_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.CustomPaymentFieldsEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.CustomPaymentFieldsEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.CustomPaymentFieldsEnabled }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "hours",
+				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.Hours },
+				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.Hours },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.Hours }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "index",
+				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.Index },
+				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.Index },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.Index }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "limit_down",
+				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitDown },
+				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitDown },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitDown }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "limit_overwrite",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.LimitOverwrite },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.LimitOverwrite },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.LimitOverwrite }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "limit_quota",
+				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitQuota },
+				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitQuota },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitQuota }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "limit_up",
+				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitUp },
+				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitUp },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitUp }),
+		resourcekit.Patched(
+			resourcekit.StringField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "name",
+				Model: func(m *hotspotPackageKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.HotspotPackage) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_address_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsAddressEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsAddressEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsAddressEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_address_required",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsAddressRequired },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsAddressRequired },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsAddressRequired }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_city_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsCityEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsCityEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsCityEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_city_required",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsCityRequired },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsCityRequired },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsCityRequired }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_country_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsCountryEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsCountryEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsCountryEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_country_required",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsCountryRequired },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsCountryRequired },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsCountryRequired }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_email_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsEmailEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsEmailEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsEmailEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_email_required",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsEmailRequired },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsEmailRequired },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsEmailRequired }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_first_name_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsFirstNameEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsFirstNameEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsFirstNameEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_first_name_required",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsFirstNameRequired },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsFirstNameRequired },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsFirstNameRequired }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_last_name_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsLastNameEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsLastNameEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsLastNameEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_last_name_required",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsLastNameRequired },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsLastNameRequired },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsLastNameRequired }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_state_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsStateEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsStateEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsStateEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_state_required",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsStateRequired },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsStateRequired },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsStateRequired }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_zip_enabled",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsZipEnabled },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsZipEnabled },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsZipEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "payment_fields_zip_required",
+				Model: func(m *hotspotPackageKitModel) *types.Bool { return &m.PaymentFieldsZipRequired },
+				SDK:   func(s *ui.HotspotPackage) *bool { return &s.PaymentFieldsZipRequired },
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[bool] { return &p.PaymentFieldsZipRequired }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
+				Wire:  "trial_duration_minutes",
+				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.TrialDurationMinutes },
+				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.TrialDurationMinutes },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.TrialDurationMinutes }),
 	}
 }

@@ -118,7 +118,7 @@ var surfaces = []surface{
 	// injected secret, so the emitter writes their element models and the hand
 	// descriptor lays ObjectListField encode/decode over them.
 	{name: "ospf_router", schema: resource_ospf_router.OspfRouterResourceSchema},
-	{name: "firewall_rule", schema: resource_firewall_rule.FirewallRuleResourceSchema},
+	{name: "firewall_rule", schema: resource_firewall_rule.FirewallRuleResourceSchema, patch: true, clearZero: []string{"dst_port", "src_address"}},
 	{name: "network", schema: resource_network.NetworkResourceSchema, handNested: true},
 	{name: "port_forward", schema: resource_port_forward.PortForwardResourceSchema},
 	{name: "port_profile", schema: resource_port_profile.PortProfileResourceSchema},
@@ -128,14 +128,14 @@ var surfaces = []surface{
 	// so the hand model carries an untagged dummy member for Spec.Site.
 	{name: "site", schema: resource_site.SiteResourceSchema, handModel: true},
 	{name: "site_to_site_vpn", schema: resource_site_to_site_vpn.SiteToSiteVpnResourceSchema, handModel: true},
-	{name: "static_route", schema: resource_static_route.StaticRouteResourceSchema},
+	{name: "static_route", schema: resource_static_route.StaticRouteResourceSchema, patch: true},
 	{name: "traffic_route", schema: resource_traffic_route.TrafficRouteResourceSchema, handNested: true},
 	{name: "vpn_client", schema: resource_vpn_client.VpnClientResourceSchema, handNested: true},
 	{name: "vpn_server", schema: resource_vpn_server.VpnServerResourceSchema, handNested: true},
 	{name: "wan", schema: resource_wan.WanResourceSchema, handNested: true},
 	{name: "wlan", schema: resource_wlan.WlanResourceSchema, handModel: true, patch: true},
 	{name: "bgp", schema: resource_bgp.BgpResourceSchema},
-	{name: "client_qos_rate", schema: resource_client_qos_rate.ClientQosRateResourceSchema},
+	{name: "client_qos_rate", schema: resource_client_qos_rate.ClientQosRateResourceSchema, patch: true},
 	// content_filtering: schedule is a plain single_nested object with no
 	// injected secret, so the emitter writes its model and attr-type map and
 	// the hand descriptor lays an ObjectField encode/decode over it, like
@@ -146,7 +146,7 @@ var surfaces = []surface{
 	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, patch: true, subject: "DPI Application"},
 	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, patch: true, subject: "DPI Group"},
 	{name: "dynamic_dns", schema: resource_dynamic_dns.DynamicDnsResourceSchema},
-	{name: "firewall_group", schema: resource_firewall_group.FirewallGroupResourceSchema},
+	{name: "firewall_group", schema: resource_firewall_group.FirewallGroupResourceSchema, patch: true},
 	{name: "firewall_zone", schema: resource_firewall_zone.FirewallZoneResourceSchema},
 	{
 		name: "global_config_network", schema: resource_global_config_network.GlobalConfigNetworkResourceSchema,
@@ -156,9 +156,9 @@ var surfaces = []surface{
 	// hotspot_package: amount and trial_reset are float64 on the wire, a
 	// shape no generated field kind covers, so the hand descriptor lays a
 	// resourcekit.Float64Field over each with resourcekit.Override.
-	{name: "hotspot_package", schema: resource_hotspot_package.HotspotPackageResourceSchema},
+	{name: "hotspot_package", schema: resource_hotspot_package.HotspotPackageResourceSchema, patch: true, clearZero: []string{"charged_as"}},
 	{name: "radius_user", schema: resource_radius_user.RadiusUserResourceSchema},
-	{name: "schedule_task", schema: resource_schedule_task.ScheduleTaskResourceSchema},
+	{name: "schedule_task", schema: resource_schedule_task.ScheduleTaskResourceSchema, patch: true},
 	{name: "setting_auto_speedtest", section: "auto_speedtest", mirror: true, subject: "Auto Speedtest Setting"},
 	{name: "setting_dashboard", section: "dashboard"},
 	{name: "setting_doh", section: "doh"},
