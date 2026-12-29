@@ -9,6 +9,7 @@ on:
     - "**.go"
     - "go.mod"
     - "go.sum"
+    - "examples/**"
     - ".github/workflows/ci.yaml"
 
 # A newer push to a pull request cancels its run in progress. Pushes to main
@@ -57,6 +58,39 @@ jobs:
         cache: true
     - run: go mod download
     - run: go build -v .
+
+  examples:
+    name: Validate examples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+      with:
+        go-version-file: "go.mod"
+        cache: true
+    # Downloaded directly, so the job needs no setup action.
+    - name: Install OpenTofu and Terraform
+      env:
+        TOFU_VERSION: v1.13.14 # renovate: datasource=github-releases depName=opentofu/opentofu
+        TERRAFORM_VERSION: v1.17.3 # renovate: datasource=github-releases depName=hashicorp/terraform
+      run: |
+        set -eu
+        bin="$RUNNER_TEMP/bin"
+        mkdir -p "$bin" "$RUNNER_TEMP/dl"
+        cd "$RUNNER_TEMP/dl"
+        tofu="${TOFU_VERSION#v}"
+        curl -fsSL -O "https://github.com/opentofu/opentofu/releases/download/${TOFU_VERSION}/tofu_${tofu}_linux_amd64.zip"
+        curl -fsSL -O "https://github.com/opentofu/opentofu/releases/download/${TOFU_VERSION}/tofu_${tofu}_SHA256SUMS"
+        sha256sum -c --ignore-missing "tofu_${tofu}_SHA256SUMS"
+        unzip -oq "tofu_${tofu}_linux_amd64.zip" tofu -d "$bin"
+        tf="${TERRAFORM_VERSION#v}"
+        curl -fsSL -O "https://releases.hashicorp.com/terraform/${tf}/terraform_${tf}_linux_amd64.zip"
+        curl -fsSL -O "https://releases.hashicorp.com/terraform/${tf}/terraform_${tf}_SHA256SUMS"
+        sha256sum -c --ignore-missing "terraform_${tf}_SHA256SUMS"
+        unzip -oq "terraform_${tf}_linux_amd64.zip" terraform -d "$bin"
+        echo "$bin" >> "$GITHUB_PATH"
+    - run: make validate-examples
 
   generate:
     # GitHub only: forge-test below is its copy on the forge.

@@ -1,3 +1,15 @@
+variable "s2s_pre_shared_key" {
+  type      = string
+  sensitive = true
+}
+
+# Ephemeral values never reach state (Terraform 1.10+, OpenTofu 1.11+).
+variable "branch_pre_shared_key" {
+  type      = string
+  sensitive = true
+  ephemeral = true
+}
+
 # Manual site-to-site IPsec VPN to a remote gateway.
 resource "unifi_site_to_site_vpn" "hq_to_branch" {
   name           = "HQ-to-Branch"
@@ -6,14 +18,14 @@ resource "unifi_site_to_site_vpn" "hq_to_branch" {
   remote_subnets = ["192.168.20.0/24"]
 }
 
-# Write-only pre-shared key sourced from an ephemeral resource (Terraform 1.11+),
-# with a customized IKE/ESP proposal.
+# Write-only pre-shared key (Terraform 1.11+, OpenTofu 1.11+), which can come
+# from an ephemeral value, with a customized IKE/ESP proposal.
 resource "unifi_site_to_site_vpn" "branch" {
   name              = "Branch-Office"
   interface         = "wan"
   peer_ip           = "203.0.113.20"
   key_exchange      = "ikev2"
-  pre_shared_key_wo = ephemeral.vault_kv_secret_v2.s2s.data["psk"]
+  pre_shared_key_wo = var.branch_pre_shared_key
   remote_subnets    = ["10.10.0.0/16"]
 
   profile        = "customized"

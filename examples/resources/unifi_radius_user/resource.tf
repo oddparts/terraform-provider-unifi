@@ -1,5 +1,10 @@
 # unifi_radius_user is the modern replacement for the deprecated unifi_account resource.
 
+variable "radius_user_password" {
+  type      = string
+  sensitive = true
+}
+
 # Basic RADIUS user authenticating with a name and password.
 resource "unifi_radius_user" "basic" {
   name     = "alice"
@@ -16,6 +21,12 @@ resource "unifi_radius_user" "mac_auth" {
   tunnel_type        = 13 # VLAN
   tunnel_medium_type = 6  # IEEE-802
   vlan               = 100
+}
+
+resource "unifi_network" "vlan_users" {
+  name   = "users"
+  subnet = "10.0.50.1/24"
+  vlan   = 50
 }
 
 # User whose VLAN is inherited from an existing network. When vlan is omitted

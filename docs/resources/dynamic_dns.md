@@ -12,6 +12,16 @@ Manages dynamic DNS settings for different providers.
 ## Example Usage
 
 ```terraform
+variable "dns_login" {
+  type      = string
+  sensitive = true
+}
+
+variable "dns_password" {
+  type      = string
+  sensitive = true
+}
+
 resource "unifi_dynamic_dns" "test" {
   service = "dyndns"
 

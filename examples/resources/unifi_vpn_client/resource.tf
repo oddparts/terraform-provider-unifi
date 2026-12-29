@@ -1,3 +1,9 @@
+variable "wireguard_config_file" {
+  type        = string
+  description = "Path to the .conf file from your VPN provider."
+  default     = "wireguard.conf"
+}
+
 resource "unifi_vpn_client" "wireguard_file" {
   name          = "my-wireguard-vpn"
   enabled       = true
@@ -10,7 +16,7 @@ resource "unifi_vpn_client" "wireguard_file" {
     interface   = "wan"
 
     configuration = {
-      content  = filebase64("${path.module}/wireguard.conf")
+      content  = filebase64(var.wireguard_config_file)
       filename = "wireguard.conf"
     }
   }

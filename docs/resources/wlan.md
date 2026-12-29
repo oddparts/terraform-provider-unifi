@@ -17,9 +17,11 @@ variable "vlan_id" {
 }
 
 data "unifi_ap_group" "default" {
+  name = "Default"
 }
 
 data "unifi_client_qos_rate" "default" {
+  name = "Default"
 }
 
 resource "unifi_network" "vlan" {

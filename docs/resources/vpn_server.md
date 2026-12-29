@@ -94,6 +94,11 @@ resource "unifi_vpn_server" "openvpn" {
   }
 }
 
+variable "radius_secret" {
+  type      = string
+  sensitive = true
+}
+
 # Local credentials instead of an external RADIUS server. The controller keeps
 # those accounts in its own RADIUS server, which has to be running first: create
 # a VPN server against the built-in profile while it is off and the controller

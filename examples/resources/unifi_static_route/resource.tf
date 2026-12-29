@@ -1,3 +1,13 @@
+variable "blackhole_cidr" {
+  type    = string
+  default = "198.51.100.0/24"
+}
+
+variable "wan2_cidr" {
+  type    = string
+  default = "203.0.113.0/24"
+}
+
 resource "unifi_static_route" "nexthop" {
   type     = "nexthop-route"
   network  = "172.17.0.0/16"
@@ -9,7 +19,7 @@ resource "unifi_static_route" "nexthop" {
 resource "unifi_static_route" "blackhole" {
   type     = "blackhole"
   network  = var.blackhole_cidr
-  name     = "blackhole traffice to cidr"
+  name     = "blackhole traffic to cidr"
   distance = 1
 }
 

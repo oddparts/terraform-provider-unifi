@@ -3,13 +3,25 @@ data "unifi_port_profile" "disabled" {
   name = "Disabled"
 }
 
+resource "unifi_network" "management" {
+  name   = "management"
+  subnet = "10.0.10.1/24"
+  vlan   = 10
+}
+
+resource "unifi_network" "servers" {
+  name   = "servers"
+  subnet = "10.0.20.1/24"
+  vlan   = 20
+}
+
 resource "unifi_port_profile" "poe" {
   name    = "poe"
   forward = "customize"
 
-  native_networkconf_id = var.native_network_id
+  native_networkconf_id = unifi_network.management.id
   tagged_networkconf_ids = [
-    var.some_vlan_network_id,
+    unifi_network.servers.id,
   ]
 
   poe_mode = "auto"

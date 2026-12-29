@@ -12,6 +12,17 @@ Manages a traffic route in the UniFi controller. Traffic routes allow you to ste
 ## Example Usage
 
 ```terraform
+variable "vpn_network_id" {
+  type        = string
+  description = "ID of the VPN client network to route through."
+}
+
+resource "unifi_network" "iot" {
+  name   = "iot"
+  subnet = "10.0.30.1/24"
+  vlan   = 30
+}
+
 # Route traffic to specific IP addresses and subnets with ports
 resource "unifi_traffic_route" "ip_route" {
   description         = "Route web traffic to private subnets"
@@ -66,7 +77,7 @@ resource "unifi_traffic_route" "region_route" {
 resource "unifi_traffic_route" "all_internet" {
   description = "Route all internet traffic through VPN"
   enabled     = true
-  network_id  = unifi_network.vpn.id
+  network_id  = var.vpn_network_id
 }
 
 # Route traffic from specific source clients

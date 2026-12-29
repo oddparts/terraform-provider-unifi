@@ -33,6 +33,16 @@ go test ./...
 `go test ./unifi` and `go test ./internal/resourcekit` also run the
 conformance instruments of every kit-served resource.
 
+## Examples
+
+```
+make validate-examples
+```
+
+It builds the provider and validates every directory under `examples/`, so it
+needs `tofu` and `terraform` on `PATH`. Terraform is used only for list
+resources and actions, which OpenTofu does not support.
+
 ## Acceptance tests
 
 ```

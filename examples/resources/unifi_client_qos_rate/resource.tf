@@ -6,6 +6,12 @@ resource "unifi_client_qos_rate" "wifi" {
 }
 
 
+resource "unifi_network" "my_vlan" {
+  name   = "wifi-vlan"
+  subnet = "10.0.0.1/24"
+  vlan   = 10
+}
+
 resource "unifi_client" "test" {
   mac  = "01:23:45:67:89:AB"
   name = "some client"

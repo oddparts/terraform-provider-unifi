@@ -101,6 +101,7 @@ __debug_bin*
 /readme-versions
 /releasegate
 /sdk-bootstrap
+/validate-examples
 # cmd binaries end
 
 # provider-codegen/bootstrap's structural projections of the pinned go-unifi
