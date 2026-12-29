@@ -122,5 +122,24 @@
         }
       }
     ]
+  },
+  {
+    "step": "name widgets and no layout",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dashboard",
+        "body": {
+          "key": "dashboard",
+          "layout_preference": "manual",
+          "widgets": [
+            {
+              "enabled": true,
+              "name": "wan_activity"
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

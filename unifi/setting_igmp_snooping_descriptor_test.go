@@ -2,15 +2,10 @@ package unifi
 
 import (
 	"context"
-	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
-	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -78,80 +73,17 @@ func TestIgmpSnoopingSpecReadsEmptyNetworkIDs(t *testing.T) {
 	}
 }
 
-// TestIgmpSnoopingSpecMasksOnlyEnabled pins the masked write for this
-// section: a plan that configures only "enabled" -- every other attribute
-// left null -- must mask exactly one wire. This proves the plan-driven half
-// (SetInPlan); the httptest-backed
-// TestIgmpSnoopingBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey proves
-// the wire half, and TestIgmpSnoopingOmittedQuerierFieldsStayOffTheWire
-// proves it through a real plan.
-func TestIgmpSnoopingSpecMasksOnlyEnabled(t *testing.T) {
-	spec := igmpSnoopingKitSpec()
-	plan := &settingIgmpSnoopingModel{
+// A plan that configures only "enabled" writes only "enabled".
+func TestIgmpSnoopingSpecPatchesOnlyEnabled(t *testing.T) {
+	body, diags := igmpSnoopingKitSpec().PatchBody(t.Context(), &settingIgmpSnoopingModel{
 		Enabled:    types.BoolValue(true),
 		NetworkIDs: types.ListNull(types.StringType),
+	}, &settingIgmpSnoopingModel{})
+	if diags.HasError() {
+		t.Fatal(diags)
 	}
-	fields, err := spec.WireFields(plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	if len(fields) != 1 || fields[0] != "enabled" {
-		t.Errorf("WireFields = %v, want exactly [enabled]", fields)
-	}
-}
-
-// TestIgmpSnoopingBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey is the
-// unit half of igmp_snooping's masked-write gate, shaped exactly like
-// TestMgmtBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey
-// (setting_mgmt_descriptor_test.go): it runs igmpSnoopingKitBackend's
-// UpdateFields closure -- the same one Configure wires into the live
-// resource -- against an httptest server that keeps the raw, undecoded PUT
-// body, and asserts it carries exactly the field the mask named plus "key":
-// no force-emitted sibling (auto_unknown_traffic_handling, which carries no
-// omitempty on settings.IgmpSnooping) and none of the other fields either.
-func TestIgmpSnoopingBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey(t *testing.T) {
-	var body map[string]json.RawMessage
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.URL.Path == "/proxy/network/status" {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
-			return
-		}
-		raw, _ := io.ReadAll(req.Body)
-		if err := json.Unmarshal(raw, &body); err != nil {
-			t.Errorf("the provider sent a body that is not an object: %v", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(append(append([]byte(`{"data":[`), raw...), []byte(`]}`)...))
-	}))
-	t.Cleanup(server.Close)
-
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
-	}
-
-	backend := igmpSnoopingKitBackend(api)
-	sdk := &settings.IgmpSnooping{Enabled: true, AutoUnknownTrafficHandling: true}
-	if _, err := backend.UpdateFields(context.Background(), "default", sdk, "enabled"); err != nil {
-		t.Fatalf("UpdateFields: %v", err)
-	}
-
-	want := map[string]bool{"key": true, "enabled": true}
-	if len(body) != len(want) {
-		t.Fatalf("PUT body has %d key(s) %v, want exactly %v", len(body), keysOf(body), want)
-	}
-	for name := range want {
-		if _, ok := body[name]; !ok {
-			t.Errorf("PUT body is missing %q; got %v", name, keysOf(body))
-		}
-	}
-	// auto_unknown_traffic_handling has no omitempty on settings.IgmpSnooping
-	// -- an unmasked encode would always carry it. Its absence here is the
-	// assertion this test exists for.
-	if _, ok := body["auto_unknown_traffic_handling"]; ok {
-		t.Error(`PUT body carries "auto_unknown_traffic_handling", which the mask never named; ` +
-			"the masked write is supposed to leave it out")
+	if len(body) != 1 || body["enabled"] != true {
+		t.Errorf("patch = %v, want enabled alone", body)
 	}
 }
 

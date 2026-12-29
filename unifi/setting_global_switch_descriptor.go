@@ -57,7 +57,7 @@ func globalSwitchKitSpec() resourcekit.Spec[settingGlobalSwitchModel, settings.G
 		Subject:  "Global Switch Setting",
 		New:      func() *settings.GlobalSwitch { return &settings.GlobalSwitch{} },
 		Fields: resourcekit.Override(settingGlobalSwitchGenFields(), []resourcekit.Field[settingGlobalSwitchModel, settings.GlobalSwitch]{
-			resourcekit.ObjectListField[
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[
 				settingGlobalSwitchModel, settings.GlobalSwitch, settings.SettingGlobalSwitchAclL3Isolation,
 			]{
 				Wire:  "acl_l3_isolation",
@@ -69,8 +69,11 @@ func globalSwitchKitSpec() resourcekit.Spec[settingGlobalSwitchModel, settings.G
 				Encode:    globalSwitchAclL3IsolationEncode,
 				Decode:    globalSwitchAclL3IsolationDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.GlobalSwitchPatch) *ui.OptSlice[settings.SettingGlobalSwitchAclL3Isolation] {
+				return &p.AclL3Isolation
+			}),
 		}),
+		Patch: settingPatcher[settingGlobalSwitchModel, settings.GlobalSwitch, settings.GlobalSwitchPatch](nil),
 	}
 }
 
@@ -115,14 +118,6 @@ func globalSwitchKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.G
 			}
 			return globalSwitch, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.GlobalSwitch, fields ...string,
-		) (*settings.GlobalSwitch, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -132,6 +127,7 @@ func globalSwitchKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.G
 func globalSwitchKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := globalSwitchKitSpec()
 	spec.Backend = globalSwitchKitBackend(client)
+	spec.Patch = settingPatcher[settingGlobalSwitchModel, settings.GlobalSwitch, settings.GlobalSwitchPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingGlobalSwitchModel, settings.GlobalSwitch]{
 		SectionName: "global_switch",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.GlobalSwitch },

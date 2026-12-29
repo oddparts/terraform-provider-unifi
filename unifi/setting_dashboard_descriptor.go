@@ -9,7 +9,6 @@ package unifi
 
 import (
 	"context"
-	"slices"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -32,7 +31,7 @@ func dashboardKitSpec() resourcekit.Spec[settingDashboardModel, settings.Dashboa
 		Subject:  "Dashboard Setting",
 		New:      func() *settings.Dashboard { return &settings.Dashboard{} },
 		Fields: resourcekit.Override(settingDashboardGenFields(), []resourcekit.Field[settingDashboardModel, settings.Dashboard]{
-			resourcekit.ObjectListField[settingDashboardModel, settings.Dashboard, settings.SettingDashboardWidgets]{
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[settingDashboardModel, settings.Dashboard, settings.SettingDashboardWidgets]{
 				Wire:      "widgets",
 				Model:     func(m *settingDashboardModel) *types.List { return &m.Widgets },
 				SDK:       func(s *settings.Dashboard) *[]settings.SettingDashboardWidgets { return &s.Widgets },
@@ -40,8 +39,26 @@ func dashboardKitSpec() resourcekit.Spec[settingDashboardModel, settings.Dashboa
 				Encode:    dashboardWidgetEncode,
 				Decode:    dashboardWidgetDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.DashboardPatch) *ui.OptSlice[settings.SettingDashboardWidgets] { return &p.Widgets }),
 		}),
+		Patch: dashboardPatcher(nil),
+	}
+}
+
+func dashboardPatcher(client *ui.ApiClient) resourcekit.Patcher[settingDashboardModel, settings.Dashboard] {
+	return resourcekit.PatchBackend[settingDashboardModel, settings.Dashboard, settings.DashboardPatch]{
+		Patch: func(ctx context.Context, site, _ string, p *settings.DashboardPatch) (*settings.Dashboard, error) {
+			// The controller drops widgets unless the layout is manual, so send
+			// the layout the web UI would when the configuration leaves it out.
+			if widgets, _ := p.Widgets.Get(); len(widgets) > 0 && p.LayoutPreference.IsZero() {
+				p.LayoutPreference = ui.Set("manual")
+			}
+			stored := new(settings.Dashboard)
+			if err := client.PatchSetting(ctx, site, p, stored); err != nil {
+				return nil, err
+			}
+			return stored, nil
+		},
 	}
 }
 
@@ -77,20 +94,6 @@ func dashboardKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Dash
 			}
 			return dashboard, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Dashboard, fields ...string,
-		) (*settings.Dashboard, error) {
-			// The controller drops widgets unless the layout is manual, so send
-			// the layout the web UI would when the configuration leaves it out.
-			if len(in.Widgets) > 0 && !slices.Contains(fields, "layout_preference") {
-				in.LayoutPreference = "manual"
-				fields = append(fields, "layout_preference")
-			}
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -100,6 +103,7 @@ func dashboardKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Dash
 func dashboardKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := dashboardKitSpec()
 	spec.Backend = dashboardKitBackend(client)
+	spec.Patch = dashboardPatcher(client)
 	return resourcekit.SpecSection[settingResourceModel, settingDashboardModel, settings.Dashboard]{
 		SectionName: "dashboard",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Dashboard },

@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -35,11 +36,12 @@ func localeNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingLocaleGenFields() []resourcekit.Field[settingLocaleModel, settings.Locale] {
 	return []resourcekit.Field[settingLocaleModel, settings.Locale]{
-		resourcekit.StringField[settingLocaleModel, settings.Locale]{
-			Wire:  "timezone",
-			Model: func(m *settingLocaleModel) *types.String { return &m.Timezone },
-			SDK:   func(s *settings.Locale) *string { return &s.Timezone },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[settingLocaleModel, settings.Locale]{
+				Wire:  "timezone",
+				Model: func(m *settingLocaleModel) *types.String { return &m.Timezone },
+				SDK:   func(s *settings.Locale) *string { return &s.Timezone },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.LocalePatch) *ui.Opt[string] { return &p.Timezone }),
 	}
 }

@@ -13,11 +13,11 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	ui "oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // These tests drive unifi_setting's igmp_snooping section through the
@@ -532,14 +532,12 @@ func TestIgmpSnoopingWriteErrorNamesTheFix(t *testing.T) {
 		t.Fatalf("create the API client: %v", err)
 	}
 
-	_, err = igmpSnoopingKitBackend(api).UpdateFields(
-		context.Background(), "default", &settings.IgmpSnooping{Enabled: true}, "enabled")
-	if err == nil {
-		t.Fatal("UpdateFields succeeded against a refusing controller")
-	}
+	got := settingWriteError(t, api, igmpSnoopingKitSection, func(m *settingResourceModel) {
+		m.IgmpSnooping = settingSectionObject(igmpSnoopingAttrTypes, "enabled", types.BoolValue(true))
+	})
 	for _, want := range []string{"igmp_snooping.primary_querier", `querier_mode = "OFF"`, igmpSnoopingNoPrimaryQuerier} {
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("error %q does not mention %q", err, want)
+		if !strings.Contains(got, want) {
+			t.Errorf("error %q does not mention %q", got, want)
 		}
 	}
 }

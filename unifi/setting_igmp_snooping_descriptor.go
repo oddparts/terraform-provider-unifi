@@ -46,7 +46,7 @@ func igmpSnoopingKitSpec() resourcekit.Spec[settingIgmpSnoopingModel, settings.I
 		Subject:  "IGMP Snooping Setting",
 		New:      func() *settings.IgmpSnooping { return &settings.IgmpSnooping{} },
 		Fields: resourcekit.Override(settingIgmpSnoopingGenFields(), []resourcekit.Field[settingIgmpSnoopingModel, settings.IgmpSnooping]{
-			resourcekit.ObjectListField[
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[
 				settingIgmpSnoopingModel, settings.IgmpSnooping, settings.SettingIgmpSnoopingQuerierAddresses,
 			]{
 				Wire:  "querier_addresses",
@@ -58,8 +58,11 @@ func igmpSnoopingKitSpec() resourcekit.Spec[settingIgmpSnoopingModel, settings.I
 				Encode:    igmpSnoopingQuerierAddressesEncode,
 				Decode:    igmpSnoopingQuerierAddressesDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.IgmpSnoopingPatch) *ui.OptSlice[settings.SettingIgmpSnoopingQuerierAddresses] {
+				return &p.QuerierAddresses
+			}),
 		}),
+		Patch: settingPatcher[settingIgmpSnoopingModel, settings.IgmpSnooping, settings.IgmpSnoopingPatch](nil),
 	}
 }
 
@@ -99,14 +102,6 @@ func igmpSnoopingKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.I
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.IgmpSnooping, fields ...string,
-		) (*settings.IgmpSnooping, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, igmpSnoopingWriteError(err)
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -132,6 +127,7 @@ func igmpSnoopingWriteError(err error) error {
 func igmpSnoopingKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := igmpSnoopingKitSpec()
 	spec.Backend = igmpSnoopingKitBackend(client)
+	spec.Patch = settingPatcher[settingIgmpSnoopingModel, settings.IgmpSnooping, settings.IgmpSnoopingPatch](client, igmpSnoopingWriteError)
 	return resourcekit.SpecSection[settingResourceModel, settingIgmpSnoopingModel, settings.IgmpSnooping]{
 		SectionName: "igmp_snooping",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.IgmpSnooping },

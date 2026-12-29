@@ -25,5 +25,6 @@ func TestSettingDashboardWire(t *testing.T) {
 			"layout_preference": "manual", "widgets": []any{widget("wan_activity", true)},
 		}},
 		{"empty the list", map[string]any{"layout_preference": "manual", "widgets": []any{}}},
+		{"name widgets and no layout", map[string]any{"widgets": []any{widget("wan_activity", true)}}},
 	})
 }

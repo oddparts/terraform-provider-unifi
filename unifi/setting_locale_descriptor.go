@@ -23,6 +23,7 @@ func localeKitSpec() resourcekit.Spec[settingLocaleModel, settings.Locale] {
 		Subject:  "Locale Setting",
 		New:      func() *settings.Locale { return &settings.Locale{} },
 		Fields:   settingLocaleGenFields(),
+		Patch:    settingPatcher[settingLocaleModel, settings.Locale, settings.LocalePatch](nil),
 	}
 }
 
@@ -37,14 +38,6 @@ func localeKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Locale]
 				return nil, err
 			}
 			return doc, nil
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Locale, fields ...string,
-		) (*settings.Locale, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, localeWriteError(err)
-			}
-			return in, nil
 		},
 	}
 }
@@ -66,6 +59,7 @@ func localeWriteError(err error) error {
 func localeKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := localeKitSpec()
 	spec.Backend = localeKitBackend(client)
+	spec.Patch = settingPatcher[settingLocaleModel, settings.Locale, settings.LocalePatch](client, localeWriteError)
 	return resourcekit.SpecSection[settingResourceModel, settingLocaleModel, settings.Locale]{
 		SectionName: "locale",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Locale },

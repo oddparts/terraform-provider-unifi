@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -47,11 +48,12 @@ func dashboardNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingDashboardGenFields() []resourcekit.Field[settingDashboardModel, settings.Dashboard] {
 	return []resourcekit.Field[settingDashboardModel, settings.Dashboard]{
-		resourcekit.StringField[settingDashboardModel, settings.Dashboard]{
-			Wire:  "layout_preference",
-			Model: func(m *settingDashboardModel) *types.String { return &m.LayoutPreference },
-			SDK:   func(s *settings.Dashboard) *string { return &s.LayoutPreference },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[settingDashboardModel, settings.Dashboard]{
+				Wire:  "layout_preference",
+				Model: func(m *settingDashboardModel) *types.String { return &m.LayoutPreference },
+				SDK:   func(s *settings.Dashboard) *string { return &s.LayoutPreference },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.DashboardPatch) *ui.Opt[string] { return &p.LayoutPreference }),
 	}
 }

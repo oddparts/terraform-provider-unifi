@@ -30,7 +30,7 @@ func etherLightingKitSpec() resourcekit.Spec[settingEtherLightingModel, settings
 		Subject:  "Ethernet Lighting Setting",
 		New:      func() *settings.EtherLighting { return &settings.EtherLighting{} },
 		Fields: resourcekit.Override(settingEtherLightingGenFields(), []resourcekit.Field[settingEtherLightingModel, settings.EtherLighting]{
-			resourcekit.ObjectListField[
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[
 				settingEtherLightingModel, settings.EtherLighting, settings.SettingEtherLightingNetworkOverrides,
 			]{
 				Wire:  "network_overrides",
@@ -42,8 +42,10 @@ func etherLightingKitSpec() resourcekit.Spec[settingEtherLightingModel, settings
 				Encode:    etherLightingNetworkOverrideEncode,
 				Decode:    etherLightingNetworkOverrideDecode,
 				Elide:     resourcekit.KeepZero,
-			},
-			resourcekit.ObjectListField[
+			}, func(p *settings.EtherLightingPatch) *ui.OptSlice[settings.SettingEtherLightingNetworkOverrides] {
+				return &p.NetworkOverrides
+			}),
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[
 				settingEtherLightingModel, settings.EtherLighting, settings.SettingEtherLightingSpeedOverrides,
 			]{
 				Wire:  "speed_overrides",
@@ -55,8 +57,11 @@ func etherLightingKitSpec() resourcekit.Spec[settingEtherLightingModel, settings
 				Encode:    etherLightingSpeedOverrideEncode,
 				Decode:    etherLightingSpeedOverrideDecode,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *settings.EtherLightingPatch) *ui.OptSlice[settings.SettingEtherLightingSpeedOverrides] {
+				return &p.SpeedOverrides
+			}),
 		}),
+		Patch: settingPatcher[settingEtherLightingModel, settings.EtherLighting, settings.EtherLightingPatch](nil),
 	}
 }
 
@@ -112,14 +117,6 @@ func etherLightingKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.
 			}
 			return etherLighting, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.EtherLighting, fields ...string,
-		) (*settings.EtherLighting, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -129,6 +126,7 @@ func etherLightingKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.
 func etherLightingKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := etherLightingKitSpec()
 	spec.Backend = etherLightingKitBackend(client)
+	spec.Patch = settingPatcher[settingEtherLightingModel, settings.EtherLighting, settings.EtherLightingPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingEtherLightingModel, settings.EtherLighting]{
 		SectionName: "ether_lighting",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.EtherLighting },

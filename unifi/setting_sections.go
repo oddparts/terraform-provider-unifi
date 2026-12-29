@@ -81,18 +81,22 @@ func settingKitSections(r *settingResource) []resourcekit.Section[settingResourc
 }
 
 // settingPatcher writes one section through the SDK's patch P. A section is
-// addressed by site alone, and always exists, so there is no create.
+// addressed by site alone, and always exists, so there is no create. explain
+// rewords a controller's refusal.
 func settingPatcher[M, S, P any, PS interface {
 	*S
 	settings.Setting
 }, PP interface {
 	*P
 	settings.Patch
-}](client *ui.ApiClient) resourcekit.Patcher[M, S] {
+}](client *ui.ApiClient, explain ...func(error) error) resourcekit.Patcher[M, S] {
 	return resourcekit.PatchBackend[M, S, P]{
 		Patch: func(ctx context.Context, site, _ string, p *P) (*S, error) {
 			stored := new(S)
 			if err := client.PatchSetting(ctx, site, PP(p), PS(stored)); err != nil {
+				for _, f := range explain {
+					err = f(err)
+				}
 				return nil, err
 			}
 			return stored, nil
