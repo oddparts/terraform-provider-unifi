@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -35,11 +36,12 @@ func ipsecNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingIpsecGenFields() []resourcekit.Field[settingIpsecModel, settings.Ipsec] {
 	return []resourcekit.Field[settingIpsecModel, settings.Ipsec]{
-		resourcekit.StringField[settingIpsecModel, settings.Ipsec]{
-			Wire:  "ikev2_reauthentication_method",
-			Model: func(m *settingIpsecModel) *types.String { return &m.Ikev2ReauthenticationMethod },
-			SDK:   func(s *settings.Ipsec) **string { return &s.Ikev2ReauthenticationMethod },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[settingIpsecModel, settings.Ipsec]{
+				Wire:  "ikev2_reauthentication_method",
+				Model: func(m *settingIpsecModel) *types.String { return &m.Ikev2ReauthenticationMethod },
+				SDK:   func(s *settings.Ipsec) **string { return &s.Ikev2ReauthenticationMethod },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.IpsecPatch) *ui.Opt[string] { return &p.Ikev2ReauthenticationMethod }),
 	}
 }
