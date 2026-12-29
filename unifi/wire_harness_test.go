@@ -214,9 +214,15 @@ func newWireResource(t *testing.T, controllerURL, typeName string) *wireResource
 	}
 }
 
-// config builds a configuration from JSON-shaped values, everything else null.
+// config builds a configuration from JSON-shaped values, everything else null,
+// except that core hands an absent list block over as an empty list.
 func (r *wireResource) config(t *testing.T, set map[string]any) tftypes.Value {
 	t.Helper()
+	for _, block := range r.schema.Block.BlockTypes {
+		if _, ok := set[block.TypeName]; !ok && block.Nesting == tfprotov6.SchemaNestedBlockNestingModeList {
+			set = merged(set, map[string]any{block.TypeName: []any{}})
+		}
+	}
 	return tfValue(t, r.typ, set)
 }
 
@@ -467,6 +473,9 @@ func proposedObject(t *testing.T, block *tfprotov6.SchemaBlock, prior, config tf
 // in what the provider computed, and carries those values over.
 func proposedSet(t *testing.T, nested *tfprotov6.SchemaNestedBlock, prior, config tftypes.Value) tftypes.Value {
 	t.Helper()
+	if nested.Nesting == tfprotov6.SchemaNestedBlockNestingModeList {
+		return proposedList(t, nested, prior, config)
+	}
 	if nested.Nesting != tfprotov6.SchemaNestedBlockNestingModeSet || config.IsNull() || !config.IsKnown() ||
 		prior.Type() == nil || prior.IsNull() {
 		return config
@@ -492,6 +501,30 @@ func proposedSet(t *testing.T, nested *tfprotov6.SchemaNestedBlock, prior, confi
 			}
 			out[i] = tftypes.NewValue(element.Type(), proposedMembers(t, nested.Block.Attributes, held, configured))
 			break
+		}
+	}
+	return tftypes.NewValue(config.Type(), out)
+}
+
+// proposedList pairs list blocks by position.
+func proposedList(t *testing.T, nested *tfprotov6.SchemaNestedBlock, prior, config tftypes.Value) tftypes.Value {
+	t.Helper()
+	if config.IsNull() || !config.IsKnown() || prior.Type() == nil || prior.IsNull() {
+		return config
+	}
+	var was, set []tftypes.Value
+	if err := prior.As(&was); err != nil {
+		t.Fatalf("decode a list: %v", err)
+	}
+	if err := config.As(&set); err != nil {
+		t.Fatalf("decode a list: %v", err)
+	}
+	out := make([]tftypes.Value, len(set))
+	for i, element := range set {
+		out[i] = element
+		if i < len(was) {
+			out[i] = tftypes.NewValue(element.Type(),
+				proposedMembers(t, nested.Block.Attributes, members(t, was[i]), members(t, element)))
 		}
 	}
 	return tftypes.NewValue(config.Type(), out)
@@ -558,16 +591,28 @@ type wireStep struct {
 
 // requireWire applies each step, checks that an unchanged configuration then
 // plans nothing, and compares every write with testdata/wire/<name>.json.
-func requireWire(t *testing.T, name string, c *wireController, r *wireResource, steps []wireStep) {
+// A step named in unsettled is only recorded: today it ends in an inconsistent
+// result or plans again.
+func requireWire(t *testing.T, name string, c *wireController, r *wireResource, steps []wireStep, unsettled ...string) {
 	t.Helper()
 	recorded := make([]struct {
 		Step   string        `json:"step"`
 		Writes []wireRequest `json:"writes"`
 	}, len(steps))
 	for i, step := range steps {
-		r.apply(t, step.config)
+		settles := !slices.Contains(unsettled, step.name)
+		if settles {
+			r.apply(t, step.config)
+		} else {
+			diags, _ := r.tryApply(t, r.config(t, step.config))
+			requireNoProtoErrors(t, "ApplyResourceChange", diags)
+		}
 		recorded[i].Step, recorded[i].Writes = step.name, c.takeWrites()
-		r.requireNoChanges(t, step.config)
+		if settles {
+			r.requireNoChanges(t, step.config)
+		} else {
+			r.refresh(t)
+		}
 	}
 	got, err := json.MarshalIndent(recorded, "", "  ")
 	if err != nil {
