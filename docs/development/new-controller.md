@@ -3,7 +3,7 @@
 This is the playbook for moving the provider onto a new UniFi Network
 controller release. It covers what has to change, in what order, and how to
 tell the result is correct before it ships. The work spans three repositories:
-[go-unifi](https://github.com/ubiquiti-community/go-unifi) (the Go SDK this
+[go-unifi](https://github.com/oddparts/go-unifi) (the Go SDK this
 provider is built on), this provider, and the emulated controller image the
 acceptance suite runs against. It answers the question "can someone outside
 this project reproduce a controller bump." Read
@@ -18,8 +18,7 @@ controller release changes the input to that generation, so the first step
 happens in go-unifi: regenerate the SDK structs from the new release's field
 definitions, and tag it.
 
-This provider's `go.mod` tracks a fork of go-unifi (see the root `README.md`
-for why, and for the `go mod edit -replace` invocation that moves it). Nothing
+This provider's `go.mod` requires it as `oddparts.dev/go-unifi`. Nothing
 downstream of this step can start until a tag exists to depend on.
 
 ## 2. Provider: regenerate the schema
@@ -29,7 +28,7 @@ With the new go-unifi tag available:
 1. **Bump the dependency.**
 
    ```
-   go mod edit -replace github.com/ubiquiti-community/go-unifi=github.com/oddparts/go-unifi@vX.Y.Z
+   go get oddparts.dev/go-unifi@vX.Y.Z
    go mod tidy
    ```
 

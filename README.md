@@ -4,12 +4,12 @@
 
 > **Note**: You can't configure your network over a connection that may drop while you do it, such as WiFi. Use a wired connection to your controller to use this provider.
 
-New functionality goes into the [go-unifi](https://github.com/ubiquiti-community/go-unifi) SDK first.
+New functionality goes into the [go-unifi](https://github.com/oddparts/go-unifi) SDK first.
 
-This fork tracks [oddparts/go-unifi](https://github.com/oddparts/go-unifi), which carries fixes not yet upstream. Its releases are tagged on the fork, but the module still declares the upstream path, so `go.mod` redirects them with a `replace` and `go get -u` will not move the SDK. To change the SDK version:
+The SDK's module path is `oddparts.dev/go-unifi`. To change the SDK version:
 
 ```
-go mod edit -replace github.com/ubiquiti-community/go-unifi=github.com/oddparts/go-unifi@vX.Y.Z
+go get oddparts.dev/go-unifi@<version or commit>
 go mod tidy
 ```
 
