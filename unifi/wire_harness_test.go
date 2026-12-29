@@ -39,12 +39,22 @@ type wireCollection struct {
 	answer func(doc map[string]any)
 	// store edits a write's body before it is stored.
 	store func(body map[string]any)
+	// idKey is the member holding a document's id, "_id" when empty.
+	idKey string
+	// singleton holds one document: a POST replaces it and a DELETE names no id.
+	singleton bool
+	// batch takes writes as arrays at <path>/batch.
+	batch bool
+	// refuse answers this many POSTs with 404, storing nothing.
+	refuse int
 }
 
 type wireRequest struct {
 	Method string         `json:"method"`
 	Path   string         `json:"path"`
 	Body   map[string]any `json:"body"`
+	// Batch is the body of a write that sends an array.
+	Batch []map[string]any `json:"batch,omitempty"`
 }
 
 type wireController struct {
@@ -90,6 +100,10 @@ func (c *wireController) handle(t *testing.T, w http.ResponseWriter, req *http.R
 }
 
 func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Request, col *wireCollection, id string) {
+	idKey := col.idKey
+	if idKey == "" {
+		idKey = "_id"
+	}
 	served := func(doc map[string]any) map[string]any {
 		out := maps.Clone(doc)
 		if col.answer != nil {
@@ -113,9 +127,16 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 	}
 	index := -1
 	for i, doc := range col.docs {
-		if id != "" && (doc["_id"] == id || doc["mac"] == id || doc["key"] == id) {
+		if id != "" && (doc[idKey] == id || doc["mac"] == id || doc["key"] == id) {
 			index = i
 		}
+	}
+	if col.batch && id == "batch" {
+		c.serveBatch(t, w, req, col, idKey)
+		return
+	}
+	if col.singleton && id == "" && len(col.docs) > 0 {
+		index = 0
 	}
 	if req.Method == http.MethodGet && id == "" {
 		reply(col.docs, false)
@@ -136,16 +157,25 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 		c.writes = append(c.writes, wireRequest{
 			Method: req.Method, Path: strings.TrimPrefix(req.URL.Path, "/proxy/network"), Body: maps.Clone(body),
 		})
+		if req.Method == http.MethodPost && col.refuse > 0 {
+			col.refuse--
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		if col.store != nil {
 			col.store(body)
 		}
 		if req.Method == http.MethodPost {
-			body["_id"] = fmt.Sprintf("%024x", len(col.docs)+1)
+			body[idKey] = fmt.Sprintf("%024x", len(col.docs)+1)
+			if col.singleton && len(col.docs) > 0 {
+				body[idKey] = col.docs[0][idKey]
+				col.docs = nil
+			}
 			col.docs = append(col.docs, body)
 			index = len(col.docs) - 1
 		} else {
 			if !col.v1 {
-				col.docs[index] = map[string]any{"_id": id}
+				col.docs[index] = map[string]any{idKey: id}
 			}
 			maps.Copy(col.docs[index], body)
 		}
@@ -155,6 +185,47 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 		col.docs = append(col.docs[:index], col.docs[index+1:]...)
 		reply(nil, false)
 	}
+}
+
+// serveBatch stores each element of an array write and answers with them.
+func (c *wireController) serveBatch(
+	t *testing.T, w http.ResponseWriter, req *http.Request, col *wireCollection, idKey string,
+) {
+	var bodies []map[string]any
+	if err := json.NewDecoder(req.Body).Decode(&bodies); err != nil {
+		t.Errorf("%s %s sent a body that is not an array of objects: %v", req.Method, req.URL.Path, err)
+	}
+	recorded := make([]map[string]any, len(bodies))
+	for i, body := range bodies {
+		recorded[i] = maps.Clone(body)
+	}
+	c.writes = append(c.writes, wireRequest{
+		Method: req.Method, Path: strings.TrimPrefix(req.URL.Path, "/proxy/network"), Batch: recorded,
+	})
+	answers := []map[string]any{}
+	for _, body := range bodies {
+		if col.store != nil {
+			col.store(body)
+		}
+		at := len(col.docs)
+		if req.Method == http.MethodPost {
+			body[idKey] = fmt.Sprintf("%024x", len(col.docs)+1)
+			col.docs = append(col.docs, body)
+		} else {
+			at = slices.IndexFunc(col.docs, func(doc map[string]any) bool { return doc[idKey] == body[idKey] })
+			if at < 0 {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			col.docs[at] = body
+		}
+		answer := maps.Clone(col.docs[at])
+		if col.answer != nil {
+			col.answer(answer)
+		}
+		answers = append(answers, answer)
+	}
+	_ = json.NewEncoder(w).Encode(answers)
 }
 
 // takeWrites returns the writes since the last call.
