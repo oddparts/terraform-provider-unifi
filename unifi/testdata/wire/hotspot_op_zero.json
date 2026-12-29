@@ -1,0 +1,15 @@
+[
+  {
+    "step": "create with every zero value",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/hotspotop",
+        "body": {
+          "name": "frontdesk",
+          "x_password": "correct-horse"
+        }
+      }
+    ]
+  }
+]

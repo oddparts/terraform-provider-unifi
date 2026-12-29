@@ -1,0 +1,31 @@
+[
+  {
+    "step": "create with every optional attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/hotspotop",
+        "body": {
+          "name": "frontdesk",
+          "note": "lobby desk",
+          "x_password": "correct-horse"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change in another site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/hotspotop/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "frontdesk",
+          "note": "back office",
+          "x_password": "correct-horse"
+        }
+      }
+    ]
+  }
+]
