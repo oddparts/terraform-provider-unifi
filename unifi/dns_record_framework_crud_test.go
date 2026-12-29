@@ -26,9 +26,9 @@ import (
 // fakeDNSRecordBackend records what it was asked to do and returns what it was
 // told to. Every field is inspected by at least one test below.
 type fakeDNSRecordBackend struct {
-	created   *ui.DNSRecord
-	updated   *ui.DNSRecord
-	fields    []string
+	created   *ui.DNSRecordPatch
+	updated   *ui.DNSRecordPatch
+	updatedID string
 	deletedID string
 	readID    string
 	result    *ui.DNSRecord
@@ -40,16 +40,8 @@ type fakeDNSRecordBackend struct {
 // assertion below about the fake, not the resource.
 func (f *fakeDNSRecordBackend) backend() resourcekit.Backend[ui.DNSRecord] {
 	return resourcekit.Backend[ui.DNSRecord]{
-		Create: func(_ context.Context, _ string, in *ui.DNSRecord) (*ui.DNSRecord, error) {
-			f.created = in
-			return f.result, f.err
-		},
 		Read: func(_ context.Context, _, id string) (*ui.DNSRecord, error) {
 			f.readID = id
-			return f.result, f.err
-		},
-		UpdateFields: func(_ context.Context, _ string, in *ui.DNSRecord, fields ...string) (*ui.DNSRecord, error) {
-			f.updated, f.fields = in, fields
 			return f.result, f.err
 		},
 		Delete: func(_ context.Context, _, id string) error {
@@ -64,6 +56,21 @@ func (f *fakeDNSRecordBackend) backend() resourcekit.Backend[ui.DNSRecord] {
 		},
 		GetID: func(s *ui.DNSRecord) string { return s.ID },
 		SetID: func(s *ui.DNSRecord, id string) { s.ID = id },
+	}
+}
+
+func (f *fakeDNSRecordBackend) patch() resourcekit.Patcher[dnsRecordKitModel, ui.DNSRecord] {
+	return resourcekit.PatchBackend[dnsRecordKitModel, ui.DNSRecord, ui.DNSRecordPatch]{
+		Create: func(
+			_ context.Context, _ string, _ resourcekit.Change[dnsRecordKitModel], p *ui.DNSRecordPatch,
+		) (*ui.DNSRecord, error) {
+			f.created = p
+			return f.result, f.err
+		},
+		Patch: func(_ context.Context, _, id string, p *ui.DNSRecordPatch) (*ui.DNSRecord, error) {
+			f.updatedID, f.updated = id, p
+			return f.result, f.err
+		},
 	}
 }
 
@@ -83,6 +90,7 @@ func dnsRecordHarness(t *testing.T, fake *fakeDNSRecordBackend) (
 	ctx := context.Background()
 	r := newDNSRecordKitResource()
 	r.Spec.Backend = fake.backend()
+	r.Spec.Patch = fake.patch()
 	r.DefaultSite = "default"
 
 	schemaResp := &fwresource.SchemaResponse{}
@@ -132,20 +140,22 @@ func TestDNSRecordCreateWritesStateAndIdentity(t *testing.T) {
 	r, state, identity := dnsRecordHarness(t, backend)
 
 	plan := state
-	if diags := plan.Set(ctx, dnsRecordModelFor("")); diags.HasError() {
+	planned := dnsRecordModelFor("")
+	planned.ID = types.StringUnknown()
+	if diags := plan.Set(ctx, planned); diags.HasError() {
 		t.Fatalf("set the plan: %v", diags)
 	}
 
 	resp := &fwresource.CreateResponse{State: state, Identity: &identity}
-	r.Create(ctx, fwresource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	r.Create(ctx, fwresource.CreateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("Create: %v", resp.Diagnostics)
 	}
 
 	// Confirms the backend saw the plan: without this the test would pass
 	// even if Create sent an empty object.
-	if backend.created == nil || backend.created.Key != "host.example" ||
-		backend.created.Value != "10.0.0.1" {
+	if backend.created == nil || backend.created.Key != ui.Set("host.example") ||
+		backend.created.Value != ui.Set("10.0.0.1") {
 		t.Errorf("the backend was sent %+v, which is not the planned record", backend.created)
 	}
 
@@ -223,9 +233,9 @@ func TestDNSRecordReadReportsARealFailure(t *testing.T) {
 	}
 }
 
-// TestDNSRecordUpdateMasksOnlyThePlannedFields checks the field mask reaches the
-// backend, which is the whole point of a masked write.
-func TestDNSRecordUpdateMasksOnlyThePlannedFields(t *testing.T) {
+// TestDNSRecordUpdateWritesOnlyThePlannedFields checks that an attribute the
+// plan leaves null stays out of the patch.
+func TestDNSRecordUpdateWritesOnlyThePlannedFields(t *testing.T) {
 	ctx := context.Background()
 	backend := &fakeDNSRecordBackend{result: &ui.DNSRecord{
 		ID: "rec-1", Enabled: true, Key: "host.example", RecordType: "A", Value: "10.0.0.2",
@@ -244,29 +254,19 @@ func TestDNSRecordUpdateMasksOnlyThePlannedFields(t *testing.T) {
 	}
 
 	resp := &fwresource.UpdateResponse{State: state, Identity: &identity}
-	r.Update(ctx, fwresource.UpdateRequest{State: state, Plan: tfsdk.Plan(plan)}, resp)
+	r.Update(ctx, fwresource.UpdateRequest{State: state, Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("Update: %v", resp.Diagnostics)
 	}
 
-	if backend.updated == nil || backend.updated.ID != "rec-1" {
-		t.Fatalf("the update carried the wrong object: %+v", backend.updated)
+	if backend.updated == nil || backend.updatedID != "rec-1" {
+		t.Fatalf("the update went to %q: %+v", backend.updatedID, backend.updated)
 	}
-	wire := backend.fields
-	if len(wire) == 0 {
-		t.Fatal("the update sent an empty field mask, which is a whole-object write by another route")
+	want := ui.DNSRecordPatch{
+		Enabled: ui.Set(true), Key: ui.Set("host.example"), RecordType: ui.Set("A"), Value: ui.Set("10.0.0.2"),
 	}
-	// The mask reflects what the plan set, not what changed: every non-null
-	// planned attribute joins it, keeping an unchanged attribute under the
-	// provider's management.
-	found := false
-	for _, name := range wire {
-		if name == "value" {
-			found = true
-		}
-	}
-	if !found {
-		t.Errorf("the changed attribute is not in the mask %v", wire)
+	if *backend.updated != want {
+		t.Errorf("the update carried %+v, want %+v", *backend.updated, want)
 	}
 }
 

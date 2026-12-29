@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -61,10 +62,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := dhcpOptionKitBackend(api)
 		record("dhcp_option", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := dnsRecordKitBackend(api)
-		record("dns_record", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, dnsRecordKitSpec()))
 	{
 		backend := dpiAppKitBackend(api)
 		record("dpi_app", backend.Create != nil, backend.CreateFields != nil)
@@ -218,6 +216,19 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 			}
 		}
 	}
+}
+
+// patchedSurface checks a surface that writes through an SDK patch, where
+// every field names the patch member it sets, and returns its name.
+func patchedSurface[M, S any](t *testing.T, spec resourcekit.Spec[M, S]) string {
+	t.Helper()
+	if spec.Patch == nil {
+		t.Errorf("%s has no Patch", spec.TypeName)
+	}
+	for _, problem := range spec.PatchProblems() {
+		t.Error(problem)
+	}
+	return spec.TypeName
 }
 
 // TestTheUnmaskedHandWrittenSurfacesAreTheOnesWeThinkTheyAre pins the

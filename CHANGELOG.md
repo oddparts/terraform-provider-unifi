@@ -38,6 +38,10 @@ All notable changes to this project will be documented in this file.
   `allow_adoption` and `forget_on_destroy`.** The import gives them their
   defaults. A destroy straight after an import now forgets the device, as
   the default says, where it used to leave it adopted.
+- **Removing `port`, `priority`, `ttl` or `weight` from a
+  `unifi_dns_record` now removes it from the record.** The apply failed
+  with "Provider produced inconsistent result", and every later plan
+  tried again.
 - **A view-only login no longer plans to set every secret again.** The
   controller leaves secret fields out of its answers to such a login, and a
   refresh wrote them to state as empty. A refresh now keeps the value state

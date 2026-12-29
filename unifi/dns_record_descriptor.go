@@ -44,14 +44,16 @@ func dnsRecordKitSpec() resourcekit.Spec[dnsRecordKitModel, ui.DNSRecord] {
 					},
 					Elide: resourcekit.KeepZero,
 				}),
-			resourcekit.DurationPtrField[dnsRecordKitModel, ui.DNSRecord]{
-				Wire:  "ttl",
-				Model: func(m *dnsRecordKitModel) *timetypes.GoDuration { return &m.TTL },
-				SDK:   func(s *ui.DNSRecord) **int64 { return &s.Ttl },
-				Units: time.Second,
-				Elide: resourcekit.NullZero,
-			},
+			resourcekit.Patched(
+				resourcekit.DurationPtrField[dnsRecordKitModel, ui.DNSRecord]{
+					Wire:  "ttl",
+					Model: func(m *dnsRecordKitModel) *timetypes.GoDuration { return &m.TTL },
+					SDK:   func(s *ui.DNSRecord) **int64 { return &s.Ttl },
+					Units: time.Second,
+					Elide: resourcekit.NullZero,
+				}, func(p *ui.DNSRecordPatch) *ui.Opt[int64] { return &p.Ttl }, resourcekit.ClearDelete),
 		}),
+		Patch: dnsRecordPatchBackend(nil),
 	}
 }
 
@@ -118,14 +120,8 @@ func dnsRecordKitList() resourcekit.ListSpec[ui.DNSRecord] {
 // method set is named in one place and a wrong name does not compile.
 func dnsRecordKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DNSRecord] {
 	return resourcekit.Backend[ui.DNSRecord]{
-		Create: func(ctx context.Context, site string, in *ui.DNSRecord) (*ui.DNSRecord, error) {
-			return client.CreateDNSRecord(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.DNSRecord, error) {
 			return client.GetDNSRecord(ctx, site, id)
-		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.DNSRecord, fields ...string) (*ui.DNSRecord, error) {
-			return client.UpdateDNSRecordFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteDNSRecord(ctx, site, id)
@@ -135,5 +131,12 @@ func dnsRecordKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DNSRecord]
 		},
 		GetID: func(s *ui.DNSRecord) string { return s.ID },
 		SetID: func(s *ui.DNSRecord, id string) { s.ID = id },
+	}
+}
+
+func dnsRecordPatchBackend(client *ui.ApiClient) resourcekit.Patcher[dnsRecordKitModel, ui.DNSRecord] {
+	return resourcekit.PatchBackend[dnsRecordKitModel, ui.DNSRecord, ui.DNSRecordPatch]{
+		Create: resourcekit.CreateFrom[dnsRecordKitModel, ui.DNSRecord, ui.DNSRecordPatch](client.CreateDNSRecord),
+		Patch:  client.PatchDNSRecord,
 	}
 }

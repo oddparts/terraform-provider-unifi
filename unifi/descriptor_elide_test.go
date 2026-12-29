@@ -536,6 +536,11 @@ func TestTheShippedDescriptorMutatesToExactlyItsFieldCount(t *testing.T) {
 	flipped.Fields = nil
 	elidable := 0
 	for _, field := range spec.Fields {
+		if wrapper, ok := field.(interface {
+			Inner() resourcekit.Field[dnsRecordKitModel, ui.DNSRecord]
+		}); ok {
+			field = wrapper.Inner()
+		}
 		value := reflect.ValueOf(field)
 		if !value.FieldByName("Elide").IsValid() {
 			flipped.Fields = append(flipped.Fields, field) // BoolField: nothing to flip

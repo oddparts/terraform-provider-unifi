@@ -50,8 +50,8 @@ var loadSDK = sync.OnceValues(func() (*sdkshape.Package, error) {
 type descriptorField struct {
 	Kind string // StringField, Int64PtrField, DurationField, ...
 	Wire string
-	// Wires is set instead of Wire by ScatteredObjectField, which maps one
-	// model object onto several flat SDK attributes.
+	// Wires is set instead of Wire by ScatteredObjectField and CustomField,
+	// which map one model object onto several flat SDK attributes.
 	Wires   []string
 	Model   string // the model struct field the closure returns
 	SDK     string // the SDK struct field the closure returns
@@ -162,7 +162,9 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 				if _, ok := expected[wire]; ok {
 					continue
 				}
-				if desc.AlwaysWire[wire] || claimed[wire] {
+				// A CustomField also carries what it derives, and
+				// PatchProblems checks its names against the SDK.
+				if desc.AlwaysWire[wire] || claimed[wire] || got[wire].Kind == "CustomField" {
 					continue
 				}
 				t.Errorf("the descriptor carries wire %q, which is not a managed field of "+
@@ -191,7 +193,7 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 				// A scattered field is checked only on SDK JSON membership: its
 				// model field is the parent object, not any one wire, so the
 				// per-wire mapping/model comparison below doesn't apply to it.
-				if f.Kind == "ScatteredObjectField" {
+				if f.Kind == "ScatteredObjectField" || f.Kind == "CustomField" {
 					if _, ok := sdkMembers[wire]; !ok {
 						t.Errorf("%s: the SDK struct %s has no JSON member of this name, so "+
 							"this scattered entry puts a name on the mask that the controller "+
@@ -268,6 +270,9 @@ func derivableKind(f mappingField) string {
 // pointer-ness (checked separately against the SDK field) and StringLikeField
 // vs. a plain string (the mapping records both as string -> string).
 func kindAgrees(got, want string) bool {
+	if got == "SecretField" {
+		return want == "StringField"
+	}
 	base := strings.Replace(strings.Replace(got, "Like", "", 1), "Ptr", "", 1)
 	return base == want
 }
@@ -631,6 +636,8 @@ type helperSpec struct {
 	Wire  int
 	Model int
 	SDK   int
+	// Literal is the field itself, for a constructor that takes no arguments.
+	Literal *ast.CompositeLit
 }
 
 // helpersIn finds the field constructors declared in a file, whether they are
@@ -651,6 +658,10 @@ func helpersIn(file *ast.File) map[string]helperSpec {
 		}
 		kind := exprName(lit.Type)
 		if !strings.HasSuffix(kind, "Field") {
+			return
+		}
+		if params.NumFields() == 0 {
+			out[name] = helperSpec{Literal: lit}
 			return
 		}
 		index := map[string]int{}
@@ -737,6 +748,9 @@ func resolveAlias(aliases map[string]string, name string) string {
 	return name
 }
 
+// patchWrappers take the field they wrap as their first argument.
+var patchWrappers = map[string]bool{"Patched": true, "PatchedAs": true, "PatchedSlice": true, "Extend": true}
+
 func parseField(t *testing.T, path string, el ast.Expr, helpers map[string]helperSpec) descriptorField {
 	t.Helper()
 	wrapper := ""
@@ -747,7 +761,15 @@ func parseField(t *testing.T, path string, el ast.Expr, helpers map[string]helpe
 		}
 		name := exprName(call.Fun)
 		if spec, ok := helpers[name]; ok {
+			if spec.Literal != nil {
+				el = spec.Literal
+				break
+			}
 			return fieldFromHelper(t, path, name, spec, call, wrapper)
+		}
+		if patchWrappers[name] {
+			el = call.Args[0]
+			continue
 		}
 		if len(call.Args) != 1 {
 			t.Fatalf("%s: %s(...) takes %d arguments and is not a recognised field "+
@@ -764,6 +786,9 @@ func parseField(t *testing.T, path string, el ast.Expr, helpers map[string]helpe
 			"rather than skip, because a skipped entry reads as a missing field", path, el)
 	}
 	field := descriptorField{Kind: exprName(lit.Type), Wrapper: wrapper}
+	if strings.HasSuffix(field.Kind, "CustomField") {
+		field.Kind = "CustomField"
+	}
 	for _, item := range lit.Elts {
 		kv, ok := item.(*ast.KeyValueExpr)
 		if !ok {

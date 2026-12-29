@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"testing"
 
@@ -31,15 +32,12 @@ func cloudTemplateSurfaces() map[string]cloudTemplateCase {
 			if diags := spec.ToModel(ctx, &ui.DNSRecord{ID: "x", CloudTemplate: &tmpl}, &model, "default"); diags.HasError() {
 				t.Fatalf("ToModel() errors: %v", diags)
 			}
-			sdk, diags := spec.ToSDK(ctx, &model)
+			body, diags := spec.PatchBody(ctx, &model, &model)
 			if diags.HasError() {
-				t.Fatalf("ToSDK() errors: %v", diags)
+				t.Fatalf("PatchBody() errors: %v", diags)
 			}
-			mask, err := spec.WireFields(&model)
-			if err != nil {
-				t.Fatal(err)
-			}
-			return model.CloudTemplate, mask, sdk.CloudTemplate != nil
+			_, sent := body["cloud_template"]
+			return model.CloudTemplate, slices.Collect(maps.Keys(body)), sent
 		}},
 		"firewall_zone": {read: func(t *testing.T) (types.Object, []string, bool) {
 			ctx := context.Background()

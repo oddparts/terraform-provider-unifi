@@ -139,7 +139,7 @@ var surfaces = []surface{
 	// ospf_router's areas and interfaces one nesting level up.
 	{name: "content_filtering", schema: resource_content_filtering.ContentFilteringResourceSchema},
 	{name: "dhcp_option", schema: resource_dhcp_option.DhcpOptionResourceSchema, crud: true, subject: "DHCP Option"},
-	{name: "dns_record", schema: resource_dns_record.DnsRecordResourceSchema},
+	{name: "dns_record", schema: resource_dns_record.DnsRecordResourceSchema, patch: true, replaces: true},
 	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, subject: "DPI Application"},
 	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, subject: "DPI Group"},
 	{name: "dynamic_dns", schema: resource_dynamic_dns.DynamicDnsResourceSchema},

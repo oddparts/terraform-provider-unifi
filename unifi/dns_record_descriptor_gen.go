@@ -53,46 +53,53 @@ var dnsRecordCloudTemplateAttrTypes = map[string]attr.Type{
 // over these with resourcekit.Override.
 func dnsRecordGenFields() []resourcekit.Field[dnsRecordKitModel, ui.DNSRecord] {
 	return []resourcekit.Field[dnsRecordKitModel, ui.DNSRecord]{
-		resourcekit.BoolField[dnsRecordKitModel, ui.DNSRecord]{
-			Wire:  "enabled",
-			Model: func(m *dnsRecordKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.DNSRecord) *bool { return &s.Enabled },
-		},
-		resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
-			Wire:  "key",
-			Model: func(m *dnsRecordKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.DNSRecord) *string { return &s.Key },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[dnsRecordKitModel, ui.DNSRecord]{
-			Wire:  "port",
-			Model: func(m *dnsRecordKitModel) *types.Int64 { return &m.Port },
-			SDK:   func(s *ui.DNSRecord) **int64 { return &s.Port },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64PtrField[dnsRecordKitModel, ui.DNSRecord]{
-			Wire:  "priority",
-			Model: func(m *dnsRecordKitModel) *types.Int64 { return &m.Priority },
-			SDK:   func(s *ui.DNSRecord) **int64 { return &s.Priority },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
-			Wire:  "record_type",
-			Model: func(m *dnsRecordKitModel) *types.String { return &m.RecordType },
-			SDK:   func(s *ui.DNSRecord) *string { return &s.RecordType },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
-			Wire:  "value",
-			Model: func(m *dnsRecordKitModel) *types.String { return &m.Value },
-			SDK:   func(s *ui.DNSRecord) *string { return &s.Value },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[dnsRecordKitModel, ui.DNSRecord]{
-			Wire:  "weight",
-			Model: func(m *dnsRecordKitModel) *types.Int64 { return &m.Weight },
-			SDK:   func(s *ui.DNSRecord) **int64 { return &s.Weight },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[dnsRecordKitModel, ui.DNSRecord]{
+				Wire:  "enabled",
+				Model: func(m *dnsRecordKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.DNSRecord) *bool { return &s.Enabled },
+			}, func(p *ui.DNSRecordPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
+				Wire:  "key",
+				Model: func(m *dnsRecordKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.DNSRecord) *string { return &s.Key },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DNSRecordPatch) *ui.Opt[string] { return &p.Key }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[dnsRecordKitModel, ui.DNSRecord]{
+				Wire:  "port",
+				Model: func(m *dnsRecordKitModel) *types.Int64 { return &m.Port },
+				SDK:   func(s *ui.DNSRecord) **int64 { return &s.Port },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DNSRecordPatch) *ui.Opt[int64] { return &p.Port }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[dnsRecordKitModel, ui.DNSRecord]{
+				Wire:  "priority",
+				Model: func(m *dnsRecordKitModel) *types.Int64 { return &m.Priority },
+				SDK:   func(s *ui.DNSRecord) **int64 { return &s.Priority },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DNSRecordPatch) *ui.Opt[int64] { return &p.Priority }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
+				Wire:  "record_type",
+				Model: func(m *dnsRecordKitModel) *types.String { return &m.RecordType },
+				SDK:   func(s *ui.DNSRecord) *string { return &s.RecordType },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DNSRecordPatch) *ui.Opt[string] { return &p.RecordType }),
+		resourcekit.Patched(
+			resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
+				Wire:  "value",
+				Model: func(m *dnsRecordKitModel) *types.String { return &m.Value },
+				SDK:   func(s *ui.DNSRecord) *string { return &s.Value },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DNSRecordPatch) *ui.Opt[string] { return &p.Value }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[dnsRecordKitModel, ui.DNSRecord]{
+				Wire:  "weight",
+				Model: func(m *dnsRecordKitModel) *types.Int64 { return &m.Weight },
+				SDK:   func(s *ui.DNSRecord) **int64 { return &s.Weight },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DNSRecordPatch) *ui.Opt[int64] { return &p.Weight }, resourcekit.ClearDelete),
 	}
 }
