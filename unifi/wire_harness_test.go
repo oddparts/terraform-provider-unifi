@@ -439,11 +439,12 @@ func unknownParent(planned tftypes.Value, at *tftypes.AttributePath) bool {
 	return err == nil && ok && !value.IsKnown()
 }
 
-// hasDeeperDiff reports a diff that only repeats one of its members'.
+// hasDeeperDiff reports a diff that only repeats one of its members'. A value
+// that came or went whole has members on one side only, which do not count.
 func hasDeeperDiff(diffs []tftypes.ValueDiff, at *tftypes.AttributePath) bool {
 	return slices.ContainsFunc(diffs, func(d tftypes.ValueDiff) bool {
 		steps := d.Path.Steps()
-		return len(steps) > len(at.Steps()) &&
+		return d.Value1 != nil && d.Value2 != nil && len(steps) > len(at.Steps()) &&
 			tftypes.NewAttributePathWithSteps(steps[:len(at.Steps())]).Equal(at)
 	})
 }
@@ -586,5 +587,19 @@ func requireWire(t *testing.T, name string, c *wireController, r *wireResource, 
 	}
 	if !bytes.Equal(got, want) {
 		t.Errorf("the requests differ from %s; got:\n%s", golden, got)
+	}
+}
+
+// A plan that only removes a whole object is not an empty plan.
+func TestWireHarnessSeesARemovedObject(t *testing.T) {
+	c := newWireController(t, &wireCollection{path: "/api/s/default/rest/portforward", v1: true})
+	r := newWireResource(t, c.url, "unifi_port_forward")
+	base := map[string]any{
+		"name": "web", "forward": map[string]any{"ip": "10.0.0.2", "port": "80"},
+		"wan": map[string]any{"interface": "wan", "port": "80"},
+	}
+	r.apply(t, merged(base, map[string]any{"source_limiting": map[string]any{"ip": "10.0.0.9"}}))
+	if len(r.changes(t, base)) == 0 {
+		t.Error("removing source_limiting plans nothing")
 	}
 }
