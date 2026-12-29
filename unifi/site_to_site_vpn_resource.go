@@ -92,6 +92,7 @@ func (r *siteToSiteVPNKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = siteToSiteVPNKitBackend(client.ApiClient)
+	r.Spec.Patch = siteToSiteVPNPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

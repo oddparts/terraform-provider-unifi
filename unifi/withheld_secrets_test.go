@@ -159,7 +159,6 @@ func withheldCases() map[string]withheldCase {
 			record: `{"_id":"` + withheldID + `","name":"s","purpose":"site-vpn","vpn_type":"ipsec-vpn",
 				"x_ipsec_pre_shared_key":"sec-a"}`,
 			secrets: map[string]string{"pre_shared_key": "sec-a"},
-			unread:  []string{"pre_shared_key"},
 		},
 		"vpn_client": {
 			resource: NewVPNClientResource,

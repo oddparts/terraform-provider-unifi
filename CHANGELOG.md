@@ -29,8 +29,12 @@ All notable changes to this project will be documented in this file.
   result".
 - **The same now holds for `unifi_firewall_zone` and `unifi_ap_group`.**
 - **The same now holds for `unifi_firewall_zone`, `unifi_ap_group`,
-  `unifi_content_filtering`, `unifi_nat`, `unifi_power_supervisor` and
-  `unifi_port_forward`.**
+  `unifi_content_filtering`, `unifi_nat`, `unifi_power_supervisor`,
+  `unifi_port_forward` and `unifi_site_to_site_vpn`.**
+- **`unifi_site_to_site_vpn` reads `pre_shared_key` back.** A key changed on
+  the controller is now shown as a change, and an import finds the key.
+  With `pre_shared_key_wo`, the first apply after an import takes the key
+  back out of state.
 
 ### 🔒 Fixed
 
@@ -99,6 +103,10 @@ All notable changes to this project will be documented in this file.
 - **An update of a `unifi_nat` or `unifi_power_supervisor` no longer drops
   settings the provider does not know** from inside a filter or the
   supervisor's timings.
+- **A `unifi_site_to_site_vpn` without a pre-shared key in its
+  configuration can be updated, and `pre_shared_key` can be removed from
+  the configuration.** Every such update failed. The tunnel keeps the key
+  it has.
 - **Importing a `unifi_wlan` now reads its passphrase**, so the next plan is
   empty for a configuration that sets `passphrase`. With `passphrase_wo`,
   the first apply after the import takes the passphrase back out of state;

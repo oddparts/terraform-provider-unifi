@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"slices"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -76,33 +76,14 @@ func TestSiteToSiteVPNModelRoundTrip(t *testing.T) {
 		PFS:           types.BoolValue(true),
 	}
 
-	network, diags := siteToSiteVPNToSDKWithHooks(ctx, model)
-	if diags.HasError() {
-		t.Fatalf("modelToNetwork: %v", diags)
-	}
-	if network.Purpose != unifi.PurposeSiteVPN {
-		t.Errorf("Purpose = %q, want %q", network.Purpose, unifi.PurposeSiteVPN)
-	}
-	if network.VPNType == nil || *network.VPNType != "ipsec-vpn" {
-		t.Errorf("VPNType = %v, want ipsec-vpn", network.VPNType)
-	}
-	if network.IPSecPeerIP == nil || *network.IPSecPeerIP != "203.0.113.9" {
-		t.Errorf("IPSecPeerIP = %v", network.IPSecPeerIP)
-	}
-	if network.IPSecPreSharedKey == nil || *network.IPSecPreSharedKey != "s3cret-psk" {
-		t.Errorf("IPSecPreSharedKey not set")
-	}
-	if network.IPSecDhGroup == nil || *network.IPSecDhGroup != 14 {
-		t.Errorf("IPSecDhGroup = %v, want 14", network.IPSecDhGroup)
-	}
-	if !network.IPSecPfs {
-		t.Error("IPSecPfs = false, want true")
-	}
-	if len(network.RemoteVPNSubnets) != 2 {
-		t.Errorf("RemoteVPNSubnets = %v, want 2 entries", network.RemoteVPNSubnets)
-	}
+	requireSiteToSiteVPNBody(t, model, map[string]any{
+		"ipsec_peer_ip":          "203.0.113.9",
+		"x_ipsec_pre_shared_key": "s3cret-psk",
+		"ipsec_dh_group":         float64(14),
+		"ipsec_pfs":              true,
+		"remote_vpn_subnets":     []any{"192.0.2.0/24", "198.51.100.0/24"},
+	})
 
-	// API -> model: secret is preserved (not re-read), other fields map back.
 	apiNetwork := &unifi.Network{
 		ID:                "net-1",
 		Name:              unifi.Ptr("HQ-to-Branch"),
@@ -116,9 +97,7 @@ func TestSiteToSiteVPNModelRoundTrip(t *testing.T) {
 		IPSecPfs:          true,
 		RemoteVPNSubnets:  []string{"192.0.2.0/24", "198.51.100.0/24"},
 	}
-	out := &siteToSiteVpnKitModel{
-		PreSharedKey: types.StringValue("s3cret-psk"), // prior state value
-	}
+	out := &siteToSiteVpnKitModel{}
 	if diags := siteToSiteVPNKitSpec().ToModel(ctx, apiNetwork, out, "default"); diags.HasError() {
 		t.Fatalf("networkToModel: %v", diags)
 	}
@@ -127,14 +106,6 @@ func TestSiteToSiteVPNModelRoundTrip(t *testing.T) {
 	}
 	if out.PeerIP.ValueString() != "203.0.113.9" {
 		t.Errorf("PeerIP = %q", out.PeerIP.ValueString())
-	}
-	// The controller echoes the PSK on read, but networkToModel must preserve the
-	// configured/state value to avoid perpetual diffs.
-	if out.PreSharedKey.ValueString() != "s3cret-psk" {
-		t.Errorf(
-			"PreSharedKey = %q, want preserved s3cret-psk (not the API echo)",
-			out.PreSharedKey.ValueString(),
-		)
 	}
 	if l := len(out.RemoteSubnets.Elements()); l != 2 {
 		t.Errorf("RemoteSubnets length = %d, want 2", l)
@@ -218,28 +189,12 @@ func Test_siteToSiteVPNResource_modelToNetwork(t *testing.T) {
 			RemoteSubnets: subnets,
 			PFS:           types.BoolValue(true),
 		}
-		network, diags := siteToSiteVPNToSDKWithHooks(ctx, model)
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if network.Purpose != unifi.PurposeSiteVPN {
-			t.Errorf("Purpose = %q, want site-vpn", network.Purpose)
-		}
-		if network.VPNType == nil || *network.VPNType != "ipsec-vpn" {
-			t.Errorf("VPNType = %v, want ipsec-vpn", network.VPNType)
-		}
-		if !network.Enabled {
-			t.Error("Enabled should be true")
-		}
-		if !network.IPSecPfs {
-			t.Error("IPSecPfs should be true")
-		}
-		if len(network.RemoteVPNSubnets) != 1 {
-			t.Errorf("RemoteVPNSubnets length = %d, want 1", len(network.RemoteVPNSubnets))
-		}
+		requireSiteToSiteVPNBody(t, model, map[string]any{
+			"enabled": true, "ipsec_pfs": true, "remote_vpn_subnets": []any{"10.0.0.0/24"},
+		})
 	})
 
-	t.Run("null optional fields produce nil pointers", func(t *testing.T) {
+	t.Run("null optional fields are left out", func(t *testing.T) {
 		subnets, _ := types.ListValueFrom(ctx, types.StringType, []string{"10.0.0.0/24"})
 		model := &siteToSiteVpnKitModel{
 			Name:          types.StringValue("vpn"),
@@ -248,19 +203,7 @@ func Test_siteToSiteVPNResource_modelToNetwork(t *testing.T) {
 			IKEEncryption: types.StringNull(),
 			RemoteSubnets: subnets,
 		}
-		network, diags := siteToSiteVPNToSDKWithHooks(ctx, model)
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if network.IPSecInterface != nil {
-			t.Errorf("IPSecInterface should be nil for null input, got %v", network.IPSecInterface)
-		}
-		if network.IPSecEncryption != nil {
-			t.Errorf(
-				"IPSecEncryption should be nil for null input, got %v",
-				network.IPSecEncryption,
-			)
-		}
+		requireSiteToSiteVPNBody(t, model, map[string]any{"ipsec_interface": nil, "ipsec_encryption": nil})
 	})
 }
 
@@ -340,140 +283,28 @@ func Test_siteToSiteVPNResource_ListResourceConfigSchema(t *testing.T) {
 	}
 }
 
-// siteToSiteVPNToSDKWithHooks is what modelToNetwork became: the field mapping
-// plus BeforeSend, which is where the pre-shared key is set. Calling only
-// Spec.ToSDK would test an object the provider never sends.
-func siteToSiteVPNToSDKWithHooks(
-	ctx context.Context,
-	model *siteToSiteVpnKitModel,
-) (*unifi.Network, diag.Diagnostics) {
-	sdk, diags := siteToSiteVPNKitSpec().ToSDK(ctx, model)
+// requireSiteToSiteVPNBody checks members of what creating model writes; a
+// nil one must be absent.
+func requireSiteToSiteVPNBody(t *testing.T, model *siteToSiteVpnKitModel, want map[string]any) {
+	t.Helper()
+	body, diags := siteToSiteVPNKitSpec().PatchBody(t.Context(), model, nil)
 	if diags.HasError() {
-		return sdk, diags
+		t.Fatalf("unexpected diags: %v", diags)
 	}
-	diags.Append(siteToSiteVPNPreSharedKey(ctx, model, model, siteToSiteVpnKitModel{}, sdk, nil)...)
-	return sdk, diags
-}
-
-// TestEveryWireNameIsEmittedBySiteVPNEncoding: go-unifi's Network encodes a
-// different field set per purpose, and both ipsec_encryption and
-// ipsec_ike_encryption are real json tags -- so a Wire pointing at the wrong
-// one passes the wire-name check and only fails here, where the encoder is
-// asked directly. maskedBody refuses a mask naming a field the encoder drops.
-func TestEveryWireNameIsEmittedBySiteVPNEncoding(t *testing.T) {
-	// Fully populated because nearly every field is tagged omitempty; an
-	// empty network emits almost nothing.
-	ctx := context.Background()
-	subnets, d := types.ListValueFrom(ctx, types.StringType, []string{"10.0.0.0/24"})
-	if d.HasError() {
-		t.Fatalf("building subnets: %v", d)
-	}
-	populated := &siteToSiteVpnKitModel{
-		Name:           types.StringValue("vpn"),
-		Enabled:        types.BoolValue(true),
-		Interface:      types.StringValue("wan"),
-		PeerIP:         iptypes.NewIPv4AddressValue("192.0.2.1"),
-		LocalIP:        iptypes.NewIPv4AddressValue("192.0.2.2"),
-		KeyExchange:    types.StringValue("ikev2"),
-		PreSharedKey:   types.StringValue("secret"),
-		RemoteSubnets:  subnets,
-		Profile:        types.StringValue("customized"),
-		IKEEncryption:  types.StringValue("aes256"),
-		IKEHash:        types.StringValue("sha256"),
-		IKEDhGroup:     types.Int64Value(14),
-		IKELifetime:    timetypes.NewGoDurationValueFromStringMust("8h"),
-		ESPEncryption:  types.StringValue("aes256"),
-		ESPHash:        types.StringValue("sha256"),
-		ESPDhGroup:     types.Int64Value(14),
-		ESPLifetime:    timetypes.NewGoDurationValueFromStringMust("1h"),
-		PFS:            types.BoolValue(true),
-		DynamicRouting: types.BoolValue(false),
-		RouteDistance:  types.Int64Value(30),
-	}
-	built, diags := siteToSiteVPNToSDKWithHooks(ctx, populated)
-	if diags.HasError() {
-		t.Fatalf("building the object: %v", diags)
-	}
-	encoded, err := json.Marshal(built)
-	if err != nil {
-		t.Fatalf("encoding an empty site-vpn network: %v", err)
-	}
-	var emitted map[string]json.RawMessage
-	if err := json.Unmarshal(encoded, &emitted); err != nil {
-		t.Fatalf("reading back the encoded network: %v", err)
-	}
-	if len(emitted) == 0 {
-		t.Fatal(
-			"the encoder emitted no fields at all, so every assertion below would pass vacuously",
-		)
-	}
-
-	// The mask, not every field: what must be emitted is what a write would
-	// actually name.
-	spec := siteToSiteVPNKitSpec()
-	mask, err := spec.WireFields(populated)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	mask = append(mask, spec.AlwaysWire...)
-	if len(mask) < 15 {
-		t.Fatalf("the mask names only %d field(s) for a fully populated model, "+
-			"so this test is checking almost nothing: %v", len(mask), mask)
-	}
-	for _, name := range mask {
-		if _, ok := emitted[name]; !ok {
-			t.Errorf("the descriptor writes %q, which the site-vpn encoder does not emit; "+
-				"a masked update naming it is refused by go-unifi", name)
+	for name, value := range want {
+		if !reflect.DeepEqual(body[name], value) {
+			t.Errorf("%s = %v, want %v", name, body[name], value)
 		}
 	}
 }
 
-// Since go-unifi v1.105.0 the encoder emits ipsec_pfs and
-// ipsec_dynamic_routing unconditionally, so the mask must name them
-// unconditionally too -- omitting them when false silently drops the value,
-// making the setting one that can be turned on but never off.
-func TestPFSAndDynamicRoutingAreEmittedUnconditionally(t *testing.T) {
-	ctx := context.Background()
+// Leaving either out when false would make a setting that can be turned on
+// but never off.
+func TestSiteToSiteVPNWritesFalsePFSAndDynamicRouting(t *testing.T) {
 	for _, on := range []bool{true, false} {
-		model := &siteToSiteVpnKitModel{
-			Name:           types.StringValue("vpn"),
-			PFS:            types.BoolValue(on),
-			DynamicRouting: types.BoolValue(on),
-		}
-		mask, err := siteToSiteVPNKitSpec().WireFields(model)
-		if err != nil {
-			t.Fatalf("WireFields: %v", err)
-		}
-		built, diags := siteToSiteVPNKitSpec().ToSDK(ctx, model)
-		if diags.HasError() {
-			t.Fatalf("ToSDK: %v", diags)
-		}
-		encoded, err := json.Marshal(built)
-		if err != nil {
-			t.Fatalf("marshal: %v", err)
-		}
-		var emitted map[string]json.RawMessage
-		if err := json.Unmarshal(encoded, &emitted); err != nil {
-			t.Fatalf("unmarshal: %v", err)
-		}
-		for _, name := range []string{"ipsec_pfs", "ipsec_dynamic_routing"} {
-			inMask := slices.Contains(mask, name)
-			_, isEmitted := emitted[name]
-			if !inMask {
-				t.Errorf("with the value %v, %q is not in the mask; "+
-					"the encoder emits it unconditionally now, so the mask must name it "+
-					"unconditionally too or a false is silently dropped by this provider", on, name)
-			}
-			if !isEmitted {
-				t.Errorf("with the value %v, %q was not emitted by the encoder; "+
-					"go-unifi v1.105.0 was supposed to have fixed that", on, name)
-			}
-			if inMask != isEmitted {
-				t.Errorf("with the value %v, %q is in the mask=%v but emitted=%v; "+
-					"the mask and the encoder must agree or the write is refused",
-					on, name, inMask, isEmitted)
-			}
-		}
+		requireSiteToSiteVPNBody(t, &siteToSiteVpnKitModel{
+			Name: types.StringValue("vpn"), PFS: types.BoolValue(on), DynamicRouting: types.BoolValue(on),
+		}, map[string]any{"ipsec_pfs": on, "ipsec_dynamic_routing": on})
 	}
 }
 

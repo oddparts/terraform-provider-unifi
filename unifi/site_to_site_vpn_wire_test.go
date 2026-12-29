@@ -86,20 +86,15 @@ func siteToSiteVPNStored(t *testing.T) (*wireCollection, *wireController, *wireR
 // siteToSiteVPNStoredID is the id of the first network the fake creates.
 const siteToSiteVPNStoredID = "000000000000000000000001"
 
-// The key is never read back, so an import leaves it to be written once.
-func TestSiteToSiteVPNImportPlansOnlyTheKey(t *testing.T) {
+// The controller serves the key, so an import finds it.
+func TestSiteToSiteVPNImportPlansNothing(t *testing.T) {
 	_, c, _ := siteToSiteVPNStored(t)
 	r := newWireResource(t, c.url, "unifi_site_to_site_vpn")
 	r.importID(t, siteToSiteVPNStoredID)
-	config := siteToSiteVPNFull()
-	delete(config, "pre_shared_key")
-	r.requireNoChanges(t, config)
-	r.apply(t, siteToSiteVPNFull())
 	r.requireNoChanges(t, siteToSiteVPNFull())
 }
 
 func TestSiteToSiteVPNRemovedKeyLeavesStoredKey(t *testing.T) {
-	t.Skip("known: removing pre_shared_key keeps it in state and fails the apply as an inconsistent result")
 	col, _, r := siteToSiteVPNStored(t)
 	config := siteToSiteVPNFull()
 	delete(config, "pre_shared_key")
@@ -113,8 +108,6 @@ func TestSiteToSiteVPNRemovedKeyLeavesStoredKey(t *testing.T) {
 // A tunnel whose key this resource does not hold, as after an import or with
 // the key managed elsewhere.
 func TestSiteToSiteVPNUpdateWithoutKey(t *testing.T) {
-	t.Skip("known: any update with neither pre_shared_key attribute configured and none in state fails: " +
-		"the write mask names x_ipsec_pre_shared_key and no value is encoded for it")
 	c := newWireController(t, siteToSiteVPNCollection())
 	r := newWireResource(t, c.url, "unifi_site_to_site_vpn")
 	r.apply(t, siteToSiteVPNBase())

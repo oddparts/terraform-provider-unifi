@@ -486,9 +486,10 @@ func TestSurfaceHandWrittenWires(t *testing.T) {
 	assert("unifi_wlan", "passphrase_wo", wlan, secret)
 	assert("unifi_wlan", "schedule.day_of_week", wlan, "mon")
 
-	tunnel := siteToSiteVPNKitSpec().New()
-	s2s := s2sModel{PreSharedKeyWO: types.StringValue(secret)}
-	siteToSiteVPNPreSharedKey(ctx, &s2s, &s2s, s2sModel{}, tunnel, nil)
+	tunnel, diags := siteToSiteVPNKitSpec().PatchBody(ctx, &s2sModel{PreSharedKeyWO: types.StringValue(secret)}, nil)
+	if diags.HasError() {
+		t.Fatal(diags)
+	}
 	assert("unifi_site_to_site_vpn", "pre_shared_key_wo", tunnel, secret)
 
 	network := vpnClientKitSpec().New()

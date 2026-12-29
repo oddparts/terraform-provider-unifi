@@ -35,7 +35,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "ipsec_dynamic_routing": false,
           "ipsec_interface": "wan",
@@ -58,7 +57,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "ipsec_dynamic_routing": false,
           "ipsec_interface": "wan",
@@ -81,7 +79,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "ipsec_dh_group": 14,
           "ipsec_dynamic_routing": true,
@@ -116,7 +113,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "ipsec_dh_group": 14,
           "ipsec_dynamic_routing": true,
@@ -151,7 +147,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "ipsec_dh_group": 14,
           "ipsec_dynamic_routing": true,
@@ -186,7 +181,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "ipsec_dh_group": 14,
           "ipsec_dynamic_routing": true,
@@ -220,7 +214,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": false,
           "ipsec_dh_group": 14,
           "ipsec_dynamic_routing": false,
@@ -255,7 +248,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": true,
           "ipsec_dh_group": 14,
           "ipsec_dynamic_routing": true,

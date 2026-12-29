@@ -176,6 +176,10 @@ func render(
 	fmt.Fprintf(&b, "// over these with resourcekit.Override.\n")
 	fmt.Fprintf(&b, "func %sGenFields() []resourcekit.Field[%s, %s] {\n", lowerCamelNaive(s.name), modelName, sdkType)
 	fmt.Fprintf(&b, "\treturn []resourcekit.Field[%s, %s]{\n", modelName, sdkType)
+	patchType := s.patchType
+	if patchType == "" {
+		patchType = sdkType + "Patch"
+	}
 	for _, f := range fields {
 		if f.ReadOnly {
 			fmt.Fprintf(&b, "\t\tresourcekit.ReadOnly[%s, %s](\n", modelName, sdkType)
@@ -231,7 +235,7 @@ func render(
 		}
 		if s.patch {
 			imports[goUnifiPackage] = "ui"
-			fmt.Fprintf(&b, "\t\t}, func(p *%sPatch) *ui.%s { return &p.%s }", sdkType, optType(f.Kind), f.SDK)
+			fmt.Fprintf(&b, "\t\t}, func(p *%s) *ui.%s { return &p.%s }", patchType, optType(f.Kind), f.SDK)
 			if s.replaces && (f.Clears || f.SuppressEmpty) {
 				fmt.Fprintf(&b, ", resourcekit.ClearDelete")
 			}

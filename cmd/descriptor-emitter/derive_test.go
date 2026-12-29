@@ -76,6 +76,9 @@ func TestEmitWritesThePatch(t *testing.T) {
 			"Patch: dhcpOptionPatchBackend(nil),",
 			"client.PatchDHCPOption,",
 		},
+		"site_to_site_vpn": {
+			"func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.IPSecPfs }",
+		},
 		"setting_country": {
 			"func(p *settings.CountryPatch) *ui.Opt[int64] { return &p.Code }),",
 			"spec.Patch = settingPatcher[settingCountryModel, settings.Country, settings.CountryPatch](client)",

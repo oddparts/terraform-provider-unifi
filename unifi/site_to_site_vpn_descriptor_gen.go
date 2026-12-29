@@ -14,95 +14,110 @@ import (
 // over these with resourcekit.Override.
 func siteToSiteVpnGenFields() []resourcekit.Field[siteToSiteVpnKitModel, ui.Network] {
 	return []resourcekit.Field[siteToSiteVpnKitModel, ui.Network]{
-		resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
-			Wire:  "enabled",
-			Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.Network) *bool { return &s.Enabled },
-		},
-		resourcekit.Int64PtrField[siteToSiteVpnKitModel, ui.Network]{
-			Wire:     "ipsec_dh_group",
-			Model:    func(m *siteToSiteVpnKitModel) *types.Int64 { return &m.IKEDhGroup },
-			SDK:      func(s *ui.Network) **int64 { return &s.IPSecDhGroup },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
-			Wire:  "ipsec_dynamic_routing",
-			Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.DynamicRouting },
-			SDK:   func(s *ui.Network) *bool { return &s.IPSecDynamicRouting },
-		},
-		resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-			Wire:  "ipsec_encryption",
-			Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.IKEEncryption },
-			SDK:   func(s *ui.Network) **string { return &s.IPSecEncryption },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.Int64PtrField[siteToSiteVpnKitModel, ui.Network]{
-			Wire:     "ipsec_esp_dh_group",
-			Model:    func(m *siteToSiteVpnKitModel) *types.Int64 { return &m.ESPDhGroup },
-			SDK:      func(s *ui.Network) **int64 { return &s.IPSecEspDhGroup },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-			Wire:  "ipsec_esp_encryption",
-			Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.ESPEncryption },
-			SDK:   func(s *ui.Network) **string { return &s.IPSecEspEncryption },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-			Wire:  "ipsec_esp_hash",
-			Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.ESPHash },
-			SDK:   func(s *ui.Network) **string { return &s.IPSecEspHash },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-			Wire:  "ipsec_hash",
-			Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.IKEHash },
-			SDK:   func(s *ui.Network) **string { return &s.IPSecHash },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-			Wire:  "ipsec_interface",
-			Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.Interface },
-			SDK:   func(s *ui.Network) **string { return &s.IPSecInterface },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-			Wire:  "ipsec_key_exchange",
-			Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.KeyExchange },
-			SDK:   func(s *ui.Network) **string { return &s.IPSecKeyExchange },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
-			Wire:  "ipsec_pfs",
-			Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.PFS },
-			SDK:   func(s *ui.Network) *bool { return &s.IPSecPfs },
-		},
-		resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-			Wire:  "ipsec_profile",
-			Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.Profile },
-			SDK:   func(s *ui.Network) **string { return &s.IPSecProfile },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-			Wire:  "name",
-			Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.Network) **string { return &s.Name },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringListField[siteToSiteVpnKitModel, ui.Network]{
-			Wire:  "remote_vpn_subnets",
-			Model: func(m *siteToSiteVpnKitModel) *types.List { return &m.RemoteSubnets },
-			SDK:   func(s *ui.Network) *[]string { return &s.RemoteVPNSubnets },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[siteToSiteVpnKitModel, ui.Network]{
-			Wire:     "route_distance",
-			Model:    func(m *siteToSiteVpnKitModel) *types.Int64 { return &m.RouteDistance },
-			SDK:      func(s *ui.Network) **int64 { return &s.RouteDistance },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
+				Wire:  "enabled",
+				Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.Network) *bool { return &s.Enabled },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[siteToSiteVpnKitModel, ui.Network]{
+				Wire:     "ipsec_dh_group",
+				Model:    func(m *siteToSiteVpnKitModel) *types.Int64 { return &m.IKEDhGroup },
+				SDK:      func(s *ui.Network) **int64 { return &s.IPSecDhGroup },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[int64] { return &p.IPSecDhGroup }),
+		resourcekit.Patched(
+			resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
+				Wire:  "ipsec_dynamic_routing",
+				Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.DynamicRouting },
+				SDK:   func(s *ui.Network) *bool { return &s.IPSecDynamicRouting },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.IPSecDynamicRouting }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
+				Wire:  "ipsec_encryption",
+				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.IKEEncryption },
+				SDK:   func(s *ui.Network) **string { return &s.IPSecEncryption },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecEncryption }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[siteToSiteVpnKitModel, ui.Network]{
+				Wire:     "ipsec_esp_dh_group",
+				Model:    func(m *siteToSiteVpnKitModel) *types.Int64 { return &m.ESPDhGroup },
+				SDK:      func(s *ui.Network) **int64 { return &s.IPSecEspDhGroup },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[int64] { return &p.IPSecEspDhGroup }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
+				Wire:  "ipsec_esp_encryption",
+				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.ESPEncryption },
+				SDK:   func(s *ui.Network) **string { return &s.IPSecEspEncryption },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecEspEncryption }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
+				Wire:  "ipsec_esp_hash",
+				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.ESPHash },
+				SDK:   func(s *ui.Network) **string { return &s.IPSecEspHash },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecEspHash }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
+				Wire:  "ipsec_hash",
+				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.IKEHash },
+				SDK:   func(s *ui.Network) **string { return &s.IPSecHash },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecHash }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
+				Wire:  "ipsec_interface",
+				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.Interface },
+				SDK:   func(s *ui.Network) **string { return &s.IPSecInterface },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecInterface }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
+				Wire:  "ipsec_key_exchange",
+				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.KeyExchange },
+				SDK:   func(s *ui.Network) **string { return &s.IPSecKeyExchange },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecKeyExchange }),
+		resourcekit.Patched(
+			resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
+				Wire:  "ipsec_pfs",
+				Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.PFS },
+				SDK:   func(s *ui.Network) *bool { return &s.IPSecPfs },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.IPSecPfs }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
+				Wire:  "ipsec_profile",
+				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.Profile },
+				SDK:   func(s *ui.Network) **string { return &s.IPSecProfile },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecProfile }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
+				Wire:  "name",
+				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.Network) **string { return &s.Name },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[siteToSiteVpnKitModel, ui.Network]{
+				Wire:  "remote_vpn_subnets",
+				Model: func(m *siteToSiteVpnKitModel) *types.List { return &m.RemoteSubnets },
+				SDK:   func(s *ui.Network) *[]string { return &s.RemoteVPNSubnets },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.SiteVPNPatch) *ui.OptSlice[string] { return &p.RemoteVPNSubnets }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[siteToSiteVpnKitModel, ui.Network]{
+				Wire:     "route_distance",
+				Model:    func(m *siteToSiteVpnKitModel) *types.Int64 { return &m.RouteDistance },
+				SDK:      func(s *ui.Network) **int64 { return &s.RouteDistance },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[int64] { return &p.RouteDistance }),
 	}
 }

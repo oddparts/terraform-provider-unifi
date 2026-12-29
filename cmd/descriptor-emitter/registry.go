@@ -84,6 +84,9 @@ type surface struct {
 	// patch emits fields that write the SDK's typed patch. It moves one
 	// surface at a time and goes away with the last masked write.
 	patch bool
+	// patchType names the SDK's patch when it is not <struct>Patch: a network
+	// has one for each purpose.
+	patchType string
 	// replaces says the endpoint stores the whole object it is sent, so a
 	// removed optional attribute is cleared by deleting its key.
 	replaces bool
@@ -127,7 +130,7 @@ var surfaces = []surface{
 	// site: the schema has no site attribute (a site is not site-scoped),
 	// so the hand model carries an untagged dummy member for Spec.Site.
 	{name: "site", schema: resource_site.SiteResourceSchema, handModel: true},
-	{name: "site_to_site_vpn", schema: resource_site_to_site_vpn.SiteToSiteVpnResourceSchema, handModel: true},
+	{name: "site_to_site_vpn", schema: resource_site_to_site_vpn.SiteToSiteVpnResourceSchema, handModel: true, patch: true, patchType: "ui.SiteVPNPatch"},
 	{name: "static_route", schema: resource_static_route.StaticRouteResourceSchema, patch: true},
 	{name: "traffic_route", schema: resource_traffic_route.TrafficRouteResourceSchema, handNested: true},
 	{name: "vpn_client", schema: resource_vpn_client.VpnClientResourceSchema, handNested: true},

@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_site_to_site_vpn "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_site_to_site_vpn"
@@ -52,39 +51,29 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 	return resourcekit.Spec[s2sModel, ui.Network]{
 		TypeName: "site_to_site_vpn",
 		Subject:  "Site-to-Site VPN",
-		New: func() *ui.Network {
-			vpnType := "ipsec-vpn"
-			return &ui.Network{Purpose: ui.PurposeSiteVPN, VPNType: &vpnType}
-		},
+		New:      newSiteToSiteVPN,
 		ID:       func(m *s2sModel) *types.String { return &m.ID },
 		Site:     func(m *s2sModel) *types.String { return &m.Site },
 		Timeouts: func(m *s2sModel) *timeouts.Value { return &m.Timeouts },
 
-		BeforeSend: siteToSiteVPNPreSharedKey,
-
-		// The pre-shared key is set by BeforeSend from whichever of the two
-		// attributes the practitioner used, and neither is a Field, so nothing
-		// in the plan can put it in the mask.
-		AlwaysWire: []string{"x_ipsec_pre_shared_key"},
-
 		Fields: resourcekit.Override(siteToSiteVpnGenFields(), []resourcekit.Field[siteToSiteVpnKitModel, ui.Network]{
-			resourcekit.StringLikePtrField[s2sModel, ui.Network, iptypes.IPv4Address]{
+			resourcekit.Patched(resourcekit.StringLikePtrField[s2sModel, ui.Network, iptypes.IPv4Address]{
 				Wire:  "ipsec_peer_ip",
 				Model: func(m *s2sModel) *iptypes.IPv4Address { return &m.PeerIP },
 				SDK:   func(s *ui.Network) **string { return &s.IPSecPeerIP },
 				New: func(v basetypes.StringValue) iptypes.IPv4Address {
 					return iptypes.IPv4Address{StringValue: v}
 				},
-			},
-			resourcekit.StringLikePtrField[s2sModel, ui.Network, iptypes.IPv4Address]{
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecPeerIP }),
+			resourcekit.Patched(resourcekit.StringLikePtrField[s2sModel, ui.Network, iptypes.IPv4Address]{
 				Wire:  "ipsec_local_ip",
 				Model: func(m *s2sModel) *iptypes.IPv4Address { return &m.LocalIP },
 				SDK:   func(s *ui.Network) **string { return &s.IPSecLocalIP },
 				New: func(v basetypes.StringValue) iptypes.IPv4Address {
 					return iptypes.IPv4Address{StringValue: v}
 				},
-			},
-			resourcekit.DurationPtrField[s2sModel, ui.Network]{
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecLocalIP }),
+			resourcekit.Patched(resourcekit.DurationPtrField[s2sModel, ui.Network]{
 				Wire:  "ipsec_ike_lifetime",
 				Model: func(m *s2sModel) *timetypes.GoDuration { return &m.IKELifetime },
 				SDK:   func(s *ui.Network) **int64 { return &s.IPSecIkeLifetime },
@@ -92,8 +81,8 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 				// A pointer to zero reads back as "0s", which is what
 				// util.DurationPtrValue produced.
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.DurationPtrField[s2sModel, ui.Network]{
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[int64] { return &p.IPSecIkeLifetime }),
+			resourcekit.Patched(resourcekit.DurationPtrField[s2sModel, ui.Network]{
 				Wire:  "ipsec_esp_lifetime",
 				Model: func(m *s2sModel) *timetypes.GoDuration { return &m.ESPLifetime },
 				SDK:   func(s *ui.Network) **int64 { return &s.IPSecEspLifetime },
@@ -101,6 +90,13 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 				// A pointer to zero reads back as "0s", which is what
 				// util.DurationPtrValue produced.
 				Elide: resourcekit.KeepZero,
+			}, func(p *ui.SiteVPNPatch) *ui.Opt[int64] { return &p.IPSecEspLifetime }),
+			resourcekit.SecretPtrField[s2sModel, ui.Network, ui.SiteVPNPatch]{
+				Wire:      "x_ipsec_pre_shared_key",
+				Model:     func(m *s2sModel) *types.String { return &m.PreSharedKey },
+				WriteOnly: func(m *s2sModel) *types.String { return &m.PreSharedKeyWO },
+				SDK:       func(s *ui.Network) **string { return &s.IPSecPreSharedKey },
+				Patch:     func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecPreSharedKey },
 			},
 		}),
 		// Seeded here as well as in siteToSiteVPNKitBackend, because Configure binds
@@ -110,7 +106,13 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 			GetID: func(s *ui.Network) string { return s.ID },
 			SetID: func(s *ui.Network, id string) { s.ID = id },
 		},
+		Patch: siteToSiteVPNPatchBackend(nil),
 	}
+}
+
+// newSiteToSiteVPN holds what makes a network a site-to-site VPN.
+func newSiteToSiteVPN() *ui.Network {
+	return &ui.Network{Purpose: ui.PurposeSiteVPN, VPNType: ui.Ptr("ipsec-vpn")}
 }
 
 func siteToSiteVPNKitSchema() resourcekit.SchemaSpec {
@@ -143,14 +145,8 @@ func siteToSiteVPNKitList() resourcekit.ListSpec[ui.Network] {
 
 func siteToSiteVPNKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
 	return resourcekit.Backend[ui.Network]{
-		Create: func(ctx context.Context, site string, in *ui.Network) (*ui.Network, error) {
-			return client.CreateNetwork(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.Network, error) {
 			return client.GetNetwork(ctx, site, id)
-		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.Network, fields ...string) (*ui.Network, error) {
-			return client.UpdateNetworkFields(ctx, site, in, fields...)
 		},
 		// Delete's body carries the name, which the kit's Delete signature
 		// doesn't pass, so this reads the object for it. Whether the
@@ -189,30 +185,14 @@ func siteToSiteVPNKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Networ
 	}
 }
 
-// siteToSiteVPNPreSharedKey sets the IPsec secret from whichever attribute
-// the practitioner used. Neither is a Field: pre_shared_key_wo is write-only
-// and never enters state, and pre_shared_key's read deliberately doesn't
-// repopulate from the controller's echo (that would give write-only users a
-// perpetual diff) -- a Field's ToModel always writes, so neither can be one.
-// The write-only value wins when both are set.
-func siteToSiteVPNPreSharedKey(
-	_ context.Context,
-	config, effective *s2sModel,
-	_ s2sModel,
-	sdk *ui.Network,
-	_ any,
-) diag.Diagnostics {
-	// The write-only attribute is only ever in the CONFIG -- that is what
-	// write-only means -- so this one reads config where the stored variant
-	// reads the effective model.
-	if wo := config.PreSharedKeyWO; !wo.IsNull() && !wo.IsUnknown() && wo.ValueString() != "" {
-		key := wo.ValueString()
-		sdk.IPSecPreSharedKey = &key
-		return nil
+func siteToSiteVPNPatchBackend(client *ui.ApiClient) resourcekit.Patcher[s2sModel, ui.Network] {
+	return resourcekit.PatchBackend[s2sModel, ui.Network, ui.SiteVPNPatch]{
+		Create: resourcekit.CreateFrom[s2sModel, ui.Network, ui.SiteVPNPatch](
+			func(ctx context.Context, site string, in *ui.Network) (*ui.Network, error) {
+				kind := newSiteToSiteVPN()
+				in.Purpose, in.VPNType = kind.Purpose, kind.VPNType
+				return client.CreateNetwork(ctx, site, in)
+			}),
+		Patch: client.PatchNetworkSiteVPN,
 	}
-	if psk := effective.PreSharedKey; !psk.IsNull() && !psk.IsUnknown() && psk.ValueString() != "" {
-		key := psk.ValueString()
-		sdk.IPSecPreSharedKey = &key
-	}
-	return nil
 }

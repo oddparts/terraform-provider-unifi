@@ -85,10 +85,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := siteKitBackend(api)
 		record("site", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := siteToSiteVPNKitBackend(api)
-		record("site_to_site_vpn", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, siteToSiteVPNKitSpec()))
 	seen = append(seen, patchedSurface(t, staticRouteKitSpec()))
 	{
 		backend := trafficRouteKitBackend(api)
