@@ -99,6 +99,8 @@ func deriveFixture(t *testing.T) Result {
 	write(t, dir, "go.mod", "module fixture\n\ngo "+goDirective(t)+"\n")
 	write(t, dir, "go.work", "go "+goDirective(t)+"\n\nuse (\n\t.\n\t"+root+"\n)\n")
 	write(t, dir, "thing.go", fixture)
+	// A GOWORK of the caller's would replace the workspace above.
+	t.Setenv("GOWORK", filepath.Join(dir, "go.work"))
 
 	result, err := Derive(dir)
 	if err != nil {
