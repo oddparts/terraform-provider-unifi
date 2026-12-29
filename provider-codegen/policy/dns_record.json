@@ -142,7 +142,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The port of the DNS record."
+        "description": "The port of the DNS record. From 0 to 65535."
       }
     },
     {
@@ -152,7 +152,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The priority of the DNS record.",
+        "description": "The priority of the DNS record. At least 0.",
         "validators": [
           {
             "custom": {
@@ -240,7 +240,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The weight of the DNS record.",
+        "description": "The weight of the DNS record. At least 0.",
         "validators": [
           {
             "custom": {

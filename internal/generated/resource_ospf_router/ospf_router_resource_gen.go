@@ -51,8 +51,8 @@ func OspfRouterResourceSchema(ctx context.Context) schema.Schema {
 						"network_ids": schema.ListAttribute{
 							ElementType:         types.StringType,
 							Required:            true,
-							Description:         "IDs of the networks announced into this area.",
-							MarkdownDescription: "IDs of the networks announced into this area.",
+							Description:         "IDs of the networks announced into this area. At least one.",
+							MarkdownDescription: "IDs of the networks announced into this area. At least one.",
 							Validators: []validator.List{
 								listvalidator.SizeAtLeast(1),
 							},
@@ -65,8 +65,8 @@ func OspfRouterResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"device_mac": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The MAC address of the device the controller runs this OSPF router on. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The MAC address of the device the controller runs this OSPF router on. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The MAC address of the device the controller runs this OSPF router on. Read-only in this provider.",
+				MarkdownDescription: "The MAC address of the device the controller runs this OSPF router on. Read-only in this provider.",
 			},
 			"enabled": schema.BoolAttribute{
 				Optional:            true,
@@ -125,8 +125,8 @@ func OspfRouterResourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 							Computed:            true,
-							Description:         "The MD5 authentication keys configured on the interface. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-							MarkdownDescription: "The MD5 authentication keys configured on the interface. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+							Description:         "The MD5 authentication keys configured on the interface. Read-only in this provider.",
+							MarkdownDescription: "The MD5 authentication keys configured on the interface. Read-only in this provider.",
 						},
 						"network_id": schema.StringAttribute{
 							Optional:            true,
@@ -145,8 +145,8 @@ func OspfRouterResourceSchema(ctx context.Context) schema.Schema {
 						"plain_text_authentication_key": schema.StringAttribute{
 							Computed:            true,
 							Sensitive:           true,
-							Description:         "The plain-text authentication key configured on the interface. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-							MarkdownDescription: "The plain-text authentication key configured on the interface. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+							Description:         "The plain-text authentication key configured on the interface. Read-only in this provider.",
+							MarkdownDescription: "The plain-text authentication key configured on the interface. Read-only in this provider.",
 						},
 						"priority": schema.Int64Attribute{
 							Optional:            true,

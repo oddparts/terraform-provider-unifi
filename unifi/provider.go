@@ -105,7 +105,7 @@ func (p *unifiProvider) Schema(
 			},
 			"api_url": schema.StringAttribute{
 				MarkdownDescription: "URL of the controller API. Can be specified with the `UNIFI_API` environment variable. " +
-					"You should **NOT** supply the path (`/api`), the SDK will discover the appropriate paths. This is " +
+					"You should **NOT** supply the path (`/api`), the provider discovers the appropriate paths. This is " +
 					"to support UDM Pro style API paths as well as more standard controller paths.",
 				Optional: true,
 			},

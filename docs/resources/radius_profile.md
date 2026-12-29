@@ -85,7 +85,7 @@ resource "unifi_wlan" "corp" {
 
 ### Required
 
-- `name` (String) The name of the profile.
+- `name` (String) The name of the profile. 1 to 128 characters.
 
 ### Optional
 
@@ -115,7 +115,7 @@ Required:
 Optional:
 
 - `ip` (String) IP address of the accounting server. Optional: the controller-managed default profile returns a server entry without an IP, so importing it must not force one.
-- `port` (Number) Port of accounting service.
+- `port` (Number) Port of accounting service. From 1 to 65535.
 
 
 <a id="nestedblock--auth_server"></a>
@@ -128,7 +128,7 @@ Required:
 Optional:
 
 - `ip` (String) IP address of the authentication server. Optional: the controller-managed default profile (e.g. the one created when a gateway RADIUS/VPN service is enabled, with `use_usg_auth_server = true`) returns a server entry without an IP, so importing it must not force one.
-- `port` (Number) Port of authentication service.
+- `port` (Number) Port of authentication service. From 1 to 65535.
 
 
 <a id="nestedatt--timeouts"></a>

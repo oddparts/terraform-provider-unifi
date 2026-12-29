@@ -192,8 +192,8 @@ func SiteToSiteVpnResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the site-to-site VPN.",
-				MarkdownDescription: "The name of the site-to-site VPN.",
+				Description:         "The name of the site-to-site VPN. 1 to 128 characters.",
+				MarkdownDescription: "The name of the site-to-site VPN. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},

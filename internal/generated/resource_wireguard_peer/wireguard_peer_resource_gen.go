@@ -50,13 +50,13 @@ func WireguardPeerResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"interface_ipv6": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The peer's IPv6 tunnel address, as the controller reports it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The peer's IPv6 tunnel address, as the controller reports it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The peer's IPv6 tunnel address, as the controller reports it. Read-only in this provider.",
+				MarkdownDescription: "The peer's IPv6 tunnel address, as the controller reports it. Read-only in this provider.",
 			},
 			"legacy_id": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only. Read-only: go-unifi records that the controller does not take a written value.",
-				MarkdownDescription: "The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only. Read-only: go-unifi records that the controller does not take a written value.",
+				Description:         "The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only. Read-only: the controller does not take a written value.",
+				MarkdownDescription: "The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only. Read-only: the controller does not take a written value.",
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
@@ -98,8 +98,8 @@ func WireguardPeerResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"ulp_user_id": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The controller's `ulp_user_id` for this peer. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The controller's `ulp_user_id` for this peer. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The controller's `ulp_user_id` for this peer. Read-only in this provider.",
+				MarkdownDescription: "The controller's `ulp_user_id` for this peer. Read-only in this provider.",
 			},
 		},
 		MarkdownDescription: "Manages a WireGuard peer (client) of a WireGuard VPN server. The server is a `unifi_vpn_server` resource (or a network with `vpn_type = \"wireguard-server\"`); its network ID is referenced via `network_id`.",

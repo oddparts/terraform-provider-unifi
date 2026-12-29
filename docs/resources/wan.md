@@ -84,7 +84,7 @@ resource "unifi_wan" "secondary" {
 
 ### Required
 
-- `name` (String) The name of the WAN network
+- `name` (String) The name of the WAN network. 1 to 128 characters.
 
 ### Optional
 
@@ -106,7 +106,7 @@ resource "unifi_wan" "secondary" {
 - `site` (String) The name of the site to associate the WAN network with
 - `smartq` (Attributes) Smart Queue configuration (see [below for nested schema](#nestedatt--smartq))
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
-- `type` (String) The WAN type (dhcp, static, pppoe)
+- `type` (String) The WAN type (dhcp, static, pppoe). This provider cannot configure `static`, since it has no attributes for the WAN's address.
 - `type_v6` (String) The IPv6 WAN type. One of `dhcpv6`, `slaac`, `static`, or `disabled`. Note: the controller requires `slaac` when the IPv6 delegation type is `single_network` (`api.err.SingleNetworkMustBeSLAAC` otherwise) — common with ISPs that deliver IPv6 by Router Advertisement, e.g. Free/Freebox in bridge mode.
 - `upnp` (Attributes) UPnP configuration (see [below for nested schema](#nestedatt--upnp))
 - `vlan` (Attributes) VLAN configuration (see [below for nested schema](#nestedatt--vlan))
@@ -122,7 +122,7 @@ resource "unifi_wan" "secondary" {
 
 Optional:
 
-- `cos` (Number) DHCP Class of Service
+- `cos` (Number) DHCP Class of Service. From 0 to 7.
 - `options` (Attributes List) DHCP options (see [below for nested schema](#nestedatt--dhcp--options))
 
 <a id="nestedatt--dhcp--options"></a>
@@ -130,7 +130,7 @@ Optional:
 
 Required:
 
-- `option_number` (Number) DHCP option number
+- `option_number` (Number) DHCP option number. From 1 to 254.
 - `value` (String) DHCP option value
 
 
@@ -140,9 +140,9 @@ Required:
 
 Optional:
 
-- `cos` (Number) DHCPv6 Class of Service
+- `cos` (Number) DHCPv6 Class of Service. From 0 to 7.
 - `options` (Attributes List) DHCPv6 options (see [below for nested schema](#nestedatt--dhcpv6--options))
-- `pd_size` (Number) DHCPv6 prefix delegation size
+- `pd_size` (Number) DHCPv6 prefix delegation size. From 48 to 64.
 - `pd_size_auto` (Boolean) Whether DHCPv6 PD size is automatic
 - `wan_delegation_type` (String) IPv6 WAN delegation type (pd, single_network, none)
 
@@ -175,7 +175,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether egress QoS is enabled
-- `priority` (Number) Egress QoS priority
+- `priority` (Number) Egress QoS priority. From 1 to 7.
 
 
 <a id="nestedatt--igmp_proxy"></a>
@@ -192,9 +192,9 @@ Optional:
 
 Optional:
 
-- `failover_priority` (Number) Failover priority
+- `failover_priority` (Number) Failover priority. From 1 to 9.
 - `type` (String) Load balance type (`failover-only`, `weighted`). On Network 11, a WAN created without `load_balance.type` is sent as `failover-only`, because 11 requires a type.
-- `weight` (Number) Load balance weight
+- `weight` (Number) Load balance weight. From 1 to 99.
 
 
 <a id="nestedatt--provider_capabilities"></a>
@@ -244,7 +244,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether VLAN is enabled
-- `id` (Number) The VLAN ID
+- `id` (Number) The VLAN ID. From 0 to 4094.
 
 ## Import
 

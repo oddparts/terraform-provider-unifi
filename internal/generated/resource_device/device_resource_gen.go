@@ -277,8 +277,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 			"mgmt_network_id": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. Measured on this controller generation: port_override's tagged_networkconf_ids does not achieve the first step -- it is accepted and discarded -- so tag the VLAN through the controller's own UI until a working provider path exists. Leave unset to manage on the uplink's native (untagged) network.",
-				MarkdownDescription: "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. Measured on this controller generation: port_override's tagged_networkconf_ids does not achieve the first step -- it is accepted and discarded -- so tag the VLAN through the controller's own UI until a working provider path exists. Leave unset to manage on the uplink's native (untagged) network.",
+				Description:         "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. port_override's tagged_networkconf_ids does not achieve the first step: the controller releases tested accept it and discard it. Tag the VLAN through the controller's own UI. Leave unset to manage on the uplink's native (untagged) network.",
+				MarkdownDescription: "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. port_override's tagged_networkconf_ids does not achieve the first step: the controller releases tested accept it and discard it. Tag the VLAN through the controller's own UI. Leave unset to manage on the uplink's native (untagged) network.",
 				Validators: []validator.String{
 					controllerregex.Matches(`[\d\w-]+`, ""),
 				},
@@ -291,8 +291,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "The name of the device.",
-				MarkdownDescription: "The name of the device.",
+				Description:         "The name of the device. At most 128 characters.",
+				MarkdownDescription: "The name of the device. At most 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(0, 128),
 				},
@@ -329,8 +329,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"name": schema.StringAttribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Outlet name.",
-							MarkdownDescription: "Outlet name.",
+							Description:         "Outlet name. At most 128 characters.",
+							MarkdownDescription: "Outlet name. At most 128 characters.",
 							Validators: []validator.String{
 								stringvalidator.LengthBetween(0, 128),
 							},
@@ -366,8 +366,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"antenna_gain": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Antenna gain.",
-							MarkdownDescription: "Antenna gain.",
+							Description:         "Antenna gain. From -99 to 99.",
+							MarkdownDescription: "Antenna gain. From -99 to 99.",
 							Validators: []validator.Int64{
 								int64validator.Between(-99, 99),
 							},
@@ -375,8 +375,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"antenna_id": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Antenna ID.",
-							MarkdownDescription: "Antenna ID.",
+							Description:         "Antenna ID. From -1 to 9.",
+							MarkdownDescription: "Antenna ID. From -1 to 9.",
 							Validators: []validator.Int64{
 								int64validator.Between(-1, 9),
 							},
@@ -420,8 +420,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"maxsta": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Maximum number of stations.",
-							MarkdownDescription: "Maximum number of stations.",
+							Description:         "Maximum number of stations. From 1 to 200.",
+							MarkdownDescription: "Maximum number of stations. From 1 to 200.",
 							Validators: []validator.Int64{
 								int64validator.Between(1, 200),
 							},
@@ -429,8 +429,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"min_rssi": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Minimum RSSI value.",
-							MarkdownDescription: "Minimum RSSI value.",
+							Description:         "Minimum RSSI value. From -90 to -67.",
+							MarkdownDescription: "Minimum RSSI value. From -90 to -67.",
 							Validators: []validator.Int64{
 								int64validator.Between(-90, -67),
 							},
@@ -459,8 +459,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"sens_level": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Sensitivity level.",
-							MarkdownDescription: "Sensitivity level.",
+							Description:         "Sensitivity level. From -90 to -50.",
+							MarkdownDescription: "Sensitivity level. From -90 to -50.",
 							Validators: []validator.Int64{
 								int64validator.Between(-90, -50),
 							},
@@ -582,8 +582,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"aggregate_members": schema.ListAttribute{
 							ElementType:         types.Int64Type,
 							Optional:            true,
-							Description:         "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port.",
-							MarkdownDescription: "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port.",
+							Description:         "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port. Each index is from 1 to 56.",
+							MarkdownDescription: "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port. Each index is from 1 to 56.",
 							Validators: []validator.List{
 								listvalidator.ValueInt64sAre(int64validator.Between(1, 56)),
 							},
@@ -605,8 +605,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"dot1x_idle_timeout": schema.StringAttribute{
 							CustomType:          timetypes.GoDurationType{},
 							Optional:            true,
-							Description:         "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`).",
-							MarkdownDescription: "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`).",
+							Description:         "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`). From `0s` to `18h12m15s`.",
+							MarkdownDescription: "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`). From `0s` to `18h12m15s`.",
 							Validators: []validator.String{
 								validators.GoDurationBetween(0, 65535*time.Second),
 								validators.GoDurationMultipleOf(time.Second),
@@ -659,8 +659,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"index": schema.Int64Attribute{
 							Required:            true,
-							Description:         "Switch port index.",
-							MarkdownDescription: "Switch port index.",
+							Description:         "Switch port index. From 1 to 56.",
+							MarkdownDescription: "Switch port index. From 1 to 56.",
 							Validators: []validator.Int64{
 								int64validator.Between(1, 56),
 							},
@@ -685,8 +685,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"mirror_port_idx": schema.Int64Attribute{
 							Optional:            true,
-							Description:         "Mirror port index.",
-							MarkdownDescription: "Mirror port index.",
+							Description:         "Mirror port index. From 1 to 56.",
+							MarkdownDescription: "Mirror port index. From 1 to 56.",
 							Validators: []validator.Int64{
 								int64validator.Between(1, 56),
 							},
@@ -699,8 +699,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"name": schema.StringAttribute{
 							Optional:            true,
-							Description:         "Human-readable name of the port.",
-							MarkdownDescription: "Human-readable name of the port.",
+							Description:         "Human-readable name of the port. At most 128 characters.",
+							MarkdownDescription: "Human-readable name of the port. At most 128 characters.",
 							Validators: []validator.String{
 								stringvalidator.LengthBetween(0, 128),
 							},
@@ -761,32 +761,32 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"priority_queue1_level": schema.Int64Attribute{
 							Optional:            true,
-							Description:         "Priority queue 1 level.",
-							MarkdownDescription: "Priority queue 1 level.",
+							Description:         "Priority queue 1 level. From 0 to 100.",
+							MarkdownDescription: "Priority queue 1 level. From 0 to 100.",
 							Validators: []validator.Int64{
 								int64validator.Between(0, 100),
 							},
 						},
 						"priority_queue2_level": schema.Int64Attribute{
 							Optional:            true,
-							Description:         "Priority queue 2 level.",
-							MarkdownDescription: "Priority queue 2 level.",
+							Description:         "Priority queue 2 level. From 0 to 100.",
+							MarkdownDescription: "Priority queue 2 level. From 0 to 100.",
 							Validators: []validator.Int64{
 								int64validator.Between(0, 100),
 							},
 						},
 						"priority_queue3_level": schema.Int64Attribute{
 							Optional:            true,
-							Description:         "Priority queue 3 level.",
-							MarkdownDescription: "Priority queue 3 level.",
+							Description:         "Priority queue 3 level. From 0 to 100.",
+							MarkdownDescription: "Priority queue 3 level. From 0 to 100.",
 							Validators: []validator.Int64{
 								int64validator.Between(0, 100),
 							},
 						},
 						"priority_queue4_level": schema.Int64Attribute{
 							Optional:            true,
-							Description:         "Priority queue 4 level.",
-							MarkdownDescription: "Priority queue 4 level.",
+							Description:         "Priority queue 4 level. From 0 to 100.",
+							MarkdownDescription: "Priority queue 4 level. From 0 to 100.",
 							Validators: []validator.Int64{
 								int64validator.Between(0, 100),
 							},
@@ -815,8 +815,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"stormctrl_bcast_level": schema.Int64Attribute{
 							Optional:            true,
-							Description:         "Broadcast storm control level.",
-							MarkdownDescription: "Broadcast storm control level.",
+							Description:         "Broadcast storm control level. From 0 to 100.",
+							MarkdownDescription: "Broadcast storm control level. From 0 to 100.",
 							Validators: []validator.Int64{
 								int64validator.Between(0, 100),
 							},
@@ -834,8 +834,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"stormctrl_mcast_level": schema.Int64Attribute{
 							Optional:            true,
-							Description:         "Multicast storm control level.",
-							MarkdownDescription: "Multicast storm control level.",
+							Description:         "Multicast storm control level. From 0 to 100.",
+							MarkdownDescription: "Multicast storm control level. From 0 to 100.",
 							Validators: []validator.Int64{
 								int64validator.Between(0, 100),
 							},
@@ -861,8 +861,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"stormctrl_ucast_level": schema.Int64Attribute{
 							Optional:            true,
-							Description:         "Unicast storm control level.",
-							MarkdownDescription: "Unicast storm control level.",
+							Description:         "Unicast storm control level. From 0 to 100.",
+							MarkdownDescription: "Unicast storm control level. From 0 to 100.",
 							Validators: []validator.Int64{
 								int64validator.Between(0, 100),
 							},
@@ -881,8 +881,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"tagged_networkconf_ids": schema.SetAttribute{
 							ElementType:         types.StringType,
 							Optional:            true,
-							Description:         "List of network IDs to tag on this port. Measured on this controller generation: a declared value is accepted (`200`/`rc:ok`) and discarded, and `forward` is additionally reverted to `\"all\"` -- so setting this attribute currently has no effect. This is scoped to this controller generation, not asserted as a permanent property of the field; a different or newer controller may honor it.",
-							MarkdownDescription: "List of network IDs to tag on this port. Measured on this controller generation: a declared value is accepted (`200`/`rc:ok`) and discarded, and `forward` is additionally reverted to `\"all\"` -- so setting this attribute currently has no effect. This is scoped to this controller generation, not asserted as a permanent property of the field; a different or newer controller may honor it.",
+							Description:         "List of network IDs to tag on this port. The controller releases tested accept a declared value, discard it and revert `forward` to `\"all\"`, so setting this attribute has no effect on them. A different release may honour it.",
+							MarkdownDescription: "List of network IDs to tag on this port. The controller releases tested accept a declared value, discard it and revert `forward` to `\"all\"`, so setting this attribute has no effect on them. A different release may honour it.",
 						},
 						"tagged_vlan_mgmt": schema.StringAttribute{
 							Optional:            true,

@@ -55,7 +55,7 @@ resource "unifi_ospf_router" "example" {
 
 ### Read-Only
 
-- `device_mac` (String) The MAC address of the device the controller runs this OSPF router on. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `device_mac` (String) The MAC address of the device the controller runs this OSPF router on. Read-only in this provider.
 - `id` (String) The ID of the OSPF router.
 
 <a id="nestedatt--areas"></a>
@@ -63,7 +63,7 @@ resource "unifi_ospf_router" "example" {
 
 Required:
 
-- `network_ids` (List of String) IDs of the networks announced into this area.
+- `network_ids` (List of String) IDs of the networks announced into this area. At least one.
 
 Optional:
 
@@ -87,8 +87,8 @@ Optional:
 
 Read-Only:
 
-- `md5_authentication_keys` (Attributes List) The MD5 authentication keys configured on the interface. Read-only: go-unifi has not measured whether the controller accepts a written value. (see [below for nested schema](#nestedatt--interfaces--md5_authentication_keys))
-- `plain_text_authentication_key` (String, Sensitive) The plain-text authentication key configured on the interface. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `md5_authentication_keys` (Attributes List) The MD5 authentication keys configured on the interface. Read-only in this provider. (see [below for nested schema](#nestedatt--interfaces--md5_authentication_keys))
+- `plain_text_authentication_key` (String, Sensitive) The plain-text authentication key configured on the interface. Read-only in this provider.
 
 <a id="nestedatt--interfaces--md5_authentication_keys"></a>
 ### Nested Schema for `interfaces.md5_authentication_keys`

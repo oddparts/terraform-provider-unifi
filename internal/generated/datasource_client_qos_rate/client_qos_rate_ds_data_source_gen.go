@@ -28,13 +28,13 @@ func ClientQosRateDsDataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"qos_rate_max_down": schema.Int64Attribute{
 				Computed:            true,
-				Description:         "The maximum download rate.",
-				MarkdownDescription: "The maximum download rate.",
+				Description:         "The maximum download rate. In kbps.",
+				MarkdownDescription: "The maximum download rate. In kbps.",
 			},
 			"qos_rate_max_up": schema.Int64Attribute{
 				Computed:            true,
-				Description:         "The maximum upload rate.",
-				MarkdownDescription: "The maximum upload rate.",
+				Description:         "The maximum upload rate. In kbps.",
+				MarkdownDescription: "The maximum upload rate. In kbps.",
 			},
 			"site": schema.StringAttribute{
 				Optional:            true,

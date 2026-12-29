@@ -43,8 +43,8 @@ func NatResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"address_matching_type": schema.StringAttribute{
 						Computed:            true,
-						Description:         "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-						MarkdownDescription: "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+						Description:         "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only in this provider.",
+						MarkdownDescription: "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only in this provider.",
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseNonNullStateForUnknown(),
 						},
@@ -209,8 +209,8 @@ func NatResourceSchema(ctx context.Context) schema.Schema {
 			"rule_index": schema.Int64Attribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that.",
-				MarkdownDescription: "The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that.",
+				Description:         "The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that. From 0 to 2147483647.",
+				MarkdownDescription: "The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that. From 0 to 2147483647.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseNonNullStateForUnknown(),
 				},
@@ -253,8 +253,8 @@ func NatResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"address_matching_type": schema.StringAttribute{
 						Computed:            true,
-						Description:         "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-						MarkdownDescription: "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+						Description:         "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only in this provider.",
+						MarkdownDescription: "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only in this provider.",
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseNonNullStateForUnknown(),
 						},

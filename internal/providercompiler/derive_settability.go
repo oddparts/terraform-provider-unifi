@@ -19,7 +19,7 @@ const reasonSettabilityUnmeasured = "settability unmeasured"
 
 // settabilityUnmeasuredNote ends the description of every attribute derived
 // Computed-only, so the documentation says why it cannot be set.
-const settabilityUnmeasuredNote = "Read-only: go-unifi has not measured whether the controller accepts a written value."
+const settabilityUnmeasuredNote = "Read-only in this provider."
 
 // reasonReadOnly is the mapping report's reason for an attribute served
 // Computed-only because go-unifi's ReadOnly lists it: the controller keeps
@@ -29,7 +29,7 @@ const reasonReadOnly = "read_only"
 
 // readOnlyNote takes settabilityUnmeasuredNote's place where go-unifi says
 // the field is read-only.
-const readOnlyNote = "Read-only: go-unifi records that the controller does not take a written value."
+const readOnlyNote = "Read-only: the controller does not take a written value."
 
 // reasonRefusedWhenWritten is the mapping report's reason for an attribute
 // served Computed-only because go-unifi measured the controller refusing a
@@ -39,7 +39,8 @@ const reasonRefusedWhenWritten = "refused_when_written"
 // refusedNote takes settabilityUnmeasuredNote's place where go-unifi measured
 // the controller refusing a write, quoting its verdict.
 func refusedNote(verdict string) string {
-	return "Read-only: go-unifi measured the controller refusing a written value (" + verdict + ")."
+	return "Read-only: the controller refuses a written value (" +
+		strings.TrimPrefix(verdict, storedRefusedPrefix) + ")."
 }
 
 // storedRefusedPrefix starts a stored_when_written outcome the controller

@@ -91,8 +91,8 @@ func ContentFilteringResourceSchema(ctx context.Context) schema.Schema {
 					},
 				},
 				Computed:            true,
-				Description:         "The cloud template this policy was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The cloud template this policy was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The cloud template this policy was deployed from, as the controller records it. Read-only in this provider.",
+				MarkdownDescription: "The cloud template this policy was deployed from, as the controller records it. Read-only in this provider.",
 			},
 			"enabled": schema.BoolAttribute{
 				Optional:            true,
@@ -135,24 +135,24 @@ func ContentFilteringResourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"date": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The date a one-time schedule applies on. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-						MarkdownDescription: "The date a one-time schedule applies on. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+						Description:         "The date a one-time schedule applies on. Read-only in this provider.",
+						MarkdownDescription: "The date a one-time schedule applies on. Read-only in this provider.",
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseNonNullStateForUnknown(),
 						},
 					},
 					"date_end": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The last date of a date-range schedule. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-						MarkdownDescription: "The last date of a date-range schedule. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+						Description:         "The last date of a date-range schedule. Read-only in this provider.",
+						MarkdownDescription: "The last date of a date-range schedule. Read-only in this provider.",
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseNonNullStateForUnknown(),
 						},
 					},
 					"date_start": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The first date of a date-range schedule. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-						MarkdownDescription: "The first date of a date-range schedule. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+						Description:         "The first date of a date-range schedule. Read-only in this provider.",
+						MarkdownDescription: "The first date of a date-range schedule. Read-only in this provider.",
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseNonNullStateForUnknown(),
 						},
@@ -180,24 +180,24 @@ func ContentFilteringResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"time_all_day": schema.BoolAttribute{
 						Computed:            true,
-						Description:         "Whether the schedule covers the whole day. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-						MarkdownDescription: "Whether the schedule covers the whole day. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+						Description:         "Whether the schedule covers the whole day. Read-only in this provider.",
+						MarkdownDescription: "Whether the schedule covers the whole day. Read-only in this provider.",
 						PlanModifiers: []planmodifier.Bool{
 							boolplanmodifier.UseNonNullStateForUnknown(),
 						},
 					},
 					"time_range_end": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The time of day the schedule ends. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-						MarkdownDescription: "The time of day the schedule ends. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+						Description:         "The time of day the schedule ends. Read-only in this provider.",
+						MarkdownDescription: "The time of day the schedule ends. Read-only in this provider.",
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseNonNullStateForUnknown(),
 						},
 					},
 					"time_range_start": schema.StringAttribute{
 						Computed:            true,
-						Description:         "The time of day the schedule starts. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-						MarkdownDescription: "The time of day the schedule starts. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+						Description:         "The time of day the schedule starts. Read-only in this provider.",
+						MarkdownDescription: "The time of day the schedule starts. Read-only in this provider.",
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseNonNullStateForUnknown(),
 						},

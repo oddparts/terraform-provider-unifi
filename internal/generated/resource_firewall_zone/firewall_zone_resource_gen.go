@@ -58,8 +58,8 @@ func FirewallZoneResourceSchema(ctx context.Context) schema.Schema {
 					},
 				},
 				Computed:            true,
-				Description:         "The cloud template this zone was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The cloud template this zone was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The cloud template this zone was deployed from, as the controller records it. Read-only in this provider.",
+				MarkdownDescription: "The cloud template this zone was deployed from, as the controller records it. Read-only in this provider.",
 			},
 			"default_zone": schema.BoolAttribute{
 				Computed:            true,

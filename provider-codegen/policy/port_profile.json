@@ -94,7 +94,7 @@
           "type": "timetypes.GoDurationType{}",
           "value_type": "timetypes.GoDuration"
         },
-        "description": "The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it.",
+        "description": "The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it. From `0s` to `18h12m15s`.",
         "plan_modifiers": [
           {
             "custom": {
@@ -144,7 +144,7 @@
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The egress rate limit, in kpbs, for the port profile. Can be between `64` and `9999999`.",
+        "description": "The egress rate limit, in kbps, for the port profile. Can be between `64` and `9999999`.",
         "validators": [
           {
             "custom": {

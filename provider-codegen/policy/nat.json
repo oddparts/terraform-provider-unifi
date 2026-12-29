@@ -320,7 +320,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that.",
+        "description": "The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that. From 0 to 2147483647.",
         "plan_modifiers": [
           {
             "custom": {

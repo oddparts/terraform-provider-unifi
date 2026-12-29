@@ -49,9 +49,9 @@ resource "unifi_wireguard_peer" "example" {
 ### Read-Only
 
 - `id` (String) The ID of the WireGuard peer.
-- `interface_ipv6` (String) The peer's IPv6 tunnel address, as the controller reports it. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `legacy_id` (String) The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only. Read-only: go-unifi records that the controller does not take a written value.
-- `ulp_user_id` (String) The controller's `ulp_user_id` for this peer. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `interface_ipv6` (String) The peer's IPv6 tunnel address, as the controller reports it. Read-only in this provider.
+- `legacy_id` (String) The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only. Read-only: the controller does not take a written value.
+- `ulp_user_id` (String) The controller's `ulp_user_id` for this peer. Read-only in this provider.
 
 <a id="nestedatt--timeouts"></a>
 ### Nested Schema for `timeouts`

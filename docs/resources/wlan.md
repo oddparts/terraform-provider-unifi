@@ -69,7 +69,7 @@ resource "unifi_wlan" "wifi" {
 
 ### Required
 
-- `name` (String) The SSID of the network.
+- `name` (String) The SSID of the network. 1 to 32 characters.
 - `security` (String) The type of WiFi security for this network.
 - `user_group_id` (String) ID of the user group to use for this network.
 
@@ -77,7 +77,7 @@ resource "unifi_wlan" "wifi" {
 
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
-- `ap_group_ids` (Set of String) List of AP group IDs to apply this WLAN to.
+- `ap_group_ids` (Set of String) List of AP group IDs to apply this WLAN to. At least one when set.
 - `ap_group_mode` (String) Access point group mode.
 - `bc_filter_list` (Set of String) List of MAC addresses for the broadcast filter. The controller may populate this on its own, so it is computed when unset.
 - `bss_transition` (Boolean) Improves client roaming by providing connection details of nearby APs.
@@ -120,7 +120,7 @@ resource "unifi_wlan" "wifi" {
 - `site` (String) The name of the site to associate the WLAN with.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `uapsd` (Boolean) Enable Unscheduled Automatic Power Save Delivery.
-- `vlan` (Number) VLAN ID.
+- `vlan` (Number) VLAN ID. From 2 to 4095.
 - `vlan_enabled` (Boolean) Enable VLAN tagging.
 - `wlan_band` (String) WLAN band.
 - `wlan_bands` (Set of String) List of WLAN bands.
@@ -163,7 +163,7 @@ Optional:
 Required:
 
 - `day_of_week` (String) Day of week for the block.
-- `duration` (String) Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`).
+- `duration` (String) Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`). From `1m` to `168h`.
 - `start_hour` (Number) Start hour for the block (0-23).
 
 Optional:

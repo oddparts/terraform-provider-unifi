@@ -63,8 +63,8 @@ func RadiusProfileResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the profile.",
-				MarkdownDescription: "The name of the profile.",
+				Description:         "The name of the profile. 1 to 128 characters.",
+				MarkdownDescription: "The name of the profile. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},
@@ -135,8 +135,8 @@ func RadiusProfileResourceSchema(ctx context.Context) schema.Schema {
 						"port": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Port of accounting service.",
-							MarkdownDescription: "Port of accounting service.",
+							Description:         "Port of accounting service. From 1 to 65535.",
+							MarkdownDescription: "Port of accounting service. From 1 to 65535.",
 							PlanModifiers: []planmodifier.Int64{
 								createdefault.Int64(1813),
 							},
@@ -170,8 +170,8 @@ func RadiusProfileResourceSchema(ctx context.Context) schema.Schema {
 						"port": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Port of authentication service.",
-							MarkdownDescription: "Port of authentication service.",
+							Description:         "Port of authentication service. From 1 to 65535.",
+							MarkdownDescription: "Port of authentication service. From 1 to 65535.",
 							PlanModifiers: []planmodifier.Int64{
 								createdefault.Int64(1812),
 							},

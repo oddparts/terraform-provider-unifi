@@ -51,9 +51,9 @@ resource "unifi_static_route" "interface" {
 
 ### Required
 
-- `distance` (Number) The distance of the static route.
-- `name` (String) The name of the static route.
-- `network` (String) The network subnet address.
+- `distance` (Number) The distance of the static route. From 1 to 255.
+- `name` (String) The name of the static route. 1 to 128 characters.
+- `network` (String) The network subnet address. Must use the same IP version as `next_hop`.
 - `type` (String) The type of static route. Can be `interface-route`, `nexthop-route`, or `blackhole`.
 
 ### Optional

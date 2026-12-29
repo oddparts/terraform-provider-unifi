@@ -29,7 +29,7 @@ resource "unifi_dpi_app" "block_streaming" {
 
 ### Required
 
-- `name` (String) The name of the DPI application rule.
+- `name` (String) The name of the DPI application rule. 1 to 128 characters.
 
 ### Optional
 

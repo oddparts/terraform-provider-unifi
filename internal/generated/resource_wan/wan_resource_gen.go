@@ -29,8 +29,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 					"cos": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "DHCP Class of Service",
-						MarkdownDescription: "DHCP Class of Service",
+						Description:         "DHCP Class of Service. From 0 to 7.",
+						MarkdownDescription: "DHCP Class of Service. From 0 to 7.",
 						PlanModifiers: []planmodifier.Int64{
 							int64planmodifier.UseNonNullStateForUnknown(),
 						},
@@ -43,8 +43,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 							Attributes: map[string]schema.Attribute{
 								"option_number": schema.Int64Attribute{
 									Required:            true,
-									Description:         "DHCP option number",
-									MarkdownDescription: "DHCP option number",
+									Description:         "DHCP option number. From 1 to 254.",
+									MarkdownDescription: "DHCP option number. From 1 to 254.",
 									Validators: []validator.Int64{
 										int64validator.Between(1, 254),
 									},
@@ -74,8 +74,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 					"cos": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "DHCPv6 Class of Service",
-						MarkdownDescription: "DHCPv6 Class of Service",
+						Description:         "DHCPv6 Class of Service. From 0 to 7.",
+						MarkdownDescription: "DHCPv6 Class of Service. From 0 to 7.",
 						PlanModifiers: []planmodifier.Int64{
 							int64planmodifier.UseNonNullStateForUnknown(),
 						},
@@ -108,8 +108,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 					"pd_size": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "DHCPv6 prefix delegation size",
-						MarkdownDescription: "DHCPv6 prefix delegation size",
+						Description:         "DHCPv6 prefix delegation size. From 48 to 64.",
+						MarkdownDescription: "DHCPv6 prefix delegation size. From 48 to 64.",
 						PlanModifiers: []planmodifier.Int64{
 							int64planmodifier.UseNonNullStateForUnknown(),
 						},
@@ -230,8 +230,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 					"priority": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "Egress QoS priority",
-						MarkdownDescription: "Egress QoS priority",
+						Description:         "Egress QoS priority. From 1 to 7.",
+						MarkdownDescription: "Egress QoS priority. From 1 to 7.",
 						PlanModifiers: []planmodifier.Int64{
 							createdefault.Int64(0),
 						},
@@ -323,8 +323,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 					"failover_priority": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "Failover priority",
-						MarkdownDescription: "Failover priority",
+						Description:         "Failover priority. From 1 to 9.",
+						MarkdownDescription: "Failover priority. From 1 to 9.",
 						PlanModifiers: []planmodifier.Int64{
 							int64planmodifier.UseNonNullStateForUnknown(),
 						},
@@ -347,8 +347,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 					"weight": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "Load balance weight",
-						MarkdownDescription: "Load balance weight",
+						Description:         "Load balance weight. From 1 to 99.",
+						MarkdownDescription: "Load balance weight. From 1 to 99.",
 						PlanModifiers: []planmodifier.Int64{
 							int64planmodifier.UseNonNullStateForUnknown(),
 						},
@@ -376,8 +376,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the WAN network",
-				MarkdownDescription: "The name of the WAN network",
+				Description:         "The name of the WAN network. 1 to 128 characters.",
+				MarkdownDescription: "The name of the WAN network. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},
@@ -496,8 +496,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 			"type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "The WAN type (dhcp, static, pppoe)",
-				MarkdownDescription: "The WAN type (dhcp, static, pppoe)",
+				Description:         "The WAN type (dhcp, static, pppoe). This provider cannot configure `static`, since it has no attributes for the WAN's address.",
+				MarkdownDescription: "The WAN type (dhcp, static, pppoe). This provider cannot configure `static`, since it has no attributes for the WAN's address.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
@@ -574,8 +574,8 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 					"id": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "The VLAN ID",
-						MarkdownDescription: "The VLAN ID",
+						Description:         "The VLAN ID. From 0 to 4094.",
+						MarkdownDescription: "The VLAN ID. From 0 to 4094.",
 						PlanModifiers: []planmodifier.Int64{
 							createdefault.Int64(0),
 						},

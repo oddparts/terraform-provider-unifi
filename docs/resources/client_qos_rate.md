@@ -43,12 +43,12 @@ resource "unifi_client" "test" {
 
 ### Required
 
-- `name` (String) The name of the client QOS rate.
+- `name` (String) The name of the client QOS rate. 1 to 128 characters.
 
 ### Optional
 
-- `qos_rate_max_down` (Number) The QOS maximum download rate.
-- `qos_rate_max_up` (Number) The QOS maximum upload rate.
+- `qos_rate_max_down` (Number) The QOS maximum download rate. In kbps: `-1`, or from 2 to 100000.
+- `qos_rate_max_up` (Number) The QOS maximum upload rate. In kbps: `-1`, or from 2 to 100000.
 - `site` (String) The name of the site to associate the client QOS rate with.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 

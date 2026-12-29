@@ -110,7 +110,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the VPN client."
+        "description": "The name of the VPN client. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",
@@ -504,7 +504,7 @@
               {
                 "int64": {
                   "computed_optional_required": "required",
-                  "description": "WireGuard peer endpoint port.",
+                  "description": "WireGuard peer endpoint port. From 1 to 65535.",
                   "validators": [
                     {
                       "custom": {

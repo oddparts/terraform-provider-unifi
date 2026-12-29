@@ -73,7 +73,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the static route."
+        "description": "The name of the static route. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",
@@ -82,7 +82,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The distance of the static route."
+        "description": "The distance of the static route. From 1 to 255."
       },
       "disposition": "managed",
       "structural_name": "static-route_distance",
@@ -100,7 +100,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The network subnet address.",
+        "description": "The network subnet address. Must use the same IP version as `next_hop`.",
         "validators": [
           {
             "custom": {

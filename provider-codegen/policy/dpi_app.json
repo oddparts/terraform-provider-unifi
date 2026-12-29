@@ -36,7 +36,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the DPI application rule."
+        "description": "The name of the DPI application rule. 1 to 128 characters."
       }
     },
     {

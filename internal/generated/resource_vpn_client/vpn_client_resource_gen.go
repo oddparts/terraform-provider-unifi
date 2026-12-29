@@ -50,16 +50,16 @@ func VpnClientResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"mss_clamp_ipv6": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The controller's `mss_clamp_ipv6` for this VPN client. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The controller's `mss_clamp_ipv6` for this VPN client. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The controller's `mss_clamp_ipv6` for this VPN client. Read-only in this provider.",
+				MarkdownDescription: "The controller's `mss_clamp_ipv6` for this VPN client. Read-only in this provider.",
 				Validators: []validator.String{
 					stringvalidator.OneOf("auto", "custom", "disabled"),
 				},
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the VPN client.",
-				MarkdownDescription: "The name of the VPN client.",
+				Description:         "The name of the VPN client. 1 to 128 characters.",
+				MarkdownDescription: "The name of the VPN client. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},
@@ -142,8 +142,8 @@ func VpnClientResourceSchema(ctx context.Context) schema.Schema {
 							},
 							"port": schema.Int64Attribute{
 								Required:            true,
-								Description:         "WireGuard peer endpoint port.",
-								MarkdownDescription: "WireGuard peer endpoint port.",
+								Description:         "WireGuard peer endpoint port. From 1 to 65535.",
+								MarkdownDescription: "WireGuard peer endpoint port. From 1 to 65535.",
 								Validators: []validator.Int64{
 									int64validator.Between(unifi.NetworkWireguardClientPeerPortMin, unifi.NetworkWireguardClientPeerPortMax),
 								},
@@ -187,8 +187,8 @@ func VpnClientResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"wireguard_public_key": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The controller's `wireguard_public_key` for this VPN client. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The controller's `wireguard_public_key` for this VPN client. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The controller's `wireguard_public_key` for this VPN client. Read-only in this provider.",
+				MarkdownDescription: "The controller's `wireguard_public_key` for this VPN client. Read-only in this provider.",
 			},
 		},
 		MarkdownDescription: "`unifi_vpn_client` manages WireGuard VPN client connections in the UniFi controller.",

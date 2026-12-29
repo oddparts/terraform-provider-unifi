@@ -58,7 +58,7 @@ resource "unifi_site_to_site_vpn" "branch" {
 
 ### Required
 
-- `name` (String) The name of the site-to-site VPN.
+- `name` (String) The name of the site-to-site VPN. 1 to 128 characters.
 - `peer_ip` (String) The public IP address of the remote VPN gateway (peer).
 - `remote_subnets` (List of String) The remote site's subnets reachable through the tunnel (CIDR). Must hold at least one subnet unless dynamic_routing is true, enforced by a config-time validator rather than a plain list-length check: a dynamic-routing tunnel discovers subnets itself, so an empty list is legal only then.
 

@@ -73,7 +73,7 @@
         "default": {
           "static": 6
         },
-        "description": "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2"
+        "description": "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2. From 1 to 15."
       },
       "disposition": "managed",
       "structural_name": "tunnel_medium_type",
@@ -94,7 +94,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN.",
+        "description": "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN. From 2 to 4009.",
         "plan_modifiers": [
           {
             "custom": {

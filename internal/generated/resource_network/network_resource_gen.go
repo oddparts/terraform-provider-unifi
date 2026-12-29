@@ -81,8 +81,8 @@ func NetworkResourceSchema(ctx context.Context) schema.Schema {
 					"servers": schema.ListAttribute{
 						ElementType:         types.StringType,
 						Optional:            true,
-						Description:         "List of DHCP relay server addresses.",
-						MarkdownDescription: "List of DHCP relay server addresses.",
+						Description:         "List of DHCP relay server addresses. At most 4.",
+						MarkdownDescription: "List of DHCP relay server addresses. At most 4.",
 						Validators: []validator.List{
 							listvalidator.SizeAtMost(4),
 							listvalidator.ValueStringsAre(controllerregex.Matches(`^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$`, "")),
@@ -158,8 +158,8 @@ func NetworkResourceSchema(ctx context.Context) schema.Schema {
 					"dns_servers": schema.ListAttribute{
 						ElementType:         types.StringType,
 						Optional:            true,
-						Description:         "List of DNS server addresses for DHCP clients.",
-						MarkdownDescription: "List of DNS server addresses for DHCP clients.",
+						Description:         "List of DNS server addresses for DHCP clients. At most 4.",
+						MarkdownDescription: "List of DNS server addresses for DHCP clients. At most 4.",
 						Validators: []validator.List{
 							listvalidator.SizeAtMost(4),
 						},
@@ -538,8 +538,8 @@ func NetworkResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:          timetypes.GoDurationType{},
 				Optional:            true,
 				Computed:            true,
-				Description:         "The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).",
-				MarkdownDescription: "The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).",
+				Description:         "The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.",
+				MarkdownDescription: "The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
@@ -564,8 +564,8 @@ func NetworkResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:          timetypes.GoDurationType{},
 				Optional:            true,
 				Computed:            true,
-				Description:         "The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).",
-				MarkdownDescription: "The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).",
+				Description:         "The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.",
+				MarkdownDescription: "The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
@@ -603,8 +603,8 @@ func NetworkResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the network.",
-				MarkdownDescription: "The name of the network.",
+				Description:         "The name of the network. 1 to 128 characters.",
+				MarkdownDescription: "The name of the network. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},
@@ -718,8 +718,8 @@ func NetworkResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"vlan": schema.Int64Attribute{
 				Optional:            true,
-				Description:         "The VLAN ID for the network.",
-				MarkdownDescription: "The VLAN ID for the network.",
+				Description:         "The VLAN ID for the network. From 2 to 4018.",
+				MarkdownDescription: "The VLAN ID for the network. From 2 to 4018.",
 				Validators: []validator.Int64{
 					int64validator.Between(unifi.NetworkVLANMin, unifi.NetworkVLANMax),
 				},

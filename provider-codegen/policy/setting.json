@@ -877,7 +877,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Remote syslog server IP address."
+            "description": "Remote syslog server IP address. Required when `enabled` is `true`."
           },
           "disposition": "managed",
           "structural_name": "ip",
@@ -1393,7 +1393,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "RADIUS accounting port."
+            "description": "RADIUS accounting port. From 1 to 65535."
           },
           "disposition": "managed",
           "structural_name": "acct_port",
@@ -1403,7 +1403,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "RADIUS authentication port."
+            "description": "RADIUS authentication port. From 1 to 65535."
           },
           "disposition": "managed",
           "structural_name": "auth_port",
@@ -1752,7 +1752,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "SSH password for device access. Sensitive \u2014 the controller stores only a hash, so this value is kept from configuration and not read back."
+            "description": "SSH password for device access. Sensitive \u2014 the controller stores only a hash, so this value is kept from configuration and not read back. 1 to 128 characters."
           },
           "disposition": "managed",
           "structural_name": "x_ssh_password",
@@ -2103,7 +2103,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller has been measured refusing an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`."
+            "description": "Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller refuses an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`."
           },
           "disposition": "managed",
           "structural_name": "primary_querier",
@@ -2441,7 +2441,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Dashboard widget visibility overrides. The controller generation this provider is built against accepts this value on the first write to the dashboard section and silently discards it on every write after that."
+            "description": "Dashboard widget visibility overrides. The controller releases tested accept this value on the first write to the dashboard section and silently discard it on every write after that."
           },
           "disposition": "managed",
           "fields": [
@@ -3088,7 +3088,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "NetFlow collector port."
+            "description": "NetFlow collector port. From 1024 to 65535."
           },
           "disposition": "managed",
           "structural_name": "port",
@@ -3118,7 +3118,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "NetFlow sampling rate."
+            "description": "NetFlow sampling rate. From 2 to 16383."
           },
           "disposition": "managed",
           "structural_name": "sampling_rate",
@@ -3152,7 +3152,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On this controller generation, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
+        "description": "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
         "plan_modifiers": [
           {
             "custom": {
@@ -3448,7 +3448,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "SNMP community string, used for SNMPv1/v2c. Sensitive \u2014 on this controller generation the value is echoed back verbatim on read, not masked or hashed.",
+            "description": "SNMP community string, used for SNMPv1/v2c. Sensitive \u2014 the controller returns the value in clear text on read. 1 to 256 characters.",
             "sensitive": true
           },
           "disposition": "managed",
@@ -3489,7 +3489,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "SNMPv3 authentication password. Sensitive \u2014 on this controller generation the value is echoed back verbatim on read, not masked or hashed.",
+            "description": "SNMPv3 authentication password. Sensitive \u2014 the controller returns the value in clear text on read.",
             "sensitive": true
           },
           "disposition": "managed",
@@ -3504,7 +3504,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "Guest network portal, authentication and payment settings. The eighteen credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are all marked Sensitive, and on this controller generation each one is echoed back verbatim on read -- not masked, hashed, or truncated.",
+        "description": "Guest network portal, authentication and payment settings. The credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are marked Sensitive; the controller returns each one in clear text on read.",
         "plan_modifiers": [
           {
             "custom": {
@@ -3662,7 +3662,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "RADIUS Disconnect (RFC 3576) listening port."
+            "description": "RADIUS Disconnect (RFC 3576) listening port. From 1 to 65535."
           },
           "disposition": "managed",
           "structural_name": "radius_disconnect_port",
@@ -4136,7 +4136,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Enable custom appearance for the guest portal's voucher entry form -- purpose inferred from the field name; the SDK carries no further voucher-appearance fields to confirm against."
+            "description": "Enable custom appearance for the guest portal's voucher entry form."
           },
           "disposition": "managed",
           "structural_name": "voucher_customized",

@@ -27,8 +27,8 @@ func ClientQosRateResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the client QOS rate.",
-				MarkdownDescription: "The name of the client QOS rate.",
+				Description:         "The name of the client QOS rate. 1 to 128 characters.",
+				MarkdownDescription: "The name of the client QOS rate. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},
@@ -36,8 +36,8 @@ func ClientQosRateResourceSchema(ctx context.Context) schema.Schema {
 			"qos_rate_max_down": schema.Int64Attribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "The QOS maximum download rate.",
-				MarkdownDescription: "The QOS maximum download rate.",
+				Description:         "The QOS maximum download rate. In kbps: `-1`, or from 2 to 100000.",
+				MarkdownDescription: "The QOS maximum download rate. In kbps: `-1`, or from 2 to 100000.",
 				PlanModifiers: []planmodifier.Int64{
 					createdefault.Int64(-1),
 				},
@@ -48,8 +48,8 @@ func ClientQosRateResourceSchema(ctx context.Context) schema.Schema {
 			"qos_rate_max_up": schema.Int64Attribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "The QOS maximum upload rate.",
-				MarkdownDescription: "The QOS maximum upload rate.",
+				Description:         "The QOS maximum upload rate. In kbps: `-1`, or from 2 to 100000.",
+				MarkdownDescription: "The QOS maximum upload rate. In kbps: `-1`, or from 2 to 100000.",
 				PlanModifiers: []planmodifier.Int64{
 					createdefault.Int64(-1),
 				},

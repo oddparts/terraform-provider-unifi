@@ -7,7 +7,7 @@
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The name of the port forwarding rule."
+        "description": "The name of the port forwarding rule. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",

@@ -36,7 +36,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the WLAN group."
+        "description": "The name of the WLAN group. 1 to 128 characters."
       }
     }
   ],

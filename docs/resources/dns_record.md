@@ -87,16 +87,16 @@ resource "unifi_dns_record" "forward_ns" {
 ### Optional
 
 - `enabled` (Boolean) Whether the DNS record is enabled.
-- `port` (Number) The port of the DNS record.
-- `priority` (Number) The priority of the DNS record.
+- `port` (Number) The port of the DNS record. From 0 to 65535.
+- `priority` (Number) The priority of the DNS record. At least 0.
 - `site` (String) The name of the site to associate the DNS record with.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `ttl` (String) The TTL of the DNS record, as a Go duration string (e.g. `1h`, `300s`). The controller stores this value as whole seconds in the range 0–65535s (≈18h12m15s).
-- `weight` (Number) The weight of the DNS record.
+- `weight` (Number) The weight of the DNS record. At least 0.
 
 ### Read-Only
 
-- `cloud_template` (Attributes) The cloud template this record was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value. (see [below for nested schema](#nestedatt--cloud_template))
+- `cloud_template` (Attributes) The cloud template this record was deployed from, as the controller records it. Read-only in this provider. (see [below for nested schema](#nestedatt--cloud_template))
 - `id` (String) The ID of the DNS record.
 
 <a id="nestedatt--timeouts"></a>

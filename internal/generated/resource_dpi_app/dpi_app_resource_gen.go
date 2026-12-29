@@ -66,8 +66,8 @@ func DpiAppResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the DPI application rule.",
-				MarkdownDescription: "The name of the DPI application rule.",
+				Description:         "The name of the DPI application rule. 1 to 128 characters.",
+				MarkdownDescription: "The name of the DPI application rule. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},

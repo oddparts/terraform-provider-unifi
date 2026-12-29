@@ -36,7 +36,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the DPI group."
+        "description": "The name of the DPI group. 1 to 128 characters."
       }
     },
     {

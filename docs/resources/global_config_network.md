@@ -2,12 +2,12 @@
 page_title: Global Config Network (Resource)
 subcategory: ""
 description: |-
-  unifi_global_config_network manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only once go-unifi has measured that the controller stores a written value on every release it serves; until then it is read-only.
+  unifi_global_config_network manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only where every supported controller release is known to store a written value; the others are read-only.
 ---
 
 # Global Config Network (Resource)
 
-`unifi_global_config_network` manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only once go-unifi has measured that the controller stores a written value on every release it serves; until then it is read-only.
+`unifi_global_config_network` manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only where every supported controller release is known to store a written value; the others are read-only.
 
 ## Example Usage
 
@@ -37,14 +37,14 @@ output "mdns_networks" {
 
 ### Read-Only
 
-- `default_security_posture` (String) The default security posture the gateway applies to traffic between zones. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `flood_unknown_multicast_for_network_ids` (List of String) IDs of the networks on which switches flood unknown multicast traffic. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `default_security_posture` (String) The default security posture the gateway applies to traffic between zones. Read-only in this provider.
+- `flood_unknown_multicast_for_network_ids` (List of String) IDs of the networks on which switches flood unknown multicast traffic. Read-only in this provider.
 - `id` (String) The ID of the site's global network configuration.
-- `igmp_fastleave_for_network_ids` (List of String) IDs of the networks with IGMP fast-leave enabled. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `igmp_snooping_for` (String) Which networks have IGMP snooping enabled. Under `some`, the networks listed in `igmp_snooping_for_network_ids`. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `igmp_snooping_for_network_ids` (List of String) IDs of the networks with IGMP snooping enabled, when `igmp_snooping_for` is `some`. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `igmp_fastleave_for_network_ids` (List of String) IDs of the networks with IGMP fast-leave enabled. Read-only in this provider.
+- `igmp_snooping_for` (String) Which networks have IGMP snooping enabled. Under `some`, the networks listed in `igmp_snooping_for_network_ids`. Read-only in this provider.
+- `igmp_snooping_for_network_ids` (List of String) IDs of the networks with IGMP snooping enabled, when `igmp_snooping_for` is `some`. Read-only in this provider.
 - `mdns_enabled_for` (String) Which networks the gateway's mDNS proxy covers. Under `some`, the networks listed in `mdns_enabled_for_network_ids`. Read-only: writing it also changes unifi_network.multicast_dns, unifi_network.setting_preference and unifi_wan.setting_preference, which another resource manages.
-- `mdns_enabled_for_network_ids` (List of String) IDs of the networks the gateway's mDNS proxy covers, when `mdns_enabled_for` is `some`. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `mdns_enabled_for_network_ids` (List of String) IDs of the networks the gateway's mDNS proxy covers, when `mdns_enabled_for` is `some`. Read-only in this provider.
 
 <a id="nestedatt--timeouts"></a>
 ### Nested Schema for `timeouts`

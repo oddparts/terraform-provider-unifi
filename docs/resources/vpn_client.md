@@ -84,7 +84,7 @@ resource "unifi_vpn_client" "wireguard_with_psk" {
 
 ### Required
 
-- `name` (String) The name of the VPN client.
+- `name` (String) The name of the VPN client. 1 to 128 characters.
 - `subnet` (String) The local IP address for the WireGuard tunnel in CIDR notation (e.g., `10.0.0.2/24`).
 - `wireguard` (Attributes) WireGuard VPN configuration. Specify either `configuration` for file upload mode or `peer` for manual configuration. (see [below for nested schema](#nestedatt--wireguard))
 
@@ -99,8 +99,8 @@ resource "unifi_vpn_client" "wireguard_with_psk" {
 ### Read-Only
 
 - `id` (String) The ID of the VPN client.
-- `mss_clamp_ipv6` (String) The controller's `mss_clamp_ipv6` for this VPN client. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `wireguard_public_key` (String) The controller's `wireguard_public_key` for this VPN client. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `mss_clamp_ipv6` (String) The controller's `mss_clamp_ipv6` for this VPN client. Read-only in this provider.
+- `wireguard_public_key` (String) The controller's `wireguard_public_key` for this VPN client. Read-only in this provider.
 
 <a id="nestedatt--wireguard"></a>
 ### Nested Schema for `wireguard`
@@ -132,7 +132,7 @@ Required:
 Required:
 
 - `ip` (String) WireGuard peer endpoint IP address.
-- `port` (Number) WireGuard peer endpoint port.
+- `port` (Number) WireGuard peer endpoint port. From 1 to 65535.
 - `public_key` (String, Sensitive) WireGuard peer public key.
 
 

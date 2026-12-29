@@ -45,8 +45,8 @@ output "qos_rate_max_up" {
 ### Read-Only
 
 - `id` (String) The ID of this client QOS rate.
-- `qos_rate_max_down` (Number) The maximum download rate.
-- `qos_rate_max_up` (Number) The maximum upload rate.
+- `qos_rate_max_down` (Number) The maximum download rate. In kbps.
+- `qos_rate_max_up` (Number) The maximum upload rate. In kbps.
 
 <a id="nestedatt--timeouts"></a>
 ### Nested Schema for `timeouts`

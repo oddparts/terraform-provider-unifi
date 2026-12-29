@@ -97,8 +97,8 @@ func PortForwardResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Optional:            true,
-				Description:         "The name of the port forwarding rule.",
-				MarkdownDescription: "The name of the port forwarding rule.",
+				Description:         "The name of the port forwarding rule. 1 to 128 characters.",
+				MarkdownDescription: "The name of the port forwarding rule. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},

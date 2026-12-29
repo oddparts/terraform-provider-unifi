@@ -25,8 +25,8 @@ func HotspotOpResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the hotspot operator.",
-				MarkdownDescription: "The name of the hotspot operator.",
+				Description:         "The name of the hotspot operator. 1 to 256 characters.",
+				MarkdownDescription: "The name of the hotspot operator. 1 to 256 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 256),
 				},
@@ -39,8 +39,8 @@ func HotspotOpResourceSchema(ctx context.Context) schema.Schema {
 			"password": schema.StringAttribute{
 				Required:            true,
 				Sensitive:           true,
-				Description:         "The password of the hotspot operator.",
-				MarkdownDescription: "The password of the hotspot operator.",
+				Description:         "The password of the hotspot operator. 1 to 256 characters.",
+				MarkdownDescription: "The password of the hotspot operator. 1 to 256 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 256),
 				},

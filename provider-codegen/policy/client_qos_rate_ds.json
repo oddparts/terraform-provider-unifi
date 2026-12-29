@@ -22,7 +22,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed",
-        "description": "The maximum download rate."
+        "description": "The maximum download rate. In kbps."
       },
       "disposition": "managed",
       "structural_name": "qos_rate_max_down",
@@ -31,7 +31,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed",
-        "description": "The maximum upload rate."
+        "description": "The maximum upload rate. In kbps."
       },
       "disposition": "managed",
       "structural_name": "qos_rate_max_up",

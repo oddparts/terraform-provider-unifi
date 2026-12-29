@@ -137,8 +137,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 						},
 						Optional:            true,
 						Computed:            true,
-						Description:         "Dashboard widget visibility overrides. The controller generation this provider is built against accepts this value on the first write to the dashboard section and silently discards it on every write after that.",
-						MarkdownDescription: "Dashboard widget visibility overrides. The controller generation this provider is built against accepts this value on the first write to the dashboard section and silently discards it on every write after that.",
+						Description:         "Dashboard widget visibility overrides. The controller releases tested accept this value on the first write to the dashboard section and silently discard it on every write after that.",
+						MarkdownDescription: "Dashboard widget visibility overrides. The controller releases tested accept this value on the first write to the dashboard section and silently discard it on every write after that.",
 					},
 				},
 				Optional:            true,
@@ -453,8 +453,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"default_security_posture": schema.StringAttribute{
 						Computed:            true,
-						Description:         "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: go-unifi measured the controller refusing a written value (refused 400 api.err.Invalid).",
-						MarkdownDescription: "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: go-unifi measured the controller refusing a written value (refused 400 api.err.Invalid).",
+						Description:         "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: the controller refuses a written value (400 api.err.Invalid).",
+						MarkdownDescription: "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: the controller refuses a written value (400 api.err.Invalid).",
 					},
 				},
 				Optional:            true,
@@ -1119,8 +1119,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"radius_disconnect_port": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "RADIUS Disconnect (RFC 3576) listening port.",
-						MarkdownDescription: "RADIUS Disconnect (RFC 3576) listening port.",
+						Description:         "RADIUS Disconnect (RFC 3576) listening port. From 1 to 65535.",
+						MarkdownDescription: "RADIUS Disconnect (RFC 3576) listening port. From 1 to 65535.",
 						Validators: []validator.Int64{
 							int64validator.Between(1, 65535),
 						},
@@ -1190,8 +1190,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"voucher_customized": schema.BoolAttribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "Enable custom appearance for the guest portal's voucher entry form -- purpose inferred from the field name; the SDK carries no further voucher-appearance fields to confirm against.",
-						MarkdownDescription: "Enable custom appearance for the guest portal's voucher entry form -- purpose inferred from the field name; the SDK carries no further voucher-appearance fields to confirm against.",
+						Description:         "Enable custom appearance for the guest portal's voucher entry form.",
+						MarkdownDescription: "Enable custom appearance for the guest portal's voucher entry form.",
 					},
 					"voucher_enabled": schema.BoolAttribute{
 						Optional:            true,
@@ -1234,8 +1234,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 				},
 				Optional:            true,
 				Computed:            true,
-				Description:         "Guest network portal, authentication and payment settings. The eighteen credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are all marked Sensitive, and on this controller generation each one is echoed back verbatim on read -- not masked, hashed, or truncated.",
-				MarkdownDescription: "Guest network portal, authentication and payment settings. The eighteen credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are all marked Sensitive, and on this controller generation each one is echoed back verbatim on read -- not masked, hashed, or truncated.",
+				Description:         "Guest network portal, authentication and payment settings. The credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are marked Sensitive; the controller returns each one in clear text on read.",
+				MarkdownDescription: "Guest network portal, authentication and payment settings. The credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are marked Sensitive; the controller returns each one in clear text on read.",
 				PlanModifiers: []planmodifier.Object{
 					objectplanmodifier.UseNonNullStateForUnknown(),
 				},
@@ -1307,8 +1307,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"primary_querier": schema.StringAttribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller has been measured refusing an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`.",
-						MarkdownDescription: "Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller has been measured refusing an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`.",
+						Description:         "Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller refuses an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`.",
+						MarkdownDescription: "Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller refuses an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`.",
 					},
 					"querier_addresses": schema.ListNestedAttribute{
 						NestedObject: schema.NestedAttributeObject{
@@ -1853,8 +1853,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"ssh_password": schema.StringAttribute{
 						Optional:            true,
 						Sensitive:           true,
-						Description:         "SSH password for device access. Sensitive — the controller stores only a hash, so this value is kept from configuration and not read back.",
-						MarkdownDescription: "SSH password for device access. Sensitive — the controller stores only a hash, so this value is kept from configuration and not read back.",
+						Description:         "SSH password for device access. Sensitive — the controller stores only a hash, so this value is kept from configuration and not read back. 1 to 128 characters.",
+						MarkdownDescription: "SSH password for device access. Sensitive — the controller stores only a hash, so this value is kept from configuration and not read back. 1 to 128 characters.",
 						Validators: []validator.String{
 							stringvalidator.LengthBetween(1, 128),
 						},
@@ -1928,8 +1928,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"port": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "NetFlow collector port.",
-						MarkdownDescription: "NetFlow collector port.",
+						Description:         "NetFlow collector port. From 1024 to 65535.",
+						MarkdownDescription: "NetFlow collector port. From 1024 to 65535.",
 						Validators: []validator.Int64{
 							int64validator.Between(1024, 65535),
 						},
@@ -1952,8 +1952,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"sampling_rate": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "NetFlow sampling rate.",
-						MarkdownDescription: "NetFlow sampling rate.",
+						Description:         "NetFlow sampling rate. From 2 to 16383.",
+						MarkdownDescription: "NetFlow sampling rate. From 2 to 16383.",
 						Validators: []validator.Int64{
 							int64validator.Between(2, 16383),
 						},
@@ -2257,8 +2257,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 				},
 				Optional:            true,
 				Computed:            true,
-				Description:         "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On this controller generation, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
-				MarkdownDescription: "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On this controller generation, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
+				Description:         "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
+				MarkdownDescription: "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
 				PlanModifiers: []planmodifier.Object{
 					objectplanmodifier.UseNonNullStateForUnknown(),
 				},
@@ -2274,8 +2274,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"acct_port": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "RADIUS accounting port.",
-						MarkdownDescription: "RADIUS accounting port.",
+						Description:         "RADIUS accounting port. From 1 to 65535.",
+						MarkdownDescription: "RADIUS accounting port. From 1 to 65535.",
 						Validators: []validator.Int64{
 							int64validator.Between(1, 65535),
 						},
@@ -2283,8 +2283,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"auth_port": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "RADIUS authentication port.",
-						MarkdownDescription: "RADIUS authentication port.",
+						Description:         "RADIUS authentication port. From 1 to 65535.",
+						MarkdownDescription: "RADIUS authentication port. From 1 to 65535.",
 						Validators: []validator.Int64{
 							int64validator.Between(1, 65535),
 						},
@@ -2334,8 +2334,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						Computed:            true,
 						Sensitive:           true,
-						Description:         "SNMP community string, used for SNMPv1/v2c. Sensitive — on this controller generation the value is echoed back verbatim on read, not masked or hashed.",
-						MarkdownDescription: "SNMP community string, used for SNMPv1/v2c. Sensitive — on this controller generation the value is echoed back verbatim on read, not masked or hashed.",
+						Description:         "SNMP community string, used for SNMPv1/v2c. Sensitive — the controller returns the value in clear text on read. 1 to 256 characters.",
+						MarkdownDescription: "SNMP community string, used for SNMPv1/v2c. Sensitive — the controller returns the value in clear text on read. 1 to 256 characters.",
 						Validators: []validator.String{
 							stringvalidator.LengthBetween(1, 256),
 						},
@@ -2356,8 +2356,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						Computed:            true,
 						Sensitive:           true,
-						Description:         "SNMPv3 authentication password. Sensitive — on this controller generation the value is echoed back verbatim on read, not masked or hashed.",
-						MarkdownDescription: "SNMPv3 authentication password. Sensitive — on this controller generation the value is echoed back verbatim on read, not masked or hashed.",
+						Description:         "SNMPv3 authentication password. Sensitive — the controller returns the value in clear text on read.",
+						MarkdownDescription: "SNMPv3 authentication password. Sensitive — the controller returns the value in clear text on read.",
 						Validators: []validator.String{
 							controllerregex.Matches(`[^'"]{8,32}`, ""),
 						},
@@ -2436,8 +2436,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"ip": schema.StringAttribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "Remote syslog server IP address.",
-						MarkdownDescription: "Remote syslog server IP address.",
+						Description:         "Remote syslog server IP address. Required when `enabled` is `true`.",
+						MarkdownDescription: "Remote syslog server IP address. Required when `enabled` is `true`.",
 					},
 					"log_all_contents": schema.BoolAttribute{
 						Optional:            true,

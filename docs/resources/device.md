@@ -97,8 +97,8 @@ resource "unifi_device" "us_24_poe" {
 - `locked` (Boolean) Specifies whether the device is locked.
 - `mac` (String) The MAC address of the device. This can be specified so that the provider can take control of a device (since devices are created through adoption).
 - `mesh_sta_vap_enabled` (Boolean) Enable the mesh station VAP (the UI "Mesh Connect" toggle), letting this AP uplink wirelessly to a mesh parent.
-- `mgmt_network_id` (String) Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. Measured on this controller generation: port_override's tagged_networkconf_ids does not achieve the first step -- it is accepted and discarded -- so tag the VLAN through the controller's own UI until a working provider path exists. Leave unset to manage on the uplink's native (untagged) network.
-- `name` (String) The name of the device.
+- `mgmt_network_id` (String) Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. port_override's tagged_networkconf_ids does not achieve the first step: the controller releases tested accept it and discard it. Tag the VLAN through the controller's own UI. Leave unset to manage on the uplink's native (untagged) network.
+- `name` (String) The name of the device. At most 128 characters.
 - `outdoor_mode_override` (String) Outdoor mode override; valid values are `default`, `on`, and `off`.
 - `outlet_enabled` (Boolean) Enable outlet control.
 - `outlet_overrides` (Attributes List) Outlet configuration overrides. (see [below for nested schema](#nestedatt--outlet_overrides))
@@ -146,7 +146,7 @@ Required:
 Optional:
 
 - `cycle_enabled` (Boolean) Enable power cycle.
-- `name` (String) Outlet name.
+- `name` (String) Outlet name. At most 128 characters.
 - `relay_state` (Boolean) Relay state (on/off).
 
 
@@ -155,14 +155,14 @@ Optional:
 
 Required:
 
-- `index` (Number) Switch port index.
+- `index` (Number) Switch port index. From 1 to 56.
 
 Optional:
 
-- `aggregate_members` (List of Number) Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port.
+- `aggregate_members` (List of Number) Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port. Each index is from 1 to 56.
 - `autoneg` (Boolean) Enable auto-negotiation for port speed.
 - `dot1x_ctrl` (String) 802.1X control mode.
-- `dot1x_idle_timeout` (String) 802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`).
+- `dot1x_idle_timeout` (String) 802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`). From `0s` to `18h12m15s`.
 - `egress_rate_limit_kbps` (Number) Egress rate limit in kbps.
 - `egress_rate_limit_kbps_enabled` (Boolean) Enable egress rate limiting.
 - `excluded_networkconf_ids` (Set of String) List of network IDs to exclude from this port.
@@ -173,9 +173,9 @@ Optional:
 - `isolation` (Boolean) Enable port isolation.
 - `lldpmed_enabled` (Boolean) Enable LLDP-MED.
 - `lldpmed_notify_enabled` (Boolean) Enable LLDP-MED notifications.
-- `mirror_port_idx` (Number) Mirror port index.
+- `mirror_port_idx` (Number) Mirror port index. From 1 to 56.
 - `multicast_router_networkconf_ids` (Set of String) List of network IDs for multicast router.
-- `name` (String) Human-readable name of the port.
+- `name` (String) Human-readable name of the port. At most 128 characters.
 - `native_networkconf_id` (String) Native network ID (VLAN).
 - `op_mode` (String) Operating mode of the port: `switch` (default), `mirror`, or `aggregate`. Set `aggregate` on the lead port of an SFP+/link-aggregation (LAG) group and list the member ports in `aggregate_members`. Only written when not `switch`, as gateway devices (UDM) reject op_mode on update -- which also means setting this back to `switch` has no effect on the controller; remove the aggregation there directly.
 - `poe_mode` (String) PoE mode of the port; valid values are `auto`, `pasv24`, `passthrough`, and `off`.
@@ -183,24 +183,24 @@ Optional:
 - `port_profile_id` (String) ID of the Port Profile used on this port.
 - `port_security_enabled` (Boolean) Enable port security.
 - `port_security_mac_address` (List of String) List of MAC addresses allowed when port security is enabled.
-- `priority_queue1_level` (Number) Priority queue 1 level.
-- `priority_queue2_level` (Number) Priority queue 2 level.
-- `priority_queue3_level` (Number) Priority queue 3 level.
-- `priority_queue4_level` (Number) Priority queue 4 level.
+- `priority_queue1_level` (Number) Priority queue 1 level. From 0 to 100.
+- `priority_queue2_level` (Number) Priority queue 2 level. From 0 to 100.
+- `priority_queue3_level` (Number) Priority queue 3 level. From 0 to 100.
+- `priority_queue4_level` (Number) Priority queue 4 level. From 0 to 100.
 - `setting_preference` (String) Setting preference.
 - `speed` (Number) Port speed in Mbps.
 - `stormctrl_bcast_enabled` (Boolean) Enable broadcast storm control.
-- `stormctrl_bcast_level` (Number) Broadcast storm control level.
+- `stormctrl_bcast_level` (Number) Broadcast storm control level. From 0 to 100.
 - `stormctrl_bcast_rate` (Number) Broadcast storm control rate.
 - `stormctrl_mcast_enabled` (Boolean) Enable multicast storm control.
-- `stormctrl_mcast_level` (Number) Multicast storm control level.
+- `stormctrl_mcast_level` (Number) Multicast storm control level. From 0 to 100.
 - `stormctrl_mcast_rate` (Number) Multicast storm control rate.
 - `stormctrl_type` (String) Storm control type.
 - `stormctrl_ucast_enabled` (Boolean) Enable unicast storm control.
-- `stormctrl_ucast_level` (Number) Unicast storm control level.
+- `stormctrl_ucast_level` (Number) Unicast storm control level. From 0 to 100.
 - `stormctrl_ucast_rate` (Number) Unicast storm control rate.
 - `stp_port_mode` (Boolean) STP port mode.
-- `tagged_networkconf_ids` (Set of String) List of network IDs to tag on this port. Measured on this controller generation: a declared value is accepted (`200`/`rc:ok`) and discarded, and `forward` is additionally reverted to `"all"` -- so setting this attribute currently has no effect. This is scoped to this controller generation, not asserted as a permanent property of the field; a different or newer controller may honor it.
+- `tagged_networkconf_ids` (Set of String) List of network IDs to tag on this port. The controller releases tested accept a declared value, discard it and revert `forward` to `"all"`, so setting this attribute has no effect on them. A different release may honour it.
 - `tagged_vlan_mgmt` (String) Tagged VLAN management.
 - `voice_networkconf_id` (String) Voice network ID.
 
@@ -210,19 +210,19 @@ Optional:
 
 Optional:
 
-- `antenna_gain` (Number) Antenna gain.
-- `antenna_id` (Number) Antenna ID.
+- `antenna_gain` (Number) Antenna gain. From -99 to 99.
+- `antenna_id` (Number) Antenna ID. From -1 to 9.
 - `channel` (String) Channel number or 'auto'.
 - `dfs` (Boolean) Enable DFS (Dynamic Frequency Selection).
 - `hard_noise_floor_enabled` (Boolean) Enable hard noise floor.
 - `ht` (Number) Channel width (20, 40, 80, 160).
 - `loadbalance_enabled` (Boolean) Enable load balancing.
-- `maxsta` (Number) Maximum number of stations.
-- `min_rssi` (Number) Minimum RSSI value.
+- `maxsta` (Number) Maximum number of stations. From 1 to 200.
+- `min_rssi` (Number) Minimum RSSI value. From -90 to -67.
 - `min_rssi_enabled` (Boolean) Enable minimum RSSI.
 - `name` (String) Radio name.
 - `radio` (String) Radio band (ng, na, ad, 6e).
-- `sens_level` (Number) Sensitivity level.
+- `sens_level` (Number) Sensitivity level. From -90 to -50.
 - `sens_level_enabled` (Boolean) Enable sensitivity level.
 - `tx_power` (String) Transmit power or 'auto'.
 - `tx_power_mode` (String) Transmit power mode (auto, medium, high, low, custom).

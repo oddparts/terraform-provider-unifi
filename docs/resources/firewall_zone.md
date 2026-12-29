@@ -72,7 +72,7 @@ resource "unifi_firewall_zone" "iot" {
 
 ### Read-Only
 
-- `cloud_template` (Attributes) The cloud template this zone was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value. (see [below for nested schema](#nestedatt--cloud_template))
+- `cloud_template` (Attributes) The cloud template this zone was deployed from, as the controller records it. Read-only in this provider. (see [below for nested schema](#nestedatt--cloud_template))
 - `default_zone` (Boolean) Whether this is a controller default zone.
 - `id` (String) The ID of the firewall zone.
 - `zone_key` (String) The controller-assigned key of the zone.

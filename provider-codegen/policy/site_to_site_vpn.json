@@ -447,7 +447,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the site-to-site VPN."
+        "description": "The name of the site-to-site VPN. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",

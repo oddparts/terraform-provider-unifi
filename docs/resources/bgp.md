@@ -93,24 +93,24 @@ resource "unifi_bgp" "structured" {
 
 ### Optional
 
-- `asn` (Number) The BGP Autonomous System Number. Conflicts with `config`.
+- `asn` (Number) The BGP Autonomous System Number. Conflicts with `config`. From 1 to 4294967295. Requires `router_id` and `peers`.
 - `config` (String) The raw FRRouting BGP daemon configuration. Conflicts with `asn`, `router_id`, and `peers`.
 - `description` (String) Description of the BGP configuration.
 - `enabled` (Boolean) Enable BGP routing.
 - `peers` (Attributes List) List of BGP peer groups. Conflicts with `config`. (see [below for nested schema](#nestedatt--peers))
-- `router_id` (String) The BGP router ID (typically an IP address). Conflicts with `config`.
+- `router_id` (String) The BGP router ID (typically an IP address). Conflicts with `config`. Requires `asn` and `peers`.
 - `site` (String) The name of the site to associate the BGP configuration with.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `upload_file_name` (String) The name of the uploaded configuration file.
 
 ### Read-Only
 
-- `device_mac` (String) The MAC address of the device the controller associates with this BGP configuration. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `error` (Boolean) Whether the controller reports an error with this BGP configuration. Read-only: go-unifi records that the controller does not take a written value.
+- `device_mac` (String) The MAC address of the device the controller associates with this BGP configuration. Read-only in this provider.
+- `error` (Boolean) Whether the controller reports an error with this BGP configuration. Read-only: the controller does not take a written value.
 - `id` (String) The ID of the BGP configuration.
-- `last_error` (String) The most recent error the controller reports for this BGP configuration. Read-only: go-unifi records that the controller does not take a written value.
-- `redistribute_to_sd_wan` (Boolean) Whether the controller redistributes BGP routes to SD-WAN. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `redistribute_to_sd_wan_type` (String) How the controller redistributes BGP routes to SD-WAN. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `last_error` (String) The most recent error the controller reports for this BGP configuration. Read-only: the controller does not take a written value.
+- `redistribute_to_sd_wan` (Boolean) Whether the controller redistributes BGP routes to SD-WAN. Read-only in this provider.
+- `redistribute_to_sd_wan_type` (String) How the controller redistributes BGP routes to SD-WAN. Read-only in this provider.
 
 <a id="nestedatt--peers"></a>
 ### Nested Schema for `peers`
@@ -118,7 +118,7 @@ resource "unifi_bgp" "structured" {
 Required:
 
 - `name` (String) The peer group name.
-- `remote_as` (Number) The remote Autonomous System Number for this peer group.
+- `remote_as` (Number) The remote Autonomous System Number for this peer group. From 1 to 4294967295.
 
 Optional:
 

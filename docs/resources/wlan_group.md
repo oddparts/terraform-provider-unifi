@@ -24,7 +24,7 @@ resource "unifi_wlan_group" "example" {
 
 ### Required
 
-- `name` (String) The name of the WLAN group.
+- `name` (String) The name of the WLAN group. 1 to 128 characters.
 
 ### Optional
 

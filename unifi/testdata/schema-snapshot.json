@@ -116,7 +116,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2",
+          "description": "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2. From 1 to 15.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to 6 when the resource is created; otherwise keeps the state's value."
@@ -144,7 +144,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN.",
+          "description": "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN. From 2 to 4009.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -175,7 +175,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The controller's `external_id` for this AP group. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `external_id` for this AP group. Read-only in this provider.",
           "description_kind": "plain"
         },
         "id": {
@@ -192,7 +192,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the AP group.",
+          "description": "The name of the AP group. Must not be empty.",
           "description_kind": "plain",
           "validators": [
             "stringvalidator.lengthAtLeastValidator: string length must be at least 1"
@@ -268,7 +268,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "The BGP Autonomous System Number. Conflicts with `config`.",
+          "description": "The BGP Autonomous System Number. Conflicts with `config`. From 1 to 4294967295. Requires `router_id` and `peers`.",
           "description_kind": "markdown",
           "validators": [
             "schemavalidator.AlsoRequiresValidator: Ensure that if an attribute is set, also these are set: \"[router_id,peers]\"",
@@ -301,7 +301,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The MAC address of the device the controller associates with this BGP configuration. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The MAC address of the device the controller associates with this BGP configuration. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "enabled": {
@@ -319,7 +319,7 @@
           "kind": "attribute",
           "type": "\"bool\"",
           "computed": true,
-          "description": "Whether the controller reports an error with this BGP configuration. Read-only: go-unifi records that the controller does not take a written value.",
+          "description": "Whether the controller reports an error with this BGP configuration. Read-only: the controller does not take a written value.",
           "description_kind": "markdown"
         },
         "id": {
@@ -336,7 +336,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The most recent error the controller reports for this BGP configuration. Read-only: go-unifi records that the controller does not take a written value.",
+          "description": "The most recent error the controller reports for this BGP configuration. Read-only: the controller does not take a written value.",
           "description_kind": "markdown"
         },
         "peers": {
@@ -371,7 +371,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "required": true,
-          "description": "The remote Autonomous System Number for this peer group.",
+          "description": "The remote Autonomous System Number for this peer group. From 1 to 4294967295.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 4294967295"
@@ -381,21 +381,21 @@
           "kind": "attribute",
           "type": "\"bool\"",
           "computed": true,
-          "description": "Whether the controller redistributes BGP routes to SD-WAN. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Whether the controller redistributes BGP routes to SD-WAN. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "redistribute_to_sd_wan_type": {
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "How the controller redistributes BGP routes to SD-WAN. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "How the controller redistributes BGP routes to SD-WAN. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "router_id": {
           "kind": "attribute",
           "type": "\"string\"",
           "optional": true,
-          "description": "The BGP router ID (typically an IP address). Conflicts with `config`.",
+          "description": "The BGP router ID (typically an IP address). Conflicts with `config`. Requires `asn` and `peers`.",
           "description_kind": "markdown",
           "validators": [
             "schemavalidator.AlsoRequiresValidator: Ensure that if an attribute is set, also these are set: \"[asn,peers]\""
@@ -775,7 +775,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the client QOS rate.",
+          "description": "The name of the client QOS rate. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -786,7 +786,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "The QOS maximum download rate.",
+          "description": "The QOS maximum download rate. In kbps: `-1`, or from 2 to 100000.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to -1 when the resource is created; otherwise keeps the state's value."
@@ -800,7 +800,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "The QOS maximum upload rate.",
+          "description": "The QOS maximum upload rate. In kbps: `-1`, or from 2 to 100000.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to -1 when the resource is created; otherwise keeps the state's value."
@@ -910,7 +910,7 @@
           "kind": "attribute",
           "nesting_mode": "single",
           "computed": true,
-          "description": "The cloud template this policy was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The cloud template this policy was deployed from, as the controller records it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "cloud_template.allow_overrides": {
@@ -1025,7 +1025,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The date a one-time schedule applies on. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The date a one-time schedule applies on. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -1035,7 +1035,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The last date of a date-range schedule. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The last date of a date-range schedule. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -1045,7 +1045,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The first date of a date-range schedule. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The first date of a date-range schedule. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -1079,7 +1079,7 @@
           "kind": "attribute",
           "type": "\"bool\"",
           "computed": true,
-          "description": "Whether the schedule covers the whole day. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Whether the schedule covers the whole day. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -1089,7 +1089,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The time of day the schedule ends. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The time of day the schedule ends. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -1099,7 +1099,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The time of day the schedule starts. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The time of day the schedule starts. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -1478,7 +1478,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. Measured on this controller generation: port_override's tagged_networkconf_ids does not achieve the first step -- it is accepted and discarded -- so tag the VLAN through the controller's own UI until a working provider path exists. Leave unset to manage on the uplink's native (untagged) network.",
+          "description": "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. port_override's tagged_networkconf_ids does not achieve the first step: the controller releases tested accept it and discard it. Tag the VLAN through the controller's own UI. Leave unset to manage on the uplink's native (untagged) network.",
           "description_kind": "plain",
           "validators": [
             "controllerregex.matchesValidator: value must match regular expression '[\\d\\w-]+'"
@@ -1496,7 +1496,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The name of the device.",
+          "description": "The name of the device. At most 128 characters.",
           "description_kind": "plain",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 0 and 128"
@@ -1552,7 +1552,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "Outlet name.",
+          "description": "Outlet name. At most 128 characters.",
           "description_kind": "plain",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 0 and 128"
@@ -1587,7 +1587,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"number\"]",
           "optional": true,
-          "description": "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port.",
+          "description": "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port. Each index is from 1 to 56.",
           "description_kind": "plain",
           "validators": [
             "listvalidator.valueInt64sAreValidator: element value must satisfy all validations: value must be between 1 and 56"
@@ -1615,7 +1615,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "optional": true,
-          "description": "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`).",
+          "description": "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`). From `0s` to `18h12m15s`.",
           "description_kind": "plain",
           "validators": [
             "*validators.goDurationBetweenValidator: value must be a Go duration string between 0s and 18h12m15s",
@@ -1685,7 +1685,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "required": true,
-          "description": "Switch port index.",
+          "description": "Switch port index. From 1 to 56.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 56"
@@ -1719,7 +1719,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "Mirror port index.",
+          "description": "Mirror port index. From 1 to 56.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 56"
@@ -1736,7 +1736,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "optional": true,
-          "description": "Human-readable name of the port.",
+          "description": "Human-readable name of the port. At most 128 characters.",
           "description_kind": "plain",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 0 and 128"
@@ -1813,7 +1813,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "Priority queue 1 level.",
+          "description": "Priority queue 1 level. From 0 to 100.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 0 and 100"
@@ -1823,7 +1823,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "Priority queue 2 level.",
+          "description": "Priority queue 2 level. From 0 to 100.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 0 and 100"
@@ -1833,7 +1833,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "Priority queue 3 level.",
+          "description": "Priority queue 3 level. From 0 to 100.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 0 and 100"
@@ -1843,7 +1843,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "Priority queue 4 level.",
+          "description": "Priority queue 4 level. From 0 to 100.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 0 and 100"
@@ -1881,7 +1881,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "Broadcast storm control level.",
+          "description": "Broadcast storm control level. From 0 to 100.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 0 and 100"
@@ -1906,7 +1906,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "Multicast storm control level.",
+          "description": "Multicast storm control level. From 0 to 100.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 0 and 100"
@@ -1941,7 +1941,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "Unicast storm control level.",
+          "description": "Unicast storm control level. From 0 to 100.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 0 and 100"
@@ -1966,7 +1966,7 @@
           "kind": "attribute",
           "type": "[\"set\",\"string\"]",
           "optional": true,
-          "description": "List of network IDs to tag on this port. Measured on this controller generation: a declared value is accepted (`200`/`rc:ok`) and discarded, and `forward` is additionally reverted to `\"all\"` -- so setting this attribute currently has no effect. This is scoped to this controller generation, not asserted as a permanent property of the field; a different or newer controller may honor it.",
+          "description": "List of network IDs to tag on this port. The controller releases tested accept a declared value, discard it and revert `forward` to `\"all\"`, so setting this attribute has no effect on them. A different release may honour it.",
           "description_kind": "plain"
         },
         "port_override.tagged_vlan_mgmt": {
@@ -2002,7 +2002,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Antenna gain.",
+          "description": "Antenna gain. From -99 to 99.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between -99 and 99"
@@ -2013,7 +2013,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Antenna ID.",
+          "description": "Antenna ID. From -1 to 9.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between -1 and 9"
@@ -2070,7 +2070,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Maximum number of stations.",
+          "description": "Maximum number of stations. From 1 to 200.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 200"
@@ -2081,7 +2081,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Minimum RSSI value.",
+          "description": "Minimum RSSI value. From -90 to -67.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between -90 and -67"
@@ -2119,7 +2119,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Sensitivity level.",
+          "description": "Sensitivity level. From -90 to -50.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between -90 and -50"
@@ -2433,7 +2433,7 @@
           "kind": "attribute",
           "nesting_mode": "single",
           "computed": true,
-          "description": "The cloud template this record was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The cloud template this record was deployed from, as the controller records it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "cloud_template.allow_overrides": {
@@ -2527,7 +2527,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "The port of the DNS record.",
+          "description": "The port of the DNS record. From 0 to 65535.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 0 and 65535"
@@ -2537,7 +2537,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "The priority of the DNS record.",
+          "description": "The priority of the DNS record. At least 0.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.atLeastValidator: value must be at least 0"
@@ -2635,7 +2635,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "The weight of the DNS record.",
+          "description": "The weight of the DNS record. At least 0.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.atLeastValidator: value must be at least 0"
@@ -2709,7 +2709,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the DPI application rule.",
+          "description": "The name of the DPI application rule. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -2830,7 +2830,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the DPI group.",
+          "description": "The name of the DPI group. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -3068,7 +3068,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the firewall group.",
+          "description": "The name of the firewall group. 1 to 64 characters.",
           "description_kind": "plain",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 64"
@@ -3164,7 +3164,7 @@
           "kind": "attribute",
           "nesting_mode": "single",
           "computed": true,
-          "description": "The cloud template this policy was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The cloud template this policy was deployed from, as the controller records it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "cloud_template.allow_overrides": {
@@ -3284,7 +3284,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The controller's `iid` the destination matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `iid` the destination matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3316,7 +3316,7 @@
           "kind": "attribute",
           "type": "\"bool\"",
           "computed": true,
-          "description": "Whether the `iid` match is inverted. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Whether the `iid` match is inverted. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3423,7 +3423,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "Regions the destination matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Regions the destination matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3444,7 +3444,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The ID of a web domain group the destination matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The ID of a web domain group the destination matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3483,7 +3483,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "computed": true,
-          "description": "How many times the policy has matched, as the controller counts it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "How many times the policy has matched, as the controller counts it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "icmp_typename": {
@@ -3550,7 +3550,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "computed": true,
-          "description": "When the policy last matched, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "When the policy last matched, as the controller records it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "logging": {
@@ -3589,14 +3589,14 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The ID of the object this policy originates from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The ID of the object this policy originates from, as the controller records it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "origin_type": {
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The kind of object this policy originates from. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The kind of object this policy originates from. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "protocol": {
@@ -3604,7 +3604,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The protocol to match: `all`, `tcp`, `udp`, `tcp_udp`, `icmp`, or `icmpv6`, or an IANA protocol name/number. Defaults to `all`. Gated against `ip_version` at plan time (measured against UniFi Network 10.6.101): some names are IPv4-only (e.g. `icmp`) or IPv6-only (e.g. `icmpv6`), while `all`/`tcp`/`udp`/`tcp_udp` and most numbered protocols work under any `ip_version`. Numeric protocol numbers are accepted for every `ip_version` even where the equivalent name is gated — `58` (icmpv6's protocol number) is accepted under `IPV4`, where the name `icmpv6` is not. Note: for `icmp`/`icmpv6` policies the controller rejects `create_allow_respond = true` (`FirewallPolicyCreateRespondTrafficPolicyNotAllowed`) — keep it `false` and add an explicit reverse policy if you need the reply.",
+          "description": "The protocol to match: `all`, `tcp`, `udp`, `tcp_udp`, `icmp`, or `icmpv6`, or an IANA protocol name/number. Defaults to `all`. Gated against `ip_version` at plan time (as observed on UniFi Network 10.6.101): some names are IPv4-only (e.g. `icmp`) or IPv6-only (e.g. `icmpv6`), while `all`/`tcp`/`udp`/`tcp_udp` and most numbered protocols work under any `ip_version`. Numeric protocol numbers are accepted for every `ip_version` even where the equivalent name is gated — `58` (icmpv6's protocol number) is accepted under `IPV4`, where the name `icmpv6` is not. Note: for `icmp`/`icmpv6` policies the controller rejects `create_allow_respond = true` (`FirewallPolicyCreateRespondTrafficPolicyNotAllowed`) — keep it `false` and add an explicit reverse policy if you need the reply.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.stringModifier: Defaults to all when the resource is created; otherwise keeps the state's value."
@@ -3659,7 +3659,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "How the schedule repeats. `ALWAYS` is always in force. `CUSTOM` appears in the SDK's own enumeration and is not measured against a controller.",
+          "description": "How the schedule repeats. `ALWAYS` is always in force. `CUSTOM` is accepted by the schema but its behaviour is untested.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3748,7 +3748,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The controller's `iid` the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `iid` the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3780,7 +3780,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "A client MAC address the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "A client MAC address the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3790,7 +3790,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The ID of a MAC address group the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The ID of a MAC address group the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3800,7 +3800,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "Client MAC addresses the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Client MAC addresses the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3821,7 +3821,7 @@
           "kind": "attribute",
           "type": "\"bool\"",
           "computed": true,
-          "description": "Whether the `iid` match is inverted. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Whether the `iid` match is inverted. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3928,7 +3928,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "IDs of RADIUS users the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "IDs of RADIUS users the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3938,7 +3938,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "Regions the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Regions the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3948,7 +3948,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "The controller's `ulp_user_group_ids` the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `ulp_user_group_ids` the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3958,7 +3958,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "The controller's `ulp_user_ids` the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `ulp_user_ids` the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3968,7 +3968,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "IDs of WireGuard peers the source matches. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "IDs of WireGuard peers the source matches. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -4167,7 +4167,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the firewall rule.",
+          "description": "The name of the firewall rule. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -4415,7 +4415,7 @@
           "kind": "attribute",
           "nesting_mode": "single",
           "computed": true,
-          "description": "The cloud template this zone was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The cloud template this zone was deployed from, as the controller records it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "cloud_template.allow_overrides": {
@@ -4579,21 +4579,21 @@
     },
     "unifi_global_config_network": {
       "version": 0,
-      "description": "`unifi_global_config_network` manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only once go-unifi has measured that the controller stores a written value on every release it serves; until then it is read-only.",
+      "description": "`unifi_global_config_network` manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only where every supported controller release is known to store a written value; the others are read-only.",
       "description_kind": "markdown",
       "attributes": {
         "default_security_posture": {
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The default security posture the gateway applies to traffic between zones. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The default security posture the gateway applies to traffic between zones. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "flood_unknown_multicast_for_network_ids": {
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "IDs of the networks on which switches flood unknown multicast traffic. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "IDs of the networks on which switches flood unknown multicast traffic. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "id": {
@@ -4610,21 +4610,21 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "IDs of the networks with IGMP fast-leave enabled. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "IDs of the networks with IGMP fast-leave enabled. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "igmp_snooping_for": {
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "Which networks have IGMP snooping enabled. Under `some`, the networks listed in `igmp_snooping_for_network_ids`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Which networks have IGMP snooping enabled. Under `some`, the networks listed in `igmp_snooping_for_network_ids`. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "igmp_snooping_for_network_ids": {
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "IDs of the networks with IGMP snooping enabled, when `igmp_snooping_for` is `some`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "IDs of the networks with IGMP snooping enabled, when `igmp_snooping_for` is `some`. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "mdns_enabled_for": {
@@ -4641,7 +4641,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "IDs of the networks the gateway's mDNS proxy covers, when `mdns_enabled_for` is `some`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "IDs of the networks the gateway's mDNS proxy covers, when `mdns_enabled_for` is `some`. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "site": {
@@ -4724,7 +4724,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the hotspot operator.",
+          "description": "The name of the hotspot operator. 1 to 256 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 256"
@@ -4742,7 +4742,7 @@
           "type": "\"string\"",
           "required": true,
           "sensitive": true,
-          "description": "The password of the hotspot operator.",
+          "description": "The password of the hotspot operator. 1 to 256 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 256"
@@ -4811,7 +4811,7 @@
     },
     "unifi_hotspot_package": {
       "version": 0,
-      "description": "Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller's sanitizer requires exactly one of `trial_duration_minutes` (free trial, `amount` zero) or `hours` (paid, `amount` non-zero) on every write, including a masked update that only touches an unrelated attribute -- so `trial_duration_minutes` is forced Required here and always joins the write mask. Only the free-trial branch is exercised by this resource today; the paid branch needs `trial_duration_minutes` absent, which a Required attribute cannot express.",
+      "description": "Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller requires exactly one of `trial_duration_minutes` (free trial, `amount` zero) or `hours` (paid, `amount` non-zero) on every write, even one that only changes an unrelated attribute, so `trial_duration_minutes` is required. This resource supports free trials only: a paid plan must not set `trial_duration_minutes`.",
       "description_kind": "markdown",
       "attributes": {
         "amount": {
@@ -4853,7 +4853,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller's sanitizer refuses a package carrying both this and `trial_duration_minutes`.",
+          "description": "The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller refuses a package carrying both this and `trial_duration_minutes`.",
           "description_kind": "markdown"
         },
         "id": {
@@ -5151,7 +5151,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "required": true,
-          "description": "The length of the free trial in minutes. The controller requires this on every create and refuses a masked update that names any field without also naming this one, so it is always part of the write.",
+          "description": "The length of the free trial in minutes. The controller requires this on every create and refuses an update that changes any field without also sending this one.",
           "description_kind": "markdown"
         },
         "trial_reset": {
@@ -5201,7 +5201,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -5399,7 +5399,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that.",
+          "description": "The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that. From 0 to 2147483647.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -5456,7 +5456,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only in this provider.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -5660,7 +5660,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "optional": true,
-          "description": "List of DHCP relay server addresses.",
+          "description": "List of DHCP relay server addresses. At most 4.",
           "description_kind": "markdown",
           "validators": [
             "listvalidator.sizeAtMostValidator: list must contain at most 4 elements",
@@ -5748,7 +5748,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "optional": true,
-          "description": "List of DNS server addresses for DHCP clients.",
+          "description": "List of DNS server addresses for DHCP clients. At most 4.",
           "description_kind": "markdown",
           "validators": [
             "listvalidator.sizeAtMostValidator: list must contain at most 4 elements"
@@ -6187,7 +6187,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).",
+          "description": "The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -6217,7 +6217,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).",
+          "description": "The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -6265,7 +6265,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the network.",
+          "description": "The name of the network. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -6446,7 +6446,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "The VLAN ID for the network.",
+          "description": "The VLAN ID for the network. From 2 to 4018.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 2 and 4018"
@@ -6505,7 +6505,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "required": true,
-          "description": "IDs of the networks announced into this area.",
+          "description": "IDs of the networks announced into this area. At least one.",
           "description_kind": "markdown",
           "validators": [
             "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
@@ -6515,7 +6515,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The MAC address of the device the controller runs this OSPF router on. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The MAC address of the device the controller runs this OSPF router on. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "enabled": {
@@ -6578,7 +6578,7 @@
           "kind": "attribute",
           "nesting_mode": "list",
           "computed": true,
-          "description": "The MD5 authentication keys configured on the interface. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The MD5 authentication keys configured on the interface. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "interfaces.md5_authentication_keys.id": {
@@ -6619,7 +6619,7 @@
           "type": "\"string\"",
           "computed": true,
           "sensitive": true,
-          "description": "The plain-text authentication key configured on the interface. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The plain-text authentication key configured on the interface. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "interfaces.priority": {
@@ -6862,7 +6862,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "optional": true,
-          "description": "The name of the port forwarding rule.",
+          "description": "The name of the port forwarding rule. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -7065,7 +7065,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "Which identities 802.1X identity control admits when `dot1x_ctrl` is `identity`: `all`, `users` or `user_groups`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Which identities 802.1X identity control admits when `dot1x_ctrl` is `identity`: `all`, `users` or `user_groups`. Read-only in this provider.",
           "description_kind": "plain",
           "validators": [
             "stringvalidator.oneOfValidator: value must be one of: [\"all\" \"users\" \"user_groups\"]"
@@ -7075,14 +7075,14 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "IDs of the user groups 802.1X identity control admits, when `dot1x_identity_scope` is `user_groups`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "IDs of the user groups 802.1X identity control admits, when `dot1x_identity_scope` is `user_groups`. Read-only in this provider.",
           "description_kind": "plain"
         },
         "dot1x_identity_ulp_user_ids": {
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "computed": true,
-          "description": "IDs of the users 802.1X identity control admits, when `dot1x_identity_scope` is `users`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "IDs of the users 802.1X identity control admits, when `dot1x_identity_scope` is `users`. Read-only in this provider.",
           "description_kind": "plain"
         },
         "dot1x_idle_timeout": {
@@ -7090,7 +7090,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it.",
+          "description": "The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it. From `0s` to `18h12m15s`.",
           "description_kind": "plain",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -7105,7 +7105,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "The egress rate limit, in kpbs, for the port profile. Can be between `64` and `9999999`.",
+          "description": "The egress rate limit, in kbps, for the port profile. Can be between `64` and `9999999`.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between 64 and 9999999"
@@ -7783,7 +7783,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Port of accounting service.",
+          "description": "Port of accounting service. From 1 to 65535.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to 1813 when the resource is created; otherwise keeps the state's value."
@@ -7822,7 +7822,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Port of authentication service.",
+          "description": "Port of authentication service. From 1 to 65535.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to 1812 when the resource is created; otherwise keeps the state's value."
@@ -7879,7 +7879,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the profile.",
+          "description": "The name of the profile. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -8108,7 +8108,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2",
+          "description": "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2. From 1 to 15.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to 6 when the resource is created; otherwise keeps the state's value."
@@ -8136,7 +8136,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN.",
+          "description": "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN. From 2 to 4009.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -8406,7 +8406,7 @@
           "nesting_mode": "list",
           "optional": true,
           "computed": true,
-          "description": "Dashboard widget visibility overrides. The controller generation this provider is built against accepts this value on the first write to the dashboard section and silently discards it on every write after that.",
+          "description": "Dashboard widget visibility overrides. The controller releases tested accept this value on the first write to the dashboard section and silently discard it on every write after that.",
           "description_kind": "markdown"
         },
         "dashboard.widgets.enabled": {
@@ -8780,7 +8780,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: go-unifi measured the controller refusing a written value (refused 400 api.err.Invalid).",
+          "description": "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: the controller refuses a written value (400 api.err.Invalid).",
           "description_kind": "markdown"
         },
         "global_switch": {
@@ -8937,7 +8937,7 @@
           "nesting_mode": "single",
           "optional": true,
           "computed": true,
-          "description": "Guest network portal, authentication and payment settings. The eighteen credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are all marked Sensitive, and on this controller generation each one is echoed back verbatim on read -- not masked, hashed, or truncated.",
+          "description": "Guest network portal, authentication and payment settings. The credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are marked Sensitive; the controller returns each one in clear text on read.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "objectplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -9619,7 +9619,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "RADIUS Disconnect (RFC 3576) listening port.",
+          "description": "RADIUS Disconnect (RFC 3576) listening port. From 1 to 65535.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 65535"
@@ -9709,7 +9709,7 @@
           "type": "\"bool\"",
           "optional": true,
           "computed": true,
-          "description": "Enable custom appearance for the guest portal's voucher entry form -- purpose inferred from the field name; the SDK carries no further voucher-appearance fields to confirm against.",
+          "description": "Enable custom appearance for the guest portal's voucher entry form.",
           "description_kind": "markdown"
         },
         "guest_access.voucher_enabled": {
@@ -9851,7 +9851,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller has been measured refusing an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`.",
+          "description": "Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller refuses an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`.",
           "description_kind": "markdown"
         },
         "igmp_snooping.querier_addresses": {
@@ -10491,7 +10491,7 @@
           "type": "\"string\"",
           "optional": true,
           "sensitive": true,
-          "description": "SSH password for device access. Sensitive — the controller stores only a hash, so this value is kept from configuration and not read back.",
+          "description": "SSH password for device access. Sensitive — the controller stores only a hash, so this value is kept from configuration and not read back. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -10583,7 +10583,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "NetFlow collector port.",
+          "description": "NetFlow collector port. From 1024 to 65535.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1024 and 65535"
@@ -10613,7 +10613,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "NetFlow sampling rate.",
+          "description": "NetFlow sampling rate. From 2 to 16383.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 2 and 16383"
@@ -10734,7 +10734,7 @@
           "nesting_mode": "single",
           "optional": true,
           "computed": true,
-          "description": "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On this controller generation, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
+          "description": "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "objectplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -10979,7 +10979,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "RADIUS accounting port.",
+          "description": "RADIUS accounting port. From 1 to 65535.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 65535"
@@ -10990,7 +10990,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "RADIUS authentication port.",
+          "description": "RADIUS authentication port. From 1 to 65535.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 65535"
@@ -11054,7 +11054,7 @@
           "optional": true,
           "computed": true,
           "sensitive": true,
-          "description": "SNMP community string, used for SNMPv1/v2c. Sensitive — on this controller generation the value is echoed back verbatim on read, not masked or hashed.",
+          "description": "SNMP community string, used for SNMPv1/v2c. Sensitive — the controller returns the value in clear text on read. 1 to 256 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 256"
@@ -11082,7 +11082,7 @@
           "optional": true,
           "computed": true,
           "sensitive": true,
-          "description": "SNMPv3 authentication password. Sensitive — on this controller generation the value is echoed back verbatim on read, not masked or hashed.",
+          "description": "SNMPv3 authentication password. Sensitive — the controller returns the value in clear text on read.",
           "description_kind": "markdown",
           "validators": [
             "controllerregex.matchesValidator: value must match regular expression '[^'\"]{8,32}'"
@@ -11173,7 +11173,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "Remote syslog server IP address.",
+          "description": "Remote syslog server IP address. Required when `enabled` is `true`.",
           "description_kind": "markdown"
         },
         "syslog.log_all_contents": {
@@ -12042,7 +12042,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the site-to-site VPN.",
+          "description": "The name of the site-to-site VPN. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -12213,7 +12213,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "required": true,
-          "description": "The distance of the static route.",
+          "description": "The distance of the static route. From 1 to 255.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 255"
@@ -12279,7 +12279,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the static route.",
+          "description": "The name of the static route. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -12289,7 +12289,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The network subnet address.",
+          "description": "The network subnet address. Must use the same IP version as `next_hop`.",
           "description_kind": "markdown",
           "validators": [
             "*validators.cidrValidator: value must be a valid CIDR notation",
@@ -12388,7 +12388,7 @@
           "kind": "attribute",
           "nesting_mode": "single",
           "computed": true,
-          "description": "The cloud template this route was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The cloud template this route was deployed from, as the controller records it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "cloud_template.allow_overrides": {
@@ -12520,7 +12520,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The controller's `hidden_id` for this route. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `hidden_id` for this route. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "id": {
@@ -12567,21 +12567,21 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The ID of the object this route originates from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The ID of the object this route originates from, as the controller records it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "origin_type": {
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The kind of object this route originates from. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The kind of object this route originates from. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "predefined": {
           "kind": "attribute",
           "type": "\"bool\"",
           "computed": true,
-          "description": "Whether the controller predefines this route. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "Whether the controller predefines this route. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "site": {
@@ -12721,7 +12721,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The controller's `mss_clamp_ipv6` for this VPN client. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `mss_clamp_ipv6` for this VPN client. Read-only in this provider.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.oneOfValidator: value must be one of: [\"auto\" \"custom\" \"disabled\"]"
@@ -12731,7 +12731,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the VPN client.",
+          "description": "The name of the VPN client. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -12889,7 +12889,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "required": true,
-          "description": "WireGuard peer endpoint port.",
+          "description": "WireGuard peer endpoint port. From 1 to 65535.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 65535"
@@ -12962,7 +12962,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The controller's `wireguard_public_key` for this VPN client. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `wireguard_public_key` for this VPN client. Read-only in this provider.",
           "description_kind": "markdown"
         }
       }
@@ -12998,7 +12998,7 @@
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
           "optional": true,
-          "description": "DNS servers to push to VPN clients.",
+          "description": "DNS servers to push to VPN clients. At most 4.",
           "description_kind": "markdown",
           "validators": [
             "listvalidator.sizeAtMostValidator: list must contain at most 4 elements"
@@ -13058,7 +13058,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the VPN server.",
+          "description": "The name of the VPN server. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -13148,7 +13148,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Port for the OpenVPN server to listen on.",
+          "description": "Port for the OpenVPN server to listen on. From 1 to 65535.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to 1194 when the resource is created; otherwise keeps the state's value."
@@ -13326,7 +13326,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "UDP port for the WireGuard server to listen on.",
+          "description": "UDP port for the WireGuard server to listen on. From 1 to 65535.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to 51820 when the resource is created; otherwise keeps the state's value."
@@ -13380,7 +13380,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "DHCP Class of Service",
+          "description": "DHCP Class of Service. From 0 to 7.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -13400,7 +13400,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "required": true,
-          "description": "DHCP option number",
+          "description": "DHCP option number. From 1 to 254.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 1 and 254"
@@ -13429,7 +13429,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "DHCPv6 Class of Service",
+          "description": "DHCPv6 Class of Service. From 0 to 7.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -13467,7 +13467,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "DHCPv6 prefix delegation size",
+          "description": "DHCPv6 prefix delegation size. From 48 to 64.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -13609,7 +13609,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Egress QoS priority",
+          "description": "Egress QoS priority. From 1 to 7.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to 0 when the resource is created; otherwise keeps the state's value."
@@ -13715,7 +13715,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Failover priority",
+          "description": "Failover priority. From 1 to 9.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -13743,7 +13743,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Load balance weight",
+          "description": "Load balance weight. From 1 to 99.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -13767,7 +13767,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the WAN network",
+          "description": "The name of the WAN network. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -13956,7 +13956,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The WAN type (dhcp, static, pppoe)",
+          "description": "The WAN type (dhcp, static, pppoe). This provider cannot configure `static`, since it has no attributes for the WAN's address.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -14057,7 +14057,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "The VLAN ID",
+          "description": "The VLAN ID. From 0 to 4094.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.int64Modifier: Defaults to 0 when the resource is created; otherwise keeps the state's value."
@@ -14133,14 +14133,14 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The peer's IPv6 tunnel address, as the controller reports it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The peer's IPv6 tunnel address, as the controller reports it. Read-only in this provider.",
           "description_kind": "markdown"
         },
         "legacy_id": {
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only. Read-only: go-unifi records that the controller does not take a written value.",
+          "description": "The controller's `legacy_id` for this peer. UniFi Network 11.0 and later only. Read-only: the controller does not take a written value.",
           "description_kind": "markdown"
         },
         "name": {
@@ -14242,7 +14242,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "The controller's `ulp_user_id` for this peer. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+          "description": "The controller's `ulp_user_id` for this peer. Read-only in this provider.",
           "description_kind": "markdown"
         }
       }
@@ -14257,7 +14257,7 @@
           "type": "[\"set\",\"string\"]",
           "optional": true,
           "computed": true,
-          "description": "List of AP group IDs to apply this WLAN to.",
+          "description": "List of AP group IDs to apply this WLAN to. At least one when set.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "setplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -14585,7 +14585,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The SSID of the network.",
+          "description": "The SSID of the network. 1 to 32 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 32"
@@ -14818,7 +14818,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`).",
+          "description": "Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`). From `1m` to `168h`.",
           "description_kind": "markdown",
           "validators": [
             "*validators.goDurationBetweenValidator: value must be a Go duration string between 1m0s and 168h0m0s",
@@ -14951,7 +14951,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "optional": true,
-          "description": "VLAN ID.",
+          "description": "VLAN ID. From 2 to 4095.",
           "description_kind": "markdown",
           "validators": [
             "int64validator.betweenValidator: value must be between 2 and 4095"
@@ -15089,7 +15089,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "The name of the WLAN group.",
+          "description": "The name of the WLAN group. 1 to 128 characters.",
           "description_kind": "markdown",
           "validators": [
             "stringvalidator.lengthBetweenValidator: string length must be between 1 and 128"
@@ -18594,14 +18594,14 @@
           "kind": "attribute",
           "type": "\"number\"",
           "computed": true,
-          "description": "The maximum download rate.",
+          "description": "The maximum download rate. In kbps.",
           "description_kind": "markdown"
         },
         "qos_rate_max_up": {
           "kind": "attribute",
           "type": "\"number\"",
           "computed": true,
-          "description": "The maximum upload rate.",
+          "description": "The maximum upload rate. In kbps.",
           "description_kind": "markdown"
         },
         "site": {

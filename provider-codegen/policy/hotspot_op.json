@@ -36,7 +36,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the hotspot operator."
+        "description": "The name of the hotspot operator. 1 to 256 characters."
       }
     },
     {
@@ -45,7 +45,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The password of the hotspot operator.",
+        "description": "The password of the hotspot operator. 1 to 256 characters.",
         "sensitive": true
       }
     },

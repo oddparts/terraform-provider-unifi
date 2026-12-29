@@ -41,7 +41,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "List of AP group IDs to apply this WLAN to.",
+        "description": "List of AP group IDs to apply this WLAN to. At least one when set.",
         "element_type": {
           "string": {}
         },
@@ -433,7 +433,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The SSID of the network."
+        "description": "The SSID of the network. 1 to 32 characters."
       },
       "disposition": "managed",
       "structural_name": "name",
@@ -709,7 +709,7 @@
               "type": "timetypes.GoDurationType{}",
               "value_type": "timetypes.GoDuration"
             },
-            "description": "Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`).",
+            "description": "Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`). From `1m` to `168h`.",
             "validators": [
               {
                 "custom": {
@@ -817,7 +817,7 @@
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "VLAN ID."
+        "description": "VLAN ID. From 2 to 4095."
       },
       "disposition": "managed",
       "structural_name": "vlan",

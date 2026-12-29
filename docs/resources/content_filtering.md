@@ -52,7 +52,7 @@ resource "unifi_content_filtering" "example" {
 
 ### Read-Only
 
-- `cloud_template` (Attributes) The cloud template this policy was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value. (see [below for nested schema](#nestedatt--cloud_template))
+- `cloud_template` (Attributes) The cloud template this policy was deployed from, as the controller records it. Read-only in this provider. (see [below for nested schema](#nestedatt--cloud_template))
 - `id` (String) The ID of the content filtering policy.
 
 <a id="nestedatt--schedule"></a>
@@ -65,12 +65,12 @@ Optional:
 
 Read-Only:
 
-- `date` (String) The date a one-time schedule applies on. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `date_end` (String) The last date of a date-range schedule. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `date_start` (String) The first date of a date-range schedule. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `time_all_day` (Boolean) Whether the schedule covers the whole day. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `time_range_end` (String) The time of day the schedule ends. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `time_range_start` (String) The time of day the schedule starts. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `date` (String) The date a one-time schedule applies on. Read-only in this provider.
+- `date_end` (String) The last date of a date-range schedule. Read-only in this provider.
+- `date_start` (String) The first date of a date-range schedule. Read-only in this provider.
+- `time_all_day` (Boolean) Whether the schedule covers the whole day. Read-only in this provider.
+- `time_range_end` (String) The time of day the schedule ends. Read-only in this provider.
+- `time_range_start` (String) The time of day the schedule starts. Read-only in this provider.
 
 
 <a id="nestedatt--timeouts"></a>

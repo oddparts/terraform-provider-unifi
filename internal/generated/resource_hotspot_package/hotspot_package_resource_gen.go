@@ -45,8 +45,8 @@ func HotspotPackageResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"hours": schema.Int64Attribute{
 				Optional:            true,
-				Description:         "The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller's sanitizer refuses a package carrying both this and `trial_duration_minutes`.",
-				MarkdownDescription: "The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller's sanitizer refuses a package carrying both this and `trial_duration_minutes`.",
+				Description:         "The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller refuses a package carrying both this and `trial_duration_minutes`.",
+				MarkdownDescription: "The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller refuses a package carrying both this and `trial_duration_minutes`.",
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -246,8 +246,8 @@ func HotspotPackageResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"trial_duration_minutes": schema.Int64Attribute{
 				Required:            true,
-				Description:         "The length of the free trial in minutes. The controller requires this on every create and refuses a masked update that names any field without also naming this one, so it is always part of the write.",
-				MarkdownDescription: "The length of the free trial in minutes. The controller requires this on every create and refuses a masked update that names any field without also naming this one, so it is always part of the write.",
+				Description:         "The length of the free trial in minutes. The controller requires this on every create and refuses an update that changes any field without also sending this one.",
+				MarkdownDescription: "The length of the free trial in minutes. The controller requires this on every create and refuses an update that changes any field without also sending this one.",
 			},
 			"trial_reset": schema.Float64Attribute{
 				Optional:            true,
@@ -255,6 +255,6 @@ func HotspotPackageResourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The number of hours after which a client may start another free trial.",
 			},
 		},
-		MarkdownDescription: "Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller's sanitizer requires exactly one of `trial_duration_minutes` (free trial, `amount` zero) or `hours` (paid, `amount` non-zero) on every write, including a masked update that only touches an unrelated attribute -- so `trial_duration_minutes` is forced Required here and always joins the write mask. Only the free-trial branch is exercised by this resource today; the paid branch needs `trial_duration_minutes` absent, which a Required attribute cannot express.",
+		MarkdownDescription: "Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller requires exactly one of `trial_duration_minutes` (free trial, `amount` zero) or `hours` (paid, `amount` non-zero) on every write, even one that only changes an unrelated attribute, so `trial_duration_minutes` is required. This resource supports free trials only: a paid plan must not set `trial_duration_minutes`.",
 	}
 }

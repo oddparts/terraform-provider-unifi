@@ -358,7 +358,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. Measured on this controller generation: port_override's tagged_networkconf_ids does not achieve the first step -- it is accepted and discarded -- so tag the VLAN through the controller's own UI until a working provider path exists. Leave unset to manage on the uplink's native (untagged) network."
+        "description": "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. port_override's tagged_networkconf_ids does not achieve the first step: the controller releases tested accept it and discard it. Tag the VLAN through the controller's own UI. Leave unset to manage on the uplink's native (untagged) network."
       },
       "disposition": "managed",
       "structural_name": "mgmt_network_id",
@@ -376,7 +376,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "The name of the device."
+        "description": "The name of the device. At most 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",
@@ -440,7 +440,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Outlet name."
+            "description": "Outlet name. At most 128 characters."
           },
           "disposition": "managed",
           "structural_name": "name",
@@ -478,7 +478,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port.",
+            "description": "Port indices that make up this link-aggregation (LAG) group. Only takes effect when `op_mode` is `aggregate` on this port. Each index is from 1 to 56.",
             "element_type": {
               "int64": {}
             }
@@ -531,7 +531,7 @@
               "type": "timetypes.GoDurationType{}",
               "value_type": "timetypes.GoDuration"
             },
-            "description": "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`).",
+            "description": "802.1X idle timeout, as a Go duration string (e.g. `5m`, `300s`). From `0s` to `18h12m15s`.",
             "validators": [
               {
                 "custom": {
@@ -636,7 +636,7 @@
         {
           "attribute": {
             "computed_optional_required": "required",
-            "description": "Switch port index."
+            "description": "Switch port index. From 1 to 56."
           },
           "disposition": "managed",
           "structural_name": "port_idx",
@@ -672,7 +672,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Mirror port index."
+            "description": "Mirror port index. From 1 to 56."
           },
           "disposition": "managed",
           "structural_name": "mirror_port_idx",
@@ -694,7 +694,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Human-readable name of the port."
+            "description": "Human-readable name of the port. At most 128 characters."
           },
           "disposition": "managed",
           "structural_name": "name",
@@ -773,7 +773,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Priority queue 1 level."
+            "description": "Priority queue 1 level. From 0 to 100."
           },
           "disposition": "managed",
           "structural_name": "priority_queue1_level",
@@ -782,7 +782,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Priority queue 2 level."
+            "description": "Priority queue 2 level. From 0 to 100."
           },
           "disposition": "managed",
           "structural_name": "priority_queue2_level",
@@ -791,7 +791,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Priority queue 3 level."
+            "description": "Priority queue 3 level. From 0 to 100."
           },
           "disposition": "managed",
           "structural_name": "priority_queue3_level",
@@ -800,7 +800,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Priority queue 4 level."
+            "description": "Priority queue 4 level. From 0 to 100."
           },
           "disposition": "managed",
           "structural_name": "priority_queue4_level",
@@ -836,7 +836,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Broadcast storm control level."
+            "description": "Broadcast storm control level. From 0 to 100."
           },
           "disposition": "managed",
           "structural_name": "stormctrl_bcast_level",
@@ -863,7 +863,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Multicast storm control level."
+            "description": "Multicast storm control level. From 0 to 100."
           },
           "disposition": "managed",
           "structural_name": "stormctrl_mcast_level",
@@ -899,7 +899,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "Unicast storm control level."
+            "description": "Unicast storm control level. From 0 to 100."
           },
           "disposition": "managed",
           "structural_name": "stormctrl_ucast_level",
@@ -926,7 +926,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "List of network IDs to tag on this port. Measured on this controller generation: a declared value is accepted (`200`/`rc:ok`) and discarded, and `forward` is additionally reverted to `\"all\"` -- so setting this attribute currently has no effect. This is scoped to this controller generation, not asserted as a permanent property of the field; a different or newer controller may honor it.",
+            "description": "List of network IDs to tag on this port. The controller releases tested accept a declared value, discard it and revert `forward` to `\"all\"`, so setting this attribute has no effect on them. A different release may honour it.",
             "element_type": {
               "string": {}
             }
@@ -1062,7 +1062,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Antenna gain."
+            "description": "Antenna gain. From -99 to 99."
           },
           "disposition": "managed",
           "structural_name": "antenna_gain",
@@ -1071,7 +1071,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Antenna ID."
+            "description": "Antenna ID. From -1 to 9."
           },
           "disposition": "managed",
           "structural_name": "antenna_id",
@@ -1125,7 +1125,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Maximum number of stations."
+            "description": "Maximum number of stations. From 1 to 200."
           },
           "disposition": "managed",
           "structural_name": "maxsta",
@@ -1134,7 +1134,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Minimum RSSI value."
+            "description": "Minimum RSSI value. From -90 to -67."
           },
           "disposition": "managed",
           "structural_name": "min_rssi",
@@ -1170,7 +1170,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Sensitivity level."
+            "description": "Sensitivity level. From -90 to -50."
           },
           "disposition": "managed",
           "structural_name": "sens_level",

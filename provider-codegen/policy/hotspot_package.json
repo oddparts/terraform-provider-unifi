@@ -7,7 +7,7 @@
   "controller": {
     "endpoint": "rest/hotspotpackage"
   },
-  "description": "Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller's sanitizer requires exactly one of `trial_duration_minutes` (free trial, `amount` zero) or `hours` (paid, `amount` non-zero) on every write, including a masked update that only touches an unrelated attribute -- so `trial_duration_minutes` is forced Required here and always joins the write mask. Only the free-trial branch is exercised by this resource today; the paid branch needs `trial_duration_minutes` absent, which a Required attribute cannot express.",
+  "description": "Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller requires exactly one of `trial_duration_minutes` (free trial, `amount` zero) or `hours` (paid, `amount` non-zero) on every write, even one that only changes an unrelated attribute, so `trial_duration_minutes` is required. This resource supports free trials only: a paid plan must not set `trial_duration_minutes`.",
   "fields": [
     {
       "structural_name": "_id",
@@ -85,7 +85,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller's sanitizer refuses a package carrying both this and `trial_duration_minutes`."
+        "description": "The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller refuses a package carrying both this and `trial_duration_minutes`."
       }
     },
     {
@@ -496,7 +496,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The length of the free trial in minutes. The controller requires this on every create and refuses a masked update that names any field without also naming this one, so it is always part of the write."
+        "description": "The length of the free trial in minutes. The controller requires this on every create and refuses an update that changes any field without also sending this one."
       }
     },
     {

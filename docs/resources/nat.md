@@ -56,7 +56,7 @@ resource "unifi_nat" "masquerade" {
 - `logging` (Boolean) Whether traffic the rule matches is logged.
 - `out_interface` (String) The outbound interface the rule masquerades on: the `_id` of a WAN `unifi_network`, not the literal `wan`.
 - `port` (String) The translated port, for a `DNAT` rule that also rewrites the port.
-- `rule_index` (Number) The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that.
+- `rule_index` (Number) The rule's position in the controller's evaluation order. No two NAT rules on a site may share one, and the controller counts a missing index as a value. Left unset, the provider picks the lowest free index on the site, so a rule without an index already on the site, such as one migrated to Network 11, does not block the create. An index the provider picks can still collide with a `rule_index` set on another rule in the same plan that has not been created yet, so set it on every rule to avoid that. From 0 to 2147483647.
 - `setting_preference` (String) Whether the controller orders the rule automatically (`auto`) or honours `rule_index` (`manual`).
 - `site` (String) The name of the site the NAT rule belongs to.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
@@ -84,7 +84,7 @@ Optional:
 
 Read-Only:
 
-- `address_matching_type` (String) How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `address_matching_type` (String) How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only in this provider.
 
 
 <a id="nestedatt--source_filter"></a>
@@ -102,7 +102,7 @@ Optional:
 
 Read-Only:
 
-- `address_matching_type` (String) How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `address_matching_type` (String) How the filter matches an address: `SPECIFIC`, `INTERFACE_ADDRESS` or `INTERFACE_MAIN`. UniFi Network 11.0 and later only. Read-only in this provider.
 
 
 <a id="nestedatt--timeouts"></a>

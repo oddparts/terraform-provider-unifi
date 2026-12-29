@@ -70,7 +70,7 @@
             "default": {
               "static": 1813
             },
-            "description": "Port of accounting service."
+            "description": "Port of accounting service. From 1 to 65535."
           },
           "disposition": "managed",
           "structural_name": "port",
@@ -123,7 +123,7 @@
             "default": {
               "static": 1812
             },
-            "description": "Port of authentication service."
+            "description": "Port of authentication service. From 1 to 65535."
           },
           "disposition": "managed",
           "structural_name": "port",
@@ -193,7 +193,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the profile."
+        "description": "The name of the profile. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",

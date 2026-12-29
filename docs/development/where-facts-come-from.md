@@ -81,7 +81,7 @@ don't fill it in here by hand: measure it in go-unifi, publish it, then use it.
   decided against that struct's facts. There the compiler also reads
   `stored_when_written`, matching only the outcome's prefix: a write
   `refused` on any serving release makes the member Computed-only, its
-  description quotes the controller's verdict (`refused 400
+  description quotes the controller's verdict (`400
   api.err.Invalid`), and the mapping report lists it under
   `computed_only` with the reason `refused_when_written` and the verdict
   as `detail`, naming the releases when not all of them refused. That is

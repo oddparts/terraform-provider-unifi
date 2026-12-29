@@ -28,7 +28,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the client QOS rate."
+        "description": "The name of the client QOS rate. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",
@@ -40,7 +40,7 @@
         "default": {
           "static": -1
         },
-        "description": "The QOS maximum download rate.",
+        "description": "The QOS maximum download rate. In kbps: `-1`, or from 2 to 100000.",
         "validators": [
           {
             "custom": {
@@ -64,7 +64,7 @@
         "default": {
           "static": -1
         },
-        "description": "The QOS maximum upload rate.",
+        "description": "The QOS maximum upload rate. In kbps: `-1`, or from 2 to 100000.",
         "validators": [
           {
             "custom": {

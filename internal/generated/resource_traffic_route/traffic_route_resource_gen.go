@@ -63,8 +63,8 @@ func TrafficRouteResourceSchema(ctx context.Context) schema.Schema {
 					},
 				},
 				Computed:            true,
-				Description:         "The cloud template this route was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The cloud template this route was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The cloud template this route was deployed from, as the controller records it. Read-only in this provider.",
+				MarkdownDescription: "The cloud template this route was deployed from, as the controller records it. Read-only in this provider.",
 			},
 			"description": schema.StringAttribute{
 				Optional:            true,
@@ -130,8 +130,8 @@ func TrafficRouteResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"hidden_id": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The controller's `hidden_id` for this route. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The controller's `hidden_id` for this route. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The controller's `hidden_id` for this route. Read-only in this provider.",
+				MarkdownDescription: "The controller's `hidden_id` for this route. Read-only in this provider.",
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -167,18 +167,18 @@ func TrafficRouteResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"origin_id": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The ID of the object this route originates from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The ID of the object this route originates from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The ID of the object this route originates from, as the controller records it. Read-only in this provider.",
+				MarkdownDescription: "The ID of the object this route originates from, as the controller records it. Read-only in this provider.",
 			},
 			"origin_type": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The kind of object this route originates from. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The kind of object this route originates from. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The kind of object this route originates from. Read-only in this provider.",
+				MarkdownDescription: "The kind of object this route originates from. Read-only in this provider.",
 			},
 			"predefined": schema.BoolAttribute{
 				Computed:            true,
-				Description:         "Whether the controller predefines this route. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "Whether the controller predefines this route. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "Whether the controller predefines this route. Read-only in this provider.",
+				MarkdownDescription: "Whether the controller predefines this route. Read-only in this provider.",
 			},
 			"site": schema.StringAttribute{
 				Optional:            true,

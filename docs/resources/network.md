@@ -88,7 +88,7 @@ resource "unifi_network" "third_party" {
 
 ### Required
 
-- `name` (String) The name of the network.
+- `name` (String) The name of the network. 1 to 128 characters.
 
 ### Optional
 
@@ -113,9 +113,9 @@ resource "unifi_network" "third_party" {
 - `ipv6_pd_start` (String) The start of the IPv6 Prefix Delegation range (e.g. `::2`). Required together with `ipv6_pd_stop` when `ipv6_interface_type` is `pd`, otherwise the controller rejects the network with `api.err.InvalidIpv6Addr`.
 - `ipv6_pd_stop` (String) The end of the IPv6 Prefix Delegation range (e.g. `::7d1`). Required together with `ipv6_pd_start` when `ipv6_interface_type` is `pd`.
 - `ipv6_ra` (Boolean) Specifies whether IPv6 Router Advertisement (RA) is enabled.
-- `ipv6_ra_preferred_lifetime` (String) The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).
+- `ipv6_ra_preferred_lifetime` (String) The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.
 - `ipv6_ra_priority` (String) The IPv6 Router Advertisement priority. Must be one of `high`, `medium`, or `low`.
-- `ipv6_ra_valid_lifetime` (String) The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).
+- `ipv6_ra_valid_lifetime` (String) The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.
 - `ipv6_static_subnet` (String) The IPv6 static subnet of the network. Only used when `ipv6_interface_type` is `static`.
 - `lte_lan` (Boolean) Whether this network/VLAN stays active when the gateway fails over to a UniFi LTE (cellular) backup WAN. Maps to the controller's `lte_lan_enabled` flag and only matters when a UniFi LTE failover device is in use; otherwise it is cosmetic. Set `false` to take the network off the LTE backup link. This is read back from the controller rather than defaulted: the controller sets it automatically, and a static `true` default stamped a network the controller held as `false` back to `true` on any plan that omitted the attribute.
 - `multicast_dns` (Boolean) Specifies whether mDNS is enabled. This is read back from the controller rather than defaulted: some controllers (notably UniFi OS gateways) ignore `mdns_enabled` at create/update time and always store `false`, so forcing a `true` default produced a "provider produced inconsistent result after apply" error.
@@ -127,7 +127,7 @@ resource "unifi_network" "third_party" {
 - `subnet` (String) The network's gateway IP and prefix in CIDR notation. The host portion is the gateway address the controller assigns — it need not be the first usable address: `10.0.10.1/24` uses gateway `10.0.10.1`, while `10.0.10.254/24` uses gateway `10.0.10.254` on the same subnet. Optional: it is not required for `vlan_only` networks (`third_party_gateway = true`), where the UniFi controller does not manage the subnet.
 - `third_party_gateway` (Boolean) Specifies whether this network uses a third-party gateway. When enabled, the network purpose is set to `vlan-only` and only VLAN ID, DHCP guarding, and basic network settings are configured.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
-- `vlan` (Number) The VLAN ID for the network.
+- `vlan` (Number) The VLAN ID for the network. From 2 to 4018.
 
 ### Read-Only
 
@@ -148,7 +148,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Specifies whether DHCP relay is enabled.
-- `servers` (List of String) List of DHCP relay server addresses.
+- `servers` (List of String) List of DHCP relay server addresses. At most 4.
 
 
 <a id="nestedatt--dhcp_server"></a>
@@ -159,7 +159,7 @@ Optional:
 - `boot` (Attributes) DHCP boot settings. (see [below for nested schema](#nestedatt--dhcp_server--boot))
 - `conflict_checking` (Boolean) Specifies whether DHCP conflict checking is enabled.
 - `dns_enabled` (Boolean) Specifies whether DHCP DNS is enabled.
-- `dns_servers` (List of String) List of DNS server addresses for DHCP clients.
+- `dns_servers` (List of String) List of DNS server addresses for DHCP clients. At most 4.
 - `enabled` (Boolean) Specifies whether DHCP server is enabled.
 - `gateway_enabled` (Boolean) Specifies whether DHCP gateway is enabled.
 - `leasetime` (String) Specifies the DHCP lease time, as a Go duration string (e.g. `24h`, `86400s`). Left unset, the controller applies its own default of `24h`.

@@ -22,8 +22,8 @@ func StaticRouteResourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"distance": schema.Int64Attribute{
 				Required:            true,
-				Description:         "The distance of the static route.",
-				MarkdownDescription: "The distance of the static route.",
+				Description:         "The distance of the static route. From 1 to 255.",
+				MarkdownDescription: "The distance of the static route. From 1 to 255.",
 				Validators: []validator.Int64{
 					int64validator.Between(1, 255),
 				},
@@ -76,16 +76,16 @@ func StaticRouteResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the static route.",
-				MarkdownDescription: "The name of the static route.",
+				Description:         "The name of the static route. 1 to 128 characters.",
+				MarkdownDescription: "The name of the static route. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},
 			},
 			"network": schema.StringAttribute{
 				Required:            true,
-				Description:         "The network subnet address.",
-				MarkdownDescription: "The network subnet address.",
+				Description:         "The network subnet address. Must use the same IP version as `next_hop`.",
+				MarkdownDescription: "The network subnet address. Must use the same IP version as `next_hop`.",
 				Validators: []validator.String{
 					validators.CIDRValidator(),
 					controllerregex.Matches(`^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\/([1-9]|[1-2][0-9]|3[0-2])$|^([a-fA-F0-9:]+\/(([1-9]|[1-8][0-9]|9[0-9]|1[01][0-9]|12[0-8])))$`, ""),

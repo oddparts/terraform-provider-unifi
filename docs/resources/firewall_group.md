@@ -74,7 +74,7 @@ resource "unifi_firewall_group" "ipv6_servers" {
 ### Required
 
 - `members` (Set of String) The members of the firewall group.
-- `name` (String) The name of the firewall group.
+- `name` (String) The name of the firewall group. 1 to 64 characters.
 - `type` (String) The type of the firewall group. Must be one of: `address-group`, `port-group`, or `ipv6-address-group`.
 
 ### Optional

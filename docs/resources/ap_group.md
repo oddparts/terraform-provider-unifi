@@ -34,7 +34,7 @@ resource "unifi_ap_group" "example" {
 ### Required
 
 - `device_macs` (Set of String) The MAC addresses of the access points that are members of the group. May be empty — the controller accepts a group with no members. Omit it to leave the membership as the controller has it.
-- `name` (String) The name of the AP group.
+- `name` (String) The name of the AP group. Must not be empty.
 
 ### Optional
 
@@ -43,7 +43,7 @@ resource "unifi_ap_group" "example" {
 
 ### Read-Only
 
-- `external_id` (String) The controller's `external_id` for this AP group. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `external_id` (String) The controller's `external_id` for this AP group. Read-only in this provider.
 - `id` (String) The ID of the AP group.
 
 <a id="nestedatt--timeouts"></a>

@@ -134,7 +134,7 @@ resource "unifi_vpn_server" "openvpn_local" {
 
 ### Required
 
-- `name` (String) The name of the VPN server.
+- `name` (String) The name of the VPN server. 1 to 128 characters.
 - `subnet` (String) The VPN server subnet in CIDR notation (e.g., `10.100.0.1/24`). The first address is the server's tunnel IP, so use the gateway form (`10.100.0.1/24`) — the network address (`10.100.0.0/24`) is rejected with `api.err.IncorrectIPSubnetSpec`.
 
 ### Optional
@@ -159,7 +159,7 @@ resource "unifi_vpn_server" "openvpn_local" {
 Optional:
 
 - `enabled` (Boolean) Specifies whether custom DNS servers are enabled for VPN clients. Defaults to `true` when `servers` is non-empty.
-- `servers` (List of String) DNS servers to push to VPN clients.
+- `servers` (List of String) DNS servers to push to VPN clients. At most 4.
 
 
 <a id="nestedatt--l2tp"></a>
@@ -181,7 +181,7 @@ Optional:
 
 - `encryption_cipher` (String) Encryption cipher for OpenVPN. One of `AES_256_CBC` or `BF_CBC`.
 - `mode` (String) OpenVPN mode.
-- `port` (Number) Port for the OpenVPN server to listen on.
+- `port` (Number) Port for the OpenVPN server to listen on. From 1 to 65535.
 
 Read-Only:
 
@@ -220,7 +220,7 @@ Optional:
 
 Optional:
 
-- `port` (Number) UDP port for the WireGuard server to listen on.
+- `port` (Number) UDP port for the WireGuard server to listen on. From 1 to 65535.
 - `private_key` (String, Sensitive) WireGuard private key for this server (base64). If not specified, the provider generates one at create time (the controller does not generate it and rejects a server without a key).
 
 Read-Only:

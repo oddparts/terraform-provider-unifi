@@ -18,14 +18,14 @@ func GlobalConfigNetworkResourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"default_security_posture": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The default security posture the gateway applies to traffic between zones. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The default security posture the gateway applies to traffic between zones. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The default security posture the gateway applies to traffic between zones. Read-only in this provider.",
+				MarkdownDescription: "The default security posture the gateway applies to traffic between zones. Read-only in this provider.",
 			},
 			"flood_unknown_multicast_for_network_ids": schema.ListAttribute{
 				ElementType:         types.StringType,
 				Computed:            true,
-				Description:         "IDs of the networks on which switches flood unknown multicast traffic. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "IDs of the networks on which switches flood unknown multicast traffic. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "IDs of the networks on which switches flood unknown multicast traffic. Read-only in this provider.",
+				MarkdownDescription: "IDs of the networks on which switches flood unknown multicast traffic. Read-only in this provider.",
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -38,19 +38,19 @@ func GlobalConfigNetworkResourceSchema(ctx context.Context) schema.Schema {
 			"igmp_fastleave_for_network_ids": schema.ListAttribute{
 				ElementType:         types.StringType,
 				Computed:            true,
-				Description:         "IDs of the networks with IGMP fast-leave enabled. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "IDs of the networks with IGMP fast-leave enabled. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "IDs of the networks with IGMP fast-leave enabled. Read-only in this provider.",
+				MarkdownDescription: "IDs of the networks with IGMP fast-leave enabled. Read-only in this provider.",
 			},
 			"igmp_snooping_for": schema.StringAttribute{
 				Computed:            true,
-				Description:         "Which networks have IGMP snooping enabled. Under `some`, the networks listed in `igmp_snooping_for_network_ids`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "Which networks have IGMP snooping enabled. Under `some`, the networks listed in `igmp_snooping_for_network_ids`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "Which networks have IGMP snooping enabled. Under `some`, the networks listed in `igmp_snooping_for_network_ids`. Read-only in this provider.",
+				MarkdownDescription: "Which networks have IGMP snooping enabled. Under `some`, the networks listed in `igmp_snooping_for_network_ids`. Read-only in this provider.",
 			},
 			"igmp_snooping_for_network_ids": schema.ListAttribute{
 				ElementType:         types.StringType,
 				Computed:            true,
-				Description:         "IDs of the networks with IGMP snooping enabled, when `igmp_snooping_for` is `some`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "IDs of the networks with IGMP snooping enabled, when `igmp_snooping_for` is `some`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "IDs of the networks with IGMP snooping enabled, when `igmp_snooping_for` is `some`. Read-only in this provider.",
+				MarkdownDescription: "IDs of the networks with IGMP snooping enabled, when `igmp_snooping_for` is `some`. Read-only in this provider.",
 			},
 			"mdns_enabled_for": schema.StringAttribute{
 				Computed:            true,
@@ -63,8 +63,8 @@ func GlobalConfigNetworkResourceSchema(ctx context.Context) schema.Schema {
 			"mdns_enabled_for_network_ids": schema.ListAttribute{
 				ElementType:         types.StringType,
 				Computed:            true,
-				Description:         "IDs of the networks the gateway's mDNS proxy covers, when `mdns_enabled_for` is `some`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "IDs of the networks the gateway's mDNS proxy covers, when `mdns_enabled_for` is `some`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "IDs of the networks the gateway's mDNS proxy covers, when `mdns_enabled_for` is `some`. Read-only in this provider.",
+				MarkdownDescription: "IDs of the networks the gateway's mDNS proxy covers, when `mdns_enabled_for` is `some`. Read-only in this provider.",
 			},
 			"site": schema.StringAttribute{
 				Optional:            true,
@@ -77,6 +77,6 @@ func GlobalConfigNetworkResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 		},
-		MarkdownDescription: "`unifi_global_config_network` manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only once go-unifi has measured that the controller stores a written value on every release it serves; until then it is read-only.",
+		MarkdownDescription: "`unifi_global_config_network` manages the site's global network configuration: the gateway's mDNS proxy scope, IGMP snooping scope and the default security posture. The controller holds exactly one per site and offers no way to create or delete it, so creating this resource adopts the site's configuration and destroying it leaves the configuration as it is. An attribute is settable only where every supported controller release is known to store a written value; the others are read-only.",
 	}
 }

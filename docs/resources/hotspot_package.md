@@ -2,12 +2,12 @@
 page_title: Hotspot Package (Resource)
 subcategory: ""
 description: |-
-  Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller's sanitizer requires exactly one of trial_duration_minutes (free trial, amount zero) or hours (paid, amount non-zero) on every write, including a masked update that only touches an unrelated attribute -- so trial_duration_minutes is forced Required here and always joins the write mask. Only the free-trial branch is exercised by this resource today; the paid branch needs trial_duration_minutes absent, which a Required attribute cannot express.
+  Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller requires exactly one of trial_duration_minutes (free trial, amount zero) or hours (paid, amount non-zero) on every write, even one that only changes an unrelated attribute, so trial_duration_minutes is required. This resource supports free trials only: a paid plan must not set trial_duration_minutes.
 ---
 
 # Hotspot Package (Resource)
 
-Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller's sanitizer requires exactly one of `trial_duration_minutes` (free trial, `amount` zero) or `hours` (paid, `amount` non-zero) on every write, including a masked update that only touches an unrelated attribute -- so `trial_duration_minutes` is forced Required here and always joins the write mask. Only the free-trial branch is exercised by this resource today; the paid branch needs `trial_duration_minutes` absent, which a Required attribute cannot express.
+Manages a hotspot package: a guest-portal access plan, either a timed free trial or an hourly paid plan. The controller requires exactly one of `trial_duration_minutes` (free trial, `amount` zero) or `hours` (paid, `amount` non-zero) on every write, even one that only changes an unrelated attribute, so `trial_duration_minutes` is required. This resource supports free trials only: a paid plan must not set `trial_duration_minutes`.
 
 ## Example Usage
 
@@ -25,7 +25,7 @@ resource "unifi_hotspot_package" "trial" {
 ### Required
 
 - `name` (String) The name of the hotspot package.
-- `trial_duration_minutes` (Number) The length of the free trial in minutes. The controller requires this on every create and refuses a masked update that names any field without also naming this one, so it is always part of the write.
+- `trial_duration_minutes` (Number) The length of the free trial in minutes. The controller requires this on every create and refuses an update that changes any field without also sending this one.
 
 ### Optional
 
@@ -33,7 +33,7 @@ resource "unifi_hotspot_package" "trial" {
 - `charged_as` (String) How a paid package is charged, e.g. `hour`. Only meaningful when `amount` is non-zero.
 - `currency` (String) The three-letter ISO 4217 currency code `amount` is priced in, e.g. `USD`. Only meaningful when `amount` is non-zero.
 - `custom_payment_fields_enabled` (Boolean) Whether the guest-portal payment form collects the fields below rather than the controller's own default set.
-- `hours` (Number) The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller's sanitizer refuses a package carrying both this and `trial_duration_minutes`.
+- `hours` (Number) The number of hours a paid package grants access for. Set only when `amount` is non-zero; the controller refuses a package carrying both this and `trial_duration_minutes`.
 - `index` (Number) The package's position in the site's hotspot package list.
 - `limit_down` (Number) The download rate limit applied to a client on this package, gated by `limit_overwrite`.
 - `limit_overwrite` (Boolean) Whether this package overrides the site's default rate and quota limits with `limit_down`, `limit_up` and `limit_quota`.

@@ -32,7 +32,7 @@ resource "unifi_dpi_app" "block_streaming" {
 
 ### Required
 
-- `name` (String) The name of the DPI group.
+- `name` (String) The name of the DPI group. 1 to 128 characters.
 
 ### Optional
 

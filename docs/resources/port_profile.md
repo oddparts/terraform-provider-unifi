@@ -64,8 +64,8 @@ resource "unifi_port_profile" "poe_disabled" {
 
 - `autoneg` (Boolean) Enable link auto negotiation for the port profile. When set to `true` this overrides `speed`.
 - `dot1x_ctrl` (String) The type of 802.1X control to use. Can be `auto`, `force_authorized`, `force_unauthorized`, `mac_based` or `multi_host`.
-- `dot1x_idle_timeout` (String) The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it.
-- `egress_rate_limit_kbps` (Number) The egress rate limit, in kpbs, for the port profile. Can be between `64` and `9999999`.
+- `dot1x_idle_timeout` (String) The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it. From `0s` to `18h12m15s`.
+- `egress_rate_limit_kbps` (Number) The egress rate limit, in kbps, for the port profile. Can be between `64` and `9999999`.
 - `egress_rate_limit_kbps_enabled` (Boolean) Enable egress rate limiting for the port profile.
 - `excluded_networkconf_ids` (Set of String) The controller-facing set of networks excluded from the port profile when `tagged_vlan_mgmt` is `custom`. This advanced interface conflicts with `tagged_networkconf_ids`; prefer the exact tagged-network set.
 - `fec_mode` (String) Forward Error Correction mode. Can be `rs-fec`, `fc-fec`, `default`, or `disabled`.
@@ -107,9 +107,9 @@ resource "unifi_port_profile" "poe_disabled" {
 
 ### Read-Only
 
-- `dot1x_identity_scope` (String) Which identities 802.1X identity control admits when `dot1x_ctrl` is `identity`: `all`, `users` or `user_groups`. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `dot1x_identity_ulp_user_group_ids` (List of String) IDs of the user groups 802.1X identity control admits, when `dot1x_identity_scope` is `user_groups`. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `dot1x_identity_ulp_user_ids` (List of String) IDs of the users 802.1X identity control admits, when `dot1x_identity_scope` is `users`. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `dot1x_identity_scope` (String) Which identities 802.1X identity control admits when `dot1x_ctrl` is `identity`: `all`, `users` or `user_groups`. Read-only in this provider.
+- `dot1x_identity_ulp_user_group_ids` (List of String) IDs of the user groups 802.1X identity control admits, when `dot1x_identity_scope` is `user_groups`. Read-only in this provider.
+- `dot1x_identity_ulp_user_ids` (List of String) IDs of the users 802.1X identity control admits, when `dot1x_identity_scope` is `users`. Read-only in this provider.
 - `id` (String) The ID of the port profile.
 
 <a id="nestedatt--timeouts"></a>

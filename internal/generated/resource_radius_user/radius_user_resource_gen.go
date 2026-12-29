@@ -68,8 +68,8 @@ func RadiusUserResourceSchema(ctx context.Context) schema.Schema {
 			"tunnel_medium_type": schema.Int64Attribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2",
-				MarkdownDescription: "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2",
+				Description:         "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2. From 1 to 15.",
+				MarkdownDescription: "See [RFC 2868](https://www.rfc-editor.org/rfc/rfc2868) section 3.2. From 1 to 15.",
 				PlanModifiers: []planmodifier.Int64{
 					createdefault.Int64(6),
 				},
@@ -92,8 +92,8 @@ func RadiusUserResourceSchema(ctx context.Context) schema.Schema {
 			"vlan": schema.Int64Attribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN.",
-				MarkdownDescription: "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN.",
+				Description:         "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN. From 2 to 4009.",
+				MarkdownDescription: "VLAN assigned to the account. If omitted but `network_id` is set, it is derived from that network's VLAN. If neither is set, the client falls back to the untagged VLAN. From 2 to 4009.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseNonNullStateForUnknown(),
 				},

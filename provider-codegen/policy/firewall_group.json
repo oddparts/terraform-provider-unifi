@@ -50,7 +50,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the firewall group."
+        "description": "The name of the firewall group. 1 to 64 characters."
       },
       "disposition": "managed",
       "structural_name": "name",

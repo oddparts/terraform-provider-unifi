@@ -33,8 +33,8 @@ func WlanResourceSchema(ctx context.Context) schema.Schema {
 				ElementType:         types.StringType,
 				Optional:            true,
 				Computed:            true,
-				Description:         "List of AP group IDs to apply this WLAN to.",
-				MarkdownDescription: "List of AP group IDs to apply this WLAN to.",
+				Description:         "List of AP group IDs to apply this WLAN to. At least one when set.",
+				MarkdownDescription: "List of AP group IDs to apply this WLAN to. At least one when set.",
 				PlanModifiers: []planmodifier.Set{
 					setplanmodifier.UseNonNullStateForUnknown(),
 				},
@@ -311,8 +311,8 @@ func WlanResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The SSID of the network.",
-				MarkdownDescription: "The SSID of the network.",
+				Description:         "The SSID of the network. 1 to 32 characters.",
+				MarkdownDescription: "The SSID of the network. 1 to 32 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 32),
 				},
@@ -507,8 +507,8 @@ func WlanResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"vlan": schema.Int64Attribute{
 				Optional:            true,
-				Description:         "VLAN ID.",
-				MarkdownDescription: "VLAN ID.",
+				Description:         "VLAN ID. From 2 to 4095.",
+				MarkdownDescription: "VLAN ID. From 2 to 4095.",
 				Validators: []validator.Int64{
 					int64validator.Between(2, 4095),
 				},
@@ -623,8 +623,8 @@ func WlanResourceSchema(ctx context.Context) schema.Schema {
 						"duration": schema.StringAttribute{
 							CustomType:          timetypes.GoDurationType{},
 							Required:            true,
-							Description:         "Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`).",
-							MarkdownDescription: "Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`).",
+							Description:         "Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`). From `1m` to `168h`.",
+							MarkdownDescription: "Length of the block, as a Go duration string. The controller stores this value with one-minute resolution, so the duration must be at least `1m` and a whole multiple of one minute (e.g. `30m`, `2h`). From `1m` to `168h`.",
 							Validators: []validator.String{
 								validators.GoDurationBetween(time.Minute, 7*24*time.Hour),
 								validators.GoDurationMultipleOf(time.Minute),

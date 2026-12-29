@@ -127,12 +127,12 @@ resource "unifi_traffic_route" "network_route" {
 
 ### Read-Only
 
-- `cloud_template` (Attributes) The cloud template this route was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value. (see [below for nested schema](#nestedatt--cloud_template))
-- `hidden_id` (String) The controller's `hidden_id` for this route. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `cloud_template` (Attributes) The cloud template this route was deployed from, as the controller records it. Read-only in this provider. (see [below for nested schema](#nestedatt--cloud_template))
+- `hidden_id` (String) The controller's `hidden_id` for this route. Read-only in this provider.
 - `id` (String) The ID of the traffic route.
-- `origin_id` (String) The ID of the object this route originates from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `origin_type` (String) The kind of object this route originates from. Read-only: go-unifi has not measured whether the controller accepts a written value.
-- `predefined` (Boolean) Whether the controller predefines this route. Read-only: go-unifi has not measured whether the controller accepts a written value.
+- `origin_id` (String) The ID of the object this route originates from, as the controller records it. Read-only in this provider.
+- `origin_type` (String) The kind of object this route originates from. Read-only in this provider.
+- `predefined` (Boolean) Whether the controller predefines this route. Read-only in this provider.
 
 <a id="nestedatt--destination"></a>
 ### Nested Schema for `destination`

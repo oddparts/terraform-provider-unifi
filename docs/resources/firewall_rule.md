@@ -118,7 +118,7 @@ resource "unifi_firewall_rule" "drop_wan_v6" {
 ### Required
 
 - `action` (String) The action of the firewall rule. Must be one of `drop`, `accept`, or `reject`.
-- `name` (String) The name of the firewall rule.
+- `name` (String) The name of the firewall rule. 1 to 128 characters.
 - `rule_index` (Number) The index of the rule. Must be in `2000-2999` or `4000-4999` (or the high-range equivalents `20000-29999`, `40000-49999` on newer UniFi OS versions). The controller accepts either range for any ruleset; the `2000`/`3000`/`4000` per-interface split shown in the UI is not enforced by the API, and `3000-3999` is refused outright.
 - `ruleset` (String) The ruleset for the rule. This is from the perspective of the security gateway.
 

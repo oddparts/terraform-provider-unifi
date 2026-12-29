@@ -80,7 +80,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the AP group.",
+        "description": "The name of the AP group. Must not be empty.",
         "validators": [
           {
             "custom": {

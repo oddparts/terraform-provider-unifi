@@ -161,7 +161,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the firewall rule."
+        "description": "The name of the firewall rule. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",

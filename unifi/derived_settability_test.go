@@ -211,8 +211,8 @@ func settabilityFinding(resource string, field derivedField, settable bool, fact
 // description reports whether a Computed-only field's description carries the
 // read-only note. Only the outermost Computed-only attribute carries it.
 func (f derivedField) description(fact schemaSnapshotFact) bool {
-	return f.underReadOnly || strings.Contains(fact.Description, "go-unifi has not measured") ||
-		strings.Contains(fact.Description, "go-unifi records that the controller does not take a written value") ||
+	return f.underReadOnly || strings.Contains(fact.Description, "Read-only in this provider.") ||
+		strings.Contains(fact.Description, "the controller does not take a written value") ||
 		strings.Contains(fact.Description, "Read-only: writing it also changes")
 }
 
@@ -620,7 +620,7 @@ func sectionMemberFindings(
 	case len(verdicts) > 0 && row != "refused_when_written\x00"+strings.Join(verdicts, "; "):
 		findings = append(findings, fmt.Sprintf("%s.%s computed_only row = %q, want refused_when_written quoting %v",
 			resource, path, row, verdicts))
-	case len(verdicts) > 0 && !strings.Contains(fact.Description, verdicts[0]):
+	case len(verdicts) > 0 && !strings.Contains(fact.Description, strings.TrimPrefix(verdicts[0], "refused ")):
 		findings = append(findings, fmt.Sprintf("%s.%s description does not quote %q", resource, path, verdicts[0]))
 	}
 	if !settable {
@@ -642,7 +642,7 @@ func sectionMemberFindings(
 // The comparison has to be shown failing in each direction, or a guard that
 // never fires looks the same as one that holds.
 func TestSettabilityFindingDetectsEachMismatch(t *testing.T) {
-	note := "x. Read-only: go-unifi has not measured whether the controller accepts a written value."
+	note := "x. Read-only in this provider."
 	keep := []string{"stringplanmodifier.useNonNullStateForUnknown: ..."}
 	field := derivedField{schemaPath: "f", artifactPath: "f"}
 	nested := derivedField{schemaPath: "o.f", artifactPath: "o.f", parentWritten: true}

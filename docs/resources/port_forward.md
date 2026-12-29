@@ -115,7 +115,7 @@ resource "unifi_port_forward" "game_server" {
 - `enabled` (Boolean, Deprecated) Specifies whether the port forwarding rule is enabled or not.
 - `forward` (Attributes) Forward destination configuration. (see [below for nested schema](#nestedatt--forward))
 - `logging` (Boolean) Specifies whether to enable syslog logging for forwarded traffic.
-- `name` (String) The name of the port forwarding rule.
+- `name` (String) The name of the port forwarding rule. 1 to 128 characters.
 - `protocol` (String) The protocol for the port forwarding rule. Can be `tcp`, `udp`, or `tcp_udp`.
 - `site` (String) The name of the site to associate the port forwarding rule with.
 - `source_limiting` (Attributes) Source limiting configuration for the port forwarding rule. (see [below for nested schema](#nestedatt--source_limiting))

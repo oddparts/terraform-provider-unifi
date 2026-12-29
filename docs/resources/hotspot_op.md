@@ -26,8 +26,8 @@ resource "unifi_hotspot_op" "front_desk" {
 
 ### Required
 
-- `name` (String) The name of the hotspot operator.
-- `password` (String, Sensitive) The password of the hotspot operator.
+- `name` (String) The name of the hotspot operator. 1 to 256 characters.
+- `password` (String, Sensitive) The password of the hotspot operator. 1 to 256 characters.
 
 ### Optional
 

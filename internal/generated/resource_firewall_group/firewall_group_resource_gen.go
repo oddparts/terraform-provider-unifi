@@ -32,8 +32,8 @@ func FirewallGroupResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the firewall group.",
-				MarkdownDescription: "The name of the firewall group.",
+				Description:         "The name of the firewall group. 1 to 64 characters.",
+				MarkdownDescription: "The name of the firewall group. 1 to 64 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 64),
 				},

@@ -39,8 +39,8 @@ func VpnServerResourceSchema(ctx context.Context) schema.Schema {
 					"servers": schema.ListAttribute{
 						ElementType:         types.StringType,
 						Optional:            true,
-						Description:         "DNS servers to push to VPN clients.",
-						MarkdownDescription: "DNS servers to push to VPN clients.",
+						Description:         "DNS servers to push to VPN clients. At most 4.",
+						MarkdownDescription: "DNS servers to push to VPN clients. At most 4.",
 						Validators: []validator.List{
 							listvalidator.SizeAtMost(4),
 						},
@@ -98,8 +98,8 @@ func VpnServerResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the VPN server.",
-				MarkdownDescription: "The name of the VPN server.",
+				Description:         "The name of the VPN server. 1 to 128 characters.",
+				MarkdownDescription: "The name of the VPN server. 1 to 128 characters.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 128),
 				},
@@ -169,8 +169,8 @@ func VpnServerResourceSchema(ctx context.Context) schema.Schema {
 					"port": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "Port for the OpenVPN server to listen on.",
-						MarkdownDescription: "Port for the OpenVPN server to listen on.",
+						Description:         "Port for the OpenVPN server to listen on. From 1 to 65535.",
+						MarkdownDescription: "Port for the OpenVPN server to listen on. From 1 to 65535.",
 						PlanModifiers: []planmodifier.Int64{
 							createdefault.Int64(1194),
 						},
@@ -280,8 +280,8 @@ func VpnServerResourceSchema(ctx context.Context) schema.Schema {
 					"port": schema.Int64Attribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "UDP port for the WireGuard server to listen on.",
-						MarkdownDescription: "UDP port for the WireGuard server to listen on.",
+						Description:         "UDP port for the WireGuard server to listen on. From 1 to 65535.",
+						MarkdownDescription: "UDP port for the WireGuard server to listen on. From 1 to 65535.",
 						PlanModifiers: []planmodifier.Int64{
 							createdefault.Int64(51820),
 						},

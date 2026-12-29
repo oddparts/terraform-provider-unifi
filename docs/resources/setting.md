@@ -88,7 +88,7 @@ resource "unifi_setting" "radius_only" {
 - `global_nat` (Attributes) Global NAT (network address translation) settings. (see [below for nested schema](#nestedatt--global_nat))
 - `global_network` (Attributes) Global network settings for zone-based firewalling. (see [below for nested schema](#nestedatt--global_network))
 - `global_switch` (Attributes) Global switch (wired network) settings. (see [below for nested schema](#nestedatt--global_switch))
-- `guest_access` (Attributes) Guest network portal, authentication and payment settings. The eighteen credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are all marked Sensitive, and on this controller generation each one is echoed back verbatim on read -- not masked, hashed, or truncated. (see [below for nested schema](#nestedatt--guest_access))
+- `guest_access` (Attributes) Guest network portal, authentication and payment settings. The credential and identifier attributes below (payment gateway keys and identifiers, social-login secrets, and the portal password) are marked Sensitive; the controller returns each one in clear text on read. (see [below for nested schema](#nestedatt--guest_access))
 - `igmp_snooping` (Attributes) Site-level IGMP snooping setting. On UniFi Network 10.3.x+ the effective IGMP snooping toggle lives here rather than on each network. An attribute left out of the configuration is read from the controller and never sent, so querier and flood options set in the UI are kept. (see [below for nested schema](#nestedatt--igmp_snooping))
 - `ips` (Attributes) Intrusion Prevention System (IPS/IDS) and threat management settings. Basic IDS/IPS uses the built-in Emerging Threats ruleset and is free. A UniFi CyberSecure subscription adds enhanced threat intelligence from Proofpoint and Cloudflare on top of the base ruleset. (see [below for nested schema](#nestedatt--ips))
 - `ipsec` (Attributes) IPsec settings for site-to-site VPNs. (see [below for nested schema](#nestedatt--ipsec))
@@ -100,7 +100,7 @@ resource "unifi_setting" "radius_only" {
 - `netflow` (Attributes) NetFlow traffic export settings. (see [below for nested schema](#nestedatt--netflow))
 - `network_optimization` (Attributes) Automated network optimization settings. (see [below for nested schema](#nestedatt--network_optimization))
 - `ntp` (Attributes) NTP (time server) settings. (see [below for nested schema](#nestedatt--ntp))
-- `radio_ai` (Attributes) AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On this controller generation, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift. (see [below for nested schema](#nestedatt--radio_ai))
+- `radio_ai` (Attributes) AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift. (see [below for nested schema](#nestedatt--radio_ai))
 - `radius` (Attributes) RADIUS settings. (see [below for nested schema](#nestedatt--radius))
 - `site` (String) The name of the site to associate the settings with.
 - `snmp` (Attributes) SNMP (Simple Network Management Protocol) settings. (see [below for nested schema](#nestedatt--snmp))
@@ -151,7 +151,7 @@ Required:
 Optional:
 
 - `layout_preference` (String) Dashboard layout mode: `auto` or `manual`.
-- `widgets` (Attributes List) Dashboard widget visibility overrides. The controller generation this provider is built against accepts this value on the first write to the dashboard section and silently discards it on every write after that. (see [below for nested schema](#nestedatt--dashboard--widgets))
+- `widgets` (Attributes List) Dashboard widget visibility overrides. The controller releases tested accept this value on the first write to the dashboard section and silently discard it on every write after that. (see [below for nested schema](#nestedatt--dashboard--widgets))
 
 <a id="nestedatt--dashboard--widgets"></a>
 ### Nested Schema for `dashboard.widgets`
@@ -261,7 +261,7 @@ Optional:
 
 Read-Only:
 
-- `default_security_posture` (String) Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: go-unifi measured the controller refusing a written value (refused 400 api.err.Invalid).
+- `default_security_posture` (String) Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: the controller refuses a written value (400 api.err.Invalid).
 
 
 <a id="nestedatt--global_switch"></a>
@@ -372,7 +372,7 @@ Optional:
 - `quickpay_testmode` (Boolean) Use QuickPay's test mode for guest payment, rather than live processing, when `gateway` is `quickpay`.
 - `radius_auth_type` (String) RADIUS authentication type: `chap` or `mschapv2`.
 - `radius_disconnect_enabled` (Boolean) Enable RADIUS Disconnect (RFC 3576) for the guest portal.
-- `radius_disconnect_port` (Number) RADIUS Disconnect (RFC 3576) listening port.
+- `radius_disconnect_port` (Number) RADIUS Disconnect (RFC 3576) listening port. From 1 to 65535.
 - `radius_enabled` (Boolean) Enable RADIUS authentication for the guest portal.
 - `radiusprofile_id` (String) ID of the `unifi_radius_profile` used for guest portal RADIUS authentication.
 - `redirect_enabled` (Boolean) Redirect a guest to `redirect_url` after successful authentication.
@@ -382,7 +382,7 @@ Optional:
 - `restricted_dns_enabled` (Boolean) Restrict guest DNS resolution to the servers in `restricted_dns_servers`.
 - `restricted_dns_servers` (List of String) DNS servers guest clients are restricted to when `restricted_dns_enabled` is set.
 - `stripe_api_key` (String, Sensitive) Stripe API key, used when `gateway` is `stripe`.
-- `voucher_customized` (Boolean) Enable custom appearance for the guest portal's voucher entry form -- purpose inferred from the field name; the SDK carries no further voucher-appearance fields to confirm against.
+- `voucher_customized` (Boolean) Enable custom appearance for the guest portal's voucher entry form.
 - `voucher_enabled` (Boolean) Enable voucher-based guest access.
 - `wechat_app_id` (String) WeChat app ID, used for guest portal social login via WeChat.
 - `wechat_app_secret` (String, Sensitive) WeChat app secret, used for guest portal social login via WeChat.
@@ -404,7 +404,7 @@ Optional:
 - `flood_unknown_multicast_for_network_ids` (List of String) IDs of the networks that flood unknown multicast traffic.
 - `forward_unknown_mcast_router_ports` (Boolean) Forward unknown multicast traffic to router ports.
 - `network_ids` (List of String) IDs of the networks IGMP snooping applies to.
-- `primary_querier` (String) Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller has been measured refusing an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`.
+- `primary_querier` (String) Switch that acts as the IGMP querier when `querier_mode` is `PRIMARY_AND_FAILOVER`, in the form the controller stores. A UniFi Network 11 controller refuses an enabling write that leaves `querier_mode` at `PRIMARY_AND_FAILOVER` without a primary querier (`api.err.PrimaryAndFailoverRequiresPrimaryQuerierCandidate`); set this, or set `querier_mode` to `OFF`.
 - `querier_addresses` (Attributes List) Per-network IGMP querier entries. (see [below for nested schema](#nestedatt--igmp_snooping--querier_addresses))
 - `querier_mode` (String) How the IGMP querier is chosen: `PRIMARY_AND_FAILOVER` (the controller's default), `CUSTOM`, or `OFF`.
 - `querier_subscription_mode` (String) Which switches take part in querier selection: `ALL` or `CUSTOM`.
@@ -561,7 +561,7 @@ Optional:
 - `ssh_auth_password_enabled` (Boolean) Allow SSH password authentication (in addition to keys).
 - `ssh_enabled` (Boolean) Enable SSH authentication.
 - `ssh_keys` (Attributes List) SSH keys. (see [below for nested schema](#nestedatt--mgmt--ssh_keys))
-- `ssh_password` (String, Sensitive) SSH password for device access. Sensitive — the controller stores only a hash, so this value is kept from configuration and not read back.
+- `ssh_password` (String, Sensitive) SSH password for device access. Sensitive — the controller stores only a hash, so this value is kept from configuration and not read back. 1 to 128 characters.
 - `ssh_username` (String) SSH username for device access.
 - `unifi_idp_enabled` (Boolean) Enable the UniFi Identity Provider.
 - `wifiman_enabled` (Boolean) Enable WiFiman.
@@ -591,10 +591,10 @@ Optional:
 - `engine_id` (Number) NetFlow engine ID.
 - `export_frequency` (Number) NetFlow export frequency.
 - `network_ids` (List of String) Network IDs NetFlow export applies to.
-- `port` (Number) NetFlow collector port.
+- `port` (Number) NetFlow collector port. From 1024 to 65535.
 - `refresh_rate` (Number) NetFlow template refresh rate.
 - `sampling_mode` (String) NetFlow sampling mode.
-- `sampling_rate` (Number) NetFlow sampling rate.
+- `sampling_rate` (Number) NetFlow sampling rate. From 2 to 16383.
 - `server` (String) NetFlow collector hostname or IP address.
 - `version` (Number) NetFlow protocol version.
 
@@ -668,8 +668,8 @@ Optional:
 Optional:
 
 - `accounting_enabled` (Boolean) Enable RADIUS accounting.
-- `acct_port` (Number) RADIUS accounting port.
-- `auth_port` (Number) RADIUS authentication port.
+- `acct_port` (Number) RADIUS accounting port. From 1 to 65535.
+- `auth_port` (Number) RADIUS authentication port. From 1 to 65535.
 - `enabled` (Boolean) Enable the site's RADIUS server. A VPN server that authenticates against RADIUS (`unifi_vpn_server` with `openvpn` or `l2tp`) is rejected with `api.err.RadiusServerNotEnabled` while this is off.
 - `interim_update_interval` (String) Interim update interval, as a Go duration string (e.g. `1h`, `3600s`).
 - `secret` (String, Sensitive) RADIUS shared secret.
@@ -680,10 +680,10 @@ Optional:
 
 Optional:
 
-- `community` (String, Sensitive) SNMP community string, used for SNMPv1/v2c. Sensitive — on this controller generation the value is echoed back verbatim on read, not masked or hashed.
+- `community` (String, Sensitive) SNMP community string, used for SNMPv1/v2c. Sensitive — the controller returns the value in clear text on read. 1 to 256 characters.
 - `enabled` (Boolean) Enable SNMP (v1/v2c).
 - `enabled_v3` (Boolean) Enable SNMPv3.
-- `password` (String, Sensitive) SNMPv3 authentication password. Sensitive — on this controller generation the value is echoed back verbatim on read, not masked or hashed.
+- `password` (String, Sensitive) SNMPv3 authentication password. Sensitive — the controller returns the value in clear text on read.
 - `username` (String) SNMPv3 username.
 
 
@@ -703,7 +703,7 @@ Optional:
 - `contents` (List of String) Logged facilities (e.g. `device`, `client`, `firewall_default_policy`, `triggers`, `updates`, `admin_activity`, `critical`, `security_detections`, `vpn`).
 - `debug` (Boolean) Enable debug logging.
 - `enabled` (Boolean) Whether remote syslog is enabled.
-- `ip` (String) Remote syslog server IP address.
+- `ip` (String) Remote syslog server IP address. Required when `enabled` is `true`.
 - `log_all_contents` (Boolean) Log all available facilities.
 - `netconsole_enabled` (Boolean) Whether netconsole logging is enabled.
 - `netconsole_host` (String) Netconsole host.

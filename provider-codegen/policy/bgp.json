@@ -155,7 +155,7 @@
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The BGP Autonomous System Number. Conflicts with `config`.",
+        "description": "The BGP Autonomous System Number. Conflicts with `config`. From 1 to 4294967295. Requires `router_id` and `peers`.",
         "validators": [
           {
             "custom": {
@@ -204,7 +204,7 @@
             {
               "int64": {
                 "computed_optional_required": "required",
-                "description": "The remote Autonomous System Number for this peer group.",
+                "description": "The remote Autonomous System Number for this peer group. From 1 to 4294967295.",
                 "validators": [
                   {
                     "custom": {
@@ -249,7 +249,7 @@
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The BGP router ID (typically an IP address). Conflicts with `config`.",
+        "description": "The BGP router ID (typically an IP address). Conflicts with `config`. Requires `asn` and `peers`.",
         "validators": [
           {
             "custom": {

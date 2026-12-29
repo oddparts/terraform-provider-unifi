@@ -48,8 +48,8 @@ func PortProfileResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"dot1x_identity_scope": schema.StringAttribute{
 				Computed:            true,
-				Description:         "Which identities 802.1X identity control admits when `dot1x_ctrl` is `identity`: `all`, `users` or `user_groups`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "Which identities 802.1X identity control admits when `dot1x_ctrl` is `identity`: `all`, `users` or `user_groups`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "Which identities 802.1X identity control admits when `dot1x_ctrl` is `identity`: `all`, `users` or `user_groups`. Read-only in this provider.",
+				MarkdownDescription: "Which identities 802.1X identity control admits when `dot1x_ctrl` is `identity`: `all`, `users` or `user_groups`. Read-only in this provider.",
 				Validators: []validator.String{
 					stringvalidator.OneOf("all", "users", "user_groups"),
 				},
@@ -57,21 +57,21 @@ func PortProfileResourceSchema(ctx context.Context) schema.Schema {
 			"dot1x_identity_ulp_user_group_ids": schema.ListAttribute{
 				ElementType:         types.StringType,
 				Computed:            true,
-				Description:         "IDs of the user groups 802.1X identity control admits, when `dot1x_identity_scope` is `user_groups`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "IDs of the user groups 802.1X identity control admits, when `dot1x_identity_scope` is `user_groups`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "IDs of the user groups 802.1X identity control admits, when `dot1x_identity_scope` is `user_groups`. Read-only in this provider.",
+				MarkdownDescription: "IDs of the user groups 802.1X identity control admits, when `dot1x_identity_scope` is `user_groups`. Read-only in this provider.",
 			},
 			"dot1x_identity_ulp_user_ids": schema.ListAttribute{
 				ElementType:         types.StringType,
 				Computed:            true,
-				Description:         "IDs of the users 802.1X identity control admits, when `dot1x_identity_scope` is `users`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "IDs of the users 802.1X identity control admits, when `dot1x_identity_scope` is `users`. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "IDs of the users 802.1X identity control admits, when `dot1x_identity_scope` is `users`. Read-only in this provider.",
+				MarkdownDescription: "IDs of the users 802.1X identity control admits, when `dot1x_identity_scope` is `users`. Read-only in this provider.",
 			},
 			"dot1x_idle_timeout": schema.StringAttribute{
 				CustomType:          timetypes.GoDurationType{},
 				Optional:            true,
 				Computed:            true,
-				Description:         "The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it.",
-				MarkdownDescription: "The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it.",
+				Description:         "The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it. From `0s` to `18h12m15s`.",
+				MarkdownDescription: "The idle timeout to use when using MAC Based 802.1X control, as a Go duration string (e.g. `5m`, `300s`). Left unset, the controller manages it. From `0s` to `18h12m15s`.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
@@ -82,8 +82,8 @@ func PortProfileResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"egress_rate_limit_kbps": schema.Int64Attribute{
 				Optional:            true,
-				Description:         "The egress rate limit, in kpbs, for the port profile. Can be between `64` and `9999999`.",
-				MarkdownDescription: "The egress rate limit, in kpbs, for the port profile. Can be between `64` and `9999999`.",
+				Description:         "The egress rate limit, in kbps, for the port profile. Can be between `64` and `9999999`.",
+				MarkdownDescription: "The egress rate limit, in kbps, for the port profile. Can be between `64` and `9999999`.",
 				Validators: []validator.Int64{
 					int64validator.Between(64, 9999999),
 				},

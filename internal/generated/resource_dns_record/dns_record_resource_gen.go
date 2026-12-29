@@ -64,8 +64,8 @@ func DnsRecordResourceSchema(ctx context.Context) schema.Schema {
 					},
 				},
 				Computed:            true,
-				Description:         "The cloud template this record was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The cloud template this record was deployed from, as the controller records it. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The cloud template this record was deployed from, as the controller records it. Read-only in this provider.",
+				MarkdownDescription: "The cloud template this record was deployed from, as the controller records it. Read-only in this provider.",
 			},
 			"enabled": schema.BoolAttribute{
 				Optional:            true,
@@ -94,16 +94,16 @@ func DnsRecordResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"port": schema.Int64Attribute{
 				Optional:            true,
-				Description:         "The port of the DNS record.",
-				MarkdownDescription: "The port of the DNS record.",
+				Description:         "The port of the DNS record. From 0 to 65535.",
+				MarkdownDescription: "The port of the DNS record. From 0 to 65535.",
 				Validators: []validator.Int64{
 					int64validator.Between(0, 65535),
 				},
 			},
 			"priority": schema.Int64Attribute{
 				Optional:            true,
-				Description:         "The priority of the DNS record.",
-				MarkdownDescription: "The priority of the DNS record.",
+				Description:         "The priority of the DNS record. At least 0.",
+				MarkdownDescription: "The priority of the DNS record. At least 0.",
 				Validators: []validator.Int64{
 					int64validator.AtLeast(0),
 				},
@@ -143,8 +143,8 @@ func DnsRecordResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"weight": schema.Int64Attribute{
 				Optional:            true,
-				Description:         "The weight of the DNS record.",
-				MarkdownDescription: "The weight of the DNS record.",
+				Description:         "The weight of the DNS record. At least 0.",
+				MarkdownDescription: "The weight of the DNS record. At least 0.",
 				Validators: []validator.Int64{
 					int64validator.AtLeast(0),
 				},

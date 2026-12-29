@@ -127,7 +127,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the VPN server."
+        "description": "The name of the VPN server. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",
@@ -441,7 +441,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "DNS servers to push to VPN clients.",
+            "description": "DNS servers to push to VPN clients. At most 4.",
             "element_type": {
               "string": {}
             },
@@ -765,7 +765,7 @@
             "default": {
               "static": 1194
             },
-            "description": "Port for the OpenVPN server to listen on.",
+            "description": "Port for the OpenVPN server to listen on. From 1 to 65535.",
             "validators": [
               {
                 "custom": {
@@ -844,7 +844,7 @@
             "default": {
               "static": 51820
             },
-            "description": "UDP port for the WireGuard server to listen on.",
+            "description": "UDP port for the WireGuard server to listen on. From 1 to 65535.",
             "validators": [
               {
                 "custom": {

@@ -504,7 +504,7 @@
           "type": "timetypes.GoDurationType{}",
           "value_type": "timetypes.GoDuration"
         },
-        "description": "The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).",
+        "description": "The IPv6 Router Advertisement preferred lifetime, as a Go duration string (e.g. `14400s`, `4h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.",
         "plan_modifiers": [
           {
             "custom": {
@@ -582,7 +582,7 @@
           "type": "timetypes.GoDurationType{}",
           "value_type": "timetypes.GoDuration"
         },
-        "description": "The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year).",
+        "description": "The IPv6 Router Advertisement valid lifetime, as a Go duration string (e.g. `86400s`, `24h`). Must be a whole number of seconds between `0s` and `31536000s` (1 year). At most `8760h`.",
         "plan_modifiers": [
           {
             "custom": {
@@ -695,7 +695,7 @@
     {
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The name of the network."
+        "description": "The name of the network. 1 to 128 characters."
       },
       "disposition": "managed",
       "structural_name": "name",
@@ -801,7 +801,7 @@
     {
       "attribute": {
         "computed_optional_required": "optional",
-        "description": "The VLAN ID for the network.",
+        "description": "The VLAN ID for the network. From 2 to 4018.",
         "validators": [
           {
             "custom": {
@@ -1187,7 +1187,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "List of DHCP relay server addresses.",
+            "description": "List of DHCP relay server addresses. At most 4.",
             "element_type": {
               "string": {}
             },
@@ -1440,7 +1440,7 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "List of DNS server addresses for DHCP clients.",
+            "description": "List of DNS server addresses for DHCP clients. At most 4.",
             "element_type": {
               "string": {}
             },

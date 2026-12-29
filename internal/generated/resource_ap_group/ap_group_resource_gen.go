@@ -30,8 +30,8 @@ func ApGroupResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"external_id": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The controller's `external_id` for this AP group. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The controller's `external_id` for this AP group. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The controller's `external_id` for this AP group. Read-only in this provider.",
+				MarkdownDescription: "The controller's `external_id` for this AP group. Read-only in this provider.",
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -43,8 +43,8 @@ func ApGroupResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				Description:         "The name of the AP group.",
-				MarkdownDescription: "The name of the AP group.",
+				Description:         "The name of the AP group. Must not be empty.",
+				MarkdownDescription: "The name of the AP group. Must not be empty.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},

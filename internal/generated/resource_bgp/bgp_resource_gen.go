@@ -21,8 +21,8 @@ func BgpResourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"asn": schema.Int64Attribute{
 				Optional:            true,
-				Description:         "The BGP Autonomous System Number. Conflicts with `config`.",
-				MarkdownDescription: "The BGP Autonomous System Number. Conflicts with `config`.",
+				Description:         "The BGP Autonomous System Number. Conflicts with `config`. From 1 to 4294967295. Requires `router_id` and `peers`.",
+				MarkdownDescription: "The BGP Autonomous System Number. Conflicts with `config`. From 1 to 4294967295. Requires `router_id` and `peers`.",
 				Validators: []validator.Int64{
 					int64validator.AlsoRequires(path.MatchRoot("router_id"), path.MatchRoot("peers")),
 					int64validator.Between(1, 4294967295),
@@ -48,8 +48,8 @@ func BgpResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"device_mac": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The MAC address of the device the controller associates with this BGP configuration. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "The MAC address of the device the controller associates with this BGP configuration. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "The MAC address of the device the controller associates with this BGP configuration. Read-only in this provider.",
+				MarkdownDescription: "The MAC address of the device the controller associates with this BGP configuration. Read-only in this provider.",
 			},
 			"enabled": schema.BoolAttribute{
 				Optional:            true,
@@ -62,8 +62,8 @@ func BgpResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"error": schema.BoolAttribute{
 				Computed:            true,
-				Description:         "Whether the controller reports an error with this BGP configuration. Read-only: go-unifi records that the controller does not take a written value.",
-				MarkdownDescription: "Whether the controller reports an error with this BGP configuration. Read-only: go-unifi records that the controller does not take a written value.",
+				Description:         "Whether the controller reports an error with this BGP configuration. Read-only: the controller does not take a written value.",
+				MarkdownDescription: "Whether the controller reports an error with this BGP configuration. Read-only: the controller does not take a written value.",
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -75,8 +75,8 @@ func BgpResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"last_error": schema.StringAttribute{
 				Computed:            true,
-				Description:         "The most recent error the controller reports for this BGP configuration. Read-only: go-unifi records that the controller does not take a written value.",
-				MarkdownDescription: "The most recent error the controller reports for this BGP configuration. Read-only: go-unifi records that the controller does not take a written value.",
+				Description:         "The most recent error the controller reports for this BGP configuration. Read-only: the controller does not take a written value.",
+				MarkdownDescription: "The most recent error the controller reports for this BGP configuration. Read-only: the controller does not take a written value.",
 			},
 			"peers": schema.ListNestedAttribute{
 				NestedObject: schema.NestedAttributeObject{
@@ -88,8 +88,8 @@ func BgpResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"remote_as": schema.Int64Attribute{
 							Required:            true,
-							Description:         "The remote Autonomous System Number for this peer group.",
-							MarkdownDescription: "The remote Autonomous System Number for this peer group.",
+							Description:         "The remote Autonomous System Number for this peer group. From 1 to 4294967295.",
+							MarkdownDescription: "The remote Autonomous System Number for this peer group. From 1 to 4294967295.",
 							Validators: []validator.Int64{
 								int64validator.Between(1, 4294967295),
 							},
@@ -113,18 +113,18 @@ func BgpResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"redistribute_to_sd_wan": schema.BoolAttribute{
 				Computed:            true,
-				Description:         "Whether the controller redistributes BGP routes to SD-WAN. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "Whether the controller redistributes BGP routes to SD-WAN. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "Whether the controller redistributes BGP routes to SD-WAN. Read-only in this provider.",
+				MarkdownDescription: "Whether the controller redistributes BGP routes to SD-WAN. Read-only in this provider.",
 			},
 			"redistribute_to_sd_wan_type": schema.StringAttribute{
 				Computed:            true,
-				Description:         "How the controller redistributes BGP routes to SD-WAN. Read-only: go-unifi has not measured whether the controller accepts a written value.",
-				MarkdownDescription: "How the controller redistributes BGP routes to SD-WAN. Read-only: go-unifi has not measured whether the controller accepts a written value.",
+				Description:         "How the controller redistributes BGP routes to SD-WAN. Read-only in this provider.",
+				MarkdownDescription: "How the controller redistributes BGP routes to SD-WAN. Read-only in this provider.",
 			},
 			"router_id": schema.StringAttribute{
 				Optional:            true,
-				Description:         "The BGP router ID (typically an IP address). Conflicts with `config`.",
-				MarkdownDescription: "The BGP router ID (typically an IP address). Conflicts with `config`.",
+				Description:         "The BGP router ID (typically an IP address). Conflicts with `config`. Requires `asn` and `peers`.",
+				MarkdownDescription: "The BGP router ID (typically an IP address). Conflicts with `config`. Requires `asn` and `peers`.",
 				Validators: []validator.String{
 					stringvalidator.AlsoRequires(path.MatchRoot("asn"), path.MatchRoot("peers")),
 				},
