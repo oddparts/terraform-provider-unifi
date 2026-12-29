@@ -140,6 +140,9 @@ func (f patched[M, S, P, T, O]) Apply(ctx context.Context, c Change[M], p *P) di
 		// OmitZero left the member absent: a zero the controller's validator
 		// refuses is written as null over a stored value.
 		*f.to(p) = f.opt.null()
+	case planned && c.Prior != nil && !f.value.held(c.Prior).IsNull():
+		// The kind holds back a "" the controller refuses. v1 refuses null too.
+		f.unset(p)
 	}
 	return diags
 }

@@ -30,7 +30,7 @@ func wireguardPeerKitSpec() resourcekit.Spec[wireguardPeerKitModel, ui.WireGuard
 					Model: func(m *wireguardPeerKitModel) *types.String { return &m.PresharedKey },
 					SDK:   func(s *ui.WireGuardPeer) **string { return &s.PresharedKey },
 					New:   func(v basetypes.StringValue) types.String { return v },
-				}, func(p *ui.WireGuardPeerPatch) *ui.Opt[string] { return &p.PresharedKey }),
+				}, func(p *ui.WireGuardPeerPatch) *ui.Opt[string] { return &p.PresharedKey }, resourcekit.ClearNull),
 				nil, wireguardPeerReadPresharedKey),
 		}),
 		ClearedWhenEmpty: []string{"preshared_key"},

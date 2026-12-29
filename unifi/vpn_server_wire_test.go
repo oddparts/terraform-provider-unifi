@@ -204,7 +204,7 @@ func TestVPNServerTraps(t *testing.T) {
 			"l2tp": map[string]any{"pre_shared_key": "shared-key"},
 		}))},
 		"RADIUS profile removed":  {vpnServerKeepsRADIUS, pair(vpnServerWireguard(map[string]any{"radiusprofile_id": "0000000000000000000000aa"}), vpnServerWireguard(nil))},
-		"RADIUS profile emptied":  {"", pair(vpnServerWireguard(map[string]any{"radiusprofile_id": "0000000000000000000000aa"}), vpnServerWireguard(map[string]any{"radiusprofile_id": ""}))},
+		"RADIUS profile emptied":  {vpnServerKeepsRADIUS, pair(vpnServerWireguard(map[string]any{"radiusprofile_id": "0000000000000000000000aa"}), vpnServerWireguard(map[string]any{"radiusprofile_id": ""}))},
 		"DNS servers removed":     {"", pair(vpnServerWireguard(vpnServerDNS(true, "10.0.0.53")), vpnServerWireguard(map[string]any{"dns": map[string]any{"enabled": true}}))},
 		"DNS block removed":       {"", pair(vpnServerWireguard(vpnServerDNS(true, "10.0.0.53")), vpnServerWireguard(nil))},
 		"empty DNS block":         {"", pair(vpnServerWireguard(nil), vpnServerWireguard(map[string]any{"dns": map[string]any{}}))},

@@ -60,6 +60,14 @@ func withheldText(removed ...Clear) Field[patchModel, patchSDK] {
 	}, func(p *patchBody) *ui.Opt[string] { return &p.Text }, removed...)
 }
 
+func refusedEmptyText(removed ...Clear) Field[patchModel, patchSDK] {
+	return Patched(StringLikePtrField[patchModel, patchSDK, types.String]{
+		Wire:  "text",
+		Model: func(m *patchModel) *types.String { return &m.Text },
+		SDK:   func(s *patchSDK) **string { return &s.Text },
+	}, func(p *patchBody) *ui.Opt[string] { return &p.Text }, removed...)
+}
+
 func patchedCount(omitZero bool) Field[patchModel, patchSDK] {
 	return Patched(Int64PtrField[patchModel, patchSDK]{
 		Wire:     "count",
@@ -137,6 +145,8 @@ func TestPatchedWrites(t *testing.T) {
 		"unknown on a create":    {patchedText(), &patchModel{Text: types.StringUnknown()}, nil, `{}`},
 		"empty":                  {patchedText(ClearNull), &patchModel{Text: types.StringValue("")}, &patchModel{Text: types.StringValue("a")}, `{"text":""}`},
 		"empty on a create":      {patchedText(ClearNull), &patchModel{Text: types.StringValue("")}, nil, `{"text":""}`},
+		"empty is refused":       {refusedEmptyText(), &patchModel{Text: types.StringValue("")}, &patchModel{Text: types.StringValue("a")}, `{}`},
+		"empty is refused, null": {refusedEmptyText(ClearNull), &patchModel{Text: types.StringValue("")}, &patchModel{Text: types.StringValue("a")}, `{"text":null}`},
 		"no bool on a create":    {patchedFlag(), &patchModel{Flag: types.BoolUnknown()}, nil, `{}`},
 		"no *bool on a create":   {patchedFlagPtr(), &patchModel{Flag: types.BoolUnknown()}, nil, `{}`},
 		"no number on a create":  {patchedCount(false), &patchModel{Count: types.Int64Unknown()}, nil, `{}`},

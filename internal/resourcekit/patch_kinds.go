@@ -24,7 +24,7 @@ func (f DurationPtrField[M, S]) sent(s *S) (*int64, bool) { return *f.SDK(s), tr
 func (f StringLikeField[M, S, T]) held(m *M) attr.Value         { return *f.Model(m) }
 func (f StringLikeField[M, S, T]) sent(s *S) (*string, bool)    { return *f.SDK(s), false }
 func (f StringLikePtrField[M, S, T]) held(m *M) attr.Value      { return *f.Model(m) }
-func (f StringLikePtrField[M, S, T]) sent(s *S) (*string, bool) { return *f.SDK(s), true }
+func (f StringLikePtrField[M, S, T]) sent(s *S) (*string, bool) { return *f.SDK(s), false }
 
 func (f StringListField[M, S]) held(m *M) attr.Value        { return *f.Model(m) }
 func (f StringListField[M, S]) sent(s *S) (*[]string, bool) { return present(f.SDK(s)), true }
