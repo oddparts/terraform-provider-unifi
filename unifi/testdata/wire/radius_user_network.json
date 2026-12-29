@@ -1,0 +1,73 @@
+[
+  {
+    "step": "create taking the VLAN from the network",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/account",
+        "body": {
+          "name": "printer",
+          "networkconf_id": "5f0000000000000000000030",
+          "tunnel_medium_type": 6,
+          "tunnel_type": 3,
+          "vlan": 30,
+          "x_password": "correct-horse"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change another attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/account/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "scanner",
+          "networkconf_id": "5f0000000000000000000030",
+          "tunnel_medium_type": 6,
+          "tunnel_type": 3,
+          "vlan": 30,
+          "x_password": "correct-horse"
+        }
+      }
+    ]
+  },
+  {
+    "step": "move to another network",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/account/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "scanner",
+          "networkconf_id": "5f0000000000000000000031",
+          "tunnel_medium_type": 6,
+          "tunnel_type": 3,
+          "vlan": 30,
+          "x_password": "correct-horse"
+        }
+      }
+    ]
+  },
+  {
+    "step": "override the VLAN",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/account/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "scanner",
+          "networkconf_id": "5f0000000000000000000030",
+          "tunnel_medium_type": 6,
+          "tunnel_type": 3,
+          "vlan": 40,
+          "x_password": "correct-horse"
+        }
+      }
+    ]
+  }
+]

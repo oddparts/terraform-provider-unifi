@@ -1,0 +1,16 @@
+[
+  {
+    "step": "create with empty strings",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/account",
+        "body": {
+          "name": "printer",
+          "tunnel_medium_type": 6,
+          "tunnel_type": 3
+        }
+      }
+    ]
+  }
+]
