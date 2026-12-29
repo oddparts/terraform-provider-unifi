@@ -195,6 +195,6 @@ var surfaces = []surface{
 	{name: "setting_teleport", section: "teleport", mirror: true, patch: true, subject: "Teleport Setting"},
 	{name: "setting_traffic_flow", section: "traffic_flow", mirror: true, patch: true, subject: "Traffic Flow Setting"},
 	{name: "setting_usw", section: "usw", mirror: true, patch: true, subject: "USW Setting"},
-	{name: "wireguard_peer", schema: resource_wireguard_peer.WireguardPeerResourceSchema},
+	{name: "wireguard_peer", schema: resource_wireguard_peer.WireguardPeerResourceSchema, patch: true, replaces: true},
 	{name: "wlan_group", schema: resource_wlan_group.WlanGroupResourceSchema, crud: true, patch: true, subject: "WLAN Group"},
 }

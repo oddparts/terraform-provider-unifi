@@ -98,12 +98,9 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		record("wan", backend.Create != nil, backend.CreateFields != nil)
 	}
 	seen = append(seen, patchedSurface(t, wlanKitSpec()))
-	seen = append(seen, patchedSurface(t, wlanGroupKitSpec()))
 	seen = append(seen, patchedSurface(t, scheduleTaskKitSpec()))
-	{
-		backend := wireguardPeerKitBackend(api, "")
-		record("wireguard_peer", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, wireguardPeerKitSpec()))
+	seen = append(seen, patchedSurface(t, wlanGroupKitSpec()))
 
 	sort.Strings(seen)
 	served := kitServedSurfaces(t)

@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_wireguard_peer "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wireguard_peer"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -14,15 +15,23 @@ import (
 
 func wireguardPeerKitSpec() resourcekit.Spec[wireguardPeerKitModel, ui.WireGuardPeer] {
 	return resourcekit.Spec[wireguardPeerKitModel, ui.WireGuardPeer]{
-		TypeName:         "wireguard_peer",
-		Subject:          "WireGuard Peer",
-		IDWire:           "_id",
-		New:              func() *ui.WireGuardPeer { return &ui.WireGuardPeer{} },
-		ID:               func(m *wireguardPeerKitModel) *types.String { return &m.ID },
-		Site:             func(m *wireguardPeerKitModel) *types.String { return &m.Site },
-		Timeouts:         func(m *wireguardPeerKitModel) *timeouts.Value { return &m.Timeouts },
-		Fields:           wireguardPeerGenFields(),
-		AfterReceive:     wireguardPeerAfterReceive,
+		TypeName: "wireguard_peer",
+		Subject:  "WireGuard Peer",
+		IDWire:   "_id",
+		New:      func() *ui.WireGuardPeer { return &ui.WireGuardPeer{} },
+		ID:       func(m *wireguardPeerKitModel) *types.String { return &m.ID },
+		Site:     func(m *wireguardPeerKitModel) *types.String { return &m.Site },
+		Timeouts: func(m *wireguardPeerKitModel) *timeouts.Value { return &m.Timeouts },
+		Fields: resourcekit.Override(wireguardPeerGenFields(), []resourcekit.Field[wireguardPeerKitModel, ui.WireGuardPeer]{
+			resourcekit.Extend(resourcekit.Patched(
+				resourcekit.StringLikePtrField[wireguardPeerKitModel, ui.WireGuardPeer, types.String]{
+					Wire:  "preshared_key",
+					Model: func(m *wireguardPeerKitModel) *types.String { return &m.PresharedKey },
+					SDK:   func(s *ui.WireGuardPeer) **string { return &s.PresharedKey },
+					New:   func(v basetypes.StringValue) types.String { return v },
+				}, func(p *ui.WireGuardPeerPatch) *ui.Opt[string] { return &p.PresharedKey }),
+				nil, wireguardPeerReadPresharedKey),
+		}),
 		ClearedWhenEmpty: []string{"preshared_key"},
 		// Seeded here as well as in wireguardPeerKitBackend, so a unit test
 		// calling ToModel on an unconfigured spec does not dereference nil.
@@ -30,15 +39,16 @@ func wireguardPeerKitSpec() resourcekit.Spec[wireguardPeerKitModel, ui.WireGuard
 			GetID: func(s *ui.WireGuardPeer) string { return s.ID },
 			SetID: func(s *ui.WireGuardPeer, id string) { s.ID = id },
 		},
+		Patch: wireguardPeerPatchBackend(nil),
 	}
 }
 
-// wireguardPeerAfterReceive tells a cleared pre-shared key from a missing one,
+// wireguardPeerReadPresharedKey tells a cleared pre-shared key from a missing one,
 // which the pointer field reads alike.
-func wireguardPeerAfterReceive(
-	_ context.Context, sdk *ui.WireGuardPeer, model *wireguardPeerKitModel, prior wireguardPeerKitModel, _ any,
+func wireguardPeerReadPresharedKey(
+	_ context.Context, sdk *ui.WireGuardPeer, in resourcekit.Received[wireguardPeerKitModel], model *wireguardPeerKitModel,
 ) diag.Diagnostics {
-	if sdk.PresharedKey != nil && *sdk.PresharedKey == "" && prior.PresharedKey.ValueString() != "" {
+	if sdk.PresharedKey != nil && *sdk.PresharedKey == "" && in.Known.PresharedKey.ValueString() != "" {
 		model.PresharedKey = types.StringValue("")
 	}
 	return nil
@@ -74,31 +84,16 @@ func wireguardPeerKitList() resourcekit.ListSpec[ui.WireGuardPeer] {
 }
 
 // wireguardPeerKitBackend binds the peer collection nested under one
-// WireGuard server network. Create and UpdateFields read the parent key off
-// the object itself; Read, Delete and List need it as an argument, which
-// (site, id) closures cannot carry -- the resource's own Read, Delete and
-// List resolve it and bind this backend scoped to it before delegating
-// (see wireguard_peer_resource.go).
+// WireGuard server network. Its closures need the parent network, which
+// (site, id) cannot carry -- the resource's own methods resolve it and bind
+// this backend scoped to it before delegating (see wireguard_peer_resource.go).
 func wireguardPeerKitBackend(
 	client *ui.ApiClient,
 	networkID string,
 ) resourcekit.Backend[ui.WireGuardPeer] {
 	return resourcekit.Backend[ui.WireGuardPeer]{
-		Create: func(ctx context.Context, site string, in *ui.WireGuardPeer) (*ui.WireGuardPeer, error) {
-			// The batch endpoint names the network in its URL; the
-			// hand-written mapper never put network_id in the body, so clear
-			// it and let omitempty drop it there too.
-			parent := in.NetworkID
-			in.NetworkID = ""
-			return client.CreateWireGuardPeer(ctx, site, parent, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.WireGuardPeer, error) {
 			return client.GetWireGuardPeer(ctx, site, networkID, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.WireGuardPeer, fields ...string,
-		) (*ui.WireGuardPeer, error) {
-			return client.UpdateWireGuardPeerFields(ctx, site, in.NetworkID, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteWireGuardPeer(ctx, site, networkID, id)
@@ -108,5 +103,21 @@ func wireguardPeerKitBackend(
 		},
 		GetID: func(s *ui.WireGuardPeer) string { return s.ID },
 		SetID: func(s *ui.WireGuardPeer, id string) { s.ID = id },
+	}
+}
+
+func wireguardPeerPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wireguardPeerKitModel, ui.WireGuardPeer] {
+	return resourcekit.PatchBackend[wireguardPeerKitModel, ui.WireGuardPeer, ui.WireGuardPeerPatch]{
+		Create: resourcekit.CreateFrom[wireguardPeerKitModel, ui.WireGuardPeer, ui.WireGuardPeerPatch](
+			func(ctx context.Context, site string, in *ui.WireGuardPeer) (*ui.WireGuardPeer, error) {
+				// The URL names the network, so the body does not.
+				parent := in.NetworkID
+				in.NetworkID = ""
+				return client.CreateWireGuardPeer(ctx, site, parent, in)
+			}),
+		Patch: func(ctx context.Context, site, id string, p *ui.WireGuardPeerPatch) (*ui.WireGuardPeer, error) {
+			networkID, _ := p.NetworkID.Get()
+			return client.PatchWireGuardPeer(ctx, site, networkID, id, p)
+		},
 	}
 }

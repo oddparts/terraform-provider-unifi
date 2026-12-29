@@ -14,11 +14,10 @@ import (
 )
 
 // wireguardPeerKitResource is the one parent-scoped surface: every SDK call
-// for a peer names the WireGuard server network it lives under. Create and
-// update carry that key on the object, but the kit's Read, Delete and List
-// closures only receive (site, id), so this wrapper overrides those three --
-// Read and Delete peek network_id out of state and rebind the backend before
-// delegating, and List decodes its own scoped config (as client's does).
+// for a peer names the WireGuard server network it lives under, but the kit's
+// closures only receive (site, id). This wrapper takes network_id from the
+// plan or state and rebinds the backend before delegating, and List decodes
+// its own scoped config (as client's does).
 type wireguardPeerKitResource struct {
 	resourcekit.Resource[wireguardPeerKitModel, ui.WireGuardPeer]
 
@@ -61,12 +60,42 @@ func (r *wireguardPeerKitResource) Configure(
 	r.scopedBackend = func(networkID string) resourcekit.Backend[ui.WireGuardPeer] {
 		return wireguardPeerKitBackend(client.ApiClient, networkID)
 	}
-	// Bound without a parent network: Create and UpdateFields read it off
-	// the object, and the Read/Delete overrides rebind with the real one.
+	// Bound without a parent network; each operation rebinds with the real one.
 	r.Spec.Backend = r.scopedBackend("")
+	r.Spec.Patch = wireguardPeerPatchBackend(client.ApiClient)
 	r.Spec.Rehome = wireguardPeerRehome(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
+}
+
+// Create binds the network the plan names, for the read that checks the write.
+func (r *wireguardPeerKitResource) Create(
+	ctx context.Context,
+	req resource.CreateRequest,
+	resp *resource.CreateResponse,
+) {
+	var networkID types.String
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("network_id"), &networkID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	r.Spec.Backend = r.scopedBackend(networkID.ValueString())
+	r.Resource.Create(ctx, req, resp)
+}
+
+// Update binds the same way Create does.
+func (r *wireguardPeerKitResource) Update(
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
+	var networkID types.String
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("network_id"), &networkID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	r.Spec.Backend = r.scopedBackend(networkID.ValueString())
+	r.Resource.Update(ctx, req, resp)
 }
 
 // Read rebinds the backend to the network the peer belongs to, then runs the

@@ -153,6 +153,37 @@ func TestWireguardPeerReadRemovesAnAbsentPeer(t *testing.T) {
 	}
 }
 
+// An answer that leaves out a configured value is checked with a read, which
+// needs the network too.
+func TestWireguardPeerUpdateChecksThePeerInItsNetwork(t *testing.T) {
+	ctx := context.Background()
+	stored := ui.WireGuardPeer{
+		ID: "peer-1", NetworkID: "net-1", Name: "peer",
+		InterfaceIP: "192.0.2.10", PublicKey: "k==", AllowedIPs: []string{},
+	}
+	fake := &fakeWireguardPeerScopedBackend{result: &stored}
+	r, state, identity := wireguardPeerHarness(t, fake)
+	r.Spec.Patch = resourcekit.PatchBackend[wireguardPeerKitModel, ui.WireGuardPeer, ui.WireGuardPeerPatch]{
+		Patch: func(context.Context, string, string, *ui.WireGuardPeerPatch) (*ui.WireGuardPeer, error) {
+			partial := stored
+			partial.Name = ""
+			return &partial, nil
+		},
+	}
+	if diags := state.Set(ctx, wireguardPeerModelFor("peer-1")); diags.HasError() {
+		t.Fatalf("set the state: %v", diags)
+	}
+
+	resp := &fwresource.UpdateResponse{State: state, Identity: &identity}
+	r.Update(ctx, fwresource.UpdateRequest{Config: tfsdk.Config(state), Plan: tfsdk.Plan(state), State: state}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Update: %v", resp.Diagnostics)
+	}
+	if fake.lastScope() != "net-1" || fake.readID != "peer-1" {
+		t.Errorf("the check read %q in network %q, want peer-1 in net-1", fake.readID, fake.lastScope())
+	}
+}
+
 func TestWireguardPeerDeleteBindsTheNetworkInState(t *testing.T) {
 	ctx := context.Background()
 	fake := &fakeWireguardPeerScopedBackend{}
