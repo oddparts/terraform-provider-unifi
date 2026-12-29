@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	ui "oddparts.dev/go-unifi/unifi"
+	uitypes "oddparts.dev/go-unifi/unifi/types"
 )
 
 // Change is one create or update as a field sees it.
@@ -120,7 +121,10 @@ func (f patched[M, S, P, T, O]) Inner() Field[M, S] { return f.Field }
 func (f patched[M, S, P, T, O]) Apply(ctx context.Context, c Change[M], p *P) diag.Diagnostics {
 	planned := f.SetInPlan(c.Plan)
 	if !planned && c.Prior != nil {
-		if f.value.held(c.Plan).IsNull() && !f.value.held(c.Prior).IsNull() {
+		// A zero that WriteWhen holds back is one the controller refuses, so it
+		// is cleared as a removed value is.
+		value := f.value.held(c.Plan)
+		if !value.IsUnknown() && (value.IsNull() || isZero(ctx, value)) && !f.value.held(c.Prior).IsNull() {
 			f.unset(p)
 		}
 		return nil
@@ -241,7 +245,8 @@ func (s Spec[M, S]) PatchBody(ctx context.Context, plan, prior *M) (map[string]a
 }
 
 // CreateFrom adapts an SDK create that takes the read struct: the patch's
-// members become the struct's, and the rest keep their zero values.
+// members become the struct's, and the rest keep their zero values. A new
+// object has no key to delete, so a Delete is left out.
 func CreateFrom[M, S, P any](
 	create func(ctx context.Context, site string, in *S) (*S, error),
 ) func(context.Context, string, Change[M], *P) (*S, error) {
@@ -250,12 +255,37 @@ func CreateFrom[M, S, P any](
 		if err != nil {
 			return nil, fmt.Errorf("encode the new object: %w", err)
 		}
+		if body, err = withoutDeletes(body); err != nil {
+			return nil, fmt.Errorf("encode the new object: %w", err)
+		}
 		in := new(S)
 		if err := json.Unmarshal(body, in); err != nil {
 			return nil, fmt.Errorf("build the new object: %w", err)
 		}
 		return create(ctx, site, in)
 	}
+}
+
+func withoutDeletes(body json.RawMessage) (json.RawMessage, error) {
+	if !uitypes.HasDelete(body) || body[0] != '{' {
+		return body, nil
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(body, &members); err != nil {
+		return nil, err
+	}
+	for name, value := range members {
+		if uitypes.IsDelete(value) {
+			delete(members, name)
+			continue
+		}
+		kept, err := withoutDeletes(value)
+		if err != nil {
+			return nil, err
+		}
+		members[name] = kept
+	}
+	return json.Marshal(members)
 }
 
 // PatchProblems reports every field that cannot write itself, or that writes a

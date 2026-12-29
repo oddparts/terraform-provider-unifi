@@ -48,6 +48,17 @@ func patchedText(removed ...Clear) Field[patchModel, patchSDK] {
 	}, func(p *patchBody) *ui.Opt[string] { return &p.Text }, removed...)
 }
 
+// withheldText writes nothing for "", as a member whose empty value the
+// controller refuses does.
+func withheldText(removed ...Clear) Field[patchModel, patchSDK] {
+	return Patched(StringField[patchModel, patchSDK]{
+		Wire:      "text",
+		Model:     func(m *patchModel) *types.String { return &m.Text },
+		SDK:       func(s *patchSDK) *string { return &s.Text },
+		WriteWhen: func(m *patchModel) bool { return m.Text.ValueString() != "" && m.Text.ValueString() != "never" },
+	}, func(p *patchBody) *ui.Opt[string] { return &p.Text }, removed...)
+}
+
 func patchedCount(omitZero bool) Field[patchModel, patchSDK] {
 	return Patched(Int64PtrField[patchModel, patchSDK]{
 		Wire:     "count",
@@ -102,6 +113,9 @@ func TestPatchedWrites(t *testing.T) {
 		"unset with nothing":     {patchedText(), &patchModel{}, &patchModel{Text: types.StringValue("a")}, `{}`},
 		"unset with zero":        {patchedText(ClearZero), &patchModel{}, &patchModel{Text: types.StringValue("a")}, `{"text":""}`},
 		"unset with null":        {patchedText(ClearNull), &patchModel{}, &patchModel{Text: types.StringValue("a")}, `{"text":null}`},
+		"empty and withheld":     {withheldText(ClearNull), &patchModel{Text: types.StringValue("")}, &patchModel{Text: types.StringValue("a")}, `{"text":null}`},
+		"withheld with nothing":  {withheldText(), &patchModel{Text: types.StringValue("")}, &patchModel{Text: types.StringValue("a")}, `{}`},
+		"set and withheld":       {withheldText(ClearNull), &patchModel{Text: types.StringValue("never")}, &patchModel{Text: types.StringValue("a")}, `{}`},
 		"unknown on an update":   {patchedText(ClearNull), &patchModel{Text: types.StringUnknown()}, &patchModel{Text: types.StringValue("a")}, `{}`},
 		"unknown on a create":    {patchedText(), &patchModel{Text: types.StringUnknown()}, nil, `{}`},
 		"a zero":                 {patchedCount(false), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{"count":0}`},
@@ -399,5 +413,34 @@ func TestSpecSectionKeepsAZeroReportedAsAbsent(t *testing.T) {
 	}
 	if got := out.Section.Attributes()["count"]; !got.Equal(types.Int64Value(0)) {
 		t.Errorf("count = %s, want 0", got)
+	}
+}
+
+// A nested patch says Delete for each member without a value, which on a
+// create is one to leave out.
+func TestCreateFromLeavesOutDeletes(t *testing.T) {
+	type nested struct {
+		Kept    ui.Opt[string] `json:"kept,omitzero"`
+		Dropped ui.Opt[string] `json:"dropped,omitzero"`
+	}
+	type body struct {
+		Text   ui.Opt[string] `json:"text,omitzero"`
+		Nested ui.Opt[nested] `json:"nested,omitzero"`
+	}
+	type object struct {
+		Text   string
+		Nested map[string]string
+	}
+	var got *object
+	create := CreateFrom[patchModel, object, body](func(_ context.Context, _ string, in *object) (*object, error) {
+		got = in
+		return in, nil
+	})
+	patch := body{Text: ui.Delete[string](), Nested: ui.Set(nested{Kept: ui.Set("a"), Dropped: ui.Delete[string]()})}
+	if _, err := create(t.Context(), "default", Change[patchModel]{}, &patch); err != nil {
+		t.Fatal(err)
+	}
+	if got.Text != "" || len(got.Nested) != 1 || got.Nested["kept"] != "a" {
+		t.Errorf("created %+v, want only nested.kept", *got)
 	}
 }
