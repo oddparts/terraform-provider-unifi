@@ -1,0 +1,317 @@
+[
+  {
+    "step": "create with one of three stored ports",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "future_key": "kept",
+              "name": "uplink2",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "type": "usw"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every member of a port the device has no override for",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "future_key": "kept",
+              "name": "uplink2",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            },
+            {
+              "autoneg": true,
+              "dot1x_ctrl": "mac_based",
+              "dot1x_idle_timeout": 300,
+              "egress_rate_limit_kbps": 5000,
+              "egress_rate_limit_kbps_enabled": true,
+              "excluded_networkconf_ids": [
+                "6b088ab956be2b5725b73ba2",
+                "6b088ab956be2b5725b73ba1"
+              ],
+              "fec_mode": "rs-fec",
+              "flow_control_enabled": true,
+              "forward": "customize",
+              "full_duplex": true,
+              "isolation": true,
+              "lldpmed_enabled": true,
+              "lldpmed_notify_enabled": true,
+              "multicast_router_networkconf_ids": [
+                "6b088ab956be2b5725b73ba1"
+              ],
+              "name": "phone",
+              "native_networkconf_id": "6b088ab956be2b5725b73ba1",
+              "poe_mode": "auto",
+              "port_idx": 4,
+              "port_keepalive_enabled": true,
+              "port_security_enabled": true,
+              "port_security_mac_address": [
+                "00:11:22:33:44:55",
+                "00:11:22:33:44:66"
+              ],
+              "portconf_id": "6b088ab956be2b5725b73bb1",
+              "priority_queue1_level": 10,
+              "priority_queue2_level": 20,
+              "priority_queue3_level": 30,
+              "priority_queue4_level": 40,
+              "setting_preference": "manual",
+              "speed": 1000,
+              "stormctrl_bcast_enabled": true,
+              "stormctrl_bcast_level": 11,
+              "stormctrl_mcast_enabled": true,
+              "stormctrl_mcast_level": 12,
+              "stormctrl_type": "level",
+              "stormctrl_ucast_enabled": true,
+              "stormctrl_ucast_level": 13,
+              "stp_port_mode": true,
+              "tagged_vlan_mgmt": "custom",
+              "voice_networkconf_id": "6b088ab956be2b5725b73ba2"
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "future_key": "kept",
+              "name": "uplink2",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            },
+            {
+              "autoneg": false,
+              "dot1x_ctrl": "mac_based",
+              "dot1x_idle_timeout": 0,
+              "egress_rate_limit_kbps": 0,
+              "egress_rate_limit_kbps_enabled": false,
+              "excluded_networkconf_ids": [],
+              "fec_mode": "rs-fec",
+              "flow_control_enabled": false,
+              "forward": "customize",
+              "full_duplex": false,
+              "isolation": false,
+              "lldpmed_enabled": false,
+              "lldpmed_notify_enabled": false,
+              "multicast_router_networkconf_ids": [],
+              "name": "",
+              "native_networkconf_id": "",
+              "poe_mode": "auto",
+              "port_idx": 4,
+              "port_keepalive_enabled": false,
+              "port_security_enabled": false,
+              "port_security_mac_address": [],
+              "portconf_id": "6b088ab956be2b5725b73bb1",
+              "priority_queue1_level": 0,
+              "priority_queue2_level": 0,
+              "priority_queue3_level": 0,
+              "priority_queue4_level": 0,
+              "setting_preference": "manual",
+              "speed": 1000,
+              "stormctrl_bcast_enabled": false,
+              "stormctrl_bcast_level": 0,
+              "stormctrl_mcast_enabled": false,
+              "stormctrl_mcast_level": 0,
+              "stormctrl_type": "level",
+              "stormctrl_ucast_enabled": false,
+              "stormctrl_ucast_level": 0,
+              "stp_port_mode": false,
+              "tagged_vlan_mgmt": "custom",
+              "voice_networkconf_id": ""
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "other ports untouched after one block goes",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "future_key": "kept",
+              "name": "uplink2",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            },
+            {
+              "autoneg": false,
+              "dot1x_ctrl": "mac_based",
+              "dot1x_idle_timeout": 0,
+              "egress_rate_limit_kbps": 0,
+              "egress_rate_limit_kbps_enabled": false,
+              "excluded_networkconf_ids": [],
+              "fec_mode": "rs-fec",
+              "flow_control_enabled": false,
+              "forward": "customize",
+              "full_duplex": false,
+              "isolation": false,
+              "lldpmed_enabled": false,
+              "lldpmed_notify_enabled": false,
+              "multicast_router_networkconf_ids": [],
+              "name": "",
+              "native_networkconf_id": "",
+              "poe_mode": "auto",
+              "port_idx": 4,
+              "port_keepalive_enabled": false,
+              "port_security_enabled": false,
+              "port_security_mac_address": [],
+              "portconf_id": "6b088ab956be2b5725b73bb1",
+              "priority_queue1_level": 0,
+              "priority_queue2_level": 0,
+              "priority_queue3_level": 0,
+              "priority_queue4_level": 0,
+              "setting_preference": "manual",
+              "speed": 1000,
+              "stormctrl_bcast_enabled": false,
+              "stormctrl_bcast_level": 0,
+              "stormctrl_mcast_enabled": false,
+              "stormctrl_mcast_level": 0,
+              "stormctrl_type": "level",
+              "stormctrl_ucast_enabled": false,
+              "stormctrl_ucast_level": 0,
+              "stp_port_mode": false,
+              "tagged_vlan_mgmt": "custom",
+              "voice_networkconf_id": ""
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "no block",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "name": "core",
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  }
+]

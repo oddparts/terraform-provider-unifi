@@ -1,0 +1,158 @@
+[
+  {
+    "step": "create with an address and an outlet",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "config_network": {
+            "gateway": "10.0.0.1",
+            "ip": "10.0.0.5",
+            "netmask": "255.255.255.0",
+            "type": "static"
+          },
+          "mac": "00:15:6d:00:00:03",
+          "outlet_overrides": [
+            {
+              "index": 1,
+              "relay_state": true
+            }
+          ],
+          "type": "usw"
+        }
+      }
+    ]
+  },
+  {
+    "step": "back to DHCP",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "config_network": {
+            "gateway": "10.0.0.1",
+            "ip": "10.0.0.5",
+            "netmask": "255.255.255.0",
+            "type": "dhcp"
+          },
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [
+            {
+              "index": 1,
+              "relay_state": true
+            }
+          ],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "another outlet, the first renamed",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [
+            {
+              "index": 1,
+              "name": "modem"
+            },
+            {
+              "index": 2,
+              "name": "lamp",
+              "relay_state": true
+            }
+          ],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "one outlet less",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [
+            {
+              "index": 2,
+              "name": "lamp",
+              "relay_state": true
+            }
+          ],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "an outlet that leaves members out",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [
+            {
+              "index": 2,
+              "name": "lamp",
+              "relay_state": true
+            }
+          ],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "blocks removed",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "name": "core",
+          "outlet_overrides": [
+            {
+              "index": 2,
+              "name": "lamp",
+              "relay_state": true
+            }
+          ],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  }
+]

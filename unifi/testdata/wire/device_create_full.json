@@ -1,0 +1,63 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "bandsteering_mode": "prefer_5g",
+          "config_network": {
+            "bonding_enabled": true,
+            "dns1": "10.0.0.53",
+            "dns2": "10.0.0.54",
+            "dnssuffix": "example.com",
+            "gateway": "10.0.0.1",
+            "ip": "10.0.0.5",
+            "netmask": "255.255.255.0",
+            "type": "static"
+          },
+          "disabled": true,
+          "flowctrl_enabled": true,
+          "jumboframe_enabled": true,
+          "lcm_brightness": 80,
+          "lcm_brightness_override": true,
+          "lcm_idle_timeout_override": true,
+          "lcm_night_mode_begins": "22:00",
+          "lcm_night_mode_ends": "06:00",
+          "led_override": "on",
+          "led_override_color": "#0000ff",
+          "led_override_color_brightness": 50,
+          "locked": true,
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": true,
+          "mgmt_network_id": "6b088ab956be2b5725b73ba1",
+          "name": "core",
+          "outdoor_mode_override": "on",
+          "outlet_enabled": true,
+          "outlet_overrides": [
+            {
+              "cycle_enabled": true,
+              "index": 1,
+              "name": "modem",
+              "relay_state": true
+            },
+            {
+              "index": 2,
+              "name": "lamp",
+              "relay_state": true
+            }
+          ],
+          "poe_mode": "auto",
+          "stp_priority": 4096,
+          "stp_version": "rstp",
+          "switch_vlan_enabled": true,
+          "type": "usw",
+          "volume": 40,
+          "x_baresip_password": "example-password"
+        }
+      }
+    ]
+  }
+]

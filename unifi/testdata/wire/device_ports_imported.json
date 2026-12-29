@@ -1,0 +1,201 @@
+[
+  {
+    "step": "declare one of three stored ports",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "future_key": "kept",
+              "name": "uplink2",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "zero values, sets and a new port",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "autoneg": false,
+              "dot1x_idle_timeout": 300,
+              "excluded_networkconf_ids": [
+                "6b088ab956be2b5725b73ba1"
+              ],
+              "future_key": "kept",
+              "isolation": true,
+              "name": "uplink2",
+              "poe_mode": "auto",
+              "port_idx": 1,
+              "priority_queue1_level": 0
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            },
+            {
+              "full_duplex": true,
+              "name": "new",
+              "poe_mode": "auto",
+              "port_idx": 4,
+              "speed": 1000
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "a non-default op_mode with its members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "aggregate_members": [
+                1,
+                2
+              ],
+              "autoneg": false,
+              "dot1x_idle_timeout": 300,
+              "excluded_networkconf_ids": [
+                "6b088ab956be2b5725b73ba1"
+              ],
+              "future_key": "kept",
+              "isolation": true,
+              "name": "uplink2",
+              "op_mode": "aggregate",
+              "poe_mode": "auto",
+              "port_idx": 1,
+              "priority_queue1_level": 0
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            },
+            {
+              "full_duplex": true,
+              "name": "new",
+              "poe_mode": "auto",
+              "port_idx": 4,
+              "speed": 1000
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "a block that names only its port",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "the same settings again with a new device name",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "name": "renamed",
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,271 @@
+[
+  {
+    "step": "create with one member of one radio",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "radio_table": [
+            {
+              "channel": "1",
+              "name": "wifi0"
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "type": "uap"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "radio_table": [
+            {
+              "antenna_gain": 6,
+              "antenna_id": 1,
+              "channel": "6",
+              "hard_noise_floor_enabled": true,
+              "ht": 40,
+              "loadbalance_enabled": true,
+              "maxsta": 60,
+              "min_rssi": -75,
+              "min_rssi_enabled": true,
+              "name": "wifi0",
+              "radio": "ng",
+              "sens_level": -80,
+              "sens_level_enabled": true,
+              "tx_power": "12",
+              "tx_power_mode": "custom",
+              "vwire_enabled": true
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "uap",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero, floors left behind",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "radio_table": [
+            {
+              "antenna_gain": 0,
+              "antenna_id": 0,
+              "channel": "6",
+              "hard_noise_floor_enabled": false,
+              "ht": 40,
+              "loadbalance_enabled": false,
+              "maxsta": 60,
+              "min_rssi_enabled": false,
+              "name": "wifi0",
+              "radio": "ng",
+              "sens_level_enabled": false,
+              "tx_power": "12",
+              "tx_power_mode": "custom",
+              "vwire_enabled": false
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "uap",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "radios that name the same members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "radio_table": [
+            {
+              "channel": "11",
+              "ht": 20,
+              "name": "wifi0"
+            },
+            {
+              "channel": "44",
+              "ht": 40,
+              "name": "wifi1"
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "uap",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "radios that name different members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "radio_table": [
+            {
+              "channel": "11",
+              "name": "wifi0"
+            },
+            {
+              "channel": "69",
+              "name": "wifi2"
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "radio_table": [
+            {
+              "name": "wifi1",
+              "tx_power_mode": "low"
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "uap",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "one radio less",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "radio_table": [
+            {
+              "name": "wifi1",
+              "tx_power_mode": "low"
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "uap",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "a radio that names no member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "name": "hall",
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "uap",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "no radio",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "name": "attic",
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "uap",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  }
+]

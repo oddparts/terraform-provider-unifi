@@ -1,0 +1,410 @@
+[
+  {
+    "step": "create with ports that name different members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "aggregate_members": [
+                1,
+                2
+              ],
+              "future_key": "kept",
+              "name": "uplink",
+              "op_mode": "aggregate",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            },
+            {
+              "mirror_port_idx": 7,
+              "name": "mirror",
+              "op_mode": "mirror",
+              "poe_mode": "auto",
+              "port_idx": 5
+            },
+            {
+              "isolation": true,
+              "port_idx": 6
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "type": "usw"
+        }
+      }
+    ]
+  },
+  {
+    "step": "other members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "aggregate_members": [
+                1,
+                2
+              ],
+              "future_key": "kept",
+              "name": "uplink",
+              "op_mode": "routed",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            },
+            {
+              "aggregate_members": [
+                5
+              ],
+              "mirror_port_idx": 7,
+              "name": "mirror",
+              "op_mode": "routed_aggregate",
+              "poe_mode": "auto",
+              "port_idx": 5
+            },
+            {
+              "autoneg": false,
+              "isolation": true,
+              "port_idx": 6
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "back to a switch port",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "aggregate_members": [
+                1,
+                2
+              ],
+              "future_key": "kept",
+              "name": "uplink",
+              "op_mode": "routed",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            },
+            {
+              "aggregate_members": [
+                5
+              ],
+              "mirror_port_idx": 7,
+              "name": "mirror",
+              "op_mode": "routed_aggregate",
+              "poe_mode": "auto",
+              "port_idx": 5
+            },
+            {
+              "autoneg": false,
+              "isolation": true,
+              "port_idx": 6
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "storm control by rate, then a rate of zero elsewhere",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "aggregate_members": [
+                1,
+                2
+              ],
+              "future_key": "kept",
+              "name": "uplink",
+              "op_mode": "routed",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2,
+              "stormctrl_bcast_rate": 100,
+              "stormctrl_mcast_rate": 200,
+              "stormctrl_type": "rate",
+              "stormctrl_ucast_rate": 300
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3,
+              "stormctrl_bcast_rate": 0,
+              "stormctrl_mcast_rate": 0,
+              "stormctrl_ucast_rate": 0
+            },
+            {
+              "aggregate_members": [
+                5
+              ],
+              "mirror_port_idx": 7,
+              "name": "mirror",
+              "op_mode": "routed_aggregate",
+              "poe_mode": "auto",
+              "port_idx": 5
+            },
+            {
+              "autoneg": false,
+              "isolation": true,
+              "port_idx": 6
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "a block that names only its port",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "two blocks for one port",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "aggregate_members": [
+                1,
+                2
+              ],
+              "future_key": "kept",
+              "name": "uplink",
+              "op_mode": "routed",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "second",
+              "poe_mode": "auto",
+              "port_idx": 2,
+              "speed": 100,
+              "stormctrl_bcast_rate": 100,
+              "stormctrl_mcast_rate": 200,
+              "stormctrl_type": "rate",
+              "stormctrl_ucast_rate": 300
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3,
+              "stormctrl_bcast_rate": 0,
+              "stormctrl_mcast_rate": 0,
+              "stormctrl_ucast_rate": 0
+            },
+            {
+              "aggregate_members": [
+                5
+              ],
+              "mirror_port_idx": 7,
+              "name": "mirror",
+              "op_mode": "routed_aggregate",
+              "poe_mode": "auto",
+              "port_idx": 5
+            },
+            {
+              "autoneg": false,
+              "isolation": true,
+              "port_idx": 6
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "no aggregate member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "aggregate_members": [],
+              "future_key": "kept",
+              "name": "uplink",
+              "op_mode": "routed",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "second",
+              "poe_mode": "auto",
+              "port_idx": 2,
+              "speed": 100,
+              "stormctrl_bcast_rate": 100,
+              "stormctrl_mcast_rate": 200,
+              "stormctrl_type": "rate",
+              "stormctrl_ucast_rate": 300
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3,
+              "stormctrl_bcast_rate": 0,
+              "stormctrl_mcast_rate": 0,
+              "stormctrl_ucast_rate": 0
+            },
+            {
+              "aggregate_members": [
+                5
+              ],
+              "mirror_port_idx": 7,
+              "name": "mirror",
+              "op_mode": "routed_aggregate",
+              "poe_mode": "auto",
+              "port_idx": 5
+            },
+            {
+              "autoneg": false,
+              "isolation": true,
+              "port_idx": 6
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "mac": "00:15:6d:00:00:03",
+          "mesh_sta_vap_enabled": false,
+          "outlet_overrides": [],
+          "switch_vlan_enabled": false,
+          "type": "usw",
+          "x_baresip_password": ""
+        }
+      }
+    ]
+  }
+]
