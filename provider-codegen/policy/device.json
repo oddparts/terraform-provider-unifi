@@ -1131,7 +1131,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Minimum RSSI value. From -90 to -67."
+            "description": "Minimum RSSI value. From -90 to -67. Not sent while `min_rssi_enabled` is `false`."
           },
           "disposition": "managed",
           "structural_name": "min_rssi",
@@ -1167,7 +1167,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Sensitivity level. From -90 to -50."
+            "description": "Sensitivity level. From -90 to -50. Not sent while `sens_level_enabled` is `false`."
           },
           "disposition": "managed",
           "structural_name": "sens_level",

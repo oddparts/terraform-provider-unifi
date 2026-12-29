@@ -2147,7 +2147,8 @@ func testAccAPRadio(
 }
 
 // TestAccDeviceFramework_radioTableImport imports an access point and declares
-// one radio as it already is, which must not plan a change to radio_table.
+// one radio as it already is, which must not plan a change to radio_table. A
+// minimum RSSI beside a switch that is off must then apply and settle.
 func TestAccDeviceFramework_radioTableImport(t *testing.T) {
 	mac := os.Getenv(acctestenv.EnvAccAPMAC)
 	if mac == "" {
@@ -2180,6 +2181,10 @@ resource "unifi_device" "test" {
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{radiosUnchanged{}},
 				},
+			},
+			{
+				Config: config(", min_rssi_enabled = false, min_rssi = -78"),
+				Check:  resource.TestCheckResourceAttr("unifi_device.test", "radio_table.0.min_rssi", "-78"),
 			},
 		},
 	})

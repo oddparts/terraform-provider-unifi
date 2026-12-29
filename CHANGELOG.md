@@ -244,6 +244,10 @@ All notable changes to this project will be documented in this file.
 - **Importing a `unifi_device` now reads its `radio_table`.** It came back
   empty, so the next plan wrote every declared radio again. A radio that is
   not declared plans no change.
+- **`min_rssi` and `sens_level` of a `unifi_device` radio no longer fail or
+  disappear without their switch.** With `min_rssi_enabled = false` or
+  `sens_level_enabled = false` the value is not sent and stays in state as
+  configured, where the apply failed. With the switch left out it is now sent.
 - **The plan after importing a `unifi_device` no longer sets
   `allow_adoption` and `forget_on_destroy`.** The import gives them their
   defaults. A destroy straight after an import now forgets the device, as

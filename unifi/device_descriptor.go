@@ -626,11 +626,16 @@ func deviceReconcileRadioTable(
 		updated.VwireEnabled = reconcileBool(pm.VwireEnabled, util.OrZero(apiR.VwireEnabled))
 
 		updated.Ht = reconcileInt64(pm.Ht, apiR.Ht)
-		updated.MinRssi = reconcileInt64(pm.MinRssi, apiR.MinRssi)
+		// A floor whose switch is off was not sent, so it stands as configured.
+		if !switchedOff(pm.MinRssiEnabled) || !known(pm.MinRssi) {
+			updated.MinRssi = reconcileInt64(pm.MinRssi, apiR.MinRssi)
+		}
 		updated.AntennaGain = reconcileInt64(pm.AntennaGain, apiR.AntennaGain)
 		updated.AntennaID = reconcileInt64(pm.AntennaID, apiR.AntennaID)
 		updated.Maxsta = reconcileInt64(pm.Maxsta, apiR.Maxsta)
-		updated.SensLevel = reconcileInt64(pm.SensLevel, apiR.SensLevel)
+		if !switchedOff(pm.SensLevelEnabled) || !known(pm.SensLevel) {
+			updated.SensLevel = reconcileInt64(pm.SensLevel, apiR.SensLevel)
+		}
 
 		// dfs is discarded on write (behavior.json), so a value the practitioner
 		// set must not be overwritten by the controller's own -- that would diff

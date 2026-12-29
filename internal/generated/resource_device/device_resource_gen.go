@@ -428,8 +428,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"min_rssi": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Minimum RSSI value. From -90 to -67.",
-							MarkdownDescription: "Minimum RSSI value. From -90 to -67.",
+							Description:         "Minimum RSSI value. From -90 to -67. Not sent while `min_rssi_enabled` is `false`.",
+							MarkdownDescription: "Minimum RSSI value. From -90 to -67. Not sent while `min_rssi_enabled` is `false`.",
 							Validators: []validator.Int64{
 								int64validator.Between(-90, -67),
 							},
@@ -458,8 +458,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"sens_level": schema.Int64Attribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Sensitivity level. From -90 to -50.",
-							MarkdownDescription: "Sensitivity level. From -90 to -50.",
+							Description:         "Sensitivity level. From -90 to -50. Not sent while `sens_level_enabled` is `false`.",
+							MarkdownDescription: "Sensitivity level. From -90 to -50. Not sent while `sens_level_enabled` is `false`.",
 							Validators: []validator.Int64{
 								int64validator.Between(-90, -50),
 							},

@@ -168,6 +168,8 @@ func deviceDropSwitchMode(
 
 func known(v attr.Value) bool { return !v.IsNull() && !v.IsUnknown() }
 
+func switchedOff(v types.Bool) bool { return known(v) && !v.ValueBool() }
+
 func putString(to *ui.Opt[string], v types.String) {
 	if known(v) {
 		*to = ui.Set(v.ValueString())
@@ -356,16 +358,17 @@ func deviceRadioPatch(m radioTableModel) (ui.DeviceRadioTablePatch, diag.Diagnos
 	return p, sanitizeRadioForUpdate(m.Radio.ValueString(), &p)
 }
 
-// sanitizeRadioForUpdate drops values a gateway refuses the whole write over.
+// sanitizeRadioForUpdate drops values a gateway refuses the whole write over,
+// and a floor whose switch is turned off.
 func sanitizeRadioForUpdate(radioName string, p *ui.DeviceRadioTablePatch) diag.Diagnostics {
 	var diags diag.Diagnostics
-	keep := func(field string, member *ui.Opt[int64], enabled bool, lo, hi int64) {
+	keep := func(field string, member *ui.Opt[int64], off bool, lo, hi int64) {
 		v, set := member.Get()
-		if !set || enabled && v >= lo && v <= hi {
+		if !set || !off && v >= lo && v <= hi {
 			return
 		}
 		*member = ui.Opt[int64]{}
-		if enabled {
+		if !off {
 			diags.AddWarning(
 				"Radio field out of range -- not applied",
 				fmt.Sprintf(
@@ -378,11 +381,11 @@ func sanitizeRadioForUpdate(radioName string, p *ui.DeviceRadioTablePatch) diag.
 			)
 		}
 	}
-	minRssi, _ := p.MinRssiEnabled.Get()
-	sensLevel, _ := p.SensLevelEnabled.Get()
-	keep("min_rssi", &p.MinRssi, minRssi, -90, -67)
-	keep("maxsta", &p.Maxsta, true, 1, 200)
-	keep("sens_level", &p.SensLevel, sensLevel, -90, -50)
+	minRssi, minRssiSet := p.MinRssiEnabled.Get()
+	sensLevel, sensLevelSet := p.SensLevelEnabled.Get()
+	keep("min_rssi", &p.MinRssi, minRssiSet && !minRssi, -90, -67)
+	keep("maxsta", &p.Maxsta, false, 1, 200)
+	keep("sens_level", &p.SensLevel, sensLevelSet && !sensLevel, -90, -50)
 	return diags
 }
 

@@ -265,10 +265,6 @@ func deviceRadioSteps() []wireStep {
 	}
 }
 
-const (
-	deviceFloorWithoutUse = "a min_rssi or sens_level beside its switch turned off is never sent"
-)
-
 func deviceScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
 		"device":             {steps: deviceSteps()},
@@ -379,10 +375,11 @@ func TestDeviceRadioTraps(t *testing.T) {
 	traps := map[string]wireTrap{
 		"width 1": {"", narrow(1)}, "width 2": {"", narrow(2)},
 		"width 4": {"", narrow(4)}, "width 8": {"", narrow(8)},
-		"min_rssi of a radio with it off": {deviceFloorWithoutUse, pair(deviceWith(nil), deviceRadios(map[string]any{
+		"min_rssi of a radio with it off": {"", pair(deviceWith(nil), deviceRadios(map[string]any{
 			"name": "wifi0", "min_rssi_enabled": false, "min_rssi": -75,
 		}))},
-		"sens_level of a radio with it off": {deviceFloorWithoutUse, pair(deviceWith(nil), deviceRadios(map[string]any{
+		"min_rssi without its switch": {"", pair(deviceWith(nil), deviceRadios(map[string]any{"name": "wifi0", "min_rssi": -75}))},
+		"sens_level of a radio with it off": {"", pair(deviceWith(nil), deviceRadios(map[string]any{
 			"name": "wifi0", "sens_level_enabled": false, "sens_level": -80,
 		}))},
 		"dfs the controller overrules": {"", pair(deviceWith(nil), deviceRadios(map[string]any{"name": "wifi1", "dfs": false}))},

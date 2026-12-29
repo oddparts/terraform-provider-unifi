@@ -218,11 +218,11 @@ Optional:
 - `ht` (Number) Channel width (20, 40, 80, 160).
 - `loadbalance_enabled` (Boolean) Enable load balancing.
 - `maxsta` (Number) Maximum number of stations. From 1 to 200.
-- `min_rssi` (Number) Minimum RSSI value. From -90 to -67.
+- `min_rssi` (Number) Minimum RSSI value. From -90 to -67. Not sent while `min_rssi_enabled` is `false`.
 - `min_rssi_enabled` (Boolean) Enable minimum RSSI.
 - `name` (String) Name of the radio the entry is for, such as `wifi0`. Every entry needs one, and each radio can have only one entry.
 - `radio` (String) Radio band (ng, na, ad, 6e).
-- `sens_level` (Number) Sensitivity level. From -90 to -50.
+- `sens_level` (Number) Sensitivity level. From -90 to -50. Not sent while `sens_level_enabled` is `false`.
 - `sens_level_enabled` (Boolean) Enable sensitivity level.
 - `tx_power` (String) Transmit power or 'auto'.
 - `tx_power_mode` (String) Transmit power mode (auto, medium, high, low, custom).

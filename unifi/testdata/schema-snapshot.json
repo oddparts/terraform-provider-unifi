@@ -2332,7 +2332,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Minimum RSSI value. From -90 to -67.",
+          "description": "Minimum RSSI value. From -90 to -67. Not sent while `min_rssi_enabled` is `false`.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between -90 and -67"
@@ -2370,7 +2370,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "Sensitivity level. From -90 to -50.",
+          "description": "Sensitivity level. From -90 to -50. Not sent while `sens_level_enabled` is `false`.",
           "description_kind": "plain",
           "validators": [
             "int64validator.betweenValidator: value must be between -90 and -50"
