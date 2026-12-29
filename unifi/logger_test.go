@@ -3,12 +3,16 @@ package unifi
 import (
 	"bytes"
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-log/tflogtest"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 func TestNewLogger(t *testing.T) {
@@ -430,5 +434,26 @@ func Test_convertToFields(t *testing.T) {
 				t.Errorf("convertToFields() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// The SDK takes any logger and drops one it does not recognise, so only the
+// output shows that the provider's still receives its request log.
+func TestNewLogger_ReceivesSDKRequestLog(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"meta":{"rc":"ok","server_version":"11.1.61"}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	var buf bytes.Buffer
+	ctx := tflogtest.RootLogger(context.Background(), &buf)
+	_, err := ui.New(ctx, &ui.Config{BaseURL: server.URL, APIKey: "secret-key", Logger: NewLogger(ctx)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := buf.String(); !strings.Contains(got, "performing request") || strings.Contains(got, "secret-key") {
+		t.Errorf("log = %q, want the SDK's request entries and no API key", got)
 	}
 }
