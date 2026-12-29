@@ -24,7 +24,7 @@ import (
 // AST, so it cannot see a list resource defined in the package but never
 // registered with the provider.
 
-// canonicalListShape is the shape twenty-two surfaces share: one optional site
+// canonicalListShape is the shape most surfaces share: one optional site
 // string, and a filter block whose members are two required strings.
 const canonicalListShape = "attributes[site:string:optional] " +
 	"blocks[filter:list_nested[name:string:required value:string:required]]"
@@ -49,8 +49,8 @@ func TestListResourceConfigSchemasAreUniform(t *testing.T) {
 	ctx := context.Background()
 	shapes := listConfigShapes(ctx, t)
 
-	if len(shapes) != 32 {
-		t.Fatalf("the provider registers %d list resources, want 32 — a surface was added "+
+	if len(shapes) != 36 {
+		t.Fatalf("the provider registers %d list resources, want 36 — a surface was added "+
 			"or removed, so this count, the outlier table below and the golden inventory "+
 			"in testdata/list_resource_schemas.txt all describe a provider that no longer "+
 			"exists", len(shapes))
@@ -84,8 +84,8 @@ func TestListResourceConfigSchemasAreUniform(t *testing.T) {
 			name, canonicalListShape, shape)
 	}
 
-	if canonical != 29 {
-		t.Errorf("%d surfaces match the canonical shape, want 29 — the uniformity that "+
+	if canonical != 33 {
+		t.Errorf("%d surfaces match the canonical shape, want 33 — the uniformity that "+
 			"justified a straight-line emitter over a general templating layer has changed",
 			canonical)
 	}

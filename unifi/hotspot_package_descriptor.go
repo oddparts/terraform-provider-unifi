@@ -1,12 +1,14 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_hotspot_package "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_hotspot_package"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -88,6 +90,18 @@ func hotspotPackageKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
 		Resource: resource_hotspot_package.HotspotPackageResourceSchema,
 		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+	}
+}
+
+func hotspotPackageKitList() resourcekit.ListSpec[ui.HotspotPackage] {
+	return resourcekit.ListSpec[ui.HotspotPackage]{
+		ConfigSchema: resourcekit.ListSchema("hotspot packages", []string{"name"}),
+		DisplayName: func(s *ui.HotspotPackage) string {
+			return cmp.Or(util.OrZero(s.Name), s.ID)
+		},
+		Filters: map[string]func(*ui.HotspotPackage) string{
+			"name": func(s *ui.HotspotPackage) string { return util.OrZero(s.Name) },
+		},
 	}
 }
 

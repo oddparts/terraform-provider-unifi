@@ -411,5 +411,9 @@ func (p *unifiProvider) ListResources(context.Context) []func() list.ListResourc
 		NewDeviceListResource,
 		NewFirewallPolicyListResource,
 		NewFirewallPolicyOrderListResource,
+		NewNatListResource,
+		NewContentFilteringListResource,
+		NewOspfRouterListResource,
+		NewHotspotPackageListResource,
 	}
 }

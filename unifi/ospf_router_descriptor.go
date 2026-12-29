@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"strconv"
@@ -260,6 +261,20 @@ func ospfUpgradeInterfaceNumbersV0(state map[string]any) {
 			}
 			object[key] = json.Number(strconv.FormatInt(n, 10))
 		}
+	}
+}
+
+func ospfRouterKitList() resourcekit.ListSpec[ui.OSPFRouter] {
+	return resourcekit.ListSpec[ui.OSPFRouter]{
+		ConfigSchema: resourcekit.ListSchema("OSPF routers", []string{"router_id", "device_mac", "enabled"}),
+		DisplayName: func(s *ui.OSPFRouter) string {
+			return cmp.Or(util.OrZero(s.RouterID), s.ID)
+		},
+		Filters: map[string]func(*ui.OSPFRouter) string{
+			"router_id":  func(s *ui.OSPFRouter) string { return util.OrZero(s.RouterID) },
+			"device_mac": func(s *ui.OSPFRouter) string { return util.OrZero(s.DeviceMAC) },
+			"enabled":    func(s *ui.OSPFRouter) string { return strconv.FormatBool(util.OrZero(s.Enabled)) },
+		},
 	}
 }
 

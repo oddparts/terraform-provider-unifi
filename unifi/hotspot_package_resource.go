@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -16,18 +17,24 @@ var (
 	_ resource.Resource                = &hotspotPackageKitResource{}
 	_ resource.ResourceWithImportState = &hotspotPackageKitResource{}
 	_ resource.ResourceWithIdentity    = &hotspotPackageKitResource{}
+	_ list.ListResource                = &hotspotPackageKitResource{}
+	_ list.ListResourceWithConfigure   = &hotspotPackageKitResource{}
 )
 
 func newHotspotPackageKitResource() *hotspotPackageKitResource {
 	r := &hotspotPackageKitResource{}
 	r.Spec = hotspotPackageKitSpec()
 	r.SchemaSpec = hotspotPackageKitSchema()
+	r.ListSurface = hotspotPackageKitList()
 	return r
 }
 
 // NewHotspotPackageResource is the provider registration entry point for
 // unifi_hotspot_package.
 func NewHotspotPackageResource() resource.Resource { return newHotspotPackageKitResource() }
+
+// NewHotspotPackageListResource lists unifi_hotspot_package objects.
+func NewHotspotPackageListResource() list.ListResource { return newHotspotPackageKitResource() }
 
 func (r *hotspotPackageKitResource) Configure(
 	_ context.Context,

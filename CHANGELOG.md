@@ -18,6 +18,9 @@ All notable changes to this project will be documented in this file.
   `unifi_wan` and `unifi_vpn_server`** look up an existing object by ID or
   name (also by `mac` for a device and `networkgroup` for a WAN). Passphrases,
   keys and passwords are not returned.
+- **List resources for `unifi_nat`, `unifi_content_filtering`,
+  `unifi_ospf_router` and `unifi_hotspot_package`**, so `terraform query` can
+  find existing ones to import.
 
 ### 🔄 Changed
 

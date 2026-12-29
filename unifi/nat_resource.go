@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
@@ -18,17 +19,23 @@ var (
 	_ resource.Resource                = &natKitResource{}
 	_ resource.ResourceWithImportState = &natKitResource{}
 	_ resource.ResourceWithIdentity    = &natKitResource{}
+	_ list.ListResource                = &natKitResource{}
+	_ list.ListResourceWithConfigure   = &natKitResource{}
 )
 
 func newNatKitResource() *natKitResource {
 	r := &natKitResource{}
 	r.Spec = natKitSpec()
 	r.SchemaSpec = natKitSchema()
+	r.ListSurface = natKitList()
 	return r
 }
 
 // NewNatResource is the provider registration entry point for unifi_nat.
 func NewNatResource() resource.Resource { return newNatKitResource() }
+
+// NewNatListResource lists unifi_nat objects.
+func NewNatListResource() list.ListResource { return newNatKitResource() }
 
 // natFilterModel is the shape of both source_filter and destination_filter,
 // which the SDK carries as two identical-but-distinct structs. The

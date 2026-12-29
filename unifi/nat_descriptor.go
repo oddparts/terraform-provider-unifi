@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"strconv"
@@ -317,6 +318,20 @@ func natNumberToString(object map[string]any, key string) {
 		return
 	}
 	object[key] = number.String()
+}
+
+func natKitList() resourcekit.ListSpec[ui.Nat] {
+	return resourcekit.ListSpec[ui.Nat]{
+		ConfigSchema: resourcekit.ListSchema("NAT rules", []string{"description", "type", "enabled"}),
+		DisplayName: func(s *ui.Nat) string {
+			return cmp.Or(util.OrZero(s.Description), s.ID)
+		},
+		Filters: map[string]func(*ui.Nat) string{
+			"description": func(s *ui.Nat) string { return util.OrZero(s.Description) },
+			"type":        func(s *ui.Nat) string { return util.OrZero(s.Type) },
+			"enabled":     func(s *ui.Nat) string { return strconv.FormatBool(util.OrZero(s.Enabled)) },
+		},
+	}
 }
 
 func natKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Nat] {

@@ -1,7 +1,9 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
+	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -150,6 +152,19 @@ func contentFilteringKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
 		Resource: resource_content_filtering.ContentFilteringResourceSchema,
 		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+	}
+}
+
+func contentFilteringKitList() resourcekit.ListSpec[ui.ContentFiltering] {
+	return resourcekit.ListSpec[ui.ContentFiltering]{
+		ConfigSchema: resourcekit.ListSchema("content filtering rules", []string{"name", "enabled"}),
+		DisplayName: func(s *ui.ContentFiltering) string {
+			return cmp.Or(util.OrZero(s.Name), s.ID)
+		},
+		Filters: map[string]func(*ui.ContentFiltering) string{
+			"name":    func(s *ui.ContentFiltering) string { return util.OrZero(s.Name) },
+			"enabled": func(s *ui.ContentFiltering) string { return strconv.FormatBool(util.OrZero(s.Enabled)) },
+		},
 	}
 }
 

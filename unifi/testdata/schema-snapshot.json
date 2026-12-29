@@ -20862,6 +20862,39 @@
         }
       }
     },
+    "unifi_content_filtering": {
+      "version": 0,
+      "description": "List content filtering rules in a site.",
+      "description_kind": "markdown",
+      "attributes": {
+        "filter": {
+          "kind": "block",
+          "nesting_mode": "list",
+          "description_kind": "plain"
+        },
+        "filter.name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the filter to apply. Supported values are: `name`, `enabled`.",
+          "description_kind": "markdown"
+        },
+        "filter.value": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The value to filter by.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The name of the site to list content filtering rules from.",
+          "description_kind": "markdown"
+        }
+      }
+    },
     "unifi_device": {
       "version": 0,
       "description": "List devices in a site.",
@@ -21258,6 +21291,72 @@
         }
       }
     },
+    "unifi_hotspot_package": {
+      "version": 0,
+      "description": "List hotspot packages in a site.",
+      "description_kind": "markdown",
+      "attributes": {
+        "filter": {
+          "kind": "block",
+          "nesting_mode": "list",
+          "description_kind": "plain"
+        },
+        "filter.name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the filter to apply. Supported values are: `name`.",
+          "description_kind": "markdown"
+        },
+        "filter.value": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The value to filter by.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The name of the site to list hotspot packages from.",
+          "description_kind": "markdown"
+        }
+      }
+    },
+    "unifi_nat": {
+      "version": 0,
+      "description": "List NAT rules in a site.",
+      "description_kind": "markdown",
+      "attributes": {
+        "filter": {
+          "kind": "block",
+          "nesting_mode": "list",
+          "description_kind": "plain"
+        },
+        "filter.name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the filter to apply. Supported values are: `description`, `type`, `enabled`.",
+          "description_kind": "markdown"
+        },
+        "filter.value": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The value to filter by.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The name of the site to list NAT rules from.",
+          "description_kind": "markdown"
+        }
+      }
+    },
     "unifi_network": {
       "version": 0,
       "description": "List networks in a site.",
@@ -21287,6 +21386,39 @@
           "type": "\"string\"",
           "optional": true,
           "description": "The name of the site to list networks from.",
+          "description_kind": "markdown"
+        }
+      }
+    },
+    "unifi_ospf_router": {
+      "version": 0,
+      "description": "List OSPF routers in a site.",
+      "description_kind": "markdown",
+      "attributes": {
+        "filter": {
+          "kind": "block",
+          "nesting_mode": "list",
+          "description_kind": "plain"
+        },
+        "filter.name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the filter to apply. Supported values are: `router_id`, `device_mac`, `enabled`.",
+          "description_kind": "markdown"
+        },
+        "filter.value": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The value to filter by.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The name of the site to list OSPF routers from.",
           "description_kind": "markdown"
         }
       }
