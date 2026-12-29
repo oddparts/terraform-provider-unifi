@@ -1,0 +1,18 @@
+[
+  {
+    "step": "create with MACs",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/apgroups",
+        "body": {
+          "device_macs": [
+            "aa:bb:cc:00:00:01"
+          ],
+          "for_wlanconf": false,
+          "name": "lab"
+        }
+      }
+    ]
+  }
+]

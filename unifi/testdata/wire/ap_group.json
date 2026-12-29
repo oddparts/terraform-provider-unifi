@@ -1,0 +1,109 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/apgroups",
+        "body": {
+          "device_macs": [],
+          "for_wlanconf": false,
+          "name": "lab"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/apgroups/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "device_macs": [],
+          "external_id": "ext-1",
+          "for_wlanconf": false,
+          "future_key": "kept",
+          "name": "lab2"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add MACs in other spellings",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/apgroups/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "device_macs": [
+            "aa:bb:cc:00:00:01",
+            "aa:bb:cc:00:00:02"
+          ],
+          "external_id": "ext-1",
+          "for_wlanconf": false,
+          "future_key": "kept",
+          "name": "lab2"
+        }
+      }
+    ]
+  },
+  {
+    "step": "rename with the MACs unchanged",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/apgroups/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "device_macs": [
+            "aa:bb:cc:00:00:01",
+            "aa:bb:cc:00:00:02"
+          ],
+          "external_id": "ext-1",
+          "for_wlanconf": false,
+          "future_key": "kept",
+          "name": "lab3"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove one MAC",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/apgroups/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "device_macs": [
+            "aa:bb:cc:00:00:02"
+          ],
+          "external_id": "ext-1",
+          "for_wlanconf": false,
+          "future_key": "kept",
+          "name": "lab3"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the set",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/apgroups/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "device_macs": [],
+          "external_id": "ext-1",
+          "for_wlanconf": false,
+          "future_key": "kept",
+          "name": "lab3"
+        }
+      }
+    ]
+  }
+]
