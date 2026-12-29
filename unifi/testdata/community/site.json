@@ -1,0 +1,33 @@
+{
+  "config": "resource \"unifi_site\" \"test\" {\n  description = \"Branch office\"\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "description": "Branch office",
+      "id": "000000000000000000000002",
+      "name": "k3x9q1zt",
+      "timeouts": null
+    },
+    "identity_schema_version": 0,
+    "identity": {
+      "id": "000000000000000000000002"
+    }
+  },
+  "collections": {
+    "/api/s/k3x9q1zt/cmd/sitemgr": [
+      {}
+    ],
+    "/api/self/sites": [
+      {
+        "_id": "000000000000000000000001",
+        "desc": "Default",
+        "name": "default"
+      },
+      {
+        "_id": "000000000000000000000002",
+        "desc": "Branch office",
+        "name": "k3x9q1zt"
+      }
+    ]
+  }
+}

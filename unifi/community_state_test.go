@@ -56,6 +56,9 @@ var communityCases = map[string]communityCase{
 	"bgp": {func() []*wireCollection { return []*wireCollection{bgpWireCollection()} }, map[string]any{
 		"config": "router bgp 64500\n",
 	}},
+	"client": {func() []*wireCollection { return clientSiteCollections("default") }, map[string]any{
+		"mac": "01:23:45:67:89:d1", "name": "printer", "note": "upgrade test",
+	}},
 	"client_qos_rate": {rest("usergroup"), map[string]any{
 		"name": "slow", "qos_rate_max_down": 1200, "qos_rate_max_up": 600,
 	}},
@@ -65,6 +68,10 @@ var communityCases = map[string]communityCase{
 	}},
 	"dns_record": {func() []*wireCollection { return []*wireCollection{dnsRecordCollection()} }, map[string]any{
 		"name": "host.example", "record_type": "A", "value": "10.0.0.1", "ttl": "5m0s",
+	}},
+	"dynamic_dns": {rest("dynamicdns"), map[string]any{ //nolint:misspell // the endpoint
+		"service": "dyndns", "host_name": "home.example.com", "server": "dyndns.example.com",
+		"login": "admin", "password": "correct-horse",
 	}},
 	"firewall_group": {rest("firewallgroup"), map[string]any{
 		"name": "servers", "type": "address-group", "members": []any{"10.0.0.1", "10.0.0.2"},
@@ -126,6 +133,7 @@ var communityCases = map[string]communityCase{
 			"ssh_enabled": true, "ssh_username": "admin", "ssh_password": "correct-horse",
 		},
 	}},
+	"site": {siteCollections, map[string]any{"description": "Branch office"}},
 	"site_to_site_vpn": {func() []*wireCollection { return []*wireCollection{siteToSiteVPNCollection()} }, map[string]any{
 		"name": "branch", "peer_ip": "203.0.113.10", "pre_shared_key": "correct-horse-battery",
 		"remote_subnets": []any{"10.30.0.0/24"},

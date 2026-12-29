@@ -1,0 +1,74 @@
+{
+  "config": "resource \"unifi_client\" \"test\" {\n  mac  = \"01:23:45:67:89:d1\"\n  name = \"printer\"\n  note = \"upgrade test\"\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "allow_existing": true,
+      "blocked": false,
+      "dev_id_override": 0,
+      "display_name": null,
+      "fixed_ap_mac": null,
+      "fixed_ip": "",
+      "fixed_ip_network_id": null,
+      "groups": null,
+      "hostname": null,
+      "id": "000000000000000000000001",
+      "last_ip": null,
+      "local_dns_record": "",
+      "mac": "01:23:45:67:89:d1",
+      "name": "printer",
+      "network_id": null,
+      "note": "upgrade test",
+      "qos_rate": null,
+      "site": "default",
+      "skip_forget_on_destroy": false,
+      "timeouts": null
+    },
+    "identity_schema_version": 0,
+    "identity": {
+      "mac": "01:23:45:67:89:d1"
+    }
+  },
+  "collections": {
+    "/api/s/default/cmd/stamgr": null,
+    "/api/s/default/rest/user": [
+      {
+        "_id": "000000000000000000000001",
+        "fixed_ap_enabled": false,
+        "local_dns_record_enabled": false,
+        "mac": "01:23:45:67:89:d1",
+        "name": "printer",
+        "note": "upgrade test",
+        "use_fixedip": false
+      }
+    ],
+    "/api/s/default/rest/usergroup": [
+      {
+        "_id": "fffffffffffffffffffffff1",
+        "name": "Default",
+        "qos_rate_max_down": -1,
+        "qos_rate_max_up": -1
+      },
+      {
+        "_id": "fffffffffffffffffffffff2",
+        "name": "slow",
+        "qos_rate_max_down": 1000,
+        "qos_rate_max_up": 500
+      }
+    ],
+    "/v2/api/site/default/network-members-groups": [
+      {
+        "_id": "eeeeeeeeeeeeeeeeeeeeeee1",
+        "members": [],
+        "name": "cameras",
+        "type": "CLIENTS"
+      },
+      {
+        "_id": "eeeeeeeeeeeeeeeeeeeeeee2",
+        "members": [],
+        "name": "printers",
+        "type": "CLIENTS"
+      }
+    ]
+  }
+}

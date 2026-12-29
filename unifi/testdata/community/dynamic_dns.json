@@ -1,0 +1,35 @@
+{
+  "config": "resource \"unifi_dynamic_dns\" \"test\" {\n  service   = \"dyndns\"\n  host_name = \"home.example.com\"\n  server    = \"dyndns.example.com\"\n  login     = \"admin\"\n  password  = \"correct-horse\"\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "host_name": "home.example.com",
+      "id": "000000000000000000000001",
+      "interface": "wan",
+      "login": "admin",
+      "password": "correct-horse",
+      "server": "dyndns.example.com",
+      "service": "dyndns",
+      "site": "default",
+      "timeouts": null
+    },
+    "identity_schema_version": 0,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/dynamicdns": [
+      {
+        "_id": "000000000000000000000001",
+        "host_name": "home.example.com",
+        "interface": "wan",
+        "login": "admin",
+        "server": "dyndns.example.com",
+        "service": "dyndns",
+        "x_password": "correct-horse"
+      }
+    ]
+  }
+}
