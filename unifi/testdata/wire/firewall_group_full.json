@@ -1,0 +1,35 @@
+[
+  {
+    "step": "create in another site",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/firewallgroup",
+        "body": {
+          "group_members": [
+            "10.0.0.10"
+          ],
+          "group_type": "address-group",
+          "name": "lab-hosts"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change in another site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/firewallgroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "group_members": [
+            "10.0.0.11"
+          ],
+          "group_type": "address-group",
+          "name": "lab-hosts"
+        }
+      }
+    ]
+  }
+]

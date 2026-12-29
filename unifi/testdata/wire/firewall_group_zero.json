@@ -1,0 +1,15 @@
+[
+  {
+    "step": "create with empty members",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/firewallgroup",
+        "body": {
+          "group_type": "address-group",
+          "name": "lab-hosts"
+        }
+      }
+    ]
+  }
+]

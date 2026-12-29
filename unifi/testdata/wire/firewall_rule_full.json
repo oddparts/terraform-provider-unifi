@@ -1,0 +1,93 @@
+[
+  {
+    "step": "create with every optional attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/firewallrule",
+        "body": {
+          "action": "accept",
+          "dst_address": "10.0.1.0/24",
+          "dst_address_ipv6": "2001:db8:1::/64",
+          "dst_firewallgroup_ids": [
+            "5f0000000000000000000001"
+          ],
+          "dst_networkconf_id": "5f0000000000000000000002",
+          "dst_networkconf_type": "ADDRv4",
+          "dst_port": "443",
+          "enabled": true,
+          "icmp_typename": "echo-request",
+          "icmpv6_typename": "echo-reply",
+          "ipsec": "match-ipsec",
+          "logging": true,
+          "name": "allow-lab",
+          "protocol": "tcp",
+          "protocol_match_excepted": true,
+          "protocol_v6": "udp",
+          "rule_index": 2000,
+          "ruleset": "LAN_IN",
+          "setting_preference": "manual",
+          "src_address": "10.0.2.0/24",
+          "src_address_ipv6": "2001:db8:2::/64",
+          "src_firewallgroup_ids": [
+            "5f0000000000000000000003"
+          ],
+          "src_mac_address": "00:00:5e:00:53:01",
+          "src_networkconf_id": "5f0000000000000000000004",
+          "src_networkconf_type": "ADDRv4",
+          "src_port": "1024-2048",
+          "state_established": true,
+          "state_invalid": true,
+          "state_new": true,
+          "state_related": true
+        }
+      }
+    ]
+  },
+  {
+    "step": "change in another site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/firewallrule/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "accept",
+          "dst_address": "10.0.1.0/24",
+          "dst_address_ipv6": "2001:db8:1::/64",
+          "dst_firewallgroup_ids": [
+            "5f0000000000000000000001"
+          ],
+          "dst_networkconf_id": "5f0000000000000000000002",
+          "dst_networkconf_type": "ADDRv4",
+          "dst_port": "443",
+          "enabled": true,
+          "icmp_typename": "echo-request",
+          "icmpv6_typename": "echo-reply",
+          "ipsec": "match-ipsec",
+          "logging": true,
+          "name": "allow-lab",
+          "protocol": "tcp",
+          "protocol_match_excepted": true,
+          "protocol_v6": "udp",
+          "rule_index": 4000,
+          "ruleset": "LAN_IN",
+          "setting_preference": "manual",
+          "src_address": "10.0.2.0/24",
+          "src_address_ipv6": "2001:db8:2::/64",
+          "src_firewallgroup_ids": [
+            "5f0000000000000000000003"
+          ],
+          "src_mac_address": "00:00:5e:00:53:01",
+          "src_networkconf_id": "5f0000000000000000000004",
+          "src_networkconf_type": "ADDRv4",
+          "src_port": "1024-2048",
+          "state_established": true,
+          "state_invalid": true,
+          "state_new": true,
+          "state_related": true
+        }
+      }
+    ]
+  }
+]

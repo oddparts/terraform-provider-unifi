@@ -1,0 +1,86 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/firewallgroup",
+        "body": {
+          "group_members": [
+            "10.0.0.10"
+          ],
+          "group_type": "address-group",
+          "name": "lab-hosts"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/firewallgroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "group_members": [
+            "10.0.0.10",
+            "10.0.1.0/24"
+          ],
+          "group_type": "address-group",
+          "name": "lab-hosts"
+        }
+      }
+    ]
+  },
+  {
+    "step": "ports",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/firewallgroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "group_members": [
+            "443",
+            "8000-8100"
+          ],
+          "group_type": "port-group",
+          "name": "lab-hosts"
+        }
+      }
+    ]
+  },
+  {
+    "step": "IPv6 addresses",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/firewallgroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "group_members": [
+            "2001:db8::10"
+          ],
+          "group_type": "ipv6-address-group",
+          "name": "lab-hosts"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/firewallgroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "group_members": [],
+          "group_type": "address-group",
+          "name": "lab-hosts"
+        }
+      }
+    ]
+  }
+]

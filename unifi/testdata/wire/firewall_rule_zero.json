@@ -1,0 +1,34 @@
+[
+  {
+    "step": "create with every zero, false and empty set",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/firewallrule",
+        "body": {
+          "action": "accept",
+          "dst_networkconf_id": "",
+          "dst_networkconf_type": "NETv4",
+          "enabled": false,
+          "icmp_typename": "",
+          "icmpv6_typename": "",
+          "ipsec": "",
+          "logging": false,
+          "name": "allow-lab",
+          "protocol": "",
+          "protocol_match_excepted": false,
+          "protocol_v6": "",
+          "rule_index": 2000,
+          "ruleset": "LAN_IN",
+          "src_mac_address": "",
+          "src_networkconf_id": "",
+          "src_networkconf_type": "NETv4",
+          "state_established": false,
+          "state_invalid": false,
+          "state_new": false,
+          "state_related": false
+        }
+      }
+    ]
+  }
+]
