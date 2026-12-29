@@ -177,6 +177,27 @@ func TestWLANDroppedWriteIsReported(t *testing.T) {
 	r.requireAttr(t, "hide_ssid", false)
 }
 
+// On create an error would taint the WLAN, and the next apply would replace a
+// working network.
+func TestWLANDroppedOnCreateWarns(t *testing.T) {
+	col := wlanCollection()
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	col.store = func(body map[string]any) { delete(body, "hide_ssid") }
+	set := merged(wlanBase(), map[string]any{"passphrase": "correct-horse", "hide_ssid": true})
+
+	diags, inconsistent := r.tryApply(t, r.config(t, set))
+	requireNoProtoErrors(t, "ApplyResourceChange", diags)
+	if len(inconsistent) != 0 {
+		t.Errorf("core would refuse the new state: %v", inconsistent)
+	}
+	if len(diags) != 1 || !strings.Contains(diags[0].Detail, "hide_ssid") {
+		t.Errorf("diagnostics = %v, want one warning naming hide_ssid", diags)
+	}
+	r.refresh(t)
+	r.requireAttr(t, "hide_ssid", false)
+}
+
 // viewOnlyWLAN is what Network 11 leaves out for a view-only login. It shows
 // an unset mac_filter policy as "", as it does to everyone.
 func viewOnlyWLAN(doc map[string]any) {

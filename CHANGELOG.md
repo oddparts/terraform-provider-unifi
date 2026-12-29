@@ -13,12 +13,12 @@ All notable changes to this project will be documented in this file.
 - **A redirect to another host name, or from https to http, is now refused**,
   because it would carry the API key or password there. Set `api_url` to the
   address the controller redirects to.
-- **`unifi_wlan` and `unifi_dns_record` now fail an apply when the
+- **`unifi_wlan` and `unifi_dns_record` now fail an update when the
   controller accepts a configured value and stores something else.** The
   apply used to report success with the configured value in state, and the
   next plan proposed it again. The error names the attribute, and state
-  holds what the controller stored. After a create, Terraform marks such an
-  object tainted and plans to replace it; `terraform untaint` keeps it.
+  holds what the controller stored. When the object is being created this is
+  a warning, so that Terraform does not plan to replace it.
 
 ### 🔒 Fixed
 

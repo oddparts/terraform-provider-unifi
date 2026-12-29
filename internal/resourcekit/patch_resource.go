@@ -91,7 +91,8 @@ func (r *Resource[M, S]) updatePatched(
 
 // finish turns the answer to a write into state. State holds what the
 // controller reported; a value the practitioner wrote and the controller did
-// not keep is an error naming the attribute.
+// not keep is an error naming the attribute. On create it is a warning, as an
+// error would taint the new object and have the next apply replace it.
 func (r *Resource[M, S]) finish(
 	ctx context.Context, w written[M, S], state *tfsdk.State,
 ) (*M, diag.Diagnostics) {
@@ -111,11 +112,20 @@ func (r *Resource[M, S]) finish(
 	if diags.HasError() || len(dropped) == 0 {
 		return model, diags
 	}
-	diags.AddError(r.Spec.Subject+" Not Stored As Configured",
-		"The controller accepted the write but did not keep the configured value of: "+
-			strings.Join(dropped, ", ")+". State holds what the controller reports instead. "+
-			"The controller may not support this value on this site or device, or another "+
-			"setting may override it.")
+	const summary = " Not Stored As Configured"
+	detail := "The controller accepted the write but did not keep the configured value of: " +
+		strings.Join(dropped, ", ") + ". The controller may not support this value on this " +
+		"site or device, or another setting may override it."
+	if w.prior.IsNull() {
+		for _, at := range Unmet(w.plan.Raw, state.Raw) {
+			// Core insists on the planned value until the next refresh.
+			planned, _ := valueAt(w.plan.Raw, at)
+			state.Raw = replaceAt(state.Raw, at, planned)
+		}
+		diags.AddWarning(r.Spec.Subject+summary, detail+" The next plan will propose it again.")
+		return model, diags
+	}
+	diags.AddError(r.Spec.Subject+summary, detail+" State holds what the controller reports instead.")
 	return model, diags
 }
 
