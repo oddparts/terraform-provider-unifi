@@ -313,9 +313,9 @@ type genField struct {
 // optType is the patch member's type per kind.
 func optType(kind string) string {
 	switch kind {
-	case "BoolField", "BoolPtrField":
+	case "BoolField", "BoolValueField":
 		return "Opt[bool]"
-	case "Int64Field", "Int64PtrField":
+	case "Int64PtrField":
 		return "Opt[int64]"
 	case "StringListField", "StringSetField":
 		return "OptSlice[string]"
@@ -338,11 +338,10 @@ type conditionalOmit struct {
 // the emitted closure to it, so a struct whose field is anything else fails
 // the build instead of masking a type change.
 var sdkValueType = map[string]string{
-	"StringField":     "*string",
+	"StringField":     "**string",
 	"StringPtrField":  "**string",
-	"BoolField":       "*bool",
-	"BoolPtrField":    "**bool",
-	"Int64Field":      "*int64",
+	"BoolField":       "**bool",
+	"BoolValueField":  "*bool",
 	"Int64PtrField":   "**int64",
 	"StringListField": "*[]string",
 	"StringSetField":  "*[]string",
@@ -354,36 +353,39 @@ var modelValueType = map[string]string{
 	"StringField":     "*types.String",
 	"StringPtrField":  "*types.String",
 	"BoolField":       "*types.Bool",
-	"BoolPtrField":    "*types.Bool",
-	"Int64Field":      "*types.Int64",
+	"BoolValueField":  "*types.Bool",
 	"Int64PtrField":   "*types.Int64",
 	"StringListField": "*types.List",
 	"StringSetField":  "*types.Set",
 	"Int64ListField":  "*types.List",
 }
 
-// deriveKind names the field kind the mapping's type pair and the SDK
-// field's pointer-ness imply, or "" where the pair needs judgment (custom
-// types, durations, nested objects) and the hand descriptor owns the wire.
-func deriveKind(f mappingField, pointer bool) string {
-	switch {
-	case f.StructuralType == "string" && f.TerraformType == "string" && !pointer:
+// networkStruct is the SDK struct whose descriptors leave "" off the wire and
+// read it as null: the controller refuses it for an address or an enum.
+const networkStruct = "Network"
+
+// deriveKind names the field kind the mapping's type pair implies, or "" where
+// the pair needs judgment (custom types, durations, nested objects) and the
+// hand descriptor owns the wire.
+func deriveKind(f mappingField, structName string, pointer bool) string {
+	switch f.StructuralType + "/" + f.TerraformType {
+	case "string/string":
+		if structName == networkStruct {
+			return "StringPtrField"
+		}
 		return "StringField"
-	case f.StructuralType == "string" && f.TerraformType == "string" && pointer:
-		return "StringPtrField"
-	case f.StructuralType == "bool" && f.TerraformType == "bool" && !pointer:
+	case "bool/bool":
+		if !pointer {
+			return "BoolValueField"
+		}
 		return "BoolField"
-	case f.StructuralType == "bool" && f.TerraformType == "bool" && pointer:
-		return "BoolPtrField"
-	case f.StructuralType == "int64" && f.TerraformType == "int64" && !pointer:
-		return "Int64Field"
-	case f.StructuralType == "int64" && f.TerraformType == "int64" && pointer:
+	case "int64/int64":
 		return "Int64PtrField"
-	case f.StructuralType == "array<string>" && f.TerraformType == "list" && !pointer:
+	case "array<string>/list":
 		return "StringListField"
-	case f.StructuralType == "array<string>" && f.TerraformType == "set" && !pointer:
+	case "array<string>/set":
 		return "StringSetField"
-	case f.StructuralType == "array<int64>" && f.TerraformType == "list" && !pointer:
+	case "array<int64>/list":
 		return "Int64ListField"
 	}
 	return ""
@@ -394,6 +396,7 @@ func deriveKind(f mappingField, pointer bool) string {
 func deriveFields(
 	built schema.Schema,
 	doc *mapping,
+	structName string,
 	members map[string]sdkshape.Member,
 	patterns map[string]string,
 	hand handFacts,
@@ -435,7 +438,7 @@ func deriveFields(
 		if !plainTyped(attribute) {
 			continue // a custom type wants a StringLike kind and its constructor
 		}
-		kind := deriveKind(f, member.Pointer)
+		kind := deriveKind(f, structName, member.Pointer)
 		if kind == "" {
 			continue
 		}
@@ -449,7 +452,7 @@ func deriveFields(
 			Clears:   attribute.IsOptional() && !attribute.IsComputed(),
 		}
 		switch kind {
-		case "BoolField", "BoolPtrField":
+		case "BoolField", "BoolValueField":
 			// No elision claim; a false is a value. See the kinds' own doc.
 		case "StringPtrField":
 			// No elision claim: nil and "" both read back as null. See

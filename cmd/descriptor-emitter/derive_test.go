@@ -11,23 +11,24 @@ import (
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/sdkshape"
 )
 
-func TestDeriveKindCoversPointerScalars(t *testing.T) {
+func TestDeriveKindCoversScalars(t *testing.T) {
 	tests := []struct {
-		structural, terraform string
-		pointer               bool
-		want                  string
+		structural, terraform, structName string
+		pointer                           bool
+		want                              string
 	}{
-		{"string", "string", false, "StringField"},
-		{"string", "string", true, "StringPtrField"},
-		{"bool", "bool", true, "BoolPtrField"},
-		{"int64", "int64", true, "Int64PtrField"},
-		{"object", "single_nested", true, ""},
+		{"string", "string", "DNSRecord", true, "StringField"},
+		{"string", "string", "Network", true, "StringPtrField"},
+		{"bool", "bool", "Network", true, "BoolField"},
+		{"bool", "bool", "Network", false, "BoolValueField"},
+		{"int64", "int64", "DNSRecord", true, "Int64PtrField"},
+		{"object", "single_nested", "DNSRecord", true, ""},
 	}
 	for _, test := range tests {
 		f := mappingField{StructuralType: test.structural, TerraformType: test.terraform}
-		if got := deriveKind(f, test.pointer); got != test.want {
-			t.Errorf("deriveKind(%s/%s, pointer %v) = %q, want %q",
-				test.structural, test.terraform, test.pointer, got, test.want)
+		if got := deriveKind(f, test.structName, test.pointer); got != test.want {
+			t.Errorf("deriveKind(%s/%s, %s) = %q, want %q",
+				test.structural, test.terraform, test.structName, got, test.want)
 		}
 	}
 }
@@ -35,7 +36,7 @@ func TestDeriveKindCoversPointerScalars(t *testing.T) {
 func TestRenderBranchSetsEachWireFromThePolicy(t *testing.T) {
 	members := map[string]sdkshape.Member{
 		"purpose":  {GoName: "Purpose", String: true},
-		"vpn_type": {GoName: "VPNType", Pointer: true, String: true},
+		"vpn_type": {GoName: "VPNType", String: true},
 		"enabled":  {GoName: "Enabled"},
 	}
 	doc := &mapping{Branch: map[string]string{"vpn_type": "wireguard-client", "purpose": "vpn-client"}}
@@ -44,7 +45,7 @@ func TestRenderBranchSetsEachWireFromThePolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`s.Purpose = "vpn-client"`,
+		`s.Purpose = new("vpn-client")`,
 		`s.VPNType = new("wireguard-client")`,
 	} {
 		if !strings.Contains(b.String(), want) {

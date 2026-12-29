@@ -48,13 +48,10 @@ func {{.Stem}}KitList() resourcekit.ListSpec[{{.SDK}}] {
 	return resourcekit.ListSpec[{{.SDK}}]{
 		ConfigSchema: resourcekit.ListSchema("{{.ListSubject}}", []string{"name"}),
 		DisplayName: func(s *{{.SDK}}) string {
-			if s.Name != "" {
-				return s.Name
-			}
-			return s.ID
+			return cmp.Or(util.OrZero(s.Name), s.ID)
 		},
 		Filters: map[string]func(*{{.SDK}}) string{
-			"name": func(s *{{.SDK}}) string { return s.Name },
+			"name": func(s *{{.SDK}}) string { return util.OrZero(s.Name) },
 		},
 	}
 }
@@ -117,7 +114,9 @@ func renderCRUD(
 	}
 
 	pascal := camelNaive(s.name)
+	imports["cmp"] = "cmp"
 	imports["context"] = "context"
+	imports["github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"] = "util"
 	imports[goUnifiPackage] = "ui"
 	imports["github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"] = "timeouts"
 	schemaPackage := "resource_" + s.name

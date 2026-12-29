@@ -9,7 +9,6 @@ import (
 	"reflect"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -136,7 +135,7 @@ func render(
 		return nil, fmt.Errorf("the SDK has no struct %s", sdkLookup)
 	}
 	built := s.built(ctx)
-	fields, err := deriveFields(built, doc, members, patterns, hand)
+	fields, err := deriveFields(built, doc, structName, members, patterns, hand)
 	if err != nil {
 		return nil, err
 	}
@@ -329,12 +328,7 @@ func renderBranch(b *bytes.Buffer, s surface, doc *mapping, members map[string]s
 		if !member.String {
 			return fmt.Errorf("%s: branch wire %q is not a string field of %s", s.name, wire, sdkType)
 		}
-		value := strconv.Quote(doc.Branch[wire])
-		if member.Pointer {
-			fmt.Fprintf(b, "\ts.%s = new(%s)\n", member.GoName, value)
-			continue
-		}
-		fmt.Fprintf(b, "\ts.%s = %s\n", member.GoName, value)
+		fmt.Fprintf(b, "\ts.%s = new(%q)\n", member.GoName, doc.Branch[wire])
 	}
 	fmt.Fprintf(b, "}\n")
 	return nil
