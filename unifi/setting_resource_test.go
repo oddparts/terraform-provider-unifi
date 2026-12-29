@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"fmt"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -11,7 +12,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
+	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
 	"oddparts.dev/terraform-provider-unifi/internal/livetest"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
@@ -436,15 +439,58 @@ func TestAccSettingResource_doh(t *testing.T) {
 	})
 }
 
+// testAccGatewaySite gives a site a gateway for one test and returns its name.
+// On Network 10.6 adopting one switches the site's zone-based firewall off, so
+// the gateway gets its own site. Network 11 refuses its API key on a new site.
+func testAccGatewaySite(t *testing.T) string {
+	t.Helper()
+	mac := os.Getenv(acctestenv.EnvAccGatewayMAC)
+	if mac == "" {
+		t.Skipf("%s not set; the lane has no gateway that answers", acctestenv.EnvAccGatewayMAC)
+	}
+	preCheck(t)
+	ctx := t.Context()
+	client, err := testAccRawClient(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanup, site := context.WithoutCancel(ctx), testAccDeviceSite()
+	if resourcekit.ControllerMajor(os.Getenv(livetest.ControllerVersionEnv)) < 11 {
+		sites, err := client.CreateSite(ctx, "tfacc-gateway-site")
+		if err != nil || len(sites) == 0 {
+			t.Fatalf("create a site for the gateway: %v", err)
+		}
+		site = util.OrZero(sites[0].Name)
+		t.Cleanup(func() {
+			if _, err := client.DeleteSite(cleanup, sites[0].ID); err != nil {
+				t.Errorf("delete the gateway's site: %v", err)
+			}
+		})
+	}
+	if err := client.AdoptDeviceWithRetry(ctx, site, mac); err != nil {
+		t.Fatalf("adopt the gateway: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := client.ForgetDevice(cleanup, site, mac); err != nil {
+			t.Errorf("forget the gateway: %v", err)
+		}
+	})
+	if _, err := client.WaitForDeviceConnected(ctx, site, mac); err != nil {
+		t.Fatalf("connect the gateway: %v", err)
+	}
+	return site
+}
+
+// The controller takes custom DoH servers only with an adopted gateway that
+// reports support for them.
 func TestAccSettingResource_dohCustomServers(t *testing.T) {
+	site := testAccGatewaySite(t)
 	resource.Test(t, resource.TestCase{
-		PreCheck: func() { preCheck(t) },
-		// Needs a gateway that reports DNS Shield support.
-		ErrorCheck:               skipOnRefusal(t, "app.err.DohCustomServersUnsupported"),
+		PreCheck:                 func() { preCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccSettingConfig_dohCustomServers(),
+				Config: testAccSettingConfig_dohCustomServers(site),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(
 						"unifi_setting.test",
@@ -592,9 +638,10 @@ resource "unifi_setting" "test" {
 `
 }
 
-func testAccSettingConfig_dohCustomServers() string {
-	return `
+func testAccSettingConfig_dohCustomServers(site string) string {
+	return fmt.Sprintf(`
 resource "unifi_setting" "test" {
+  site = %q
   doh = {
     state = "custom"
     custom_servers = [{
@@ -604,7 +651,7 @@ resource "unifi_setting" "test" {
     }]
   }
 }
-`
+`, site)
 }
 
 func testAccSettingConfig_ips() string {
