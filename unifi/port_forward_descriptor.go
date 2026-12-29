@@ -202,7 +202,7 @@ func portForwardKitSpec() resourcekit.Spec[portForwardKitModel, ui.PortForward] 
 					}
 					return types.ObjectValueFrom(ctx, portForwardDestinationIpsAttrTypes, value)
 				},
-			}, func(p *ui.PortForwardPatch) *ui.OptSlice[ui.PortForwardDestinationIPs] { return &p.DestinationIPs }),
+			}, func(p *ui.PortForwardPatch) *ui.OptSlice[ui.PortForwardDestinationIPs] { return &p.DestinationIPs }, resourcekit.ClearZero),
 		}),
 		Patch: portForwardPatchBackend(nil),
 	}

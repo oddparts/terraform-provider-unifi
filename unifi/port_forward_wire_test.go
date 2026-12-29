@@ -109,9 +109,9 @@ func TestPortForwardDefaultSourceReadsAsNoBlock(t *testing.T) {
 }
 
 func TestPortForwardRemovedBlockIsCleared(t *testing.T) {
-	for _, block := range []string{"wan", "forward", "source_limiting", "destination_ips", "name"} {
+	for _, block := range []string{"wan", "forward", "source_limiting", "name"} {
 		t.Run(block, func(t *testing.T) {
-			t.Skip("known: the controller refuses an empty string for these, and clearing destination_ips is not measured; the apply reports it")
+			t.Skip("known: the controller refuses an empty string for these; the apply reports it")
 			_, _, r := portForwardStored(t)
 			config := portForwardFull()
 			delete(config, block)
@@ -119,6 +119,17 @@ func TestPortForwardRemovedBlockIsCleared(t *testing.T) {
 			r.requireNoChanges(t, config)
 		})
 	}
+}
+
+func TestPortForwardRemovedDestinationListIsCleared(t *testing.T) {
+	col, _, r := portForwardStored(t)
+	config := portForwardFull()
+	delete(config, "destination_ips")
+	r.apply(t, config)
+	if got, ok := col.docs[0]["destination_ips"].([]any); !ok || len(got) > 0 {
+		t.Errorf("destination_ips = %v after removing it, want []", col.docs[0]["destination_ips"])
+	}
+	r.requireNoChanges(t, config)
 }
 
 // Going back from a firewall group to an address leaves the group out of the
