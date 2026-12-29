@@ -676,7 +676,8 @@ func requireWire(t *testing.T, name string, c *wireController, r *wireResource, 
 			r.apply(t, step.config)
 		} else {
 			diags, _ := r.tryApply(t, r.config(t, step.config))
-			requireNoProtoErrors(t, "ApplyResourceChange", diags)
+			// A patched resource names what it could not store; that is the step's outcome.
+			requireNoProtoErrors(t, "ApplyResourceChange", slices.DeleteFunc(diags, notStored))
 		}
 		recorded[i].Step, recorded[i].Writes = step.name, c.takeWrites()
 		if settles {
@@ -704,6 +705,10 @@ func requireWire(t *testing.T, name string, c *wireController, r *wireResource, 
 	if !bytes.Equal(got, want) {
 		t.Errorf("the requests differ from %s; got:\n%s", golden, got)
 	}
+}
+
+func notStored(d *tfprotov6.Diagnostic) bool {
+	return strings.HasSuffix(d.Summary, " Not Stored As Configured")
 }
 
 // A plan that only removes a whole object is not an empty plan.
