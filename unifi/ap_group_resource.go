@@ -60,6 +60,7 @@ func (r *apGroupKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = apGroupKitBackend(client.ApiClient)
+	r.Spec.Patch = apGroupPatchBackend(client.ApiClient)
 	r.Spec.Rehome = apGroupRehome(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version

@@ -68,6 +68,7 @@ func firewallZoneKitSpec() resourcekit.Spec[firewallZoneKitModel, ui.FirewallZon
 					SDK:   func(s *ui.FirewallZone) **bool { return &s.DefaultZone },
 				}),
 		}),
+		Patch: firewallZonePatchBackend(nil),
 	}
 }
 
@@ -101,9 +102,6 @@ func firewallZoneKitList() resourcekit.ListSpec[ui.FirewallZone] {
 // back to the controller that authored them.
 func firewallZoneKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.FirewallZone] {
 	return resourcekit.Backend[ui.FirewallZone]{
-		Create: func(ctx context.Context, site string, in *ui.FirewallZone) (*ui.FirewallZone, error) {
-			return client.CreateFirewallZone(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.FirewallZone, error) {
 			return client.GetFirewallZone(ctx, site, id)
 		},
@@ -133,9 +131,6 @@ func firewallZoneKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewal
 			}
 			return found, nil
 		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.FirewallZone, fields ...string) (*ui.FirewallZone, error) {
-			return client.UpdateFirewallZoneFields(ctx, site, in, fields...)
-		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteFirewallZone(ctx, site, id)
 		},
@@ -144,5 +139,12 @@ func firewallZoneKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewal
 		},
 		GetID: func(s *ui.FirewallZone) string { return s.ID },
 		SetID: func(s *ui.FirewallZone, id string) { s.ID = id },
+	}
+}
+
+func firewallZonePatchBackend(client *ui.ApiClient) resourcekit.Patcher[firewallZoneKitModel, ui.FirewallZone] {
+	return resourcekit.PatchBackend[firewallZoneKitModel, ui.FirewallZone, ui.FirewallZonePatch]{
+		Create: resourcekit.CreateFrom[firewallZoneKitModel, ui.FirewallZone, ui.FirewallZonePatch](client.CreateFirewallZone),
+		Patch:  client.PatchFirewallZone,
 	}
 }

@@ -27,6 +27,7 @@ All notable changes to this project will be documented in this file.
   Removing an optional attribute the provider cannot clear is reported the
   same way, by name, where it failed with "Provider produced inconsistent
   result".
+- **The same now holds for `unifi_firewall_zone` and `unifi_ap_group`.**
 
 ### 🔒 Fixed
 

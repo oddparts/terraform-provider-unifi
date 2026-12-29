@@ -106,7 +106,7 @@ func (s surface) built(ctx context.Context) schema.Schema {
 }
 
 var surfaces = []surface{
-	{name: "ap_group", schema: resource_ap_group.ApGroupResourceSchema},
+	{name: "ap_group", schema: resource_ap_group.ApGroupResourceSchema, patch: true, replaces: true},
 	{name: "client", schema: resource_client.ClientResourceSchema, handNested: true},
 	{name: "device", schema: resource_device.DeviceResourceSchema, handNested: true},
 	{name: "firewall_policy", schema: resource_firewall_policy.FirewallPolicyResourceSchema, handNested: true},
@@ -147,7 +147,7 @@ var surfaces = []surface{
 	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, patch: true, subject: "DPI Group", clearZero: []string{"dpiapp_ids"}},
 	{name: "dynamic_dns", schema: resource_dynamic_dns.DynamicDnsResourceSchema, patch: true, clearZero: []string{"server"}},
 	{name: "firewall_group", schema: resource_firewall_group.FirewallGroupResourceSchema, patch: true},
-	{name: "firewall_zone", schema: resource_firewall_zone.FirewallZoneResourceSchema},
+	{name: "firewall_zone", schema: resource_firewall_zone.FirewallZoneResourceSchema, patch: true, replaces: true},
 	{
 		name: "global_config_network", schema: resource_global_config_network.GlobalConfigNetworkResourceSchema,
 		singleton: true, patch: true, subject: "Global Network Configuration",

@@ -34,10 +34,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		maskedCreate[name] = createFields
 	}
 
-	{
-		backend := apGroupKitBackend(api)
-		record("ap_group", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, apGroupKitSpec()))
 	{
 		backend := bgpKitBackend(api)
 		record("bgp", backend.Create != nil, backend.CreateFields != nil)
@@ -66,10 +63,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		record("firewall_policy", backend.Create != nil, backend.CreateFields != nil)
 	}
 	seen = append(seen, patchedSurface(t, firewallRuleKitSpec()))
-	{
-		backend := firewallZoneKitBackend(api)
-		record("firewall_zone", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, firewallZoneKitSpec()))
 	seen = append(seen, patchedSurface(t, globalConfigNetworkKitSpec()))
 	seen = append(seen, patchedSurface(t, hotspotOpKitSpec()))
 	seen = append(seen, patchedSurface(t, hotspotPackageKitSpec()))

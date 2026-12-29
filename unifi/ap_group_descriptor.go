@@ -26,7 +26,7 @@ func apGroupKitSpec() resourcekit.Spec[apGroupKitModel, ui.APGroup] {
 		// mask is derived from the list below, so a field absent from it has
 		// no wire name and cannot be sent.
 		Fields: resourcekit.Override(apGroupGenFields(), []resourcekit.Field[apGroupKitModel, ui.APGroup]{
-			resourcekit.StringSetField[apGroupKitModel, ui.APGroup]{
+			resourcekit.Extend(resourcekit.PatchedSlice(resourcekit.StringSetField[apGroupKitModel, ui.APGroup]{
 				Wire:  "device_macs",
 				Model: func(m *apGroupKitModel) *types.Set { return &m.DeviceMacs },
 				SDK:   func(s *ui.APGroup) *[]string { return &s.DeviceMacs },
@@ -44,25 +44,8 @@ func apGroupKitSpec() resourcekit.Spec[apGroupKitModel, ui.APGroup] {
 				// practitioner may have asked for rather than an absence. The
 				// controller accepts a group with no members.
 				Elide: resourcekit.KeepZero,
-			},
+			}, func(p *ui.APGroupPatch) *ui.OptSlice[string] { return &p.DeviceMacs }), apGroupCleanMACs, nil),
 		}),
-
-		// The controller stores MACs lowercased and colon-separated. Normalising
-		// on the write path is what makes the object it returns match what was
-		// sent; without it every apply on a group written in another spelling
-		// reports a change.
-		BeforeSend: func(
-			_ context.Context,
-			_, _ *apGroupKitModel,
-			_ apGroupKitModel,
-			sdk *ui.APGroup,
-			_ any,
-		) diag.Diagnostics {
-			for i, mac := range sdk.DeviceMacs {
-				sdk.DeviceMacs[i] = cleanMAC(mac)
-			}
-			return nil
-		},
 
 		// Seeded here as well as in apGroupKitBackend, because Configure binds
 		// the real Backend and a unit test calling ToModel on an unconfigured
@@ -71,7 +54,21 @@ func apGroupKitSpec() resourcekit.Spec[apGroupKitModel, ui.APGroup] {
 			GetID: func(s *ui.APGroup) string { return s.ID },
 			SetID: func(s *ui.APGroup, id string) { s.ID = id },
 		},
+		Patch: apGroupPatchBackend(nil),
 	}
+}
+
+// apGroupCleanMACs writes MACs as the controller stores them, lowercase and
+// colon-separated, so that its answer matches what was sent.
+func apGroupCleanMACs(
+	_ context.Context, _ resourcekit.Change[apGroupKitModel], p *ui.APGroupPatch,
+) diag.Diagnostics {
+	if macs, ok := p.DeviceMacs.Get(); ok {
+		for i, mac := range macs {
+			macs[i] = cleanMAC(mac)
+		}
+	}
+	return nil
 }
 
 func apGroupKitSchema() resourcekit.SchemaSpec {
@@ -98,16 +95,8 @@ func apGroupKitList() resourcekit.ListSpec[ui.APGroup] {
 
 func apGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.APGroup] {
 	return resourcekit.Backend[ui.APGroup]{
-		Create: func(ctx context.Context, site string, in *ui.APGroup) (*ui.APGroup, error) {
-			return client.CreateAPGroup(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.APGroup, error) {
 			return client.GetAPGroup(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.APGroup, fields ...string,
-		) (*ui.APGroup, error) {
-			return client.UpdateAPGroupFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteAPGroup(ctx, site, id)
@@ -117,5 +106,12 @@ func apGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.APGroup] {
 		},
 		GetID: func(s *ui.APGroup) string { return s.ID },
 		SetID: func(s *ui.APGroup, id string) { s.ID = id },
+	}
+}
+
+func apGroupPatchBackend(client *ui.ApiClient) resourcekit.Patcher[apGroupKitModel, ui.APGroup] {
+	return resourcekit.PatchBackend[apGroupKitModel, ui.APGroup, ui.APGroupPatch]{
+		Create: resourcekit.CreateFrom[apGroupKitModel, ui.APGroup, ui.APGroupPatch](client.CreateAPGroup),
+		Patch:  client.PatchAPGroup,
 	}
 }

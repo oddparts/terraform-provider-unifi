@@ -145,13 +145,15 @@ func TestFirewallZoneCreateSendsTheZoneAndKeepsWhatComesBack(t *testing.T) {
 	server := &zoneServer{}
 	r, state, identity := firewallZoneHarness(t, server.start(t))
 
+	planned := firewallZoneModelFor(t, "", []string{"net-a", "net-b"})
+	planned.ID = types.StringUnknown()
 	plan := state
-	if diags := plan.Set(ctx, firewallZoneModelFor(t, "", []string{"net-a", "net-b"})); diags.HasError() {
+	if diags := plan.Set(ctx, planned); diags.HasError() {
 		t.Fatalf("set the plan: %v", diags)
 	}
 
 	resp := &fwresource.CreateResponse{State: state, Identity: &identity}
-	r.Create(ctx, fwresource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	r.Create(ctx, fwresource.CreateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("Create: %v", resp.Diagnostics)
 	}

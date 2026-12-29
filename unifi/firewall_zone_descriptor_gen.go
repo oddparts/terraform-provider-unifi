@@ -48,17 +48,19 @@ var firewallZoneCloudTemplateAttrTypes = map[string]attr.Type{
 // over these with resourcekit.Override.
 func firewallZoneGenFields() []resourcekit.Field[firewallZoneKitModel, ui.FirewallZone] {
 	return []resourcekit.Field[firewallZoneKitModel, ui.FirewallZone]{
-		resourcekit.StringField[firewallZoneKitModel, ui.FirewallZone]{
-			Wire:  "name",
-			Model: func(m *firewallZoneKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.FirewallZone) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringListField[firewallZoneKitModel, ui.FirewallZone]{
-			Wire:  "network_ids",
-			Model: func(m *firewallZoneKitModel) *types.List { return &m.NetworkIDs },
-			SDK:   func(s *ui.FirewallZone) *[]string { return &s.NetworkIDs },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[firewallZoneKitModel, ui.FirewallZone]{
+				Wire:  "name",
+				Model: func(m *firewallZoneKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.FirewallZone) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallZonePatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[firewallZoneKitModel, ui.FirewallZone]{
+				Wire:  "network_ids",
+				Model: func(m *firewallZoneKitModel) *types.List { return &m.NetworkIDs },
+				SDK:   func(s *ui.FirewallZone) *[]string { return &s.NetworkIDs },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallZonePatch) *ui.OptSlice[string] { return &p.NetworkIDs }),
 	}
 }

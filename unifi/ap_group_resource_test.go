@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 
@@ -242,51 +241,21 @@ func macSet(t *testing.T, macs ...string) types.Set {
 	return set
 }
 
-// Test_apGroupKit_writePath carries over what
-// Test_apGroupResource_modelToAPIAPGroup asserted about the hand-written
-// mapper. The mapper is gone; the behaviour is not, and it now lives in the
-// descriptor's field list and its BeforeSend.
-func Test_apGroupKit_writePath(t *testing.T) {
-	ctx := context.Background()
-	spec := apGroupKitSpec()
-
-	send := func(t *testing.T, model *apGroupKitModel) *unifi.APGroup {
-		t.Helper()
-		sdk, diags := spec.ToSDK(ctx, model)
-		if diags.HasError() {
-			t.Fatalf("ToSDK: %v", diags)
-		}
-		if diags := spec.BeforeSend(ctx, model, model, apGroupKitModel{}, sdk, nil); diags.HasError() {
-			t.Fatalf("BeforeSend: %v", diags)
-		}
-		return sdk
+// The controller stores MACs lowercased and colon-separated. Without this the
+// object it returns never matches what was sent and every apply reports a
+// change.
+func Test_apGroupKit_writesMACsAsTheControllerStoresThem(t *testing.T) {
+	body, diags := apGroupKitSpec().PatchBody(context.Background(), &apGroupKitModel{
+		Name:       types.StringValue("Mixed"),
+		DeviceMacs: macSet(t, "AA-BB-CC-DD-EE-FF", "00:11:22:33:44:55"),
+	}, nil)
+	if diags.HasError() {
+		t.Fatal(diags)
 	}
-
-	t.Run("basic group", func(t *testing.T) {
-		got := send(t, &apGroupKitModel{
-			Name:       types.StringValue("Test Group"),
-			DeviceMacs: macSet(t, "00:11:22:33:44:55", "00:11:22:33:44:66"),
-		})
-		if got.Name != "Test Group" {
-			t.Errorf("Name = %q, want %q", got.Name, "Test Group")
-		}
-		if len(got.DeviceMacs) != 2 {
-			t.Errorf("DeviceMacs = %v, want 2 entries", got.DeviceMacs)
-		}
-	})
-
-	// The controller stores MACs lowercased and colon-separated. Without this
-	// the object it returns never matches what was sent and every apply reports
-	// a change.
-	t.Run("normalizes mac case and separators", func(t *testing.T) {
-		got := send(t, &apGroupKitModel{
-			Name:       types.StringValue("Mixed"),
-			DeviceMacs: macSet(t, "AA-BB-CC-DD-EE-FF"),
-		})
-		if !reflect.DeepEqual(got.DeviceMacs, []string{"aa:bb:cc:dd:ee:ff"}) {
-			t.Errorf("DeviceMacs = %v, want [aa:bb:cc:dd:ee:ff]", got.DeviceMacs)
-		}
-	})
+	want := map[string]any{"name": "Mixed", "device_macs": []any{"aa:bb:cc:dd:ee:ff", "00:11:22:33:44:55"}}
+	if !reflect.DeepEqual(body, want) {
+		t.Errorf("body = %v, want %v", body, want)
+	}
 }
 
 // Test_apGroupKit_readPath carries over Test_apGroupResource_apGroupToModel.
@@ -427,11 +396,11 @@ func Test_apGroupKit_neverWritesForWLANConf(t *testing.T) {
 		Name:       types.StringValue("g"),
 		ExternalID: types.StringValue("ext"),
 	}
-	mask, err := spec.WireFields(&model)
-	if err != nil {
-		t.Fatal(err)
+	body, diags := spec.PatchBody(context.Background(), &model, nil)
+	if diags.HasError() {
+		t.Fatal(diags)
 	}
-	if slices.Contains(mask, "external_id") {
-		t.Errorf("WireFields() = %v names the Computed-only external_id", mask)
+	if want := map[string]any{"name": "g", "device_macs": []any{}}; !reflect.DeepEqual(body, want) {
+		t.Errorf("body = %v, want %v without the Computed-only external_id", body, want)
 	}
 }
