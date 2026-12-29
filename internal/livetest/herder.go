@@ -11,6 +11,7 @@ import (
 
 	"oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/unifi-containers/testkit"
 	"oddparts.dev/unifi-emu/herder"
 )
 
@@ -41,6 +42,9 @@ const (
 	EnvAccDeviceMAC = "UNIFI_ACC_DEVICE_MAC"
 	EnvAccAPMAC     = "UNIFI_ACC_AP_MAC"
 	EnvAccPDUMAC    = "UNIFI_ACC_PDU_MAC"
+	// Set only where an emulator answers for the device.
+	EnvAccLiveSwitchMAC = "UNIFI_ACC_LIVE_SWITCH_MAC"
+	EnvAccGatewayMAC    = "UNIFI_ACC_GATEWAY_MAC"
 )
 
 // herderFleetMember is one device every acceptance run starts.
@@ -82,6 +86,18 @@ var herderFleet = []herderFleetMember{
 		Model: "USPPDUP",
 		Env:   EnvAccPDUMAC,
 		Adopt: true,
+	},
+	{
+		// A PoE switch for the device actions, which restart and upgrade
+		// it. Its test adopts it.
+		Model: "US8P150",
+		Env:   EnvAccLiveSwitchMAC,
+	},
+	{
+		// A gateway with custom DoH support. Its test adopts and forgets
+		// it, so the other tests see a site without one.
+		Model: "UXG",
+		Env:   EnvAccGatewayMAC,
 	},
 }
 
@@ -227,6 +243,28 @@ func fleetDevices(
 		out[member.Env] = devices[i]
 	}
 	return out
+}
+
+// startFleet starts the devices, waits until client sees each one and
+// publishes its MAC to the variable its tests read. The fleet is usable for
+// stop even when an error comes back.
+func startFleet(
+	ctx context.Context, logger Logger, client *unifi.ApiClient, booted *testkit.Controller,
+) (*deviceFleet, error) {
+	fleet, err := StartDevices(ctx, logger, booted.Network, booted.InformURL)
+	if err != nil {
+		return nil, err
+	}
+	for _, member := range herderFleet {
+		mac := fleet.devices[member.Env].MAC
+		if err := readyHerderDevice(ctx, logger, client, member, mac); err != nil {
+			return fleet, err
+		}
+		if err := os.Setenv(member.Env, mac); err != nil {
+			return fleet, fmt.Errorf("publish %s: %w", member.Env, err)
+		}
+	}
+	return fleet, nil
 }
 
 // readyHerderDevice waits for the controller to list a started device and,

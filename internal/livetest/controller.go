@@ -177,20 +177,8 @@ func Start(ctx context.Context, logger Logger) (*Controller, error) {
 	// Every device the suite drives comes from the herder, which owns device
 	// planning and device-container lifecycle only: the network, the
 	// controller, adoption and the assertions stay this fixture's job.
-	fleet, err := StartDevices(ctx, logger, booted.Network, booted.InformURL)
-	if err != nil {
+	if c.fleet, err = startFleet(ctx, logger, client, booted); err != nil {
 		return c, err
-	}
-	c.fleet = fleet
-
-	for _, member := range herderFleet {
-		device := fleet.devices[member.Env]
-		if err := readyHerderDevice(ctx, logger, client, member, device.MAC); err != nil {
-			return c, err
-		}
-		if err := os.Setenv(member.Env, device.MAC); err != nil {
-			return c, fmt.Errorf("publish %s: %w", member.Env, err)
-		}
 	}
 	zones, err := client.MigrateZoneBasedFirewall(ctx, "default")
 	if err != nil {

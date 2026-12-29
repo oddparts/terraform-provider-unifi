@@ -14,6 +14,14 @@ func TestTheseNamesMatchTheHarness(t *testing.T) {
 		t.Errorf("device MAC variable: acctestenv says %q, the harness sets %q",
 			acctestenv.EnvAccDeviceMAC, livetest.EnvAccDeviceMAC)
 	}
+	if acctestenv.EnvAccLiveSwitchMAC != livetest.EnvAccLiveSwitchMAC {
+		t.Errorf("live switch MAC variable: acctestenv says %q, the harness sets %q",
+			acctestenv.EnvAccLiveSwitchMAC, livetest.EnvAccLiveSwitchMAC)
+	}
+	if acctestenv.EnvAccGatewayMAC != livetest.EnvAccGatewayMAC {
+		t.Errorf("gateway MAC variable: acctestenv says %q, the harness sets %q",
+			acctestenv.EnvAccGatewayMAC, livetest.EnvAccGatewayMAC)
+	}
 	if acctestenv.EnvAccAPMAC != livetest.EnvAccAPMAC {
 		t.Errorf("AP MAC variable: acctestenv says %q, the harness sets %q",
 			acctestenv.EnvAccAPMAC, livetest.EnvAccAPMAC)

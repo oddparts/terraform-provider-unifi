@@ -3,6 +3,7 @@ package livetest
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -15,7 +16,8 @@ import (
 // serves. The standalone lane runs the oldest release as a standalone
 // Network -sim controller with the emulated device fleet. Network 11 has no
 // standalone build, so the UniFi OS lane runs the newest release on a
-// UniFi OS console, in the state one of its fixture images carries.
+// UniFi OS console, in the state one of its fixture images carries. The
+// seeded console gets the emulated fleet too.
 const (
 	envLane        = "UNIFI_TEST_LANE"
 	LaneStandalone = "standalone"
@@ -43,8 +45,8 @@ const UOSMigratedZBFImage = "ghcr.io/oddparts/unifi-os-server:11.1.61-uos6.0.24-
 	"@sha256:3a5bd97a41d3bf0d8d7db5360e48045e67ed09766043cada7da09ffb74a4abc7"
 
 // UNIFI_TEST_UOS_FIXTURE picks the state the UniFi OS lane starts from. The
-// seeded console is an empty site, so the device tests need one of the
-// migrated fixtures.
+// seeded console starts as an empty site and is given the emulated fleet. The
+// migrated ones carry devices of their own, which nothing informs as.
 const (
 	envUOSFixture         = "UNIFI_TEST_UOS_FIXTURE"
 	UOSFixtureSeeded      = "seeded"
@@ -140,6 +142,7 @@ func publishFixtureDevices(ctx context.Context, logger Logger, client *unifi.Api
 // UOSLane is the UniFi OS lane's running console.
 type UOSLane struct {
 	console *UOSConsole
+	fleet   *deviceFleet
 }
 
 // StartUOSLane boots the fixture's console, waits for its Network API to
@@ -182,15 +185,26 @@ func StartUOSLane(ctx context.Context, logger Logger) (*UOSLane, error) {
 		if err := publishFixtureDevices(ctx, logger, client); err != nil {
 			return lane, err
 		}
+	} else if lane.fleet, err = startFleet(ctx, logger, client, console.booted); err != nil {
+		return lane, err
 	}
 	return lane, exportProviderEnv(credentials)
 }
 
-// Stop removes the console and its volumes.
+// Stop ends the fleet, then removes the console and its volumes.
 func (l *UOSLane) Stop(logger Logger) error {
-	if l == nil || l.console == nil {
+	if l == nil {
 		return nil
 	}
+	var herderErr error
+	if l.fleet != nil {
+		if err := l.fleet.stop(logger); err != nil {
+			herderErr = fmt.Errorf("stop the herder: %w", err)
+		}
+	}
+	if l.console == nil {
+		return herderErr
+	}
 	logger.Printf("RUNNING TEAR DOWN")
-	return l.console.Stop(context.Background())
+	return errors.Join(herderErr, l.console.Stop(context.Background()))
 }

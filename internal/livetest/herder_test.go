@@ -40,7 +40,7 @@ func TestHerderFleetIsWellFormed(t *testing.T) {
 		}
 		seen[member.Env] = true
 	}
-	for _, env := range []string{EnvAccDeviceMAC, EnvAccAPMAC, EnvAccPDUMAC} {
+	for _, env := range []string{EnvAccDeviceMAC, EnvAccAPMAC, EnvAccPDUMAC, EnvAccLiveSwitchMAC, EnvAccGatewayMAC} {
 		if !seen[env] {
 			t.Errorf("no fleet member publishes %s", env)
 		}
