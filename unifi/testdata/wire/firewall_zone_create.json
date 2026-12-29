@@ -1,0 +1,17 @@
+[
+  {
+    "step": "create with every attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/firewall/zone",
+        "body": {
+          "name": "lab",
+          "network_ids": [
+            "net1"
+          ]
+        }
+      }
+    ]
+  }
+]

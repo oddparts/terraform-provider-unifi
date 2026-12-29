@@ -1,0 +1,80 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/firewall/zone",
+        "body": {
+          "name": "lab",
+          "network_ids": []
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall/zone/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "future_key": "kept",
+          "name": "lab2",
+          "network_ids": []
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall/zone/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "future_key": "kept",
+          "name": "lab",
+          "network_ids": [
+            "net1",
+            "net2"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall/zone/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "future_key": "kept",
+          "name": "lab",
+          "network_ids": [
+            "net2"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall/zone/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "future_key": "kept",
+          "name": "lab",
+          "network_ids": []
+        }
+      }
+    ]
+  }
+]
