@@ -344,8 +344,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 				},
 				Optional:            true,
 				Computed:            true,
-				Description:         "Settings of single outlets of a PDU. Only the outlets and settings you list are written, and the others keep theirs. Taking an outlet out of the list, or removing the attribute, resets the outlets an earlier apply declared: they lose their name and turn on. An empty list resets every outlet. Left out from the start, it shows every outlet of the device.",
-				MarkdownDescription: "Settings of single outlets of a PDU. Only the outlets and settings you list are written, and the others keep theirs. Taking an outlet out of the list, or removing the attribute, resets the outlets an earlier apply declared: they lose their name and turn on. An empty list resets every outlet. Left out from the start, it shows every outlet of the device.",
+				Description:         "Settings of single outlets of a PDU. Only the outlets and settings you list are written, and the others keep theirs. Taking an outlet out of the list, or removing the attribute, resets the outlets an earlier apply declared: they lose their name and other settings, and stay on or off as they are. An empty list resets every outlet and turns them all on. Left out from the start, it shows every outlet of the device.",
+				MarkdownDescription: "Settings of single outlets of a PDU. Only the outlets and settings you list are written, and the others keep theirs. Taking an outlet out of the list, or removing the attribute, resets the outlets an earlier apply declared: they lose their name and other settings, and stay on or off as they are. An empty list resets every outlet and turns them all on. Left out from the start, it shows every outlet of the device.",
 				PlanModifiers: []planmodifier.List{
 					listplanmodifier.UseNonNullStateForUnknown(),
 				},

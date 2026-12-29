@@ -76,9 +76,9 @@ func lifecycleObjects() map[string]lifecycleObject {
 			skip:    map[string]string{"mac": "the fake controller has one device"},
 			wires: map[string]string{
 				"port_override": "port_overrides.port_idx", "port_override.index": "port_overrides port_overrides.port_idx",
-				"radio_table.name": "radio_table", "outlet_overrides.index": "outlet_overrides outlet_overrides.index",
+				"radio_table.name": "radio_table", "outlet_overrides.index": "outlet_overrides",
 			},
-			identity: "outlet_overrides.index port_overrides.port_idx",
+			identity: "port_overrides.port_idx",
 			reimport: map[string]string{
 				"port_override": "an import declares no port", "radio_table.dfs": "the controller discards it",
 			},

@@ -102,10 +102,10 @@ All notable changes to this project will be documented in this file.
   have already deleted from the configuration is still waiting for an apply.
 - **Taking an outlet out of `outlet_overrides` on `unifi_device`, or removing
   the attribute, now resets the outlets an earlier apply declared.** They lose
-  their name and **turn on**, also when they were off. Removing the attribute
-  used to change nothing. An outlet that no apply has declared since the
+  their name and other settings, and stay on or off as they are. Removing the
+  attribute used to change nothing. An outlet that no apply has declared since the
   upgrade or an import is not touched. `outlet_overrides = []` still resets
-  every outlet.
+  every outlet, which turns them all on.
 - **Two `outlet_overrides` entries of a `unifi_device` with the same `index`
   are refused at plan time.**
 - **`outlet_overrides` in state now lists only the outlets you declare.** It

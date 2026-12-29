@@ -79,6 +79,10 @@
         "body": {
           "outlet_overrides": [
             {
+              "index": 1,
+              "relay_state": false
+            },
+            {
               "cycle_enabled": false,
               "index": 2,
               "name": "lamp",
@@ -97,6 +101,10 @@
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
           "outlet_overrides": [
+            {
+              "index": 1,
+              "relay_state": false
+            },
             {
               "cycle_enabled": false,
               "index": 2,
@@ -119,7 +127,19 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "outlet_overrides": []
+          "outlet_overrides": [
+            {
+              "index": 1,
+              "relay_state": false
+            },
+            {
+              "index": 2,
+              "relay_state": true
+            },
+            {
+              "index": 3
+            }
+          ]
         }
       },
       {

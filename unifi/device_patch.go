@@ -467,10 +467,13 @@ func writeDeviceOutlets(ctx context.Context, client *ui.ApiClient, site, id stri
 	for _, element := range stored {
 		outlet, _ := element.(jsonObject)
 		index := canonical(outlet["index"])
-		if !slices.ContainsFunc(p.RemovedOutlets, func(removed int64) bool { return canonical(removed) == index }) {
-			at[index] = maps.Clone(outlet)
-			merged = append(merged, at[index])
+		at[index] = maps.Clone(outlet)
+		if slices.ContainsFunc(p.RemovedOutlets, func(removed int64) bool { return canonical(removed) == index }) {
+			// Its relay_state stays: a removal must not switch the outlet on.
+			delete(at[index], "name")
+			delete(at[index], "cycle_enabled")
 		}
+		merged = append(merged, at[index])
 	}
 	for _, outlet := range p.Outlets {
 		index := canonical(outlet["index"])

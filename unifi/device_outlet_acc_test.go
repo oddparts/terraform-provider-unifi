@@ -58,7 +58,7 @@ func TestAccDeviceFramework_outletOverrides(t *testing.T) {
 			if want := `"tfacc-foreign" off=true`; got[6] != want {
 				return fmt.Errorf("the outlet no configuration names is %s, want %s", got[6], want)
 			}
-			if want := fmt.Sprintf("%q off=%t", name, off); got[5] != want && (name != "" || got[5] != "") {
+			if want := fmt.Sprintf("%q off=%t", name, off); got[5] != want {
 				return fmt.Errorf("outlet 5 is %s, want %s", got[5], want)
 			}
 			return nil
@@ -80,7 +80,7 @@ resource "unifi_device" "test" {
 				Config: config(`outlet_overrides = [{ index = 5, name = "tfacc-five", relay_state = false }]`),
 				Check:  settled("tfacc-five", true),
 			},
-			{Config: config(""), Check: settled("", false)},
+			{Config: config(""), Check: settled("", true)},
 		},
 	})
 }

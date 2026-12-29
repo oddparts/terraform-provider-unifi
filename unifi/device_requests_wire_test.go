@@ -444,7 +444,7 @@ func TestDeviceOutletsMergeByIndex(t *testing.T) {
 			requireStored(stored, other, map[string]any{"index": 3.0, "name": "lamp"})
 			r.requireNoChanges(t, outlets(one, three))
 			r.apply(t, outlets(one))
-			requireStored(stored, other)
+			requireStored(stored, other, map[string]any{"index": 3.0})
 
 			device["outlet_overrides"] = []any{other}
 			r.refresh(t)
@@ -454,10 +454,11 @@ func TestDeviceOutletsMergeByIndex(t *testing.T) {
 
 			requireChangeOf(t, r.changes(t, deviceWith(nil)), "outlet_overrides")
 			r.apply(t, deviceWith(nil))
-			requireStored(other)
+			reset := map[string]any{"index": 1.0, "relay_state": false} // and still off
+			requireStored(other, reset)
 			r.requireNoChanges(t, deviceWith(nil))
 			r.apply(t, deviceWith(map[string]any{"name": "rack"}))
-			requireStored(other)
+			requireStored(other, reset)
 		})
 	}
 }
