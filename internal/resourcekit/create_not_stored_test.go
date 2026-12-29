@@ -50,7 +50,7 @@ func TestAdoptingCreateWithNoIDDoesNotBlameARetiredCollection(t *testing.T) {
 			return in, nil
 		},
 		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{Name: "stored"}, nil
+			return &kitSDK{Name: new("stored")}, nil
 		},
 	})
 	plan := kitStateWith(t, kitModel{

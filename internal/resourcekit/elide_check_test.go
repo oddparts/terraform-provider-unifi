@@ -23,9 +23,9 @@ type probeModel struct {
 }
 
 type probeSDK struct {
-	Req string
-	Opt string
-	Cmp string
+	Req *string
+	Opt *string
+	Cmp *string
 }
 
 func probeSchema() schema.Schema {
@@ -44,17 +44,17 @@ func probeSpec(req, opt, cmp ElideZero) Spec[probeModel, probeSDK] {
 			StringField[probeModel, probeSDK]{
 				Wire:  "req",
 				Model: func(m *probeModel) *types.String { return &m.Req },
-				SDK:   func(s *probeSDK) *string { return &s.Req }, Elide: req,
+				SDK:   func(s *probeSDK) **string { return &s.Req }, Elide: req,
 			},
 			StringField[probeModel, probeSDK]{
 				Wire:  "opt",
 				Model: func(m *probeModel) *types.String { return &m.Opt },
-				SDK:   func(s *probeSDK) *string { return &s.Opt }, Elide: opt,
+				SDK:   func(s *probeSDK) **string { return &s.Opt }, Elide: opt,
 			},
 			StringField[probeModel, probeSDK]{
 				Wire:  "cmp",
 				Model: func(m *probeModel) *types.String { return &m.Cmp },
-				SDK:   func(s *probeSDK) *string { return &s.Cmp }, Elide: cmp,
+				SDK:   func(s *probeSDK) **string { return &s.Cmp }, Elide: cmp,
 			},
 		},
 	}
@@ -153,7 +153,7 @@ func TestAFieldKindWithNoElideIsReportedUnlessExempt(t *testing.T) {
 			BoolField[flagModel, flagSDK]{
 				Wire:  "req",
 				Model: func(m *flagModel) *types.Bool { return &m.Flag },
-				SDK:   func(s *flagSDK) *bool { return &s.Flag },
+				SDK:   func(s *flagSDK) **bool { return &s.Flag },
 			},
 		},
 	}
@@ -170,7 +170,7 @@ type flagModel struct {
 }
 
 type flagSDK struct {
-	Flag bool
+	Flag *bool
 }
 
 func TestTheCheckReachesThroughReadOnly(t *testing.T) {
@@ -204,8 +204,8 @@ type splitModel struct {
 }
 
 type splitSDK struct {
-	Enum string
-	Free string
+	Enum *string
+	Free *string
 }
 
 func splitSpec(enum, free ElideZero) Spec[splitModel, splitSDK] {
@@ -215,12 +215,12 @@ func splitSpec(enum, free ElideZero) Spec[splitModel, splitSDK] {
 			StringField[splitModel, splitSDK]{
 				Wire:  "enum",
 				Model: func(m *splitModel) *types.String { return &m.Enum },
-				SDK:   func(s *splitSDK) *string { return &s.Enum }, Elide: enum,
+				SDK:   func(s *splitSDK) **string { return &s.Enum }, Elide: enum,
 			},
 			StringField[splitModel, splitSDK]{
 				Wire:  "free",
 				Model: func(m *splitModel) *types.String { return &m.Free },
-				SDK:   func(s *splitSDK) *string { return &s.Free }, Elide: free,
+				SDK:   func(s *splitSDK) **string { return &s.Free }, Elide: free,
 			},
 		},
 	}
@@ -438,7 +438,7 @@ type customProbeModel struct {
 	Addr iptypes.IPv4Address `tfsdk:"addr"`
 }
 
-type customProbeSDK struct{ Addr string }
+type customProbeSDK struct{ Addr *string }
 
 func customProbeSpec(elide ElideZero) Spec[customProbeModel, customProbeSDK] {
 	return Spec[customProbeModel, customProbeSDK]{
@@ -447,7 +447,7 @@ func customProbeSpec(elide ElideZero) Spec[customProbeModel, customProbeSDK] {
 			StringLikeField[customProbeModel, customProbeSDK, iptypes.IPv4Address]{
 				Wire:  "addr",
 				Model: func(m *customProbeModel) *iptypes.IPv4Address { return &m.Addr },
-				SDK:   func(s *customProbeSDK) *string { return &s.Addr },
+				SDK:   func(s *customProbeSDK) **string { return &s.Addr },
 				New: func(v basetypes.StringValue) iptypes.IPv4Address {
 					return iptypes.IPv4Address{StringValue: v}
 				},

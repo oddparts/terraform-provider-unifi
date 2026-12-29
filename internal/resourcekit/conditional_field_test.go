@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // The two additions are tested apart, because they are two ideas.
@@ -19,15 +20,15 @@ type routeModel struct {
 
 type routeSDK struct {
 	Type      string
-	Interface string
-	NextHop   string
+	Interface *string
+	NextHop   *string
 }
 
 func nextHopField() StringLikeField[routeModel, routeSDK, iptypes.IPAddress] {
 	return StringLikeField[routeModel, routeSDK, iptypes.IPAddress]{
 		Wire:  "static-route_nexthop",
 		Model: func(m *routeModel) *iptypes.IPAddress { return &m.NextHop },
-		SDK:   func(s *routeSDK) *string { return &s.NextHop },
+		SDK:   func(s *routeSDK) **string { return &s.NextHop },
 		New:   func(v basetypes.StringValue) iptypes.IPAddress { return iptypes.IPAddress{StringValue: v} },
 		Elide: NullZero,
 		WriteWhen: func(m *routeModel) bool {
@@ -47,8 +48,8 @@ func TestACustomTypedScalarRoundTrips(t *testing.T) {
 	if d := f.ToSDK(ctx, &model, &sdk); d.HasError() {
 		t.Fatal(d)
 	}
-	if sdk.NextHop != "192.0.2.1" {
-		t.Errorf("the custom-typed value did not reach the SDK struct: %q", sdk.NextHop)
+	if util.OrZero(sdk.NextHop) != "192.0.2.1" {
+		t.Errorf("the custom-typed value did not reach the SDK struct: %q", util.OrZero(sdk.NextHop))
 	}
 	var back routeModel
 	if d := f.ToModel(ctx, &sdk, &back); d.HasError() {
@@ -66,7 +67,7 @@ func TestACustomTypedScalarRoundTrips(t *testing.T) {
 func TestAnElidedCustomTypeBecomesNullNotEmpty(t *testing.T) {
 	ctx := context.Background()
 	var model routeModel
-	if d := nextHopField().ToModel(ctx, &routeSDK{NextHop: ""}, &model); d.HasError() {
+	if d := nextHopField().ToModel(ctx, &routeSDK{NextHop: new("")}, &model); d.HasError() {
 		t.Fatal(d)
 	}
 	if !model.NextHop.IsNull() {
@@ -85,8 +86,8 @@ func TestTheWritePredicateSuppressesTheWrite(t *testing.T) {
 	if d := f.ToSDK(ctx, &model, &sdk); d.HasError() {
 		t.Fatal(d)
 	}
-	if sdk.NextHop != "" {
-		t.Errorf("next_hop was sent on an interface-route: %q", sdk.NextHop)
+	if util.OrZero(sdk.NextHop) != "" {
+		t.Errorf("next_hop was sent on an interface-route: %q", util.OrZero(sdk.NextHop))
 	}
 
 	model.Type = types.StringValue("nexthop-route")
@@ -94,7 +95,7 @@ func TestTheWritePredicateSuppressesTheWrite(t *testing.T) {
 	if d := f.ToSDK(ctx, &model, &sdk); d.HasError() {
 		t.Fatal(d)
 	}
-	if sdk.NextHop != "192.0.2.1" {
+	if util.OrZero(sdk.NextHop) != "192.0.2.1" {
 		t.Fatal("the field never writes at all, so the suppression above proves nothing")
 	}
 }
@@ -119,7 +120,7 @@ func TestThePredicateWorksOnAPlainStringField(t *testing.T) {
 	f := StringField[routeModel, routeSDK]{
 		Wire:      "static-route_interface",
 		Model:     func(m *routeModel) *types.String { return &m.Interface },
-		SDK:       func(s *routeSDK) *string { return &s.Interface },
+		SDK:       func(s *routeSDK) **string { return &s.Interface },
 		Elide:     NullZero,
 		WriteWhen: func(m *routeModel) bool { return m.Type.ValueString() == "interface-route" },
 	}
@@ -131,8 +132,8 @@ func TestThePredicateWorksOnAPlainStringField(t *testing.T) {
 	if d := f.ToSDK(ctx, &model, &sdk); d.HasError() {
 		t.Fatal(d)
 	}
-	if sdk.Interface != "" {
-		t.Errorf("interface was sent on a nexthop-route: %q", sdk.Interface)
+	if util.OrZero(sdk.Interface) != "" {
+		t.Errorf("interface was sent on a nexthop-route: %q", util.OrZero(sdk.Interface))
 	}
 	if f.SetInPlan(&model) {
 		t.Error("the suppressed plain field is still in the wire mask")

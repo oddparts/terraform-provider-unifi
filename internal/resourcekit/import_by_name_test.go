@@ -106,7 +106,7 @@ func TestReadResolvesByNameWhenTheStateCarriesNoID(t *testing.T) {
 	var askedFor string
 	r := namedKitResource(func(_ context.Context, _, name string) (*kitSDK, error) {
 		askedFor = name
-		return &kitSDK{ID: "resolved-1", Name: name}, nil
+		return &kitSDK{ID: "resolved-1", Name: new(name)}, nil
 	})
 	identity := kitIdentity(t)
 	state := kitStateWith(t, kitModel{

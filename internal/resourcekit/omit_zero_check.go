@@ -22,10 +22,8 @@ import (
 // check exists so the next one is caught here instead of by a live
 // acceptance run.
 //
-// Int64Field (the non-pointer sibling) does not share this hazard and is not
-// walked: its own ToSDK skips Null and Unknown outright, so an unset value
-// is never written at all and there is nothing for omitempty to bypass.
-// DurationPtrField skips Null/Unknown the same way, for the same reason.
+// DurationPtrField does not share this hazard and is not walked: its own ToSDK
+// skips Null and Unknown outright, so an unset value is never written at all.
 // Int64PtrField is the one kind whose ToSDK always writes a pointer, Unknown
 // included, unless OmitZero says otherwise -- see its own doc comment.
 //
@@ -117,9 +115,8 @@ func OmitZeroProblems[M any, S any](
 // fix -- make Encode omit the zero/unknown, or pin it as already guarded.
 //
 // Only pointer-to-integer members are walked, matching the top-level scope: a
-// non-pointer int is the nested analog of Int64Field, whose zero is
-// indistinguishable from unset and is a MaskedZeroProblems question, not this
-// one.
+// non-pointer int is the MaskedZeroProblems question, its zero being
+// indistinguishable from unset.
 func nestedOmitZeroProblems(
 	typeName, outerWire string,
 	element reflect.Type,

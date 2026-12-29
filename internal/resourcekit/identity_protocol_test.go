@@ -36,7 +36,7 @@ func TestFrameworkAcceptsARekeyedIdentityOnRefresh(t *testing.T) {
 	const oldID, newID = "0123456789abcdef01234567", "3f2b6c1e-8d4a-4b7e-9c2f-0a1b2c3d4e5f"
 	r := kitResource(Backend[kitSDK]{
 		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: newID, Name: "probe"}, nil
+			return &kitSDK{ID: newID, Name: new("probe")}, nil
 		},
 	})
 	r.SchemaSpec.Resource = func(context.Context) schema.Schema {

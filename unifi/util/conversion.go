@@ -4,12 +4,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// StringValueOrNull returns types.StringValue if not empty, otherwise types.StringNull.
-func StringValueOrNull(val string) types.String {
-	if val == "" {
+// StringValueOrNull is null when the controller reported nothing or "".
+func StringValueOrNull(val *string) types.String {
+	if OrZero(val) == "" {
 		return types.StringNull()
 	}
-	return types.StringValue(val)
+	return types.StringValue(*val)
 }
 
 // OmitZeroInt64Pointer returns nil for a null, unknown, or zero value, and a
@@ -30,4 +30,14 @@ func OmitZeroInt64Pointer(val types.Int64) *int64 {
 
 func Ptr[T any](in T) *T {
 	return &in
+}
+
+// OrZero is what p points at, or the zero value when the controller did not
+// report the member.
+func OrZero[T any](p *T) T {
+	if p == nil {
+		var zero T
+		return zero
+	}
+	return *p
 }

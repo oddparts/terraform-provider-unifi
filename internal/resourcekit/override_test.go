@@ -13,16 +13,16 @@ type overrideModel struct {
 }
 
 type overrideSDK struct {
-	A string `json:"a"`
-	B string `json:"b"`
-	C string `json:"c"`
+	A *string `json:"a"`
+	B *string `json:"b"`
+	C string  `json:"c"`
 }
 
 func overrideStringField(wire string) Field[overrideModel, overrideSDK] {
 	return StringField[overrideModel, overrideSDK]{
 		Wire:  wire,
 		Model: func(m *overrideModel) *types.String { return &m.A },
-		SDK:   func(s *overrideSDK) *string { return &s.A },
+		SDK:   func(s *overrideSDK) **string { return &s.A },
 	}
 }
 
@@ -42,7 +42,7 @@ func TestOverrideReplacesByWireAndAppendsTheRest(t *testing.T) {
 		StringField[overrideModel, overrideSDK]{
 			Wire:      "b",
 			Model:     func(m *overrideModel) *types.String { return &m.B },
-			SDK:       func(s *overrideSDK) *string { return &s.B },
+			SDK:       func(s *overrideSDK) **string { return &s.B },
 			WriteWhen: func(*overrideModel) bool { return false },
 		},
 		overrideStringField("c"),

@@ -18,7 +18,7 @@ type uncoveredModel struct {
 }
 
 type uncoveredSDK struct {
-	Name string
+	Name *string
 }
 
 func uncoveredSpec() Spec[uncoveredModel, uncoveredSDK] {
@@ -29,7 +29,7 @@ func uncoveredSpec() Spec[uncoveredModel, uncoveredSDK] {
 			StringField[uncoveredModel, uncoveredSDK]{
 				Wire:  "name",
 				Model: func(m *uncoveredModel) *types.String { return &m.Name },
-				SDK:   func(s *uncoveredSDK) *string { return &s.Name },
+				SDK:   func(s *uncoveredSDK) **string { return &s.Name },
 				Elide: KeepZero,
 			},
 		},

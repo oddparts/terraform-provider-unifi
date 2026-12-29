@@ -21,15 +21,15 @@ import (
 // A kind absent from here and lacking an Elide is reported rather than skipped,
 // because "no claim" and "nobody wrote one" look identical from the outside.
 var elideExempt = map[string]struct{}{
-	"BoolField":    {}, // a false is a value; see the type's own comment
-	"BoolPtrField": {}, // a pointer bool already distinguishes unset from false
+	"BoolField":      {}, // a false is a value; see the type's own comment
+	"BoolValueField": {},
+	"BoolPtrField":   {}, // a pointer bool already distinguishes unset from false
 	// A pointer string that never emits "" has no third state to elide: nil
 	// and a pointer to the empty string both mean absent, and ToSDK produces
 	// only the first.
 	"StringLikePtrField": {},
 	"CustomField":        {}, // its Read decides, against what is known
 	"SecretField":        {}, // likewise: a missing secret is withheld or gone
-	"SecretPtrField":     {},
 }
 
 // ElideProblems reports every descriptor field whose Elide disagrees with the

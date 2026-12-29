@@ -16,14 +16,14 @@ type defaultModel struct {
 }
 
 type defaultSDK struct {
-	Gateway string
+	Gateway *string
 }
 
 func defaultField(readDefault string) StringField[defaultModel, defaultSDK] {
 	return StringField[defaultModel, defaultSDK]{
 		Wire:        "gateway_type",
 		Model:       func(m *defaultModel) *types.String { return &m.Gateway },
-		SDK:         func(s *defaultSDK) *string { return &s.Gateway },
+		SDK:         func(s *defaultSDK) **string { return &s.Gateway },
 		Elide:       KeepZero,
 		ReadDefault: readDefault,
 	}
@@ -40,7 +40,7 @@ func TestReadDefaultSubstitutesOnlyForAnEmptyRead(t *testing.T) {
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			var model defaultModel
-			sdk := defaultSDK{Gateway: testCase.sdk}
+			sdk := defaultSDK{Gateway: new(testCase.sdk)}
 			if diags := defaultField(
 				"default",
 			).ToModel(context.Background(), &sdk, &model); diags.HasError() {

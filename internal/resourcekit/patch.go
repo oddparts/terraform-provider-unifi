@@ -65,8 +65,8 @@ const (
 type valueField[M, S, T any] interface {
 	Field[M, S]
 	held(model *M) attr.Value
-	// sent is the member as ToSDK left it, nil when absent. optional says the
-	// member can be absent, so a create sends whatever ToSDK put there.
+	// sent is the member as ToSDK left it, nil when absent. optional says ToSDK
+	// decides by itself what to leave out, so a create sends what it put there.
 	sent(sdk *S) (value *T, optional bool)
 }
 
@@ -136,7 +136,7 @@ func (f patched[M, S, P, T, O]) Apply(ctx context.Context, c Change[M], p *P) di
 	switch {
 	case value != nil && (planned || optional && !unknownScalar(f.value.held(c.Next))):
 		*f.to(p) = f.opt.set(*value)
-	case planned && c.Prior != nil && !f.value.held(c.Prior).IsNull():
+	case optional && planned && c.Prior != nil && !f.value.held(c.Prior).IsNull():
 		// OmitZero left the member absent: a zero the controller's validator
 		// refuses is written as null over a stored value.
 		*f.to(p) = f.opt.null()

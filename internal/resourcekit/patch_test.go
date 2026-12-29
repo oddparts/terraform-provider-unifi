@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -24,11 +25,11 @@ type patchModel struct {
 }
 
 type patchSDK struct {
-	Text   string   `json:"text,omitempty"`
-	Flag   bool     `json:"flag"`
+	Text   *string  `json:"text,omitempty"`
+	Flag   *bool    `json:"flag"`
 	Count  *int64   `json:"count,omitempty"`
 	Tags   []string `json:"tags,omitempty"`
-	Secret string   `json:"x_secret,omitempty"`
+	Secret *string  `json:"x_secret,omitempty"`
 }
 
 type patchBody struct {
@@ -43,7 +44,7 @@ func patchedText(removed ...Clear) Field[patchModel, patchSDK] {
 	return Patched(StringField[patchModel, patchSDK]{
 		Wire:  "text",
 		Model: func(m *patchModel) *types.String { return &m.Text },
-		SDK:   func(s *patchSDK) *string { return &s.Text },
+		SDK:   func(s *patchSDK) **string { return &s.Text },
 		Elide: NullZero,
 	}, func(p *patchBody) *ui.Opt[string] { return &p.Text }, removed...)
 }
@@ -54,7 +55,7 @@ func withheldText(removed ...Clear) Field[patchModel, patchSDK] {
 	return Patched(StringField[patchModel, patchSDK]{
 		Wire:      "text",
 		Model:     func(m *patchModel) *types.String { return &m.Text },
-		SDK:       func(s *patchSDK) *string { return &s.Text },
+		SDK:       func(s *patchSDK) **string { return &s.Text },
 		WriteWhen: func(m *patchModel) bool { return m.Text.ValueString() != "" && m.Text.ValueString() != "never" },
 	}, func(p *patchBody) *ui.Opt[string] { return &p.Text }, removed...)
 }
@@ -66,6 +67,22 @@ func patchedCount(omitZero bool) Field[patchModel, patchSDK] {
 		SDK:      func(s *patchSDK) **int64 { return &s.Count },
 		OmitZero: omitZero,
 	}, func(p *patchBody) *ui.Opt[int64] { return &p.Count })
+}
+
+func patchedFlag() Field[patchModel, patchSDK] {
+	return Patched(BoolField[patchModel, patchSDK]{
+		Wire:  "flag",
+		Model: func(m *patchModel) *types.Bool { return &m.Flag },
+		SDK:   func(s *patchSDK) **bool { return &s.Flag },
+	}, func(p *patchBody) *ui.Opt[bool] { return &p.Flag })
+}
+
+func patchedFlagPtr() Field[patchModel, patchSDK] {
+	return Patched(BoolPtrField[patchModel, patchSDK]{
+		Wire:  "flag",
+		Model: func(m *patchModel) *types.Bool { return &m.Flag },
+		SDK:   func(s *patchSDK) **bool { return &s.Flag },
+	}, func(p *patchBody) *ui.Opt[bool] { return &p.Flag })
 }
 
 func patchedTags(removed ...Clear) Field[patchModel, patchSDK] {
@@ -81,9 +98,9 @@ func secretField() SecretField[patchModel, patchSDK, patchBody] {
 		Wire:      "x_secret",
 		Model:     func(m *patchModel) *types.String { return &m.Secret },
 		WriteOnly: func(m *patchModel) *types.String { return &m.Hidden },
-		SDK:       func(s *patchSDK) *string { return &s.Secret },
+		SDK:       func(s *patchSDK) **string { return &s.Secret },
 		Patch:     func(p *patchBody) *ui.Opt[string] { return &p.Secret },
-		InUse:     func(s *patchSDK) bool { return s.Flag },
+		InUse:     func(s *patchSDK) bool { return util.OrZero(s.Flag) },
 	}
 }
 
@@ -118,6 +135,10 @@ func TestPatchedWrites(t *testing.T) {
 		"set and withheld":       {withheldText(ClearNull), &patchModel{Text: types.StringValue("never")}, &patchModel{Text: types.StringValue("a")}, `{}`},
 		"unknown on an update":   {patchedText(ClearNull), &patchModel{Text: types.StringUnknown()}, &patchModel{Text: types.StringValue("a")}, `{}`},
 		"unknown on a create":    {patchedText(), &patchModel{Text: types.StringUnknown()}, nil, `{}`},
+		"empty":                  {patchedText(ClearNull), &patchModel{Text: types.StringValue("")}, &patchModel{Text: types.StringValue("a")}, `{"text":""}`},
+		"empty on a create":      {patchedText(ClearNull), &patchModel{Text: types.StringValue("")}, nil, `{"text":""}`},
+		"no bool on a create":    {patchedFlag(), &patchModel{Flag: types.BoolUnknown()}, nil, `{}`},
+		"no *bool on a create":   {patchedFlagPtr(), &patchModel{Flag: types.BoolUnknown()}, nil, `{}`},
 		"no number on a create":  {patchedCount(false), &patchModel{Count: types.Int64Unknown()}, nil, `{}`},
 		"a zero":                 {patchedCount(false), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{"count":0}`},
 		"a zero that is refused": {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{Count: types.Int64Value(5)}, `{"count":null}`},
@@ -161,12 +182,12 @@ func TestPatchProblems(t *testing.T) {
 	wrongMember := Patched(StringField[patchModel, patchSDK]{
 		Wire:  "text",
 		Model: func(m *patchModel) *types.String { return &m.Text },
-		SDK:   func(s *patchSDK) *string { return &s.Text },
+		SDK:   func(s *patchSDK) **string { return &s.Text },
 	}, func(p *patchBody) *ui.Opt[string] { return &p.Secret })
 	unwrapped := BoolField[patchModel, patchSDK]{
 		Wire:  "flag",
 		Model: func(m *patchModel) *types.Bool { return &m.Flag },
-		SDK:   func(s *patchSDK) *bool { return &s.Flag },
+		SDK:   func(s *patchSDK) **bool { return &s.Flag },
 	}
 	unknownWire := CustomField[patchModel, patchSDK, patchBody]{Wires: []string{"count", "conut"}}
 	problems := strings.Join(patchSpec(
@@ -194,7 +215,7 @@ func TestPatchProblemsOfAnEmbeddedPatch(t *testing.T) {
 		Patched(StringField[patchModel, patchSDK]{
 			Wire:  "text",
 			Model: func(m *patchModel) *types.String { return &m.Text },
-			SDK:   func(s *patchSDK) *string { return &s.Text },
+			SDK:   func(s *patchSDK) **string { return &s.Text },
 		}, func(p *wider) *ui.Opt[string] { return &p.Text }),
 		CustomField[patchModel, patchSDK, wider]{Wires: []string{"extra"}},
 	}
@@ -245,7 +266,7 @@ func TestSecretFieldRead(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			model := patchModel{Hidden: value("w")}
-			secretField().receive(t.Context(), &patchSDK{Secret: tc.held, Flag: tc.inUse}, Received[patchModel]{
+			secretField().receive(t.Context(), &patchSDK{Secret: new(tc.held), Flag: new(tc.inUse)}, Received[patchModel]{
 				Known: patchModel{Secret: tc.known}, Imported: tc.imported, Written: tc.written,
 			}, &model)
 			if !model.Secret.Equal(tc.want) || !model.Hidden.IsNull() {
@@ -255,28 +276,12 @@ func TestSecretFieldRead(t *testing.T) {
 	}
 }
 
-func TestSecretPtrField(t *testing.T) {
-	type pointerSDK struct {
-		Secret *string `json:"x_secret,omitempty"`
-	}
-	plain := secretField()
-	field := SecretPtrField[patchModel, pointerSDK, patchBody]{
-		Wire: plain.Wire, Model: plain.Model, WriteOnly: plain.WriteOnly, Patch: plain.Patch,
-		SDK: func(s *pointerSDK) **string { return &s.Secret },
-	}
+func TestSecretFieldKeepsAnUnreportedSecret(t *testing.T) {
 	known := patchModel{Secret: types.StringValue("known")}
-	held := "held"
-	for want, sdk := range map[string]pointerSDK{"known": {}, "held": {Secret: &held}} {
-		var model patchModel
-		field.receive(t.Context(), &sdk, Received[patchModel]{Known: known}, &model)
-		if model.Secret.ValueString() != want {
-			t.Errorf("read %v, want %s", model.Secret, want)
-		}
-	}
-	var p patchBody
-	field.Apply(t.Context(), Change[patchModel]{Config: &known, Plan: &known}, &p)
-	if p.Secret != ui.Set("known") {
-		t.Errorf("wrote %+v, want the planned value", p.Secret)
+	var model patchModel
+	secretField().receive(t.Context(), &patchSDK{Flag: new(true)}, Received[patchModel]{Known: known}, &model)
+	if model.Secret.ValueString() != "known" {
+		t.Errorf("read %v, want the known secret", model.Secret)
 	}
 }
 
@@ -300,7 +305,7 @@ func TestExtendRunsAfterTheField(t *testing.T) {
 		t.Errorf("wrote %v, want a!", body["text"])
 	}
 	var model patchModel
-	field.ToModel(t.Context(), &patchSDK{Text: "a"}, &model)
+	field.ToModel(t.Context(), &patchSDK{Text: new("a")}, &model)
 	if model.Text.ValueString() != "a?" {
 		t.Errorf("read %v, want a?", model.Text)
 	}

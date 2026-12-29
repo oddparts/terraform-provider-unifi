@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -30,11 +31,11 @@ type kitModel struct {
 
 type kitSDK struct {
 	ID   string
-	Name string
+	Name *string
 	// Unmanaged is deliberately NOT a Field in the spec: it stands for a
 	// controller-owned value the provider does not model, useful for proving
 	// a hook's mutation survives to what's actually sent.
-	Unmanaged string
+	Unmanaged *string
 	// Nested carries a real SDK nested type, so the object field's tests run
 	// against the same struct firewall_policy sends rather than a stand-in.
 	Nested *ui.FirewallPolicySource
@@ -75,7 +76,7 @@ func kitResource(backend Backend[kitSDK]) *Resource[kitModel, kitSDK] {
 			StringField[kitModel, kitSDK]{
 				Wire:  "name",
 				Model: func(m *kitModel) *types.String { return &m.Name },
-				SDK:   func(s *kitSDK) *string { return &s.Name },
+				SDK:   func(s *kitSDK) **string { return &s.Name },
 				Elide: KeepZero,
 			},
 		},
@@ -220,8 +221,8 @@ func TestCreateSendsTheModelAndKeepsTheReturnedID(t *testing.T) {
 	if sent == nil {
 		t.Fatal("the backend Create was never reached")
 	}
-	if sent.Name != "probe" {
-		t.Errorf("the name did not reach the controller: %q", sent.Name)
+	if util.OrZero(sent.Name) != "probe" {
+		t.Errorf("the name did not reach the controller: %q", util.OrZero(sent.Name))
 	}
 	var stored kitModel
 	if diags := resp.State.Get(context.Background(), &stored); diags.HasError() {
@@ -351,7 +352,7 @@ func TestReadRunsPrefetchAndAfterReceive(t *testing.T) {
 	ctx := context.Background()
 	r, seen := withHooks(t, Backend[kitSDK]{
 		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: "id-1", Name: "probe"}, nil
+			return &kitSDK{ID: "id-1", Name: new("probe")}, nil
 		},
 	})
 	state := kitStateWith(t, kitModel{
@@ -413,7 +414,7 @@ func TestBeforeSendGetsTheModelTheObjectWasBuiltFrom(t *testing.T) {
 	var sawConfig, sawEffective string
 	r := kitResource(Backend[kitSDK]{
 		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: "id-1", Name: "from-state"}, nil
+			return &kitSDK{ID: "id-1", Name: new("from-state")}, nil
 		},
 		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
 			return in, nil
@@ -503,7 +504,7 @@ func TestBeforeSendRunsOnTheObjectThatIsActuallySent(t *testing.T) {
 	r.Spec.BeforeSend = func(
 		_ context.Context, _, _ *kitModel, _ kitModel, sdk *kitSDK, _ any,
 	) diag.Diagnostics {
-		sdk.Unmanaged = "derived-by-hook"
+		sdk.Unmanaged = new("derived-by-hook")
 		return nil
 	}
 
@@ -530,10 +531,10 @@ func TestBeforeSendRunsOnTheObjectThatIsActuallySent(t *testing.T) {
 	if sent == nil {
 		t.Fatal("UpdateFields was never called, so this asserts nothing")
 	}
-	if sent.Unmanaged != "derived-by-hook" {
+	if util.OrZero(sent.Unmanaged) != "derived-by-hook" {
 		t.Errorf("Unmanaged = %q, want the hook's value. BeforeSend must run on the "+
 			"object ToSDK produced and before it is sent, or everything it derives "+
-			"is discarded", sent.Unmanaged)
+			"is discarded", util.OrZero(sent.Unmanaged))
 	}
 }
 
@@ -577,7 +578,7 @@ func TestBeforeSendSeesAnEmptyIDOnCreateAndTheRealOneOnUpdate(t *testing.T) {
 	var onUpdate []string
 	update := kitResource(Backend[kitSDK]{
 		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: "id-1", Name: "from-state"}, nil
+			return &kitSDK{ID: "id-1", Name: new("from-state")}, nil
 		},
 		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
 			return in, nil
@@ -718,7 +719,7 @@ func TestCreateHandsAfterReceiveThePlan(t *testing.T) {
 		Create: func(_ context.Context, _ string, in *kitSDK) (*kitSDK, error) {
 			out := *in
 			out.ID = "id-1"
-			out.Name = "what-the-controller-chose"
+			out.Name = new("what-the-controller-chose")
 			return &out, nil
 		},
 	})
@@ -745,7 +746,7 @@ func TestReadHandsAfterReceiveThePriorState(t *testing.T) {
 	ctx := context.Background()
 	r := kitResource(Backend[kitSDK]{
 		Read: func(context.Context, string, string) (*kitSDK, error) {
-			return &kitSDK{ID: "id-1", Name: "what-the-controller-reports"}, nil
+			return &kitSDK{ID: "id-1", Name: new("what-the-controller-reports")}, nil
 		},
 	})
 	captured := captureAfterReceivePrior(r)
@@ -770,7 +771,7 @@ func TestUpdateHandsAfterReceiveTheEffectiveModelNotTheRawPlan(t *testing.T) {
 	r := kitResource(Backend[kitSDK]{
 		UpdateFields: func(_ context.Context, _ string, in *kitSDK, _ ...string) (*kitSDK, error) {
 			out := *in
-			out.Name = "what-the-controller-reports"
+			out.Name = new("what-the-controller-reports")
 			return &out, nil
 		},
 	})
@@ -780,7 +781,7 @@ func TestUpdateHandsAfterReceiveTheEffectiveModelNotTheRawPlan(t *testing.T) {
 	r.Spec.Fields = append(r.Spec.Fields, StringField[kitModel, kitSDK]{
 		Wire:  "unmanaged",
 		Model: func(m *kitModel) *types.String { return &m.Site },
-		SDK:   func(s *kitSDK) *string { return &s.Unmanaged },
+		SDK:   func(s *kitSDK) **string { return &s.Unmanaged },
 		Elide: KeepZero,
 	})
 	captured := captureAfterReceivePrior(r)
@@ -828,7 +829,7 @@ func sectionSpec() Spec[kitModel, kitSDK] {
 			StringField[kitModel, kitSDK]{
 				Wire:  "name",
 				Model: func(m *kitModel) *types.String { return &m.Name },
-				SDK:   func(s *kitSDK) *string { return &s.Name },
+				SDK:   func(s *kitSDK) **string { return &s.Name },
 				Elide: KeepZero,
 			},
 		},
@@ -869,7 +870,7 @@ func TestSpecWithNoIDSiteOrTimeoutsRoundTripsWithoutPanicking(t *testing.T) {
 
 func TestToModelLeavesIDAndSiteAloneWhenTheSpecOwnsNeither(t *testing.T) {
 	spec := sectionSpec()
-	sdk := &kitSDK{ID: "controller-id", Name: "from-controller"}
+	sdk := &kitSDK{ID: "controller-id", Name: new("from-controller")}
 	model := &kitModel{
 		ID:   types.StringValue("untouched-id"),
 		Site: types.StringValue("untouched-site"),
@@ -901,7 +902,7 @@ func TestToModelWritesIDAndSiteWhenTheSpecOwnsBoth(t *testing.T) {
 	spec.Site = func(m *kitModel) *types.String { return &m.Site }
 	spec.Backend.GetID = func(s *kitSDK) string { return s.ID }
 
-	sdk := &kitSDK{ID: "controller-id", Name: "from-controller"}
+	sdk := &kitSDK{ID: "controller-id", Name: new("from-controller")}
 	model := &kitModel{}
 	diags := spec.ToModel(context.Background(), sdk, model, "some-site")
 	if diags.HasError() {
@@ -973,7 +974,7 @@ func TestReadUpdateDeleteRefuseASpecMissingTimeouts(t *testing.T) {
 	t.Run("Read", func(t *testing.T) {
 		r := kitResource(Backend[kitSDK]{
 			Read: func(context.Context, string, string) (*kitSDK, error) {
-				return &kitSDK{ID: "id-1", Name: "probe"}, nil
+				return &kitSDK{ID: "id-1", Name: new("probe")}, nil
 			},
 		})
 		r.Spec.Timeouts = nil

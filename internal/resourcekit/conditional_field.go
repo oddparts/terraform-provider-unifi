@@ -5,6 +5,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // Two independent additions, in one file because they touch the same struct:
@@ -16,7 +17,7 @@ import (
 // a field written only when another model field holds a value has no other
 // way to say so.
 
-// StringLikeField maps any string-backed custom type to a plain SDK string.
+// StringLikeField is a StringField over any string-backed custom type.
 //
 // New wraps a basetypes.StringValue rather than a raw string so a NULL survives
 // the round trip: iptypes.IPAddress{StringValue: v} is a legal literal because
@@ -24,7 +25,7 @@ import (
 type StringLikeField[M any, S any, T basetypes.StringValuable] struct {
 	Wire  string
 	Model func(*M) *T
-	SDK   func(*S) *string
+	SDK   func(*S) **string
 	New   func(basetypes.StringValue) T
 	Elide ElideZero
 
@@ -45,12 +46,12 @@ func (f StringLikeField[M, S, T]) ToSDK(ctx context.Context, model *M, sdk *S) d
 	if value.IsNull() || value.IsUnknown() {
 		return diags
 	}
-	*f.SDK(sdk) = value.ValueString()
+	*f.SDK(sdk) = new(value.ValueString())
 	return diags
 }
 
 func (f StringLikeField[M, S, T]) ToModel(_ context.Context, sdk *S, model *M) diag.Diagnostics {
-	raw := *f.SDK(sdk)
+	raw := util.OrZero(*f.SDK(sdk))
 	if raw == "" && bool(f.Elide) {
 		*f.Model(model) = f.New(basetypes.NewStringNull())
 		return nil
@@ -79,7 +80,7 @@ func (f StringLikeField[M, S, T]) CopyPlanToState(plan, state *M) {
 	}
 }
 
-// StringLikePtrField maps any string-backed value to a **string, sending
+// StringLikePtrField maps any string-backed value to a *string, sending
 // nothing for a null, an unknown, or an empty string. The empty case is the
 // point, not tidiness: site_to_site_vpn's controller rejects "" for its IP
 // and enum fields, so a pointer to an empty string is a failed request, not

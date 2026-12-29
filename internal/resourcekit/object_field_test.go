@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -124,11 +125,11 @@ func TestObjectFieldRoundTripsThroughTheDescriptorsConverters(t *testing.T) {
 				diags.AddError("encode", "zone_id missing")
 				return nil, diags
 			}
-			return &ui.FirewallPolicySource{ZoneID: zone.ValueString()}, diags
+			return &ui.FirewallPolicySource{ZoneID: new(zone.ValueString())}, diags
 		},
 		Decode: func(_ context.Context, s *ui.FirewallPolicySource) (types.Object, diag.Diagnostics) {
 			return types.ObjectValue(attrTypes, map[string]attr.Value{
-				"zone_id": types.StringValue(s.ZoneID),
+				"zone_id": types.StringValue(util.OrZero(s.ZoneID)),
 			})
 		},
 	}
@@ -144,14 +145,14 @@ func TestObjectFieldRoundTripsThroughTheDescriptorsConverters(t *testing.T) {
 		if diags := field.ToSDK(ctx, &model, &sdk); diags.HasError() {
 			t.Fatalf("ToSDK: %v", diags)
 		}
-		if sdk.Nested == nil || sdk.Nested.ZoneID != "zone-1" {
+		if sdk.Nested == nil || util.OrZero(sdk.Nested.ZoneID) != "zone-1" {
 			t.Fatalf("SDK object = %+v, want ZoneID zone-1", sdk.Nested)
 		}
 	})
 
 	t.Run("a null object leaves the SDK pointer nil", func(t *testing.T) {
 		model := kitModel{Nested: types.ObjectNull(attrTypes)}
-		sdk := kitSDK{Nested: &ui.FirewallPolicySource{ZoneID: "stale"}}
+		sdk := kitSDK{Nested: &ui.FirewallPolicySource{ZoneID: new("stale")}}
 		if diags := field.ToSDK(ctx, &model, &sdk); diags.HasError() {
 			t.Fatalf("ToSDK: %v", diags)
 		}
@@ -163,7 +164,7 @@ func TestObjectFieldRoundTripsThroughTheDescriptorsConverters(t *testing.T) {
 
 	t.Run("what the controller returned reaches the model", func(t *testing.T) {
 		var model kitModel
-		sdk := kitSDK{Nested: &ui.FirewallPolicySource{ZoneID: "zone-2"}}
+		sdk := kitSDK{Nested: &ui.FirewallPolicySource{ZoneID: new("zone-2")}}
 		if diags := field.ToModel(ctx, &sdk, &model); diags.HasError() {
 			t.Fatalf("ToModel: %v", diags)
 		}

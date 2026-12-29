@@ -16,10 +16,10 @@ import (
 // siblings on the type, grouped only by the schema. The json tags are what the
 // wire-name check reads.
 type scatterSDK struct {
-	WireguardPrivateKey string `json:"wireguard_private_key"`
-	WireguardPresharedK bool   `json:"wireguard_client_preshared_key_enabled"`
-	WireguardInterface  string `json:"wireguard_interface"`
-	Unrelated           string `json:"unrelated"`
+	WireguardPrivateKey string  `json:"wireguard_private_key"`
+	WireguardPresharedK bool    `json:"wireguard_client_preshared_key_enabled"`
+	WireguardInterface  string  `json:"wireguard_interface"`
+	Unrelated           *string `json:"unrelated"`
 }
 
 type scatterModel struct {
@@ -120,7 +120,7 @@ func TestScatteredObjectAbsentContributesNoNamesAndWritesNothing(t *testing.T) {
 			StringField[scatterModel, scatterSDK]{
 				Wire:  "unrelated",
 				Model: func(m *scatterModel) *types.String { return &unrelatedHolder },
-				SDK:   func(s *scatterSDK) *string { return &s.Unrelated },
+				SDK:   func(s *scatterSDK) **string { return &s.Unrelated },
 			},
 		},
 	}
@@ -263,7 +263,7 @@ func TestASingleNameFieldStillContributesExactlyOne(t *testing.T) {
 	field := StringField[scatterModel, scatterSDK]{
 		Wire:  "unrelated",
 		Model: func(m *scatterModel) *types.String { return &unrelatedHolder },
-		SDK:   func(s *scatterSDK) *string { return &s.Unrelated },
+		SDK:   func(s *scatterSDK) **string { return &s.Unrelated },
 	}
 	names := fieldWireNames[scatterModel, scatterSDK](field)
 	if !reflect.DeepEqual(names, []string{"unrelated"}) {

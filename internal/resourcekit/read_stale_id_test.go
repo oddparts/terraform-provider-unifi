@@ -203,7 +203,7 @@ func TestReadRehomesAStaleIDThroughTheHook(t *testing.T) {
 	var askedWith string
 	resp := rehomeRead(t, func(_ context.Context, _ string, prior *kitModel) (*kitSDK, error) {
 		askedWith = prior.Name.ValueString()
-		return &kitSDK{ID: newID, Name: "probe"}, nil
+		return &kitSDK{ID: newID, Name: new("probe")}, nil
 	})
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("re-home: %v", resp.Diagnostics)

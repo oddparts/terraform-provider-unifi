@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 func kitListSchema(context.Context) listschema.Schema {
@@ -59,9 +60,9 @@ func kitListResource(objects []kitSDK) *Resource[kitModel, kitSDK] {
 	})
 	r.ListSurface = ListSpec[kitSDK]{
 		ConfigSchema: kitListSchema,
-		DisplayName:  func(s *kitSDK) string { return s.Name },
+		DisplayName:  func(s *kitSDK) string { return util.OrZero(s.Name) },
 		Filters: map[string]func(*kitSDK) string{
-			"name": func(s *kitSDK) string { return s.Name },
+			"name": func(s *kitSDK) string { return util.OrZero(s.Name) },
 		},
 	}
 	return r
@@ -145,7 +146,7 @@ func drainFiltered(
 }
 
 func TestListYieldsOneResultPerMatchingObject(t *testing.T) {
-	results := drain(t, kitListResource([]kitSDK{{ID: "1", Name: "a"}, {ID: "2", Name: "b"}}))
+	results := drain(t, kitListResource([]kitSDK{{ID: "1", Name: new("a")}, {ID: "2", Name: new("b")}}))
 	if len(results) != 2 {
 		t.Fatalf("want 2 results, got %d; the hook-count tests below assume "+
 			"List actually yields objects", len(results))
@@ -158,7 +159,7 @@ func TestListYieldsOneResultPerMatchingObject(t *testing.T) {
 }
 
 func TestListPrefetchesOnceAndRunsAfterReceivePerObject(t *testing.T) {
-	r := kitListResource([]kitSDK{{ID: "1", Name: "a"}, {ID: "2", Name: "b"}, {ID: "3", Name: "c"}})
+	r := kitListResource([]kitSDK{{ID: "1", Name: new("a")}, {ID: "2", Name: new("b")}, {ID: "3", Name: new("c")}})
 	hooks, seen := hookSpy(t)
 	r.Spec.Prefetch, r.Spec.AfterReceive = hooks.Prefetch, hooks.AfterReceive
 
@@ -179,7 +180,7 @@ func TestListPrefetchesOnceAndRunsAfterReceivePerObject(t *testing.T) {
 }
 
 func TestListDoesNotRunAfterReceiveForFilteredOutObjects(t *testing.T) {
-	r := kitListResource([]kitSDK{{ID: "1", Name: "keep"}, {ID: "2", Name: "drop"}})
+	r := kitListResource([]kitSDK{{ID: "1", Name: new("keep")}, {ID: "2", Name: new("drop")}})
 	hooks, seen := hookSpy(t)
 	r.Spec.Prefetch, r.Spec.AfterReceive = hooks.Prefetch, hooks.AfterReceive
 
@@ -199,7 +200,7 @@ func TestListDoesNotRunAfterReceiveForFilteredOutObjects(t *testing.T) {
 }
 
 func TestListStopsWhenPrefetchFails(t *testing.T) {
-	r := kitListResource([]kitSDK{{ID: "1", Name: "a"}})
+	r := kitListResource([]kitSDK{{ID: "1", Name: new("a")}})
 	r.Spec.Prefetch = func(context.Context, string) (any, diag.Diagnostics) {
 		var diags diag.Diagnostics
 		diags.AddError("Inventory unavailable", "the site network list could not be read")
@@ -230,7 +231,7 @@ func TestListStopsWhenPrefetchFails(t *testing.T) {
 }
 
 func TestListCarriesANonFatalPrefetchWarning(t *testing.T) {
-	r := kitListResource([]kitSDK{{ID: "1", Name: "a"}, {ID: "2", Name: "b"}})
+	r := kitListResource([]kitSDK{{ID: "1", Name: new("a")}, {ID: "2", Name: new("b")}})
 	r.Spec.Prefetch = func(context.Context, string) (any, diag.Diagnostics) {
 		var diags diag.Diagnostics
 		diags.AddWarning("Partial inventory", "some networks could not be read")
@@ -252,7 +253,7 @@ func TestListCarriesANonFatalPrefetchWarning(t *testing.T) {
 }
 
 func TestListWithNoHooksYieldsTheObjectItWasGiven(t *testing.T) {
-	r := kitListResource([]kitSDK{{ID: "1", Name: "a"}})
+	r := kitListResource([]kitSDK{{ID: "1", Name: new("a")}})
 	results := drain(t, r)
 	if len(results) != 1 {
 		t.Fatalf("want 1 result, got %d; every assertion above only exercised "+
@@ -285,7 +286,7 @@ func TestListRefusesASpecMissingIDOrTimeouts(t *testing.T) {
 		{"Timeouts", func(r *Resource[kitModel, kitSDK]) { r.Spec.Timeouts = nil }},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			r := kitListResource([]kitSDK{{ID: "1", Name: "a"}})
+			r := kitListResource([]kitSDK{{ID: "1", Name: new("a")}})
 			testCase.nilOut(r)
 
 			results := drain(t, r)

@@ -16,9 +16,9 @@ type wireSDK struct {
 	// The Terraform name is `name` and the controller calls it `key`, which is
 	// the real dns_record case and the reason a descriptor cannot just reuse
 	// the schema's names.
-	Key      string `json:"key"`
-	Note     string `json:"note,omitempty"`
-	internal string //nolint:unused // present to prove unexported fields are skipped
+	Key      *string `json:"key"`
+	Note     *string `json:"note,omitempty"`
+	internal string  //nolint:unused // present to prove unexported fields are skipped
 }
 
 func wireSpec(keyWire, noteWire string) Spec[wireModel, wireSDK] {
@@ -28,12 +28,12 @@ func wireSpec(keyWire, noteWire string) Spec[wireModel, wireSDK] {
 			StringField[wireModel, wireSDK]{
 				Wire:  keyWire,
 				Model: func(m *wireModel) *types.String { return &m.Key },
-				SDK:   func(s *wireSDK) *string { return &s.Key },
+				SDK:   func(s *wireSDK) **string { return &s.Key },
 			},
 			StringField[wireModel, wireSDK]{
 				Wire:  noteWire,
 				Model: func(m *wireModel) *types.String { return &m.Note },
-				SDK:   func(s *wireSDK) *string { return &s.Note },
+				SDK:   func(s *wireSDK) **string { return &s.Note },
 			},
 		},
 	}
@@ -70,7 +70,7 @@ func TestTheOmitemptySuffixIsStripped(t *testing.T) {
 }
 
 type untaggedSDK struct {
-	Loose string
+	Loose *string
 }
 
 func TestAFieldWithNoJSONTagIsReported(t *testing.T) {
@@ -80,7 +80,7 @@ func TestAFieldWithNoJSONTagIsReported(t *testing.T) {
 			StringField[wireModel, untaggedSDK]{
 				Wire:  "loose",
 				Model: func(m *wireModel) *types.String { return &m.Key },
-				SDK:   func(s *untaggedSDK) *string { return &s.Loose },
+				SDK:   func(s *untaggedSDK) **string { return &s.Loose },
 			},
 		},
 	}

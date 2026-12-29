@@ -1,11 +1,15 @@
 package resourcekit
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+)
 
 func TestUniqueMatch(t *testing.T) {
-	objects := []kitSDK{{ID: "a", Name: "lan"}, {ID: "b", Name: "iot"}, {ID: "c", Name: "iot"}}
+	objects := []kitSDK{{ID: "a", Name: new("lan")}, {ID: "b", Name: new("iot")}, {ID: "c", Name: new("iot")}}
 	byName := func(name string) func(*kitSDK) bool {
-		return func(s *kitSDK) bool { return s.Name == name }
+		return func(s *kitSDK) bool { return util.OrZero(s.Name) == name }
 	}
 	if got, err := UniqueMatch(objects, `name "lan"`, byName("lan")); err != nil || got == nil || got.ID != "a" {
 		t.Errorf("one match: got %+v, %v", got, err)

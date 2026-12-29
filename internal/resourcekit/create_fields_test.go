@@ -58,7 +58,7 @@ func TestCreateFieldsWithNothingToWriteReadsTheObject(t *testing.T) {
 		},
 		Read: func(_ context.Context, site, _ string) (*kitSDK, error) {
 			read++
-			return &kitSDK{ID: "held-by-controller", Name: "stored on " + site}, nil
+			return &kitSDK{ID: "held-by-controller", Name: new("stored on " + site)}, nil
 		},
 	})
 	plan := kitStateWith(t, kitModel{

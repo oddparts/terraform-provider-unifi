@@ -53,11 +53,15 @@ const (
 	NullZero ElideZero = true  // optional: a zero is an absence
 )
 
-// StringField maps a types.String to a string.
+// Every scalar the SDK reads is a pointer, nil when the controller left the
+// member out. A plain kind reads nil as the zero value, and its Ptr sibling
+// reads nil as null.
+
+// StringField maps a types.String to a *string.
 type StringField[M any, S any] struct {
 	Wire  string
 	Model func(*M) *types.String
-	SDK   func(*S) *string
+	SDK   func(*S) **string
 	Elide ElideZero
 
 	// WriteWhen suppresses the write when it returns false; nil means always.
@@ -84,12 +88,12 @@ func (f StringField[M, S]) ToSDK(_ context.Context, model *M, sdk *S) diag.Diagn
 	if value.IsNull() || value.IsUnknown() {
 		return nil
 	}
-	*f.SDK(sdk) = value.ValueString()
+	*f.SDK(sdk) = new(value.ValueString())
 	return nil
 }
 
 func (f StringField[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Diagnostics {
-	raw := *f.SDK(sdk)
+	raw := util.OrZero(*f.SDK(sdk))
 	if raw == "" && f.ReadDefault != "" {
 		// Ahead of the elision, because a field carrying a default has no
 		// absence to represent: the substitute IS what an empty read means.
@@ -121,7 +125,7 @@ func (f StringField[M, S]) CopyPlanToState(plan, state *M) {
 	}
 }
 
-// BoolField maps a types.Bool to a bool.
+// BoolField maps a types.Bool to a *bool.
 //
 // No elision: a false is a value. An optional bool that the controller reports
 // as false is indistinguishable from one the practitioner set to false, so
@@ -129,7 +133,10 @@ func (f StringField[M, S]) CopyPlanToState(plan, state *M) {
 type BoolField[M any, S any] struct {
 	Wire  string
 	Model func(*M) *types.Bool
-	SDK   func(*S) *bool
+	SDK   func(*S) **bool
+
+	// ReadDefault is what a member the controller leaves out reads as.
+	ReadDefault bool
 
 	// WriteWhen suppresses the write when it returns false; nil means always.
 	// Same contract as StringField's, and it gates the wire mask as well as
@@ -147,12 +154,16 @@ func (f BoolField[M, S]) ToSDK(_ context.Context, model *M, sdk *S) diag.Diagnos
 	if value.IsNull() || value.IsUnknown() {
 		return nil
 	}
-	*f.SDK(sdk) = value.ValueBool()
+	*f.SDK(sdk) = new(value.ValueBool())
 	return nil
 }
 
 func (f BoolField[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Diagnostics {
-	*f.Model(model) = types.BoolValue(*f.SDK(sdk))
+	value := f.ReadDefault
+	if reported := *f.SDK(sdk); reported != nil {
+		value = *reported
+	}
+	*f.Model(model) = types.BoolValue(value)
 	return nil
 }
 
@@ -170,54 +181,45 @@ func (f BoolField[M, S]) CopyPlanToState(plan, state *M) {
 	}
 }
 
-// Int64Field maps a types.Int64 to an int64.
-type Int64Field[M any, S any] struct {
+// BoolValueField maps a types.Bool to a plain bool, for the one member the SDK
+// gives a default when the controller leaves it out: a network's enabled.
+type BoolValueField[M any, S any] struct {
 	Wire  string
-	Model func(*M) *types.Int64
-	SDK   func(*S) *int64
-	Elide ElideZero
+	Model func(*M) *types.Bool
+	SDK   func(*S) *bool
 }
 
-func (f Int64Field[M, S]) WireName() string { return f.Wire }
+func (f BoolValueField[M, S]) WireName() string { return f.Wire }
 
-func (f Int64Field[M, S]) ToSDK(_ context.Context, model *M, sdk *S) diag.Diagnostics {
-	value := f.Model(model)
-	if value.IsNull() || value.IsUnknown() {
-		return nil
+func (f BoolValueField[M, S]) ToSDK(_ context.Context, model *M, sdk *S) diag.Diagnostics {
+	if f.SetInPlan(model) {
+		*f.SDK(sdk) = f.Model(model).ValueBool()
 	}
-	*f.SDK(sdk) = value.ValueInt64()
 	return nil
 }
 
-func (f Int64Field[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Diagnostics {
-	raw := *f.SDK(sdk)
-	if raw == 0 && bool(f.Elide) {
-		*f.Model(model) = types.Int64Null()
-		return nil
-	}
-	*f.Model(model) = types.Int64Value(raw)
+func (f BoolValueField[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Diagnostics {
+	*f.Model(model) = types.BoolValue(*f.SDK(sdk))
 	return nil
 }
 
-func (f Int64Field[M, S]) SetInPlan(plan *M) bool {
+func (f BoolValueField[M, S]) SetInPlan(plan *M) bool {
 	value := f.Model(plan)
 	return !value.IsNull() && !value.IsUnknown()
 }
 
-func (f Int64Field[M, S]) CopyPlanToState(plan, state *M) {
+func (f BoolValueField[M, S]) CopyPlanToState(plan, state *M) {
 	if f.SetInPlan(plan) {
 		*f.Model(state) = *f.Model(plan)
 	}
 }
 
-// Float64Field maps a types.Float64 to a float64, the non-pointer sibling of
-// Int64Field for the one SDK member type Int64Field cannot cover: a controller
-// field the JSON schema types as a fractional number rather than an integer
-// (HotspotPackage's amount and trial_reset).
+// Float64Field maps a types.Float64 to a *float64, for a member the controller
+// types as a fractional number (HotspotPackage's amount and trial_reset).
 type Float64Field[M any, S any] struct {
 	Wire  string
 	Model func(*M) *types.Float64
-	SDK   func(*S) *float64
+	SDK   func(*S) **float64
 	Elide ElideZero
 }
 
@@ -228,12 +230,12 @@ func (f Float64Field[M, S]) ToSDK(_ context.Context, model *M, sdk *S) diag.Diag
 	if value.IsNull() || value.IsUnknown() {
 		return nil
 	}
-	*f.SDK(sdk) = value.ValueFloat64()
+	*f.SDK(sdk) = new(value.ValueFloat64())
 	return nil
 }
 
 func (f Float64Field[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Diagnostics {
-	raw := *f.SDK(sdk)
+	raw := util.OrZero(*f.SDK(sdk))
 	if raw == 0 && bool(f.Elide) {
 		*f.Model(model) = types.Float64Null()
 		return nil
@@ -253,8 +255,8 @@ func (f Float64Field[M, S]) CopyPlanToState(plan, state *M) {
 	}
 }
 
-// Int64PtrField maps a types.Int64 to a *int64: a pointer is a third state
-// (absent, present-and-zero, present-and-set) the value types can't express.
+// Int64PtrField maps a types.Int64 to a *int64, keeping absent, zero and set
+// apart.
 type Int64PtrField[M any, S any] struct {
 	Wire  string
 	Model func(*M) *types.Int64
@@ -320,11 +322,11 @@ func (f Int64PtrField[M, S]) CopyPlanToState(plan, state *M) {
 
 // DurationField maps a timetypes.GoDuration to an integer count of Units. The
 // unit itself is a fact no input carries -- it must be declared per field
-// rather than inferred, which is why this isn't folded into Int64Field.
+// rather than inferred, which is why this isn't folded into Int64PtrField.
 type DurationField[M any, S any] struct {
 	Wire  string
 	Model func(*M) *timetypes.GoDuration
-	SDK   func(*S) *int64
+	SDK   func(*S) **int64
 	Units time.Duration
 	Elide ElideZero
 }
@@ -336,12 +338,12 @@ func (f DurationField[M, S]) ToSDK(_ context.Context, model *M, sdk *S) diag.Dia
 	if value.IsNull() || value.IsUnknown() {
 		return nil
 	}
-	*f.SDK(sdk) = util.DurationUnits(*value, f.Units)
+	*f.SDK(sdk) = new(util.DurationUnits(*value, f.Units))
 	return nil
 }
 
 func (f DurationField[M, S]) ToModel(_ context.Context, sdk *S, model *M) diag.Diagnostics {
-	raw := *f.SDK(sdk)
+	raw := util.OrZero(*f.SDK(sdk))
 	if raw == 0 && bool(f.Elide) {
 		*f.Model(model) = timetypes.NewGoDurationNull()
 		return nil
@@ -562,11 +564,9 @@ func (f StringSetField[M, S]) CopyPlanToState(plan, state *M) {
 	}
 }
 
-// BoolPtrField maps a types.Bool to a *bool.
-//
-// A pointer bool has the three states a bool cannot: unset, false, true.
-// firewall_zone's default_zone is one, and reading it through BoolField would
-// turn "the controller did not say" into "the controller said false".
+// BoolPtrField maps a types.Bool to a *bool, keeping absent and false apart.
+// Reading firewall_zone's default_zone through BoolField would turn "the
+// controller did not say" into "the controller said false".
 type BoolPtrField[M any, S any] struct {
 	Wire  string
 	Model func(*M) *types.Bool
@@ -630,11 +630,7 @@ func (f readOnlyField[M, S]) SetInPlan(*M) bool { return false }
 // already holds what the controller last reported.
 func (f readOnlyField[M, S]) CopyPlanToState(*M, *M) {}
 
-// DurationPtrField maps a timetypes.GoDuration to a *int64 of some unit.
-// Separate from DurationField because the pointer matters: nil and a
-// pointer-to-zero are different things the controller distinguishes, so this
-// leaves nil alone rather than writing zero through it, and never consults
-// Elide for a nil.
+// DurationPtrField is a DurationField that reads an absent member as null.
 type DurationPtrField[M any, S any] struct {
 	Wire  string
 	Model func(*M) *timetypes.GoDuration

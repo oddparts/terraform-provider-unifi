@@ -28,8 +28,8 @@ type ssModel struct {
 // ssSDK stands in for a settings.T struct: two independent wire fields, so a
 // mask naming only one is distinguishable from a mask naming both.
 type ssSDK struct {
-	Name  string
-	Extra string
+	Name  *string
+	Extra *string
 }
 
 type ssSectionModel struct {
@@ -50,13 +50,13 @@ func ssSpec(backend Backend[ssSDK]) Spec[ssSectionModel, ssSDK] {
 			StringField[ssSectionModel, ssSDK]{
 				Wire:  "name",
 				Model: func(m *ssSectionModel) *types.String { return &m.Name },
-				SDK:   func(s *ssSDK) *string { return &s.Name },
+				SDK:   func(s *ssSDK) **string { return &s.Name },
 				Elide: KeepZero,
 			},
 			StringField[ssSectionModel, ssSDK]{
 				Wire:  "extra",
 				Model: func(m *ssSectionModel) *types.String { return &m.Extra },
-				SDK:   func(s *ssSDK) *string { return &s.Extra },
+				SDK:   func(s *ssSDK) **string { return &s.Extra },
 				Elide: KeepZero,
 			},
 		},
@@ -87,7 +87,7 @@ func ssSectionObject(t *testing.T, name *string) types.Object {
 // ips_suppression -- mapping onto the SAME section model as ssSDK, on its
 // own wire member.
 type ssExtraSDK struct {
-	Value string
+	Value *string
 }
 
 func ssExtraSpec(backend Backend[ssExtraSDK]) Spec[ssSectionModel, ssExtraSDK] {
@@ -99,7 +99,7 @@ func ssExtraSpec(backend Backend[ssExtraSDK]) Spec[ssSectionModel, ssExtraSDK] {
 			StringField[ssSectionModel, ssExtraSDK]{
 				Wire:  "value",
 				Model: func(m *ssSectionModel) *types.String { return &m.Extra },
-				SDK:   func(s *ssExtraSDK) *string { return &s.Value },
+				SDK:   func(s *ssExtraSDK) **string { return &s.Value },
 				Elide: KeepZero,
 			},
 		},
@@ -238,7 +238,7 @@ func TestSpecSectionWriteDiagnosticNeverCarriesTheRealSDKsPayload(t *testing.T) 
 	// made that opt-in, so on a later pin the assertions below would pass on
 	// an error that never carried the secret in the first place. Check the
 	// premise rather than letting the test go quietly hollow.
-	probe := &settings.GuestAccess{StripeApiKey: marker}
+	probe := &settings.GuestAccess{StripeApiKey: new(marker)}
 	rawErr := client.UpdateSettingFields(
 		context.Background(), "default", probe, "x_stripe_api_key")
 	if rawErr == nil {
@@ -267,7 +267,7 @@ func TestSpecSectionWriteDiagnosticNeverCarriesTheRealSDKsPayload(t *testing.T) 
 			StringField[sdkPayloadProbeModel, settings.GuestAccess]{
 				Wire:  "x_stripe_api_key",
 				Model: func(m *sdkPayloadProbeModel) *types.String { return &m.StripeApiKey },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.StripeApiKey },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.StripeApiKey },
 				Elide: KeepZero,
 			},
 		},
@@ -372,7 +372,7 @@ func TestSpecSectionWriteAfterReceiveSeesPriorAndOutranksTheResponse(t *testing.
 			UpdateFields: func(_ context.Context, _ string, in *ssSDK, _ ...string) (*ssSDK, error) {
 				// The server normalizes the written value -- ApplyPlanToState
 				// must still prefer the plan's own spelling for "name".
-				return &ssSDK{Name: "server-normalized", Extra: "server-extra"}, nil
+				return &ssSDK{Name: new("server-normalized"), Extra: new("server-extra")}, nil
 			},
 		}),
 		AfterReceive: func(_ context.Context, _ *ssSDK, model *ssSectionModel, prior ssSectionModel) diag.Diagnostics {
@@ -453,7 +453,7 @@ func TestSpecSectionReadFetchesAndAfterReceiveSeesThePlanAsPrior(t *testing.T) {
 		AttrTypes:   ssAttrTypes(),
 		Spec: ssSpec(Backend[ssSDK]{
 			Read: func(context.Context, string, string) (*ssSDK, error) {
-				return &ssSDK{Name: "server-name", Extra: "server-extra"}, nil
+				return &ssSDK{Name: new("server-name"), Extra: new("server-extra")}, nil
 			},
 		}),
 		AfterReceive: func(_ context.Context, _ *ssSDK, model *ssSectionModel, prior ssSectionModel) diag.Diagnostics {
@@ -535,7 +535,7 @@ func TestSpecSectionSkipsAnExtraWhoseMaskIsEmpty(t *testing.T) {
 			},
 			Read: func(context.Context, string, string) (*ssExtraSDK, error) {
 				readCalled = true
-				return &ssExtraSDK{Value: "hydrated"}, nil
+				return &ssExtraSDK{Value: new("hydrated")}, nil
 			},
 		}),
 	}
@@ -549,7 +549,7 @@ func TestSpecSectionSkipsAnExtraWhoseMaskIsEmpty(t *testing.T) {
 				return in, nil
 			},
 			Read: func(context.Context, string, string) (*ssSDK, error) {
-				return &ssSDK{Name: "server-name"}, nil
+				return &ssSDK{Name: new("server-name")}, nil
 			},
 		}),
 		Extra: []Document[ssSectionModel]{extra},
@@ -813,7 +813,7 @@ func ssObjAttrTypes() map[string]attr.Type {
 // ssObjSDK stands in for a settings.Usg-shaped struct: Name is an ordinary
 // field, Nested is the ObjectField's own target.
 type ssObjSDK struct {
-	Name   string
+	Name   *string
 	Nested *ssObjNestedSDK
 }
 
@@ -832,7 +832,7 @@ func ssObjSpec(backend Backend[ssObjSDK]) Spec[ssObjSectionModel, ssObjSDK] {
 			StringField[ssObjSectionModel, ssObjSDK]{
 				Wire:  "name",
 				Model: func(m *ssObjSectionModel) *types.String { return &m.Name },
-				SDK:   func(s *ssObjSDK) *string { return &s.Name },
+				SDK:   func(s *ssObjSDK) **string { return &s.Name },
 				Elide: KeepZero,
 			},
 			ObjectField[ssObjSectionModel, ssObjSDK, ssObjNestedSDK]{
@@ -861,7 +861,7 @@ func ssObjSpec(backend Backend[ssObjSDK]) Spec[ssObjSectionModel, ssObjSDK] {
 // document mapping onto the SAME section model as ssObjSDK, on a field the
 // primary's own Fields never touch (Extra).
 type ssObjExtraSDK struct {
-	Value string
+	Value *string
 }
 
 func ssObjExtraSpec(backend Backend[ssObjExtraSDK]) Spec[ssObjSectionModel, ssObjExtraSDK] {
@@ -873,7 +873,7 @@ func ssObjExtraSpec(backend Backend[ssObjExtraSDK]) Spec[ssObjSectionModel, ssOb
 			StringField[ssObjSectionModel, ssObjExtraSDK]{
 				Wire:  "value",
 				Model: func(m *ssObjSectionModel) *types.String { return &m.Extra },
-				SDK:   func(s *ssObjExtraSDK) *string { return &s.Value },
+				SDK:   func(s *ssObjExtraSDK) **string { return &s.Value },
 				Elide: KeepZero,
 			},
 		},
@@ -980,7 +980,7 @@ func ssPartialAttrTypes() map[string]attr.Type {
 // same shape settings.Usg has relative to its geo fields, which live on a
 // wholly separate document (settings.SettingUsgGeoIPFiltering).
 type ssPartialSDK struct {
-	Name string
+	Name *string
 }
 
 func ssPartialSpec(backend Backend[ssPartialSDK]) Spec[ssPartialModel, ssPartialSDK] {
@@ -992,7 +992,7 @@ func ssPartialSpec(backend Backend[ssPartialSDK]) Spec[ssPartialModel, ssPartial
 			StringField[ssPartialModel, ssPartialSDK]{
 				Wire:  "name",
 				Model: func(m *ssPartialModel) *types.String { return &m.Name },
-				SDK:   func(s *ssPartialSDK) *string { return &s.Name },
+				SDK:   func(s *ssPartialSDK) **string { return &s.Name },
 				Elide: KeepZero,
 			},
 		},
@@ -1005,8 +1005,8 @@ func ssPartialSpec(backend Backend[ssPartialSDK]) Spec[ssPartialModel, ssPartial
 // other null -- usg_geo has four, but two is the minimum that reproduces
 // the bug.
 type ssPartialExtraSDK struct {
-	A string
-	B string
+	A *string
+	B *string
 }
 
 func ssPartialExtraSpec(backend Backend[ssPartialExtraSDK]) Spec[ssPartialModel, ssPartialExtraSDK] {
@@ -1018,13 +1018,13 @@ func ssPartialExtraSpec(backend Backend[ssPartialExtraSDK]) Spec[ssPartialModel,
 			StringField[ssPartialModel, ssPartialExtraSDK]{
 				Wire:  "a",
 				Model: func(m *ssPartialModel) *types.String { return &m.A },
-				SDK:   func(s *ssPartialExtraSDK) *string { return &s.A },
+				SDK:   func(s *ssPartialExtraSDK) **string { return &s.A },
 				Elide: KeepZero,
 			},
 			StringField[ssPartialModel, ssPartialExtraSDK]{
 				Wire:  "b",
 				Model: func(m *ssPartialModel) *types.String { return &m.B },
-				SDK:   func(s *ssPartialExtraSDK) *string { return &s.B },
+				SDK:   func(s *ssPartialExtraSDK) **string { return &s.B },
 				Elide: KeepZero,
 			},
 		},
@@ -1059,7 +1059,7 @@ func TestSpecSectionExtraFieldThePlanLeftNullStaysNullAfterWriteAndRead(t *testi
 				return in, nil
 			},
 			Read: func(context.Context, string, string) (*ssPartialSDK, error) {
-				return &ssPartialSDK{Name: "server-name"}, nil
+				return &ssPartialSDK{Name: new("server-name")}, nil
 			},
 		}),
 		Extra: []Document[ssPartialModel]{
@@ -1070,10 +1070,10 @@ func TestSpecSectionExtraFieldThePlanLeftNullStaysNullAfterWriteAndRead(t *testi
 						// document maps, whether or not the plan set it -- the
 						// same shape UpdateSettingFields' own unmarshal gives
 						// usg_geo's response.
-						return &ssPartialExtraSDK{A: in.A, B: "controller-b"}, nil
+						return &ssPartialExtraSDK{A: in.A, B: new("controller-b")}, nil
 					},
 					Read: func(context.Context, string, string) (*ssPartialExtraSDK, error) {
-						return &ssPartialExtraSDK{A: "controller-a", B: "controller-b"}, nil
+						return &ssPartialExtraSDK{A: new("controller-a"), B: new("controller-b")}, nil
 					},
 				}),
 			},
