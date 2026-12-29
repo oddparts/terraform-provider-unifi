@@ -1,0 +1,41 @@
+[
+  {
+    "step": "adopt the section",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ipsec",
+        "body": {
+          "ikev2_reauthentication_method": "make-before-break",
+          "key": "ipsec"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ipsec",
+        "body": {
+          "ikev2_reauthentication_method": "break-before-make",
+          "key": "ipsec"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ipsec",
+        "body": {
+          "ikev2_reauthentication_method": "",
+          "key": "ipsec"
+        }
+      }
+    ]
+  }
+]

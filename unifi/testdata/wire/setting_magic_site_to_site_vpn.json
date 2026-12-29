@@ -1,0 +1,41 @@
+[
+  {
+    "step": "adopt the section",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/magic_site_to_site_vpn",
+        "body": {
+          "enabled": true,
+          "key": "magic_site_to_site_vpn"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/magic_site_to_site_vpn",
+        "body": {
+          "enabled": false,
+          "key": "magic_site_to_site_vpn"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it back",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/magic_site_to_site_vpn",
+        "body": {
+          "enabled": true,
+          "key": "magic_site_to_site_vpn"
+        }
+      }
+    ]
+  }
+]

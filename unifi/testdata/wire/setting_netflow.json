@@ -1,0 +1,72 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/netflow",
+        "body": {
+          "enabled": true,
+          "key": "netflow"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/netflow",
+        "body": {
+          "enabled": false,
+          "key": "netflow",
+          "network_ids": []
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/netflow",
+        "body": {
+          "auto_engine_id_enabled": true,
+          "enabled": true,
+          "engine_id": 7,
+          "export_frequency": 30,
+          "key": "netflow",
+          "network_ids": [
+            "net-lan",
+            "net-iot"
+          ],
+          "port": 9995,
+          "refresh_rate": 20,
+          "sampling_mode": "random",
+          "sampling_rate": 100,
+          "server": "10.0.0.5",
+          "version": 10
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/netflow",
+        "body": {
+          "auto_engine_id_enabled": false,
+          "enabled": false,
+          "export_frequency": 0,
+          "key": "netflow",
+          "network_ids": [],
+          "refresh_rate": 0
+        }
+      }
+    ]
+  }
+]

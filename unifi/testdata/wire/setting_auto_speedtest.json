@@ -1,0 +1,56 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/auto_speedtest",
+        "body": {
+          "enabled": true,
+          "key": "auto_speedtest"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/auto_speedtest",
+        "body": {
+          "enabled": false,
+          "key": "auto_speedtest"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/auto_speedtest",
+        "body": {
+          "cron_expr": "30 4 * * 1",
+          "enabled": true,
+          "key": "auto_speedtest"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/auto_speedtest",
+        "body": {
+          "cron_expr": "",
+          "enabled": false,
+          "key": "auto_speedtest"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,41 @@
+[
+  {
+    "step": "adopt the section",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usw",
+        "body": {
+          "dhcp_snoop": true,
+          "key": "usw"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usw",
+        "body": {
+          "dhcp_snoop": false,
+          "key": "usw"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it back",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usw",
+        "body": {
+          "dhcp_snoop": true,
+          "key": "usw"
+        }
+      }
+    ]
+  }
+]

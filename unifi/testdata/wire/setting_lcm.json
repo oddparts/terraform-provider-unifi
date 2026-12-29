@@ -1,0 +1,64 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/lcm",
+        "body": {
+          "enabled": true,
+          "key": "lcm",
+          "sync": false,
+          "touch_event": true
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/lcm",
+        "body": {
+          "enabled": false,
+          "key": "lcm",
+          "sync": false,
+          "touch_event": true
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/lcm",
+        "body": {
+          "brightness": 50,
+          "enabled": true,
+          "idle_timeout": 300,
+          "key": "lcm",
+          "sync": true,
+          "touch_event": true
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/lcm",
+        "body": {
+          "enabled": false,
+          "key": "lcm",
+          "sync": false,
+          "touch_event": false
+        }
+      }
+    ]
+  }
+]

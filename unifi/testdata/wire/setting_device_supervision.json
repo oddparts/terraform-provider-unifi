@@ -1,0 +1,57 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/device_supervision",
+        "body": {
+          "global_supervision_enabled": true,
+          "key": "device_supervision"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/device_supervision",
+        "body": {
+          "global_supervision_enabled": false,
+          "key": "device_supervision"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/device_supervision",
+        "body": {
+          "global_supervision_enabled": true,
+          "heartbeat_interval_seconds": 120,
+          "key": "device_supervision",
+          "power_off_duration_seconds": 90,
+          "silence_threshold_seconds": 900
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/device_supervision",
+        "body": {
+          "global_supervision_enabled": false,
+          "key": "device_supervision"
+        }
+      }
+    ]
+  }
+]

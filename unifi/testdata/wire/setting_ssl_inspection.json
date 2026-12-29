@@ -1,0 +1,41 @@
+[
+  {
+    "step": "adopt the section",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ssl_inspection",
+        "body": {
+          "key": "ssl_inspection",
+          "state": "simple"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ssl_inspection",
+        "body": {
+          "key": "ssl_inspection",
+          "state": "advanced"
+        }
+      }
+    ]
+  },
+  {
+    "step": "turn it off",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ssl_inspection",
+        "body": {
+          "key": "ssl_inspection",
+          "state": "off"
+        }
+      }
+    ]
+  }
+]

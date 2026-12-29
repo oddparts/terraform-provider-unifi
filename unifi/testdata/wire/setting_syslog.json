@@ -1,0 +1,86 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/rsyslogd",
+        "body": {
+          "debug": true,
+          "enabled": false,
+          "key": "rsyslogd",
+          "log_all_contents": false,
+          "netconsole_enabled": false,
+          "this_controller": false,
+          "this_controller_encrypted_only": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/rsyslogd",
+        "body": {
+          "contents": [],
+          "debug": false,
+          "enabled": false,
+          "key": "rsyslogd",
+          "log_all_contents": false,
+          "netconsole_enabled": false,
+          "this_controller": false,
+          "this_controller_encrypted_only": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/rsyslogd",
+        "body": {
+          "contents": [
+            "device",
+            "client"
+          ],
+          "debug": true,
+          "enabled": true,
+          "ip": "10.0.0.5",
+          "key": "rsyslogd",
+          "log_all_contents": true,
+          "netconsole_enabled": true,
+          "netconsole_host": "10.0.0.6",
+          "netconsole_port": 1514,
+          "port": 514,
+          "this_controller": true,
+          "this_controller_encrypted_only": true
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/rsyslogd",
+        "body": {
+          "contents": [],
+          "debug": false,
+          "enabled": false,
+          "ip": "",
+          "key": "rsyslogd",
+          "log_all_contents": false,
+          "netconsole_enabled": false,
+          "netconsole_host": "",
+          "this_controller": false,
+          "this_controller_encrypted_only": false
+        }
+      }
+    ]
+  }
+]

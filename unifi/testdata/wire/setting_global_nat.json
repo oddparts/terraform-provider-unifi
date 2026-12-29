@@ -1,0 +1,62 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_nat",
+        "body": {
+          "key": "global_nat",
+          "mode": "auto"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_nat",
+        "body": {
+          "excluded_network_ids": [
+            "net-stored"
+          ],
+          "key": "global_nat",
+          "mode": "off"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_nat",
+        "body": {
+          "excluded_network_ids": [
+            "net-lan",
+            "net-iot"
+          ],
+          "key": "global_nat",
+          "mode": "custom"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_nat",
+        "body": {
+          "excluded_network_ids": [],
+          "key": "global_nat",
+          "mode": "custom"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/teleport",
+        "body": {
+          "enabled": true,
+          "key": "teleport"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/teleport",
+        "body": {
+          "enabled": false,
+          "key": "teleport"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/teleport",
+        "body": {
+          "enabled": true,
+          "key": "teleport",
+          "subnet_cidr": "10.30.0.0/24"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/teleport",
+        "body": {
+          "enabled": false,
+          "key": "teleport",
+          "subnet_cidr": ""
+        }
+      }
+    ]
+  }
+]

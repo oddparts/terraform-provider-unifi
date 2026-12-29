@@ -1,0 +1,41 @@
+[
+  {
+    "step": "adopt the section",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/network_optimization",
+        "body": {
+          "enabled": true,
+          "key": "network_optimization"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/network_optimization",
+        "body": {
+          "enabled": false,
+          "key": "network_optimization"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it back",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/network_optimization",
+        "body": {
+          "enabled": true,
+          "key": "network_optimization"
+        }
+      }
+    ]
+  }
+]

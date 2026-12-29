@@ -1,0 +1,62 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/connectivity",
+        "body": {
+          "enabled": true,
+          "key": "connectivity"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/connectivity",
+        "body": {
+          "enabled": false,
+          "key": "connectivity"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/connectivity",
+        "body": {
+          "enable_isolated_wlan": true,
+          "enabled": true,
+          "key": "connectivity",
+          "mlo_mesh_enabled": true,
+          "uplink_host": "10.0.0.1",
+          "uplink_type": "gateway"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/connectivity",
+        "body": {
+          "enable_isolated_wlan": false,
+          "enabled": false,
+          "key": "connectivity",
+          "mlo_mesh_enabled": false,
+          "uplink_host": "",
+          "uplink_type": ""
+        }
+      }
+    ]
+  }
+]

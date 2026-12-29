@@ -1,0 +1,60 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/traffic_flow",
+        "body": {
+          "gateway_dns_enabled": true,
+          "key": "traffic_flow"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/traffic_flow",
+        "body": {
+          "gateway_dns_enabled": false,
+          "key": "traffic_flow"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/traffic_flow",
+        "body": {
+          "enabled_allowed_traffic": true,
+          "gateway_dns_enabled": true,
+          "key": "traffic_flow",
+          "unifi_device_management_enabled": true,
+          "unifi_services_enabled": true
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/traffic_flow",
+        "body": {
+          "enabled_allowed_traffic": false,
+          "gateway_dns_enabled": false,
+          "key": "traffic_flow",
+          "unifi_device_management_enabled": false,
+          "unifi_services_enabled": false
+        }
+      }
+    ]
+  }
+]

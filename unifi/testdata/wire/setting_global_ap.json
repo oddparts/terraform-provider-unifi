@@ -1,0 +1,66 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_ap",
+        "body": {
+          "key": "global_ap",
+          "na_channel_size": 40
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_ap",
+        "body": {
+          "ap_exclusions": [],
+          "key": "global_ap",
+          "na_channel_size": 80
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_ap",
+        "body": {
+          "ap_exclusions": [
+            "aa:bb:cc:dd:ee:01",
+            "aa:bb:cc:dd:ee:02"
+          ],
+          "key": "global_ap",
+          "na_channel_size": 80,
+          "na_tx_power": 20,
+          "na_tx_power_mode": "custom",
+          "ng_channel_size": 20,
+          "ng_tx_power": 10,
+          "ng_tx_power_mode": "custom"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_ap",
+        "body": {
+          "ap_exclusions": [],
+          "key": "global_ap",
+          "na_tx_power": 0,
+          "ng_tx_power": 0
+        }
+      }
+    ]
+  }
+]

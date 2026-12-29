@@ -1,0 +1,58 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dpi",
+        "body": {
+          "enabled": true,
+          "fingerprintingEnabled": false,
+          "key": "dpi"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dpi",
+        "body": {
+          "enabled": false,
+          "fingerprintingEnabled": false,
+          "key": "dpi"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dpi",
+        "body": {
+          "enabled": true,
+          "fingerprintingEnabled": true,
+          "key": "dpi"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dpi",
+        "body": {
+          "enabled": false,
+          "fingerprintingEnabled": false,
+          "key": "dpi"
+        }
+      }
+    ]
+  }
+]

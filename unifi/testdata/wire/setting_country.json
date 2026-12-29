@@ -1,0 +1,41 @@
+[
+  {
+    "step": "adopt the section",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/country",
+        "body": {
+          "code": 554,
+          "key": "country"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the code",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/country",
+        "body": {
+          "code": 36,
+          "key": "country"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/country",
+        "body": {
+          "code": 0,
+          "key": "country"
+        }
+      }
+    ]
+  }
+]
