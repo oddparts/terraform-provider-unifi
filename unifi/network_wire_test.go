@@ -459,6 +459,17 @@ func TestNetworkPlansPurposeAndGatewayTogether(t *testing.T) {
 	}
 }
 
+// The provider plans setting_preference = "manual" for these settings, which
+// an import has to find on the controller.
+func TestNetworkImportsTheSettingPreferenceOfAVLAN(t *testing.T) {
+	config := map[string]any{"name": "lab", "vlan": 40, "purpose": "vlan-only", "igmp_snooping": true}
+	col, c, _ := networkFixture(config).apply(t)
+	col.docs[0]["setting_preference"] = "manual"
+	r := newWireResource(t, c.url, "unifi_network")
+	r.importID(t, "name=lab")
+	r.requireNoChanges(t, config)
+}
+
 // NAT addresses made in the UniFi UI must not stop the network being updated.
 func TestNetworkUpdateBesideStoredNATAddresses(t *testing.T) {
 	col, _, r := networkFixture(networkBase()).apply(t)

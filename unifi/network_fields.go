@@ -38,6 +38,9 @@ func networkWritePurpose(_ context.Context, c networkChange, p *ui.LANPatch) dia
 func networkReadPurpose(_ context.Context, sdk *ui.Network, in networkReceived, model *netModel) diag.Diagnostics {
 	model.Purpose, model.ThirdPartyGateway = networkPurposeFromNetwork(sdk)
 	if util.OrZero(sdk.Purpose) == ui.PurposeVLANOnly {
+		if in.Imported {
+			in.Known.SettingPreference = types.StringUnknown()
+		}
 		networkPreserveVLANOnly(model, in.Known, sdk)
 	}
 	return nil
