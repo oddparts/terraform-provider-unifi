@@ -25,7 +25,7 @@ type ClientInfoV117Model struct {
 	AverageRssi                 *int64                `tfsdk:"average_rssi"`
 	DeviceSupervisor            *clientSupervisor     `tfsdk:"device_supervisor"`
 	DeviceTypeID                *int64                `tfsdk:"device_type_id"`
-	EagerlyDiscovered           bool                  `tfsdk:"eagerly_discovered"`
+	EagerlyDiscovered           *bool                 `tfsdk:"eagerly_discovered"`
 	ExternalClientID            *string               `tfsdk:"external_client_id"`
 	FixedApMAC                  *string               `tfsdk:"fixed_ap_mac"`
 	GracefulShutdownTriggeredAt *int64                `tfsdk:"graceful_shutdown_triggered_at"`
@@ -40,13 +40,13 @@ type ClientInfoV117Model struct {
 	RoamCount                   *int64                `tfsdk:"roam_count"`
 	SwPortUnitID                *int64                `tfsdk:"sw_port_unit_id"`
 	TokenID                     *string               `tfsdk:"token_id"`
-	UplinkConfident             bool                  `tfsdk:"uplink_confident"`
+	UplinkConfident             *bool                 `tfsdk:"uplink_confident"`
 	UplinkID                    *string               `tfsdk:"uplink_id"`
 	UplinkName                  *string               `tfsdk:"uplink_name"`
 	UplinkTbrMAC                *string               `tfsdk:"uplink_tbr_mac"`
 	UplinkTbrName               *string               `tfsdk:"uplink_tbr_name"`
 	UpsDevice                   *clientUpsDeviceModel `tfsdk:"ups_device"`
-	UsageBytes                  float64               `tfsdk:"usage_bytes"`
+	UsageBytes                  *float64              `tfsdk:"usage_bytes"`
 	VLAN                        *int64                `tfsdk:"vlan"`
 	VPNInterface                *string               `tfsdk:"vpn_interface"`
 	VPNType                     *string               `tfsdk:"vpn_type"`
@@ -171,7 +171,7 @@ func NewClientInfoV117Model(ci *unifi.ClientInfo) ClientInfoV117Model {
 		Dot1xIdentity:               nonEmpty(util.OrZero(ci.Dot1XIdentity)),
 		AverageRssi:                 ci.AverageRssi,
 		DeviceTypeID:                ci.DeviceTypeID,
-		EagerlyDiscovered:           util.OrZero(ci.EagerlyDiscovered),
+		EagerlyDiscovered:           new(util.OrZero(ci.EagerlyDiscovered)),
 		ExternalClientID:            nonEmpty(util.OrZero(ci.ExternalClientID)),
 		FixedApMAC:                  nonEmpty(util.OrZero(ci.FixedApMAC)),
 		GracefulShutdownTriggeredAt: ci.GracefulShutdownTriggeredAt,
@@ -184,12 +184,12 @@ func NewClientInfoV117Model(ci *unifi.ClientInfo) ClientInfoV117Model {
 		RoamCount:                   ci.RoamCount,
 		SwPortUnitID:                ci.SwPortUnitID,
 		TokenID:                     nonEmpty(util.OrZero(ci.TokenID)),
-		UplinkConfident:             util.OrZero(ci.UplinkConfident),
+		UplinkConfident:             new(util.OrZero(ci.UplinkConfident)),
 		UplinkID:                    nonEmpty(util.OrZero(ci.UplinkID)),
 		UplinkName:                  nonEmpty(util.OrZero(ci.UplinkName)),
 		UplinkTbrMAC:                nonEmpty(util.OrZero(ci.UplinkTbrMAC)),
 		UplinkTbrName:               nonEmpty(util.OrZero(ci.UplinkTbrName)),
-		UsageBytes:                  util.OrZero(ci.UsageBytes),
+		UsageBytes:                  new(util.OrZero(ci.UsageBytes)),
 		VLAN:                        ci.VLAN,
 		VPNInterface:                nonEmpty(util.OrZero(ci.VPNInterface)),
 		VPNType:                     nonEmpty(util.OrZero(ci.VPNType)),

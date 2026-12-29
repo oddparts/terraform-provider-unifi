@@ -117,6 +117,8 @@ All notable changes to this project will be documented in this file.
   `UNIFI_INSECURE` and `UNIFI_CLOUD_CONNECTOR`.** The environment applies only
   when the argument is left out. A configuration that says `false` and relied
   on the variable must drop the argument.
+- **The data source `unifi_client_info` can be read again.** Since v0.118.0
+  every read failed with "Value Conversion Error" on `usage_bytes`.
 - **A `unifi_vpn_client` with neither `peer` nor `configuration` is refused at
   plan time.** Removing `configuration` applied without an error, left the
   tunnel as it was and planned the same change again.

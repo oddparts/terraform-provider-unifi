@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -570,5 +571,29 @@ func TestSurfaceElementKeys(t *testing.T) {
 	}
 	if got := checkedAs[types.Object](t, radios.Elements()[0]).Attributes()["radio"]; !got.Equal(types.StringValue("na")) {
 		t.Errorf("radio_table paired by name reads radio %v", got)
+	}
+}
+
+// Every data source has to decode its configuration and set its state. One
+// whose model and schema disagree fails each read.
+func TestEveryDataSourceModelFitsItsSchema(t *testing.T) {
+	ctx := context.Background()
+	for _, factory := range New().DataSources(ctx) {
+		d := factory()
+		var metadata datasource.MetadataResponse
+		d.Metadata(ctx, datasource.MetadataRequest{ProviderTypeName: "unifi"}, &metadata)
+		var schema datasource.SchemaResponse
+		d.Schema(ctx, datasource.SchemaRequest{}, &schema)
+		var configured datasource.ConfigureResponse
+		checkedAs[datasource.DataSourceWithConfigure](t, d).Configure(
+			ctx, datasource.ConfigureRequest{ProviderData: (&surfaceController{}).client(t)}, &configured)
+		empty := tfValue(t, schema.Schema.Type().TerraformType(ctx), map[string]any{})
+		read := datasource.ReadResponse{State: tfsdk.State{Schema: schema.Schema, Raw: empty}}
+		d.Read(ctx, datasource.ReadRequest{Config: tfsdk.Config{Schema: schema.Schema, Raw: empty}}, &read)
+		for _, problem := range read.Diagnostics.Errors() {
+			if strings.Contains(problem.Summary()+problem.Detail(), "Value Conversion Error") {
+				t.Errorf("%s: %s", metadata.TypeName, problem.Detail())
+			}
+		}
 	}
 }
