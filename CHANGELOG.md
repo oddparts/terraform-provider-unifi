@@ -19,7 +19,7 @@ All notable changes to this project will be documented in this file.
   next plan proposed it again. The error names the attribute, and state
   holds what the controller stored. When the object is being created this is
   a warning, so that Terraform does not plan to replace it.
-- **The same now holds for** `unifi_ap_group`, `unifi_bgp`,
+- **The same now holds for** `unifi_ap_group`, `unifi_bgp`, `unifi_client`,
   `unifi_client_qos_rate`, `unifi_content_filtering`, `unifi_dhcp_option`,
   `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dynamic_dns`,
   `unifi_firewall_group`, `unifi_firewall_policy`, `unifi_firewall_rule`,
@@ -27,6 +27,7 @@ All notable changes to this project will be documented in this file.
   `unifi_nat`, `unifi_ospf_router`, `unifi_port_forward`,
   `unifi_power_supervisor`, `unifi_radius_profile`, `unifi_radius_user`,
   `unifi_schedule_task`, `unifi_site_to_site_vpn`, `unifi_static_route`,
+  `unifi_traffic_route`, `unifi_vpn_client`, `unifi_vpn_server`,
   `unifi_wireguard_peer` and `unifi_wlan_group`. Removing an optional
   attribute the provider cannot clear is reported the same way, by name,
   where it failed with "Provider produced inconsistent result".
@@ -34,17 +35,6 @@ All notable changes to this project will be documented in this file.
   the controller is now shown as a change, and an import finds the key.
   With `pre_shared_key_wo`, the first apply after an import takes the key
   back out of state.
-- **The same now holds for `unifi_wlan_group`, `unifi_hotspot_op`,
-  `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dhcp_option`,
-  `unifi_client_qos_rate`, `unifi_firewall_group`, `unifi_firewall_rule`,
-  `unifi_hotspot_package`, `unifi_static_route`, `unifi_schedule_task`,
-  `unifi_dynamic_dns`, `unifi_radius_user` and `unifi_radius_profile`.**
-  Removing an optional attribute the provider cannot clear is reported the
-  same way, by name, where it failed with "Provider produced inconsistent
-  result".
-- **`unifi_traffic_route`, `unifi_client`, `unifi_vpn_client` and
-  `unifi_vpn_server` now fail an update when the controller does not keep a
-  configured value**, as described above for `unifi_wlan`.
 - **Changing the type of a `unifi_vpn_server` now replaces it.** Most changes
   between `wireguard`, `l2tp` and `openvpn` had no effect, and a server that
   did become a WireGuard one kept the port of its old type. Its ID changes,
