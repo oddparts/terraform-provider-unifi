@@ -236,6 +236,35 @@ func (r *deviceKitResource) ImportState(
 		req.ID = sitePrefix + device.ID
 	}
 	r.Resource.ImportState(ctx, req, resp)
+	if !resp.Diagnostics.HasError() && resp.Private != nil {
+		resp.Diagnostics.Append(resp.Private.SetKey(ctx, devicePortsKey, []byte("true"))...)
+	}
+}
+
+// Read and Update tell deviceKitAfterReceive whether port_override mirrors the
+// controller, and Update records whether it still does.
+func (r *deviceKitResource) Read(
+	ctx context.Context,
+	req resource.ReadRequest,
+	resp *resource.ReadResponse,
+) {
+	mirror, diags := req.Private.GetKey(ctx, devicePortsKey)
+	resp.Diagnostics.Append(diags...)
+	r.Resource.Read(context.WithValue(ctx, devicePortsContext{}, &devicePorts{mirror: len(mirror) > 0}), req, resp)
+}
+
+func (r *deviceKitResource) Update(
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
+	mirror, diags := req.Private.GetKey(ctx, devicePortsKey)
+	resp.Diagnostics.Append(diags...)
+	ports := &devicePorts{}
+	r.Resource.Update(context.WithValue(ctx, devicePortsContext{}, ports), req, resp)
+	if len(mirror) > 0 && !ports.whole && !resp.Diagnostics.HasError() {
+		resp.Diagnostics.Append(resp.Private.SetKey(ctx, devicePortsKey, nil)...)
+	}
 }
 
 // deviceRehome finds a device Network 11 re-keyed by the MAC in state. The

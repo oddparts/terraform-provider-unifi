@@ -27,6 +27,17 @@ All notable changes to this project will be documented in this file.
   next plan wanted to replace the resource.
 - **The documented `name=` import of `unifi_vpn_server` never worked** and
   is gone from the docs. Import a VPN server by ID.
+- **Importing a `unifi_device` now reads its `port_override` blocks.** They
+  came back empty and stayed so, and a port edited in the UniFi UI never
+  showed as drift. An imported device now follows every override the
+  controller holds until an apply whose configuration covers fewer. If you
+  import without declaring the ports, the next plan shows them leaving
+  state; applying it changes nothing on the device. Devices already in
+  state plan as before.
+- **The plan after importing a `unifi_device` no longer sets
+  `allow_adoption` and `forget_on_destroy`.** The import gives them their
+  defaults. A destroy straight after an import now forgets the device, as
+  the default says, where it used to leave it adopted.
 - **A view-only login no longer plans to set every secret again.** The
   controller leaves secret fields out of its answers to such a login, and a
   refresh wrote them to state as empty. A refresh now keeps the value state

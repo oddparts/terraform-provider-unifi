@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	resource_device "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_device"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
@@ -828,10 +829,99 @@ func devicePortOverridesDeclaredFromConfig(
 	return out, diags
 }
 
+// devicePortsKey is the private-state key recording that port_override mirrors
+// every override the controller holds. An import sets it; an apply whose
+// configuration covers less clears it, and from then on state follows only the
+// declared ports. State without the key does the same.
+const devicePortsKey = "all_ports"
+
+// devicePorts carries that record between the wrappers in
+// device_kit_resource.go and deviceKitAfterReceive, through the context.
+type devicePorts struct {
+	mirror bool // read every override
+	whole  bool // set after a write: state holds every override
+}
+
+type devicePortsContext struct{}
+
+// deviceMirrorPortOverrides reads every override the controller holds. A
+// member stays null while it is zero, because the SDK does not say whether the
+// controller reported a zero or nothing; prior keeps the form it had.
+func deviceMirrorPortOverrides(
+	ctx context.Context, prior types.Set, overrides []ui.DevicePortOverrides,
+) (types.Set, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	attrTypes := portOverrideAttrTypes()
+	known := map[int64]map[string]attr.Value{}
+	for _, element := range prior.Elements() {
+		if object, ok := element.(types.Object); ok {
+			if index, ok := object.Attributes()["index"].(types.Int64); ok {
+				known[index.ValueInt64()] = object.Attributes()
+			}
+		}
+	}
+	elements := []attr.Value{}
+	for _, override := range overrides {
+		if override.PortIDX == nil {
+			continue
+		}
+		// An unknown member counts as declared, so the reconcile reads it.
+		was, seed := known[*override.PortIDX], map[string]attr.Value{}
+		for name, attrType := range attrTypes {
+			unknown, err := attrType.ValueFromTerraform(ctx,
+				tftypes.NewValue(attrType.TerraformType(ctx), tftypes.UnknownValue))
+			if err != nil {
+				diags.AddError("Error Reading Port Overrides", resourcekit.DiagErrorText(err))
+				return prior, diags
+			}
+			seed[name] = unknown
+			if value, ok := was[name]; ok && !value.IsNull() {
+				seed[name] = value
+			}
+		}
+		seed["index"] = types.Int64Value(*override.PortIDX)
+		set, d := types.SetValue(types.ObjectType{AttrTypes: attrTypes},
+			[]attr.Value{types.ObjectValueMust(attrTypes, seed)})
+		diags.Append(d...)
+		read, d := deviceReconcilePortOverrides(ctx, set, []ui.DevicePortOverrides{override})
+		diags.Append(d...)
+		if diags.HasError() {
+			return prior, diags
+		}
+		object, ok := read.Elements()[0].(types.Object)
+		if !ok {
+			continue
+		}
+		members := object.Attributes()
+		for name, value := range members {
+			if before, ok := was[name]; (!ok || before.IsNull()) && deviceUnreported(value) {
+				members[name], _ = attrTypes[name].ValueFromTerraform(ctx,
+					tftypes.NewValue(attrTypes[name].TerraformType(ctx), nil))
+			}
+		}
+		elements = append(elements, types.ObjectValueMust(attrTypes, members))
+	}
+	mirrored, d := types.SetValue(types.ObjectType{AttrTypes: attrTypes}, elements)
+	diags.Append(d...)
+	return mirrored, diags
+}
+
+func deviceUnreported(value attr.Value) bool {
+	switch value := value.(type) {
+	case types.Bool:
+		return !value.ValueBool()
+	case types.List:
+		return len(value.Elements()) == 0
+	case types.Set:
+		return len(value.Elements()) == 0
+	}
+	return value.IsUnknown()
+}
+
 // deviceKitAfterReceive rebuilds port_override and radio_table from prior
 // state. A null prior stays null: writing the controller's full list would
 // make the next plan propose removing every entry the practitioner never
-// managed.
+// managed. The exception is an imported port_override; see devicePortsKey.
 func deviceKitAfterReceive() func(
 	context.Context, *ui.Device, *deviceKitModel, deviceKitModel, any,
 ) diag.Diagnostics {
@@ -843,8 +933,25 @@ func deviceKitAfterReceive() func(
 		_ any,
 	) diag.Diagnostics {
 		var diags diag.Diagnostics
+		ports, _ := ctx.Value(devicePortsContext{}).(*devicePorts)
+		if ports == nil {
+			ports = &devicePorts{}
+		}
 
-		if model.PortOverride.IsNull() || model.PortOverride.IsUnknown() {
+		// Only an import leaves these null. Neither is on the controller, so
+		// they take the schema's defaults.
+		if model.AllowAdoption.IsNull() {
+			model.AllowAdoption = types.BoolValue(true)
+		}
+		if model.ForgetOnDestroy.IsNull() {
+			model.ForgetOnDestroy = types.BoolValue(true)
+		}
+
+		if ports.mirror {
+			mirrored, d := deviceMirrorPortOverrides(ctx, model.PortOverride, sdk.PortOverrides)
+			diags.Append(d...)
+			model.PortOverride = mirrored
+		} else if model.PortOverride.IsNull() || model.PortOverride.IsUnknown() {
 			// A create's zero model carries an untyped null here, which the
 			// framework rejects with MISSING TYPE; give it the element type
 			// explicitly (a real prior read already has one).
@@ -857,6 +964,9 @@ func deviceKitAfterReceive() func(
 			if !diags.HasError() {
 				model.PortOverride = reconciled
 			}
+		}
+		if mirrored, d := deviceMirrorPortOverrides(ctx, model.PortOverride, sdk.PortOverrides); !d.HasError() {
+			ports.whole = mirrored.Equal(model.PortOverride)
 		}
 
 		if model.RadioTable.IsNull() || model.RadioTable.IsUnknown() {
