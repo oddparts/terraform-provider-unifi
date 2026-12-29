@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"reflect"
 	"testing"
 
 	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
@@ -10,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -97,10 +97,8 @@ func TestSiteDescriptorAppliesThePlansDescription(t *testing.T) {
 }
 
 // TestSiteDescriptorRoundTripsTheSite pins the mapping in both directions:
-// only the description reaches the write object through the field list (the
-// controller derives everything else), the state's name is carried onto the
-// object by BeforeSend because the update-site command is addressed by it,
-// and a read maps id, name and description back.
+// only the description is written (the controller derives everything else), and
+// a read maps id, name and description back.
 func TestSiteDescriptorRoundTripsTheSite(t *testing.T) {
 	ctx := context.Background()
 	spec := siteKitSpec()
@@ -109,22 +107,12 @@ func TestSiteDescriptorRoundTripsTheSite(t *testing.T) {
 		Name:        types.StringValue("default"),
 		Description: types.StringValue("Default site"),
 	}
-	sdk, diags := spec.ToSDK(ctx, &model)
+	body, diags := spec.PatchBody(ctx, &model, &model)
 	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
+		t.Fatalf("PatchBody: %v", diags)
 	}
-	if util.OrZero(sdk.Description) != "Default site" {
-		t.Errorf("Description = %q, want the plan's", util.OrZero(sdk.Description))
-	}
-	if util.OrZero(sdk.Name) != "" {
-		t.Errorf("ToSDK wrote name %q; the name is read-only and only BeforeSend may set it", util.OrZero(sdk.Name))
-	}
-	var prior siteKitModel
-	if d := spec.BeforeSend(ctx, &model, &model, prior, sdk, nil); d.HasError() {
-		t.Fatalf("BeforeSend: %v", d)
-	}
-	if util.OrZero(sdk.Name) != "default" {
-		t.Errorf("Name = %q after BeforeSend, want the state's name", util.OrZero(sdk.Name))
+	if want := map[string]any{"desc": "Default site"}; !reflect.DeepEqual(body, want) {
+		t.Errorf("patch = %v, want %v", body, want)
 	}
 
 	site := &unifi.Site{

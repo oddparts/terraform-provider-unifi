@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 )
@@ -12,12 +11,5 @@ import (
 // artifacts fully determine. The hand descriptor lays its judgment fields
 // over these with resourcekit.Override.
 func siteGenFields() []resourcekit.Field[siteKitModel, ui.Site] {
-	return []resourcekit.Field[siteKitModel, ui.Site]{
-		resourcekit.StringField[siteKitModel, ui.Site]{
-			Wire:  "desc",
-			Model: func(m *siteKitModel) *types.String { return &m.Description },
-			SDK:   func(s *ui.Site) **string { return &s.Description },
-			Elide: resourcekit.KeepZero,
-		},
-	}
+	return []resourcekit.Field[siteKitModel, ui.Site]{}
 }

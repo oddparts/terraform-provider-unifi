@@ -132,7 +132,7 @@ var surfaces = []surface{
 	{name: "radius_profile", schema: resource_radius_profile.RadiusProfileResourceSchema, patch: true},
 	// site: the schema has no site attribute (a site is not site-scoped),
 	// so the hand model carries an untagged dummy member for Spec.Site.
-	{name: "site", schema: resource_site.SiteResourceSchema, handModel: true},
+	{name: "site", schema: resource_site.SiteResourceSchema, handModel: true, patch: true, patchType: "sitePatch"},
 	{name: "site_to_site_vpn", schema: resource_site_to_site_vpn.SiteToSiteVpnResourceSchema, handModel: true, patch: true, patchType: "ui.SiteVPNPatch"},
 	{name: "static_route", schema: resource_static_route.StaticRouteResourceSchema, patch: true},
 	{name: "traffic_route", schema: resource_traffic_route.TrafficRouteResourceSchema, handNested: true, patch: true, replaces: true},

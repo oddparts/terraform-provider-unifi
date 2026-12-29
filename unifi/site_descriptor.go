@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_site "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_site"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -22,6 +21,12 @@ type siteKitModel struct {
 	Timeouts    timeouts.Value `tfsdk:"timeouts"`
 
 	site types.String
+}
+
+// sitePatch is the SDK's patch with the name update-site is addressed by.
+type sitePatch struct {
+	ui.SitePatch
+	name string
 }
 
 func siteKitSpec() resourcekit.Spec[siteKitModel, ui.Site] {
@@ -39,9 +44,7 @@ func siteKitSpec() resourcekit.Spec[siteKitModel, ui.Site] {
 		Name: func(m *siteKitModel) *types.String { return &m.Name },
 		Fields: resourcekit.Override(siteGenFields(), []resourcekit.Field[siteKitModel, ui.Site]{
 			// The controller derives the name (the URL slug) at creation and
-			// it never changes, so the resource only reads it. The write side
-			// still needs it -- update-site is addressed by name -- which is
-			// what the BeforeSend hook below carries.
+			// it never changes, so the resource only reads it.
 			resourcekit.ReadOnly[siteKitModel, ui.Site](
 				resourcekit.StringField[siteKitModel, ui.Site]{
 					Wire:  "name",
@@ -49,22 +52,19 @@ func siteKitSpec() resourcekit.Spec[siteKitModel, ui.Site] {
 					SDK:   func(s *ui.Site) **string { return &s.Name },
 					Elide: resourcekit.KeepZero,
 				}),
+			resourcekit.Extend(resourcekit.Patched(
+				resourcekit.StringField[siteKitModel, ui.Site]{
+					Wire:  "desc",
+					Model: func(m *siteKitModel) *types.String { return &m.Description },
+					SDK:   func(s *ui.Site) **string { return &s.Description },
+					Elide: resourcekit.KeepZero,
+				}, func(p *sitePatch) *ui.Opt[string] { return &p.Description }),
+				func(_ context.Context, c resourcekit.Change[siteKitModel], p *sitePatch) diag.Diagnostics {
+					p.name = c.Next.Name.ValueString()
+					return nil
+				}, nil),
 		}),
-		// BeforeSend puts the state's name on the object because
-		// UpdateSiteFields addresses the update-site command by it; the mask
-		// itself stays ["desc"], the one field that command writes.
-		BeforeSend: func(
-			_ context.Context,
-			_, effective *siteKitModel,
-			_ siteKitModel,
-			sdk *ui.Site,
-			_ any,
-		) diag.Diagnostics {
-			if !effective.Name.IsNull() && !effective.Name.IsUnknown() {
-				sdk.Name = new(effective.Name.ValueString())
-			}
-			return nil
-		},
+		Patch: sitePatchBackend(nil),
 		// Seeded here as well as in siteKitBackend, because Configure binds
 		// the real Backend and a unit test calling ToModel on an unconfigured
 		// spec would otherwise dereference nil.
@@ -82,39 +82,37 @@ func siteKitSchema() resourcekit.SchemaSpec {
 	}
 }
 
-// siteKitBackend adapts the SDK's global site calls to the kit's site-scoped
-// closure shapes. Every closure ignores the site argument: sites are not
-// scoped by a site.
-func siteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Site] {
-	return resourcekit.Backend[ui.Site]{
-		// add-site takes only the description and answers with a list; the
-		// hand-written resource trusted its first element to be the created
-		// site, and this keeps that reading.
-		Create: func(ctx context.Context, _ string, in *ui.Site) (*ui.Site, error) {
-			sites, err := client.CreateSite(ctx, util.OrZero(in.Description))
+// sitePatchBackend creates a site from its description, all add-site takes,
+// and writes the description of an existing one.
+func sitePatchBackend(client *ui.ApiClient) resourcekit.Patcher[siteKitModel, ui.Site] {
+	return resourcekit.PatchBackend[siteKitModel, ui.Site, sitePatch]{
+		Create: func(ctx context.Context, _ string, _ resourcekit.Change[siteKitModel], p *sitePatch) (*ui.Site, error) {
+			description, _ := p.Description.Get()
+			sites, err := client.CreateSite(ctx, description)
 			if err != nil {
 				return nil, err
 			}
 			if len(sites) == 0 {
 				return nil, fmt.Errorf("no site returned from CreateSite call")
 			}
-			// The hand resource's guard, kept where it can still fire: an
-			// element with neither id nor name is not a site to record.
-			if sites[0].ID == "" && util.OrZero(sites[0].Name) == "" {
-				return nil, fmt.Errorf("CreateSite returned a site with no ID or name")
-			}
 			return &sites[0], nil
 		},
+		Patch: func(ctx context.Context, _, _ string, p *sitePatch) (*ui.Site, error) {
+			return client.PatchSite(ctx, p.name, &p.SitePatch)
+		},
+	}
+}
+
+// siteKitBackend adapts the SDK's global site calls to the kit's site-scoped
+// closure shapes. Every closure ignores the site argument: sites are not
+// scoped by a site.
+func siteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Site] {
+	return resourcekit.Backend[ui.Site]{
 		Read: func(ctx context.Context, _, id string) (*ui.Site, error) {
 			return client.GetSite(ctx, id)
 		},
 		ReadByName: func(ctx context.Context, _, name string) (*ui.Site, error) {
 			return client.GetSiteByName(ctx, name)
-		},
-		UpdateFields: func(
-			ctx context.Context, _ string, in *ui.Site, fields ...string,
-		) (*ui.Site, error) {
-			return client.UpdateSiteFields(ctx, in, fields...)
 		},
 		Delete: func(ctx context.Context, _, id string) error {
 			_, err := client.DeleteSite(ctx, id)

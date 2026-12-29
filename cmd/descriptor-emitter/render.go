@@ -153,6 +153,9 @@ func render(
 	if !s.handModel {
 		model = deriveModel(ctx, s, built, doc, imports)
 	}
+	if s.handModel && len(fields) == 0 {
+		delete(imports, "github.com/hashicorp/terraform-plugin-framework/types")
+	}
 	modelName := lowerCamelNaive(s.name) + "KitModel"
 	if s.section != "" {
 		modelName = lowerCamelNaive(s.name) + "Model"

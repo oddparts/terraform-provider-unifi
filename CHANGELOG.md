@@ -36,11 +36,12 @@ All notable changes to this project will be documented in this file.
   `unifi_firewall_zone`, `unifi_hotspot_op`, `unifi_hotspot_package`,
   `unifi_nat`, `unifi_ospf_router`, `unifi_port_forward`, `unifi_port_profile`,
   `unifi_power_supervisor`, `unifi_radius_profile`, `unifi_radius_user`,
-  `unifi_schedule_task`, `unifi_site_to_site_vpn`, `unifi_static_route`,
-  `unifi_traffic_route`, `unifi_vpn_client`, `unifi_vpn_server`, `unifi_wan`,
-  `unifi_wireguard_peer` and `unifi_wlan_group`. Removing an optional attribute
-  the provider cannot clear is reported the same way, by name, where it failed
-  with "Provider produced inconsistent result".
+  `unifi_schedule_task`, `unifi_site`, `unifi_site_to_site_vpn`,
+  `unifi_static_route`, `unifi_traffic_route`, `unifi_vpn_client`,
+  `unifi_vpn_server`, `unifi_wan`, `unifi_wireguard_peer` and
+  `unifi_wlan_group`. Removing an optional attribute the provider cannot
+  clear is reported the same way, by name, where it failed with "Provider
+  produced inconsistent result".
 - **`unifi_site_to_site_vpn` reads `pre_shared_key` back.** A key changed on
   the controller is now shown as a change, and an import finds the key.
   With `pre_shared_key_wo`, the first apply after an import takes the key

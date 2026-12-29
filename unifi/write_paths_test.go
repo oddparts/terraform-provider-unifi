@@ -61,10 +61,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	seen = append(seen, patchedSurface(t, powerSupervisorKitSpec()))
 	seen = append(seen, patchedSurface(t, radiusProfileKitSpec()))
 	seen = append(seen, patchedSurface(t, radiusUserKitSpec()))
-	{
-		backend := siteKitBackend(api)
-		record("site", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, siteKitSpec()))
 	seen = append(seen, patchedSurface(t, siteToSiteVPNKitSpec()))
 	seen = append(seen, patchedSurface(t, staticRouteKitSpec()))
 	seen = append(seen, patchedSurface(t, trafficRouteKitSpec()))
