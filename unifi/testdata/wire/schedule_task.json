@@ -1,0 +1,150 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/scheduletask",
+        "body": {
+          "action": "upgrade",
+          "cron_expr": "0 3 * * *",
+          "execute_only_once": true,
+          "name": "nightly-upgrade",
+          "upgrade_targets": [
+            {
+              "mac": "00:00:5e:00:53:01"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "upgrade",
+          "cron_expr": "0 4 * * *",
+          "execute_only_once": true,
+          "name": "nightly-upgrade",
+          "upgrade_targets": [
+            {
+              "mac": "00:00:5e:00:53:01"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "upgrade",
+          "cron_expr": "0 3 * * *",
+          "execute_only_once": true,
+          "name": "nightly-upgrade",
+          "upgrade_targets": [
+            {
+              "mac": "00:00:5e:00:53:01"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add a target",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "upgrade",
+          "cron_expr": "0 3 * * *",
+          "execute_only_once": true,
+          "name": "nightly-upgrade",
+          "upgrade_targets": [
+            {
+              "mac": "00:00:5e:00:53:01"
+            },
+            {
+              "mac": "00:00:5e:00:53:02"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change a target",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "upgrade",
+          "cron_expr": "0 3 * * *",
+          "execute_only_once": true,
+          "name": "nightly-upgrade",
+          "upgrade_targets": [
+            {
+              "mac": "00:00:5e:00:53:01"
+            },
+            {
+              "mac": "00:00:5e:00:53:03"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a target",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "upgrade",
+          "cron_expr": "0 3 * * *",
+          "execute_only_once": true,
+          "name": "nightly-upgrade",
+          "upgrade_targets": [
+            {
+              "mac": "00:00:5e:00:53:03"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "every empty, false and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "upgrade",
+          "cron_expr": "",
+          "execute_only_once": false,
+          "name": "",
+          "upgrade_targets": []
+        }
+      }
+    ]
+  }
+]

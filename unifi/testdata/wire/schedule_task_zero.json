@@ -1,0 +1,16 @@
+[
+  {
+    "step": "create with every empty, false and empty list",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/scheduletask",
+        "body": {
+          "action": "upgrade",
+          "cron_expr": "",
+          "execute_only_once": false
+        }
+      }
+    ]
+  }
+]

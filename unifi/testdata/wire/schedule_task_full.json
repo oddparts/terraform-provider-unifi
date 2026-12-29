@@ -1,0 +1,43 @@
+[
+  {
+    "step": "create with every optional attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/scheduletask",
+        "body": {
+          "action": "upgrade",
+          "cron_expr": "0 3 * * *",
+          "execute_only_once": true,
+          "name": "nightly-upgrade",
+          "upgrade_targets": [
+            {
+              "mac": "00:00:5e:00:53:01"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change in another site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/scheduletask/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "action": "upgrade",
+          "cron_expr": "0 3 * * *",
+          "execute_only_once": false,
+          "name": "nightly-upgrade",
+          "upgrade_targets": [
+            {
+              "mac": "00:00:5e:00:53:01"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]
