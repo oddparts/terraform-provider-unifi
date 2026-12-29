@@ -8,11 +8,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -21,6 +21,7 @@ var (
 	_ resource.Resource                = &vpnServerResource{}
 	_ resource.ResourceWithImportState = &vpnServerResource{}
 	_ resource.ResourceWithIdentity    = &vpnServerResource{}
+	_ resource.ResourceWithModifyPlan  = &vpnServerResource{}
 )
 
 // Ensure provider defined types fully satisfy list interfaces.
@@ -30,7 +31,7 @@ var (
 )
 
 // vpnServerResource defines the resource implementation. The kit provides CRUD
-// and both mappers; what stays is the schema, identity schema, ValidateConfig, and the helpers the descriptor calls.
+// and both mappers; what stays is the schema, identity schema, ModifyPlan, and the helpers the descriptor calls.
 type vpnServerResource struct {
 	resourcekit.Resource[vpnServerKitModel, unifi.Network]
 }
@@ -158,6 +159,7 @@ func (r *vpnServerResource) Configure(
 	}
 
 	r.Spec.Backend = vpnServerKitBackend(client.ApiClient)
+	r.Spec.Patch = vpnServerPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }
@@ -178,12 +180,13 @@ func generateWireGuardPrivateKey() (string, error) {
 
 // The functions below are the halves this resource's policy claims name (the
 // compiler can't check that a Terraform member maps to several observed fields).
-// The type-specific ones switch on network.VPNType, set by modelToNetwork and read back by networkToModel -- one vocabulary, both directions.
 
 // vpnServerLocalPortToNetwork writes whichever type's port is configured into
-// the one observed local_port; the schema exposes it per-type, so only one of the two members is ever set.
-func vpnServerLocalPortToNetwork(port types.Int64, network *unifi.Network) {
-	network.LocalPort = port.ValueInt64Pointer()
+// the one observed local_port.
+func vpnServerLocalPortToNetwork(port types.Int64, p *unifi.UserVPNPatch) {
+	if !port.IsNull() && !port.IsUnknown() {
+		p.LocalPort = unifi.Set(port.ValueInt64())
+	}
 }
 
 // vpnServerLocalPortFromNetwork reads local_port back. The caller places it
@@ -193,15 +196,15 @@ func vpnServerLocalPortFromNetwork(network *unifi.Network) types.Int64 {
 }
 
 // vpnServerWANIPToNetwork writes wan.ip into the field belonging to the
-// configured VPN type; an unnamed type writes nothing, matching the prior switch.
-func vpnServerWANIPToNetwork(ip types.String, network *unifi.Network) {
-	switch vpnServerType(network) {
+// configured VPN type.
+func vpnServerWANIPToNetwork(kind string, ip types.String, p *unifi.UserVPNPatch) {
+	switch kind {
 	case "wireguard-server":
-		network.WireguardLocalWANIP = ip.ValueStringPointer()
+		setNonEmpty(&p.WireguardLocalWANIP, ip)
 	case "l2tp-server":
-		network.L2TpLocalWANIP = ip.ValueStringPointer()
+		setNonEmpty(&p.L2TpLocalWANIP, ip)
 	case "openvpn-server":
-		network.OpenVPNLocalWANIP = ip.ValueStringPointer()
+		setNonEmpty(&p.OpenVPNLocalWANIP, ip)
 	}
 }
 
@@ -220,14 +223,14 @@ func vpnServerWANIPFromNetwork(network *unifi.Network) types.String {
 
 // vpnServerWANInterfaceToNetwork writes wan.interface into the field belonging
 // to the configured VPN type.
-func vpnServerWANInterfaceToNetwork(iface types.String, network *unifi.Network) {
-	switch vpnServerType(network) {
+func vpnServerWANInterfaceToNetwork(kind string, iface types.String, p *unifi.UserVPNPatch) {
+	switch kind {
 	case "wireguard-server":
-		network.WireguardInterface = iface.ValueStringPointer()
+		setNonEmpty(&p.WireguardInterface, iface)
 	case "l2tp-server":
-		network.L2TpInterface = iface.ValueStringPointer()
+		setNonEmpty(&p.L2TpInterface, iface)
 	case "openvpn-server":
-		network.OpenVPNInterface = iface.ValueStringPointer()
+		setNonEmpty(&p.OpenVPNInterface, iface)
 	}
 }
 
@@ -246,59 +249,17 @@ func vpnServerWANInterfaceFromNetwork(network *unifi.Network) types.String {
 }
 
 // vpnServerDNSServersToNetwork distributes dns.servers positionally into the
-// four observed slots without clearing the ones it does not use -- that half
-// is vpnServerDNSServersClearDropped's job, since it needs to know what the
-// controller currently holds, which this function is never given. This
-// attribute has no size validator, unlike network's dhcp_server
-// (SizeAtMost(4)) and vpn_client's wireguard (SizeBetween(1,2)), so a fifth
-// server is silently accepted and dropped -- known, not fixed, since the
-// bound would be a public schema change.
-func vpnServerDNSServersToNetwork(dnsServers []string, network *unifi.Network) {
-	if len(dnsServers) > 0 {
-		network.DHCPDDNS1 = util.Ptr(dnsServers[0])
-	}
-	if len(dnsServers) > 1 {
-		network.DHCPDDNS2 = util.Ptr(dnsServers[1])
-	}
-	if len(dnsServers) > 2 {
-		network.DHCPDDNS3 = util.Ptr(dnsServers[2])
-	}
-	if len(dnsServers) > 3 {
-		network.DHCPDDNS4 = util.Ptr(dnsServers[3])
-	}
-}
-
-// vpnServerDNSServersClearDropped mutates current's dhcpd_dns_N slots to an
-// explicit "" for any position newServers no longer reaches but current
-// still fills, and reports the wire names it changed.
-//
-// This exists apart from vpnServerDNSServersToNetwork because the kit's
-// Update merges the plan onto state before any hook runs, so by the time
-// Encode sees dns.servers it already holds the plan's shortened list --
-// nothing at that point still knows what the controller had. current is
-// built from the prior model the kit hands BeforeSend, for exactly that reason.
-//
-// A position neither side ever fills is left at its current Go value (nil,
-// if current never held one) and reported nowhere: go-unifi's masked write
-// synthesizes JSON null for a nil pointer named in the mask, and null is not
-// "leave alone" -- so a slot with nothing to clear must stay off whatever
-// list of wires the caller is about to write.
-func vpnServerDNSServersClearDropped(newServers []string, current *unifi.Network) []string {
-	slots := []**string{
-		&current.DHCPDDNS1, &current.DHCPDDNS2, &current.DHCPDDNS3, &current.DHCPDDNS4,
-	}
-	wires := [4]string{"dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4"}
-	var dropped []string
-	for i, slot := range slots {
-		if i < len(newServers) {
-			continue // the new list still covers this slot.
-		}
-		if *slot != nil && **slot != "" {
-			*slot = util.Ptr("")
-			dropped = append(dropped, wires[i])
+// four observed slots, and empties each slot that before filled and servers no
+// longer reaches.
+func vpnServerDNSServersToNetwork(servers, before []string, p *unifi.UserVPNPatch) {
+	for i, slot := range []*unifi.Opt[string]{&p.DHCPDDNS1, &p.DHCPDDNS2, &p.DHCPDDNS3, &p.DHCPDDNS4} {
+		switch {
+		case i < len(servers):
+			*slot = unifi.Set(servers[i])
+		case i < len(before):
+			*slot = unifi.Set("")
 		}
 	}
-	return dropped
 }
 
 // vpnServerDNSServersFromNetwork collects dns.servers from the four observed
@@ -306,8 +267,7 @@ func vpnServerDNSServersClearDropped(newServers []string, current *unifi.Network
 // so a lone slot-two value reads back as the first element.
 //
 // configured reports whether the prior config named dns.servers at all, even
-// as an empty list -- vpnServerDNSServersTouched's own "explicit list,
-// including [], is authoritative" rule, applied here on the read side. Four
+// as an empty list. Four
 // empty slots read back as null when servers was never part of this config
 // (nothing to elide), or as an empty, non-null list when it was: dns.servers
 // is Optional, not Computed, so a null read for a `[]` config would disagree
@@ -341,38 +301,23 @@ func vpnServerType(network *unifi.Network) string {
 	return *network.VPNType
 }
 
-// ValidateConfig warns when the configuration sets a value the controller will
-// not receive for this kind of network: go-unifi serializes a Network through
-// one of seven per-purpose structs, and any field the chosen one omits is
-// discarded with no diagnostic at any layer -- 62 of this provider's attributes
-// can be set and never arrive. At plan time, so a still-unknown attribute goes unreported (a miss, not a false alarm).
-func (r *vpnServerResource) ValidateConfig(
+// ModifyPlan replaces the server when its type changes: the defaults of the new
+// type's block, its port among them, apply only to a create.
+func (r *vpnServerResource) ModifyPlan(
 	ctx context.Context,
-	req resource.ValidateConfigRequest,
-	resp *resource.ValidateConfigResponse,
+	req resource.ModifyPlanRequest,
+	resp *resource.ModifyPlanResponse,
 ) {
-	var model vpnServerKitModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)
-	if resp.Diagnostics.HasError() {
+	r.Resource.ModifyPlan(ctx, req, resp)
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
 		return
 	}
-	network, diags := r.Spec.ToSDK(ctx, &model)
-	// A configuration this mapper can't build is a problem the apply will report
-	// properly; warning about its fields here would just be noise on top of a real error.
-	if diags.HasError() || network == nil {
-		return
+	for _, kind := range []string{"wireguard", "l2tp", "openvpn"} {
+		var held, planned types.Object
+		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root(kind), &held)...)
+		resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root(kind), &planned)...)
+		if !held.IsNull() && planned.IsNull() {
+			resp.RequiresReplace.Append(path.Root(kind))
+		}
 	}
-	// BeforeSend sets purpose and vpn_type, which droppedOnWrite needs to choose
-	// an encoder; ToSDK alone hands it a Network with no purpose, encoding to an error instead of a field list.
-	// No prior state exists at plan time either, so the zero model stands in
-	// here the same way Create's does.
-	var noPrior vpnServerKitModel
-	if diags := r.Spec.BeforeSend(ctx, &model, &model, noPrior, network, nil); diags.HasError() {
-		return
-	}
-	resp.Diagnostics.Append(droppedOnWrite("remote-user VPN", network)...)
 }
-
-// This assertion is the guard, not decoration: the framework only calls
-// ValidateConfig if the type satisfies this interface, so a mistyped signature would otherwise silently drop the warning above.
-var _ resource.ResourceWithValidateConfig = &vpnServerResource{}

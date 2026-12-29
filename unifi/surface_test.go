@@ -398,12 +398,7 @@ func TestSurfaceMatchAgreesWithTheProvider(t *testing.T) {
 	client := newVPNClient()
 	check("unifi_vpn_client", "purpose", client.Purpose)
 	check("unifi_vpn_client", "vpn_type", *client.VPNType)
-	server := &ui.Network{}
-	wireguard := vpnServerKitModel{Wireguard: nullObject(t, vpnServerWireguardModel{}.AttributeTypes(), nil)}
-	if diags := vpnServerBeforeSendBody(ctx, &wireguard, server); diags.HasError() {
-		t.Fatal(diags)
-	}
-	check("unifi_vpn_server", "purpose", server.Purpose)
+	check("unifi_vpn_server", "purpose", ui.PurposeUserVPN)
 }
 
 func wireValue(t *testing.T, sdk any, wire string) any {

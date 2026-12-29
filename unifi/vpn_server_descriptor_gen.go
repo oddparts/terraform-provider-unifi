@@ -31,22 +31,25 @@ type vpnServerKitModel struct {
 // over these with resourcekit.Override.
 func vpnServerGenFields() []resourcekit.Field[vpnServerKitModel, ui.Network] {
 	return []resourcekit.Field[vpnServerKitModel, ui.Network]{
-		resourcekit.BoolField[vpnServerKitModel, ui.Network]{
-			Wire:  "enabled",
-			Model: func(m *vpnServerKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.Network) *bool { return &s.Enabled },
-		},
-		resourcekit.StringLikePtrField[vpnServerKitModel, ui.Network, types.String]{
-			Wire:  "name",
-			Model: func(m *vpnServerKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.Network) **string { return &s.Name },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringLikePtrField[vpnServerKitModel, ui.Network, types.String]{
-			Wire:  "radiusprofile_id",
-			Model: func(m *vpnServerKitModel) *types.String { return &m.RadiusprofileID },
-			SDK:   func(s *ui.Network) **string { return &s.RADIUSProfileID },
-			New:   func(v basetypes.StringValue) types.String { return v },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[vpnServerKitModel, ui.Network]{
+				Wire:  "enabled",
+				Model: func(m *vpnServerKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.Network) *bool { return &s.Enabled },
+			}, func(p *ui.UserVPNPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[vpnServerKitModel, ui.Network, types.String]{
+				Wire:  "name",
+				Model: func(m *vpnServerKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.Network) **string { return &s.Name },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.UserVPNPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.StringLikePtrField[vpnServerKitModel, ui.Network, types.String]{
+				Wire:  "radiusprofile_id",
+				Model: func(m *vpnServerKitModel) *types.String { return &m.RadiusprofileID },
+				SDK:   func(s *ui.Network) **string { return &s.RADIUSProfileID },
+				New:   func(v basetypes.StringValue) types.String { return v },
+			}, func(p *ui.UserVPNPatch) *ui.Opt[string] { return &p.RADIUSProfileID }),
 	}
 }

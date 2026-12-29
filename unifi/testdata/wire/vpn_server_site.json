@@ -29,13 +29,11 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "dhcpd_dns_enabled": false,
           "enabled": true,
           "ip_subnet": "10.60.0.1/24",
           "l2tp_allow_weak_ciphers": false,
           "name": "road-2",
-          "purpose": "remote-user-vpn",
           "setting_preference": "manual",
           "vpn_type": "l2tp-server",
           "x_ipsec_pre_shared_key": "shared-key"

@@ -98,8 +98,7 @@ func MaskedZeroProblems[M any, S any](
 			// A wire at zero even when every member is set isn't about this
 			// member, so it's skipped here; a field whose Encode is a no-op
 			// reads as zero everywhere and is invisible to this whole
-			// function (vpn_server's wan pair is one, guarded instead by
-			// vpnServerUnwritableWires).
+			// function.
 			if fullAtZero[wire] {
 				continue
 			}

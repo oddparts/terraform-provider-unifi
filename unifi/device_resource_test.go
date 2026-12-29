@@ -1587,8 +1587,7 @@ func anyPUTNamesPortOverrides(t *testing.T, puts []json.RawMessage) bool {
 // ToSDK from the merged state, SetID, Prefetch, BeforeSend, then
 // Backend.UpdateFields -- in the exact order internal/resourcekit.
 // Resource.Update follows, without the tfprotov6 request/response plumbing
-// around it. Mirrors vpnServerRunDNSMaskScenario's pattern
-// (vpn_server_resource_test.go).
+// around it.
 //
 // config is threaded through separately from plan because that is what
 // Resource.Update itself does, and what deviceKitBeforeSend now depends on:

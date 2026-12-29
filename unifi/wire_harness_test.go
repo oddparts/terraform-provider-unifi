@@ -377,7 +377,8 @@ func (r *wireResource) plan(t *testing.T, config tftypes.Value) (tftypes.Value, 
 }
 
 // tryApply validates, plans and applies config, and returns the apply's
-// diagnostics with any value core would refuse as an inconsistent result.
+// diagnostics with any value core would refuse as an inconsistent result. A
+// plan that needs a replacement destroys the object first.
 func (r *wireResource) tryApply(t *testing.T, config tftypes.Value) (diags []*tfprotov6.Diagnostic, inconsistent []string) {
 	t.Helper()
 	ctx := context.Background()
@@ -390,6 +391,11 @@ func (r *wireResource) tryApply(t *testing.T, config tftypes.Value) (diags []*tf
 	}
 	requireNoProtoErrors(t, "ValidateResourceConfig", valid.Diagnostics)
 	planned, plan := r.plan(t, config)
+	if replaces(r.state, planned, plan.RequiresReplace) {
+		r.destroy(t)
+		r.state, r.identity, r.private = tftypes.NewValue(r.typ, nil), nil, nil
+		planned, plan = r.plan(t, config)
+	}
 	applied, err := r.server.ApplyResourceChange(ctx, &tfprotov6.ApplyResourceChangeRequest{
 		TypeName:        r.typeName,
 		PriorState:      dynamicValue(t, r.typ, r.state),
@@ -407,6 +413,18 @@ func (r *wireResource) tryApply(t *testing.T, config tftypes.Value) (diags []*tf
 	}
 	r.state, r.identity, r.private = state, applied.NewIdentity, applied.Private
 	return applied.Diagnostics, inconsistencies(t, planned, state)
+}
+
+// replaces keeps to core's rule: a path that needs a replacement counts only
+// when its value changes.
+func replaces(state, planned tftypes.Value, paths []*tftypes.AttributePath) bool {
+	return !state.IsNull() && slices.ContainsFunc(paths, func(at *tftypes.AttributePath) bool {
+		before, _, _ := tftypes.WalkAttributePath(state, at)
+		after, _, _ := tftypes.WalkAttributePath(planned, at)
+		held, ok := before.(tftypes.Value)
+		next, also := after.(tftypes.Value)
+		return ok != also || ok && !held.Equal(next)
+	})
 }
 
 func (r *wireResource) apply(t *testing.T, set map[string]any) {

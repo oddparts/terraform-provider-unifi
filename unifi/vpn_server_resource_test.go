@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework-nettypes/cidrtypes"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -16,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"oddparts.dev/go-unifi/unifi"
@@ -362,6 +363,30 @@ func TestAccVPNServer_openvpn_update(t *testing.T) {
 						"AES_256_CBC",
 					),
 				),
+			},
+		},
+	})
+}
+
+// Another type replaces the server, and the new one gets its own type's port.
+func TestAccVPNServer_type_change(t *testing.T) {
+	replaced := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction("unifi_vpn_server.test", plancheck.ResourceActionReplace),
+	}}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { preCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: testAccVPNServerConfig_openvpn_basic()},
+			{
+				Config:           testAccVPNServerConfig_wireguard_basic(),
+				ConfigPlanChecks: replaced,
+				Check:            resource.TestCheckResourceAttr("unifi_vpn_server.test", "wireguard.port", "51820"),
+			},
+			{
+				Config:           testAccVPNServerConfig_l2tp_basic(),
+				ConfigPlanChecks: replaced,
+				Check:            resource.TestCheckNoResourceAttr("unifi_vpn_server.test", "wireguard.port"),
 			},
 		},
 	})
@@ -750,124 +775,6 @@ func Test_vpnServerResource_IdentitySchema(t *testing.T) {
 	}
 }
 
-func Test_vpnServerResource_modelToNetwork(t *testing.T) {
-	ctx := context.Background()
-
-	t.Run("missing vpn type returns error", func(t *testing.T) {
-		spec := vpnServerKitSpec()
-		model := &vpnServerKitModel{
-			Name:      types.StringValue("test"),
-			Enabled:   types.BoolValue(true),
-			Subnet:    cidrtypes.NewIPv4PrefixValue("10.100.0.1/24"),
-			Wireguard: types.ObjectNull(vpnServerWireguardModel{}.AttributeTypes()),
-			L2TP:      types.ObjectNull(vpnServerL2TPModel{}.AttributeTypes()),
-			Openvpn:   types.ObjectNull(vpnServerOpenVPNModel{}.AttributeTypes()),
-			DNS:       types.ObjectNull(vpnServerDNSModel{}.AttributeTypes()),
-			WAN:       types.ObjectNull(vpnServerWANModel{}.AttributeTypes()),
-		}
-		got, diags := spec.ToSDK(ctx, model)
-		if !diags.HasError() {
-			// vpn_type is set by BeforeSend, not ToSDK, so BeforeSend must
-			// run for the discriminator to appear.
-			diags.Append(spec.BeforeSend(ctx, model, model, vpnServerKitModel{}, got, nil)...)
-		}
-		if !diags.HasError() {
-			t.Error("expected error for missing VPN type")
-		}
-		// ToSDK always builds an object; BeforeSend's diagnostic is what
-		// stops the apply on error, not a nil return.
-		if got == nil {
-			t.Fatal("ToSDK returned no object at all, which it should never do")
-		}
-		if got.VPNType != nil {
-			t.Errorf("VPNType = %q, want unset when no block is configured", *got.VPNType)
-		}
-	})
-
-	t.Run("wireguard model sets vpn type", func(t *testing.T) {
-		spec := vpnServerKitSpec()
-		port := int64(51820)
-		privKey := "WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg="
-		wgModel := vpnServerWireguardModel{
-			PrivateKey: types.StringValue(privKey),
-			PublicKey:  types.StringNull(),
-			Port:       types.Int64Value(port),
-		}
-		wgObj, d := types.ObjectValueFrom(ctx, vpnServerWireguardModel{}.AttributeTypes(), wgModel)
-		if d.HasError() {
-			t.Fatalf("building wireguard object: %v", d)
-		}
-		model := &vpnServerKitModel{
-			Name:      types.StringValue("wg-server"),
-			Enabled:   types.BoolValue(true),
-			Subnet:    cidrtypes.NewIPv4PrefixValue("10.100.0.1/24"),
-			Wireguard: wgObj,
-			L2TP:      types.ObjectNull(vpnServerL2TPModel{}.AttributeTypes()),
-			Openvpn:   types.ObjectNull(vpnServerOpenVPNModel{}.AttributeTypes()),
-			DNS:       types.ObjectNull(vpnServerDNSModel{}.AttributeTypes()),
-			WAN:       types.ObjectNull(vpnServerWANModel{}.AttributeTypes()),
-		}
-		got, diags := spec.ToSDK(ctx, model)
-		if !diags.HasError() {
-			// vpn_type is set by BeforeSend, not ToSDK, so BeforeSend must
-			// run for the discriminator to appear.
-			diags.Append(spec.BeforeSend(ctx, model, model, vpnServerKitModel{}, got, nil)...)
-		}
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if got == nil {
-			t.Fatal("expected non-nil network")
-		}
-		if got.VPNType == nil || *got.VPNType != "wireguard-server" {
-			t.Errorf("VPNType = %v, want wireguard-server", got.VPNType)
-		}
-		if got.WireguardPrivateKey == nil || *got.WireguardPrivateKey != privKey {
-			t.Errorf("WireguardPrivateKey = %v, want %q", got.WireguardPrivateKey, privKey)
-		}
-		if got.LocalPort == nil || *got.LocalPort != port {
-			t.Errorf("LocalPort = %v, want %d", got.LocalPort, port)
-		}
-	})
-
-	t.Run("l2tp model sets vpn type", func(t *testing.T) {
-		spec := vpnServerKitSpec()
-		l2tpModel := vpnServerL2TPModel{
-			AllowWeakCiphers: types.BoolValue(false),
-			PreSharedKey:     types.StringValue("my-psk"),
-		}
-		l2tpObj, d := types.ObjectValueFrom(ctx, vpnServerL2TPModel{}.AttributeTypes(), l2tpModel)
-		if d.HasError() {
-			t.Fatalf("building l2tp object: %v", d)
-		}
-		model := &vpnServerKitModel{
-			Name:      types.StringValue("l2tp-server"),
-			Enabled:   types.BoolValue(true),
-			Subnet:    cidrtypes.NewIPv4PrefixValue("10.110.0.1/24"),
-			Wireguard: types.ObjectNull(vpnServerWireguardModel{}.AttributeTypes()),
-			L2TP:      l2tpObj,
-			Openvpn:   types.ObjectNull(vpnServerOpenVPNModel{}.AttributeTypes()),
-			DNS:       types.ObjectNull(vpnServerDNSModel{}.AttributeTypes()),
-			WAN:       types.ObjectNull(vpnServerWANModel{}.AttributeTypes()),
-		}
-		got, diags := spec.ToSDK(ctx, model)
-		if !diags.HasError() {
-			// vpn_type is set by BeforeSend, not ToSDK, so BeforeSend must
-			// run for the discriminator to appear.
-			diags.Append(spec.BeforeSend(ctx, model, model, vpnServerKitModel{}, got, nil)...)
-		}
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if got.VPNType == nil || *got.VPNType != "l2tp-server" {
-			t.Errorf("VPNType = %v, want l2tp-server", got.VPNType)
-		}
-		if got.IPSecPreSharedKey == nil || *got.IPSecPreSharedKey != "my-psk" {
-			t.Errorf("IPSecPreSharedKey = %v, want my-psk", got.IPSecPreSharedKey)
-		}
-	})
-}
-
 func Test_vpnServerResource_networkToModel(t *testing.T) {
 	ctx := context.Background()
 
@@ -889,7 +796,6 @@ func Test_vpnServerResource_networkToModel(t *testing.T) {
 		}
 		var model vpnServerKitModel
 		diags := spec.ToModel(ctx, network, &model, "default")
-		diags.Append(spec.AfterReceive(ctx, network, &model, deref(&vpnServerKitModel{}), nil)...)
 		if diags.HasError() {
 			t.Fatalf("unexpected diags: %v", diags)
 		}
@@ -925,61 +831,6 @@ func Test_vpnServerResource_networkToModel(t *testing.T) {
 		}
 		if !model.Openvpn.IsNull() {
 			t.Error("Openvpn should be null for wireguard server")
-		}
-	})
-
-	t.Run("l2tp network preserves psk from prior state", func(t *testing.T) {
-		spec := vpnServerKitSpec()
-		vpnType := "l2tp-server"
-		name := "l2tp-test"
-		subnet := "10.110.0.1/24"
-		network := &unifi.Network{
-			ID:       "net-456",
-			Name:     &name,
-			Enabled:  true,
-			IPSubnet: &subnet,
-			VPNType:  &vpnType,
-			// IPSecPreSharedKey is nil (API does not return it on read)
-		}
-
-		priorL2TP := vpnServerL2TPModel{
-			AllowWeakCiphers: types.BoolValue(false),
-			PreSharedKey:     types.StringValue("stored-psk"),
-		}
-		priorL2TPObj, d := types.ObjectValueFrom(
-			ctx,
-			vpnServerL2TPModel{}.AttributeTypes(),
-			priorL2TP,
-		)
-		if d.HasError() {
-			t.Fatalf("building prior l2tp: %v", d)
-		}
-		priorState := &vpnServerKitModel{
-			L2TP: priorL2TPObj,
-		}
-
-		var model vpnServerKitModel
-		diags := spec.ToModel(ctx, network, &model, "default")
-		diags.Append(spec.AfterReceive(ctx, network, &model, deref(priorState), nil)...)
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if model.L2TP.IsNull() {
-			t.Fatal("L2TP block should not be null")
-		}
-		var l2tp vpnServerL2TPModel
-		if d := model.L2TP.As(
-			ctx,
-			&l2tp,
-			struct{ UnhandledNullAsEmpty, UnhandledUnknownAsEmpty bool }{},
-		); d.HasError() {
-			t.Fatalf("reading l2tp: %v", d)
-		}
-		if l2tp.PreSharedKey.ValueString() != "stored-psk" {
-			t.Errorf(
-				"PreSharedKey = %q, want stored-psk (preserved from prior state)",
-				l2tp.PreSharedKey.ValueString(),
-			)
 		}
 	})
 }
@@ -1044,83 +895,6 @@ func TestAccVPNServerList_basic(t *testing.T) {
 			},
 		},
 	})
-}
-
-// deref adapts the old networkToModel prior-state pointer to AfterReceive's
-// value parameter. A nil prior means no prior state, which is the zero model.
-func deref(prior *vpnServerKitModel) vpnServerKitModel {
-	if prior == nil {
-		return vpnServerKitModel{}
-	}
-	return *prior
-}
-
-// TestVPNServerDNSServersFillFourSlotsInOrder pins the four-slot lift: the
-// controller carries four dhcpd_dns_N wires, not two, and a config listing
-// four servers must reach all of them, in order.
-func TestVPNServerDNSServersFillFourSlotsInOrder(t *testing.T) {
-	network := &unifi.Network{}
-	vpnServerDNSServersToNetwork(
-		[]string{"1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4"},
-		network,
-	)
-
-	for i, want := range []struct {
-		got  *string
-		name string
-	}{
-		{network.DHCPDDNS1, "DHCPDDNS1"},
-		{network.DHCPDDNS2, "DHCPDDNS2"},
-		{network.DHCPDDNS3, "DHCPDDNS3"},
-		{network.DHCPDDNS4, "DHCPDDNS4"},
-	} {
-		wantValue := []string{"1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4"}[i]
-		if want.got == nil || *want.got != wantValue {
-			t.Errorf("%s = %v, want %q", want.name, want.got, wantValue)
-		}
-	}
-}
-
-// TestVPNServerDNSServersClearTheSlotsAConfigDropped pins the clearing half:
-// a slot the controller currently fills and the new list no longer reaches
-// gets an explicit "" so the write clears it, not nil -- go-unifi's masked
-// write synthesizes JSON null for a nil pointer named in the mask, and null
-// is not "leave alone". A slot neither side ever filled stays nil and is
-// reported to nobody, so the write says nothing about it.
-func TestVPNServerDNSServersClearTheSlotsAConfigDropped(t *testing.T) {
-	current := &unifi.Network{
-		DHCPDDNS1: strPtr("1.1.1.1"),
-		DHCPDDNS2: strPtr("2.2.2.2"),
-		DHCPDDNS3: strPtr("3.3.3.3"),
-		// DHCPDDNS4 was never configured; stays nil.
-	}
-
-	dropped := vpnServerDNSServersClearDropped([]string{"9.9.9.9"}, current)
-
-	wantDropped := map[string]bool{"dhcpd_dns_2": true, "dhcpd_dns_3": true}
-	if len(dropped) != len(wantDropped) {
-		t.Fatalf("dropped wires = %v, want exactly %v", dropped, wantDropped)
-	}
-	for _, wire := range dropped {
-		if !wantDropped[wire] {
-			t.Errorf("unexpected wire %q in dropped", wire)
-		}
-	}
-
-	if current.DHCPDDNS2 == nil || *current.DHCPDDNS2 != "" {
-		t.Errorf("DHCPDDNS2 = %v, want a non-nil pointer to \"\"", current.DHCPDDNS2)
-	}
-	if current.DHCPDDNS3 == nil || *current.DHCPDDNS3 != "" {
-		t.Errorf("DHCPDDNS3 = %v, want a non-nil pointer to \"\"", current.DHCPDDNS3)
-	}
-	if current.DHCPDDNS4 != nil {
-		t.Errorf("DHCPDDNS4 = %v, want nil (neither side ever filled it)", current.DHCPDDNS4)
-	}
-	// The slot the new list still covers is left for Encode to write; this
-	// helper only ever adds to what Encode already decided.
-	if current.DHCPDDNS1 == nil || *current.DHCPDDNS1 != "1.1.1.1" {
-		t.Errorf("DHCPDDNS1 = %v, want untouched at \"1.1.1.1\"", current.DHCPDDNS1)
-	}
 }
 
 // TestVPNServerDNSServersFromNetworkReadsBackEmptyNotNullWhenConfigured pins
@@ -1237,256 +1011,43 @@ func TestVPNServerDNSServersRejectsAFifthServerAtPlan(t *testing.T) {
 	}
 }
 
-// vpnServerDNSBlockAbsent describes a prior state with no dns block at all --
-// the shape of a resource state before it ever recorded one, or an
-// unpopulated import.
-func vpnServerDNSBlockAbsent() types.Object {
-	return types.ObjectNull(vpnServerDNSModel{}.AttributeTypes())
-}
-
-// vpnServerDNSBlockWithServers builds a dns block with servers set to
-// exactly the given list, including an explicit empty one.
-func vpnServerDNSBlockWithServers(t *testing.T, servers []string) types.Object {
-	t.Helper()
-	ctx := context.Background()
-	list, d := types.ListValueFrom(ctx, types.StringType, servers)
-	if d.HasError() {
-		t.Fatalf("building servers list: %v", d)
-	}
-	object, d := types.ObjectValueFrom(ctx, vpnServerDNSModel{}.AttributeTypes(), vpnServerDNSModel{
-		Enabled: types.BoolValue(true),
-		Servers: list,
-	})
-	if d.HasError() {
-		t.Fatalf("building dns object: %v", d)
-	}
-	return object
-}
-
-// vpnServerDNSBlockServersOmitted describes a dns block that is part of the
-// apply (enabled is set) but doesn't mention servers at all -- distinct from
-// vpnServerDNSBlockAbsent, whose whole block is null.
-func vpnServerDNSBlockServersOmitted(t *testing.T) types.Object {
-	t.Helper()
-	object, d := types.ObjectValueFrom(context.Background(), vpnServerDNSModel{}.AttributeTypes(), vpnServerDNSModel{
-		Enabled: types.BoolValue(true),
-		Servers: types.ListNull(types.StringType),
-	})
-	if d.HasError() {
-		t.Fatalf("building dns object: %v", d)
-	}
-	return object
-}
-
-// vpnServerMaskTestModel builds a full model around one dns block, with a
-// wireguard block set (a private key) so every scenario has something else
-// to keep the write mask non-empty regardless of what the dns scenario does
-// -- matching final-review.md's Lens C setup ("wireguard, dns.enabled=true").
-func vpnServerMaskTestModel(t *testing.T, dns types.Object) vpnServerKitModel {
-	t.Helper()
-	ctx := context.Background()
-	wireguard, d := types.ObjectValueFrom(ctx, vpnServerWireguardModel{}.AttributeTypes(), vpnServerWireguardModel{
-		PrivateKey: types.StringValue("WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg="),
-		PublicKey:  types.StringNull(),
-		Port:       types.Int64Null(),
-	})
-	if d.HasError() {
-		t.Fatalf("building wireguard object: %v", d)
-	}
-	return vpnServerKitModel{
-		Name:      types.StringValue("mask-scenario"),
-		Enabled:   types.BoolValue(true),
-		Subnet:    cidrtypes.NewIPv4PrefixValue("10.100.0.1/24"),
-		DNS:       dns,
-		WAN:       types.ObjectNull(vpnServerWANModel{}.AttributeTypes()),
-		Wireguard: wireguard,
-		L2TP:      types.ObjectNull(vpnServerL2TPModel{}.AttributeTypes()),
-		Openvpn:   types.ObjectNull(vpnServerOpenVPNModel{}.AttributeTypes()),
-	}
-}
-
-// vpnServerRunDNSMaskScenario drives resourcekit's own Update() sequence for
-// vpnServerKitSpec by hand -- ApplyPlanToState, WireFields from the raw
-// plan, ToSDK from the merged state, BeforeSend, then UnwritableWires -- in
-// the exact order internal/resourcekit.Resource.Update follows, without the
-// tfprotov6 request/response plumbing around it. Returns the final wire
-// mask as a set, and the SDK object BeforeSend/Encode left behind, so a
-// caller can check exactly which DNS wires reached the write and what value
-// each holds -- reproducing final-review.md's Lens C probe (a throwaway
-// kit-level Update probe, deleted after the review) as a committed test.
-func vpnServerRunDNSMaskScenario(
-	t *testing.T, prior, plan vpnServerKitModel,
-) (map[string]bool, *unifi.Network) {
-	t.Helper()
-	ctx := context.Background()
-	spec := vpnServerKitSpec()
-
-	// Captured before ApplyPlanToState overwrites state in place, exactly as
-	// Update does -- this is the only point where the prior and the plan are
-	// still two separate things.
-	priorState := prior
-	state := prior
-	spec.ApplyPlanToState(&plan, &state)
-
-	fields, err := spec.WireFields(&plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-
-	sdk, diags := spec.ToSDK(ctx, &state)
-	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
-	}
-
-	diags = spec.BeforeSend(ctx, &plan, &state, priorState, sdk, nil)
-	if diags.HasError() {
-		t.Fatalf("BeforeSend: %v", diags)
-	}
-
-	if spec.UnwritableWires != nil {
-		unwritable := make(map[string]struct{})
-		for _, name := range spec.UnwritableWires(sdk) {
-			unwritable[name] = struct{}{}
-		}
-		kept := fields[:0:0]
-		for _, name := range fields {
-			if _, drop := unwritable[name]; !drop {
-				kept = append(kept, name)
+// A shorter list empties the slots it no longer reaches, and so does removing
+// the list. A slot nothing filled is not mentioned.
+func TestVPNServerDNSAcrossPriorAndPlanShapes(t *testing.T) {
+	with := func(servers ...string) *vpnServerKitModel {
+		list := types.ListNull(types.StringType)
+		if servers != nil {
+			list = types.ListValueMust(types.StringType, nil)
+			for _, server := range servers {
+				list = types.ListValueMust(types.StringType, append(list.Elements(), types.StringValue(server)))
 			}
 		}
-		fields = kept
+		return &vpnServerKitModel{
+			Wireguard: nullObject(t, vpnServerWireguardModel{}.AttributeTypes(), nil),
+			DNS: types.ObjectValueMust(vpnServerDNSModel{}.AttributeTypes(), map[string]attr.Value{
+				"enabled": types.BoolValue(true), "servers": list,
+			}),
+		}
 	}
-
-	mask := make(map[string]bool, len(fields))
-	for _, name := range fields {
-		mask[name] = true
+	none := with()
+	none.DNS = types.ObjectNull(vpnServerDNSModel{}.AttributeTypes())
+	for name, test := range map[string]struct {
+		prior, plan *vpnServerKitModel
+		want        [4]any
+	}{
+		"three to one":    {with("1.1.1.1", "2.2.2.2", "3.3.3.3"), with("1.1.1.1"), [4]any{"1.1.1.1", "", "", nil}},
+		"list removed":    {with("1.1.1.1", "2.2.2.2", "3.3.3.3"), with(), [4]any{"", "", "", nil}},
+		"list emptied":    {with("1.1.1.1", "2.2.2.2", "3.3.3.3"), with([]string{}...), [4]any{"", "", "", nil}},
+		"one to three":    {with("1.1.1.1"), with("1.1.1.1", "2.2.2.2", "3.3.3.3"), [4]any{"1.1.1.1", "2.2.2.2", "3.3.3.3", nil}},
+		"four to two":     {with("1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4"), with("1.1.1.1", "9.9.9.9"), [4]any{"1.1.1.1", "9.9.9.9", "", ""}},
+		"no block before": {none, with("1.1.1.1"), [4]any{"1.1.1.1", nil, nil, nil}},
+	} {
+		body, diags := vpnServerKitSpec().PatchBody(t.Context(), test.plan, test.prior)
+		if diags.HasError() {
+			t.Fatalf("%s: %v", name, diags)
+		}
+		if got := [4]any{body["dhcpd_dns_1"], body["dhcpd_dns_2"], body["dhcpd_dns_3"], body["dhcpd_dns_4"]}; got != test.want {
+			t.Errorf("%s: sent %v, want %v", name, got, test.want)
+		}
 	}
-	return mask, sdk
-}
-
-// vpnServerAssertDNSWire checks one dhcpd_dns_N wire against a scenario's
-// mask and the SDK value left behind. wantValue nil means "must be absent
-// from the mask" -- current's Go value is not checked in that case, since a
-// wire outside the mask is never sent regardless of what it holds. A
-// non-nil wantValue means "must be in the mask, with exactly this value",
-// which also covers the deliberate "" clear.
-func vpnServerAssertDNSWire(t *testing.T, mask map[string]bool, current *string, wire string, wantValue *string) {
-	t.Helper()
-	inMask := mask[wire]
-	wantInMask := wantValue != nil
-	if inMask != wantInMask {
-		t.Errorf("%s in mask = %v, want %v", wire, inMask, wantInMask)
-		return
-	}
-	if !wantInMask {
-		return
-	}
-	if current == nil || *current != *wantValue {
-		t.Errorf("%s = %v, want a pointer to %q", wire, current, *wantValue)
-	}
-}
-
-// TestVPNServerDNSMaskAcrossPriorAndPlanShapes pins final-review.md's Lens C
-// table: the joint decision of ConditionalWires (mask from the raw plan),
-// vpnServerDNSServersClearDropped (the prior/plan comparison) and
-// vpnServerUnwritableWires (the nil-narrowing) has to produce, for every
-// prior/plan shape, exactly the kept slots with values, the dropped slots
-// as a deliberate non-nil "", and nothing else. An acceptance test can only
-// see the read-back result, which can't tell "wire absent from the mask"
-// from "wire sent as an explicit JSON null" (both read back empty) -- this
-// test inspects the mask directly instead.
-func TestVPNServerDNSMaskAcrossPriorAndPlanShapes(t *testing.T) {
-	strp := func(s string) *string { return &s }
-
-	t.Run("prior 3, plan 1 -- drops the two the new list no longer covers", func(t *testing.T) {
-		prior := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t,
-			[]string{"1.1.1.1", "2.2.2.2", "3.3.3.3"}))
-		plan := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t, []string{"1.1.1.1"}))
-
-		mask, sdk := vpnServerRunDNSMaskScenario(t, prior, plan)
-
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS1, "dhcpd_dns_1", strp("1.1.1.1"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS2, "dhcpd_dns_2", strp(""))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS3, "dhcpd_dns_3", strp(""))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS4, "dhcpd_dns_4", nil)
-	})
-
-	t.Run("prior 3, plan omits servers -- DNS untouched, no dns wire at all", func(t *testing.T) {
-		prior := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t,
-			[]string{"1.1.1.1", "2.2.2.2", "3.3.3.3"}))
-		plan := vpnServerMaskTestModel(t, vpnServerDNSBlockServersOmitted(t))
-
-		mask, sdk := vpnServerRunDNSMaskScenario(t, prior, plan)
-
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS1, "dhcpd_dns_1", nil)
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS2, "dhcpd_dns_2", nil)
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS3, "dhcpd_dns_3", nil)
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS4, "dhcpd_dns_4", nil)
-	})
-
-	t.Run("prior 3, plan [] -- clears every slot prior held", func(t *testing.T) {
-		prior := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t,
-			[]string{"1.1.1.1", "2.2.2.2", "3.3.3.3"}))
-		plan := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t, []string{}))
-
-		mask, sdk := vpnServerRunDNSMaskScenario(t, prior, plan)
-
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS1, "dhcpd_dns_1", strp(""))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS2, "dhcpd_dns_2", strp(""))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS3, "dhcpd_dns_3", strp(""))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS4, "dhcpd_dns_4", nil)
-	})
-
-	t.Run("prior 3, plan the same 3 -- nothing dropped", func(t *testing.T) {
-		prior := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t,
-			[]string{"1.1.1.1", "2.2.2.2", "3.3.3.3"}))
-		plan := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t,
-			[]string{"1.1.1.1", "2.2.2.2", "3.3.3.3"}))
-
-		mask, sdk := vpnServerRunDNSMaskScenario(t, prior, plan)
-
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS1, "dhcpd_dns_1", strp("1.1.1.1"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS2, "dhcpd_dns_2", strp("2.2.2.2"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS3, "dhcpd_dns_3", strp("3.3.3.3"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS4, "dhcpd_dns_4", nil)
-	})
-
-	t.Run("prior 1, plan 3 -- growing needs no clear", func(t *testing.T) {
-		prior := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t, []string{"1.1.1.1"}))
-		plan := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t,
-			[]string{"1.1.1.1", "2.2.2.2", "3.3.3.3"}))
-
-		mask, sdk := vpnServerRunDNSMaskScenario(t, prior, plan)
-
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS1, "dhcpd_dns_1", strp("1.1.1.1"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS2, "dhcpd_dns_2", strp("2.2.2.2"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS3, "dhcpd_dns_3", strp("3.3.3.3"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS4, "dhcpd_dns_4", nil)
-	})
-
-	t.Run("prior 4, plan 2 -- clears both trailing slots", func(t *testing.T) {
-		prior := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t,
-			[]string{"1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4"}))
-		plan := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t,
-			[]string{"1.1.1.1", "9.9.9.9"}))
-
-		mask, sdk := vpnServerRunDNSMaskScenario(t, prior, plan)
-
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS1, "dhcpd_dns_1", strp("1.1.1.1"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS2, "dhcpd_dns_2", strp("9.9.9.9"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS3, "dhcpd_dns_3", strp(""))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS4, "dhcpd_dns_4", strp(""))
-	})
-
-	t.Run("prior has no dns block at all (import), plan 1 -- nothing to clear", func(t *testing.T) {
-		prior := vpnServerMaskTestModel(t, vpnServerDNSBlockAbsent())
-		plan := vpnServerMaskTestModel(t, vpnServerDNSBlockWithServers(t, []string{"1.1.1.1"}))
-
-		mask, sdk := vpnServerRunDNSMaskScenario(t, prior, plan)
-
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS1, "dhcpd_dns_1", strp("1.1.1.1"))
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS2, "dhcpd_dns_2", nil)
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS3, "dhcpd_dns_3", nil)
-		vpnServerAssertDNSWire(t, mask, sdk.DHCPDDNS4, "dhcpd_dns_4", nil)
-	})
 }

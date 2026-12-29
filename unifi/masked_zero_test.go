@@ -1,14 +1,12 @@
 package unifi
 
 import (
-	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -30,34 +28,6 @@ func fullProbeObject(t *testing.T, attrTypes map[string]attr.Type) types.Object 
 		t.Fatalf("building the full probe object: %v", diags)
 	}
 	return object
-}
-
-// reportBenignAlwaysAssigned fails on every AlwaysAssigned problem except one
-// naming a wire in benign, which it logs instead and marks seen. Whether a
-// pinned wire disappeared is left for the caller to check once every field
-// has been walked.
-func reportBenignAlwaysAssigned(
-	t *testing.T,
-	surface string,
-	problems []string,
-	benign map[string]string,
-	seen map[string]bool,
-) {
-	t.Helper()
-	for _, problem := range problems {
-		matched := false
-		for name, reason := range benign {
-			if strings.Contains(problem, fmt.Sprintf("%q is ASSIGNED", name)) {
-				seen[name] = true
-				matched = true
-				t.Logf("%s: %s -- pinned benign: %s", surface, problem, reason)
-				break
-			}
-		}
-		if !matched {
-			t.Errorf("%s: %s", surface, problem)
-		}
-	}
 }
 
 // descriptorsDeclaringScatteredObjectField globs every *_descriptor.go file
@@ -115,7 +85,6 @@ func descriptorsDeclaringScatteredObjectField(t *testing.T) []string {
 func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	wantScattered := []string{
 		"network_descriptor.go",
-		"vpn_server_descriptor.go",
 		"wan_descriptor.go",
 	}
 	haveScattered := descriptorsDeclaringScatteredObjectField(t)
@@ -181,33 +150,6 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 		}
 		for _, problem := range report.AlwaysAssigned {
 			t.Errorf("wan: %s", problem)
-		}
-	}
-
-	vpnServerBenignAlwaysAssigned := map[string]string{
-		"l2tp_allow_weak_ciphers": `carries the schema default false, so a plan never leaves it null`,
-	}
-	seenVPNServerBenign := map[string]bool{}
-	for _, field := range vpnServerKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[vpnServerKitModel, ui.Network])
-		if !ok {
-			continue
-		}
-		report, err := resourcekit.MaskedZeroProblems(t.Context(), scattered,
-			fullProbeObject(t, scattered.AttrTypes), nil)
-		if err != nil {
-			note("vpn_server/"+scattered.Wires[0], err)
-			continue
-		}
-		for _, problem := range report.Guarded {
-			t.Errorf("vpn_server: %s", problem)
-		}
-		reportBenignAlwaysAssigned(t, "vpn_server", report.AlwaysAssigned, vpnServerBenignAlwaysAssigned, seenVPNServerBenign)
-	}
-	for name := range vpnServerBenignAlwaysAssigned {
-		if !seenVPNServerBenign[name] {
-			t.Errorf("vpn_server: %q no longer reports as always-assigned; if it was fixed, "+
-				"remove it from the pinned benign set in the same commit", name)
 		}
 	}
 

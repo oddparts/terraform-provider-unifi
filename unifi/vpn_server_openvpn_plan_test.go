@@ -2,18 +2,14 @@ package unifi
 
 import (
 	"context"
-	"slices"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	resource_vpn_server "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_server"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // openVPNIssuedMembers are the openvpn members the controller issues and the
@@ -90,50 +86,4 @@ func TestVPNServerOpenVPNUpdateKeepsAnIssuedKey(t *testing.T) {
 			t.Errorf("openvpn.%s plans as %v; want the state's %v", member, got, held)
 		}
 	}
-}
-
-// TestVPNServerOpenVPNUpdateResultMatchesANullPlan pins the half of the seam
-// the plan relies on: the kit's merge keeps the response's value for a member
-// the plan left null or unknown, so a null plan member cannot survive an apply
-// whose response carries the key.
-func TestVPNServerOpenVPNUpdateResultMatchesANullPlan(t *testing.T) {
-	field := vpnServerOpenVPNField(t)
-	issued := func(caKey attr.Value) types.Object {
-		values := map[string]attr.Value{
-			"port":              types.Int64Value(1195),
-			"mode":              types.StringValue("server"),
-			"encryption_cipher": types.StringValue("AES_256_CBC"),
-		}
-		for _, member := range openVPNIssuedMembers {
-			values[member] = types.StringValue("issued-" + member)
-		}
-		values["ca_key"] = caKey
-		object, diags := types.ObjectValue(vpnServerOpenVPNModel{}.AttributeTypes(), values)
-		if diags.HasError() {
-			t.Fatalf("build the openvpn object: %v", diags)
-		}
-		return object
-	}
-
-	plan := vpnServerKitModel{Openvpn: issued(types.StringNull())}
-	state := vpnServerKitModel{Openvpn: issued(types.StringValue("issued-ca_key"))}
-	field.CopyPlanToState(&plan, &state)
-
-	got := state.Openvpn.Attributes()["ca_key"]
-	if got.IsNull() {
-		t.Fatal("the merge copied a null plan member over the response; the plan " +
-			"tests above guard a hazard that no longer exists, so revisit them")
-	}
-}
-
-func vpnServerOpenVPNField(t *testing.T) resourcekit.ScatteredObjectField[vpnServerKitModel, ui.Network] {
-	t.Helper()
-	for _, field := range vpnServerKitSpec().Fields {
-		scattered, ok := field.(resourcekit.ScatteredObjectField[vpnServerKitModel, ui.Network])
-		if ok && slices.Contains(scattered.Wires, "x_ca_key") {
-			return scattered
-		}
-	}
-	t.Fatal("no vpn_server field writes x_ca_key")
-	return resourcekit.ScatteredObjectField[vpnServerKitModel, ui.Network]{}
 }

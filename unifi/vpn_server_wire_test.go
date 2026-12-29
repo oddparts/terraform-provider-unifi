@@ -112,32 +112,33 @@ func vpnServerOpenVPNSteps() []wireStep {
 }
 
 const (
-	vpnServerKeepsType    = "the type in state wins over the one that replaces it"
-	vpnServerKeepsRemoved = "removing an optional attribute leaves its value on the controller"
-	vpnServerTwoTypes     = "two types pass validation and only the first is used"
-	vpnServerEmptyString  = "an empty string fails the update or reads back as null"
+	vpnServerKeepsRADIUS = "the controller refuses to clear the RADIUS profile"
+	vpnServerTwoTypes    = "two types pass validation and only the first is used"
+	vpnServerEmptyServer = "an empty DNS server passes validation and reads back as none"
+	vpnServerEmptyKey    = "an empty private key passes validation, and the controller keeps the old one"
+	vpnServerEmptyWAN    = "an empty WAN address passes validation and is not sent"
 )
 
 func vpnServerScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
 		"vpn_server":         {vpnServerWireguardSteps(), nil},
-		"vpn_server_dns":     {vpnServerDNSSteps(), map[string]string{"DNS on without naming the servers": vpnServerKeepsRemoved}},
+		"vpn_server_dns":     {steps: vpnServerDNSSteps()},
 		"vpn_server_l2tp":    {steps: vpnServerL2TPSteps()},
 		"vpn_server_openvpn": {steps: vpnServerOpenVPNSteps()},
-		"vpn_server_type": {[]wireStep{
+		"vpn_server_type": {steps: []wireStep{
 			{"create as OpenVPN", vpnServerOpenVPN(nil)},
 			{"to WireGuard", vpnServerWireguard(nil)},
 			{"to L2TP", vpnServerL2TP(nil)},
 			{"to OpenVPN", vpnServerOpenVPN(nil)},
-		}, map[string]string{"to L2TP": vpnServerKeepsType, "to OpenVPN": vpnServerKeepsType}},
-		"vpn_server_type_l2tp": {[]wireStep{
+		}},
+		"vpn_server_type_l2tp": {steps: []wireStep{
 			{"create as L2TP", vpnServerL2TP(nil)},
 			{"to OpenVPN", vpnServerOpenVPN(nil)},
 			{"to WireGuard", vpnServerWireguard(nil)},
-		}, map[string]string{"to OpenVPN": vpnServerKeepsType}},
-		"vpn_server_empty": {[]wireStep{
+		}},
+		"vpn_server_empty": {steps: []wireStep{
 			{"create with empty strings", vpnServerWireguard(merged(vpnServerWAN("", "wan"), map[string]any{"radiusprofile_id": ""}))},
-		}, map[string]string{"create with empty strings": vpnServerEmptyString}},
+		}},
 		"vpn_server_create_full": {steps: []wireStep{{"create", vpnServerWireguard(merged(map[string]any{
 			"enabled": false, "radiusprofile_id": "0000000000000000000000aa",
 			"dns": map[string]any{"enabled": false, "servers": []any{"10.0.0.53", "10.0.0.54"}},
@@ -196,44 +197,40 @@ func TestVPNServerGeneratesAKeyOnce(t *testing.T) {
 func TestVPNServerTraps(t *testing.T) {
 	pair := func(before, after map[string]any) []map[string]any { return []map[string]any{before, after} }
 	runWireTraps(t, "unifi_vpn_server", vpnServerCollections, map[string]wireTrap{
-		"wireguard to l2tp":    {vpnServerKeepsType, pair(vpnServerWireguard(nil), vpnServerL2TP(nil))},
-		"l2tp to openvpn":      {vpnServerKeepsType, pair(vpnServerL2TP(nil), vpnServerOpenVPN(nil))},
+		"wireguard to l2tp":    {"", pair(vpnServerWireguard(nil), vpnServerL2TP(nil))},
+		"l2tp to openvpn":      {"", pair(vpnServerL2TP(nil), vpnServerOpenVPN(nil))},
 		"openvpn to wireguard": {"", pair(vpnServerOpenVPN(nil), vpnServerWireguard(nil))},
 		"two types together": {vpnServerTwoTypes, pair(vpnServerWireguard(nil), vpnServerWireguard(map[string]any{
 			"l2tp": map[string]any{"pre_shared_key": "shared-key"},
 		}))},
-		"RADIUS profile removed":  {vpnServerKeepsRemoved, pair(vpnServerWireguard(map[string]any{"radiusprofile_id": "0000000000000000000000aa"}), vpnServerWireguard(nil))},
-		"RADIUS profile emptied":  {vpnServerEmptyString, pair(vpnServerWireguard(map[string]any{"radiusprofile_id": "0000000000000000000000aa"}), vpnServerWireguard(map[string]any{"radiusprofile_id": ""}))},
-		"DNS servers removed":     {vpnServerKeepsRemoved, pair(vpnServerWireguard(vpnServerDNS(true, "10.0.0.53")), vpnServerWireguard(map[string]any{"dns": map[string]any{"enabled": true}}))},
+		"RADIUS profile removed":  {vpnServerKeepsRADIUS, pair(vpnServerWireguard(map[string]any{"radiusprofile_id": "0000000000000000000000aa"}), vpnServerWireguard(nil))},
+		"RADIUS profile emptied":  {"", pair(vpnServerWireguard(map[string]any{"radiusprofile_id": "0000000000000000000000aa"}), vpnServerWireguard(map[string]any{"radiusprofile_id": ""}))},
+		"DNS servers removed":     {"", pair(vpnServerWireguard(vpnServerDNS(true, "10.0.0.53")), vpnServerWireguard(map[string]any{"dns": map[string]any{"enabled": true}}))},
 		"DNS block removed":       {"", pair(vpnServerWireguard(vpnServerDNS(true, "10.0.0.53")), vpnServerWireguard(nil))},
 		"empty DNS block":         {"", pair(vpnServerWireguard(nil), vpnServerWireguard(map[string]any{"dns": map[string]any{}}))},
-		"DNS server empty string": {vpnServerEmptyString, pair(vpnServerWireguard(nil), vpnServerWireguard(vpnServerDNS(true, "10.0.0.53", "")))},
+		"DNS server empty string": {vpnServerEmptyServer, pair(vpnServerWireguard(nil), vpnServerWireguard(vpnServerDNS(true, "10.0.0.53", "")))},
 		"WAN block removed":       {"", pair(vpnServerWireguard(vpnServerWAN("198.51.100.4", "wan2")), vpnServerWireguard(nil))},
-		"WAN address emptied":     {vpnServerEmptyString, pair(vpnServerWireguard(vpnServerWAN("198.51.100.4", "wan2")), vpnServerWireguard(vpnServerWAN("", "wan2")))},
-		"private key emptied":     {vpnServerEmptyString, pair(vpnServerWireguard(nil), vpnServerWith("wireguard", map[string]any{"private_key": ""}, nil))},
+		"WAN address emptied":     {vpnServerEmptyWAN, pair(vpnServerWireguard(vpnServerWAN("198.51.100.4", "wan2")), vpnServerWireguard(vpnServerWAN("", "wan2")))},
+		"private key emptied":     {vpnServerEmptyKey, pair(vpnServerWireguard(nil), vpnServerWith("wireguard", map[string]any{"private_key": ""}, nil))},
 		"private key removed":     {"", pair(vpnServerWireguard(nil), vpnServerWith("wireguard", map[string]any{}, nil))},
 		"port removed":            {"", pair(vpnServerWith("wireguard", map[string]any{"port": 51999}, nil), vpnServerWith("wireguard", map[string]any{}, nil))},
 	})
 }
 
+// Neither reaches the controller.
 func TestVPNServerRefusals(t *testing.T) {
-	for _, refusal := range []struct {
-		want   string
-		config map[string]any
-		writes int
-	}{
-		{"Missing VPN Type Configuration", map[string]any{"name": "road", "subnet": "10.60.0.1/24"}, 0},
-		// The key is only parsed to derive the public one, after the create.
-		{"Cannot derive the WireGuard public key", vpnServerWith("wireguard", map[string]any{"private_key": "not a key"}, nil), 1},
+	for want, config := range map[string]map[string]any{
+		"Missing VPN Type Configuration": {"name": "road", "subnet": "10.60.0.1/24"},
+		"Invalid WireGuard Private Key":  vpnServerWith("wireguard", map[string]any{"private_key": "not a key"}, nil),
 	} {
 		c := newWireController(t, vpnServerCollections()...)
 		r := newWireResource(t, c.url, "unifi_vpn_server")
-		diags, _ := r.tryApply(t, r.config(t, refusal.config))
-		if got := protoErrorText(diags); !strings.Contains(got, refusal.want) {
-			t.Errorf("got %q, want %q", got, refusal.want)
+		diags, _ := r.tryApply(t, r.config(t, config))
+		if got := protoErrorText(diags); !strings.Contains(got, want) {
+			t.Errorf("got %q, want %q", got, want)
 		}
-		if writes := c.takeWrites(); len(writes) != refusal.writes {
-			t.Errorf("%s: sent %v", refusal.want, writes)
+		if writes := c.takeWrites(); len(writes) != 0 {
+			t.Errorf("%s: sent %v", want, writes)
 		}
 	}
 }
@@ -296,5 +293,22 @@ func TestVPNServerWithheldSecrets(t *testing.T) {
 		if writes := c.takeWrites(); writes[0].Body[key] != col.docs[0][key] || writes[0].Body[key] == nil {
 			t.Errorf("the update after a withheld %s does not repeat it", key)
 		}
+	}
+}
+
+// An import by a view-only login leaves the key unknown to state. An update
+// must not replace it.
+func TestVPNServerKeepsAKeyItCannotSee(t *testing.T) {
+	generated := vpnServerWith("wireguard", map[string]any{}, nil)
+	col, c, r := vpnServerFixture(generated).apply(t)
+	col.answer = func(doc map[string]any) { delete(doc, "x_wireguard_private_key") }
+	r.importID(t, networkID)
+	r.tryApply(t, r.config(t, merged(generated, map[string]any{"name": "road-2"})))
+	writes := c.takeWrites()
+	if len(writes) != 1 {
+		t.Fatalf("sent %d writes, want one update", len(writes))
+	}
+	if _, sent := writes[0].Body["x_wireguard_private_key"]; sent {
+		t.Error("the update sent a new private key")
 	}
 }
