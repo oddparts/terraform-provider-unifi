@@ -122,6 +122,20 @@ func TestWLANImportThenWriteOnly(t *testing.T) {
 	r.requireNoChanges(t, config)
 }
 
+// Someone who leaves the passphrase to the UI gets one update that takes it
+// out of state and leaves the controller's alone.
+func TestWLANImportWithoutConfiguringAPassphrase(t *testing.T) {
+	col := storedWLAN(t, "correct-horse")
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	r.importID(t, wlanID)
+	r.apply(t, wlanBase())
+	if got := col.docs[0]["x_passphrase"]; got != "correct-horse" {
+		t.Errorf("x_passphrase = %v, want it untouched", got)
+	}
+	r.requireNoChanges(t, wlanBase())
+}
+
 // A write-only passphrase is never read back into state by a refresh.
 func TestWLANRefreshLeavesAWriteOnlyPassphraseOut(t *testing.T) {
 	c := newWireController(t, wlanCollection(), apGroupCollection())

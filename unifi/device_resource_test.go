@@ -101,7 +101,9 @@ func TestAccDeviceFramework_basic(t *testing.T) {
 				// on its own schedule. Comparing it across the two reads that
 				// import performs is a race, and it has failed both suites
 				// intermittently.
-				ImportStateVerifyIgnore: []string{"allow_adoption", "forget_on_destroy", "state"},
+				// An import reads every override the device holds; the state
+				// it is compared with declares none.
+				ImportStateVerifyIgnore: []string{"allow_adoption", "forget_on_destroy", "port_override", "state"},
 			},
 			{
 				// The MAC is the handle that survives Network 11's re-keying
@@ -110,7 +112,7 @@ func TestAccDeviceFramework_basic(t *testing.T) {
 				ImportState:             true,
 				ImportStateId:           mac,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"allow_adoption", "forget_on_destroy", "state"},
+				ImportStateVerifyIgnore: []string{"allow_adoption", "forget_on_destroy", "port_override", "state"},
 			},
 		},
 	})

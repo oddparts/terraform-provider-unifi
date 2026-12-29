@@ -52,9 +52,8 @@ func wlanPrerequisites(t *testing.T, client *unifi.ApiClient, site string) (netw
 // Adopting a WLAN must plan nothing and leave the controller as it was. The
 // WLAN is created outside Terraform with a value away from the create-time
 // default on every swept attribute the controller will hold, then imported
-// with a configuration that states only what a WLAN configuration must. The
-// passphrase is left out: the controller never returns it, so stating it
-// would plan a write whatever the defaults do.
+// with a configuration that states only what a WLAN configuration must. That
+// includes the passphrase, which the import reads.
 //
 // Not covered, because the controller does not keep a non-default value for
 // them on this WLAN (each depends on other settings or radios): ap_group_mode,
@@ -134,6 +133,7 @@ import {
 resource "unifi_wlan" "adopted" {
   name          = "tfacc-adopt-wlan"
   security      = "wpapsk"
+  passphrase    = "passphrase"
   network_id    = %q
   user_group_id = %q
   ap_group_ids  = [%q]
