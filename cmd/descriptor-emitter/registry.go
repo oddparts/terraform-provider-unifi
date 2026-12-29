@@ -81,6 +81,12 @@ type surface struct {
 	mirror    bool
 	crud      bool
 	singleton bool
+	// patch emits fields that write the SDK's typed patch. It moves one
+	// surface at a time and goes away with the last masked write.
+	patch bool
+	// replaces says the endpoint stores the whole object it is sent, so a
+	// removed optional attribute is cleared by deleting its key.
+	replaces bool
 	// subject names the surface in diagnostics ("NetFlow Setting"). The one
 	// token no artifact spells: the schema carries the wire name, not the
 	// capitalisation a practitioner reads in an error.

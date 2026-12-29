@@ -316,6 +316,25 @@ type genField struct {
 	// computed_only verdict: nothing published says the controller takes a
 	// written value, so the provider must never send one.
 	ReadOnly bool
+	// Clears marks an attribute configuration can remove: optional, and not
+	// filled in by the provider or the controller.
+	Clears bool
+}
+
+// optType is the patch member's type per kind.
+func optType(kind string) string {
+	switch kind {
+	case "BoolField", "BoolPtrField":
+		return "Opt[bool]"
+	case "Int64Field", "Int64PtrField":
+		return "Opt[int64]"
+	case "StringListField", "StringSetField":
+		return "OptSlice[string]"
+	case "Int64ListField":
+		return "OptSlice[int64]"
+	default:
+		return "Opt[string]"
+	}
 }
 
 // conditionalOmit is a resolved discriminator-conditional write rule: the
@@ -437,6 +456,7 @@ func deriveFields(
 			Model:    camel(f.TerraformName),
 			SDK:      member.GoName,
 			ReadOnly: derivedReadOnly[f.StructuralName],
+			Clears:   attribute.IsOptional() && !attribute.IsComputed(),
 		}
 		switch kind {
 		case "BoolField", "BoolPtrField":

@@ -179,6 +179,12 @@ func render(
 		if f.ReadOnly {
 			fmt.Fprintf(&b, "\t\tresourcekit.ReadOnly[%s, %s](\n", modelName, sdkType)
 		}
+		slice := strings.HasPrefix(optType(f.Kind), "OptSlice")
+		if patched := s.patch && !f.ReadOnly; patched && slice {
+			fmt.Fprintf(&b, "\t\tresourcekit.PatchedSlice(\n")
+		} else if patched {
+			fmt.Fprintf(&b, "\t\tresourcekit.Patched(\n")
+		}
 		if f.Kind == "StringPtrField" {
 			// A plain types.String over a *string is StringLikePtrField
 			// instantiated at types.String, the shape the hand descriptors use.
@@ -220,6 +226,15 @@ func render(
 		}
 		if f.ReadOnly {
 			fmt.Fprintf(&b, "\t\t}),\n")
+			continue
+		}
+		if s.patch {
+			imports[goUnifiPackage] = "ui"
+			fmt.Fprintf(&b, "\t\t}, func(p *%sPatch) *ui.%s { return &p.%s }", sdkType, optType(f.Kind), f.SDK)
+			if s.replaces && f.Clears {
+				fmt.Fprintf(&b, ", resourcekit.ClearDelete")
+			}
+			fmt.Fprintf(&b, "),\n")
 			continue
 		}
 		fmt.Fprintf(&b, "\t\t},\n")

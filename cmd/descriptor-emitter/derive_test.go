@@ -2,6 +2,9 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -57,5 +60,38 @@ func TestRenderBranchSetsEachWireFromThePolicy(t *testing.T) {
 	b.Reset()
 	if err := renderBranch(&b, surface{name: "vpn_client"}, &mapping{}, members, "ui.Network"); err != nil || b.Len() != 0 {
 		t.Errorf("renderBranch() with no branch wrote %q (err %v), want nothing", b.String(), err)
+	}
+}
+
+// The patch flag moves a generated surface off every masked write.
+func TestEmitWritesThePatch(t *testing.T) {
+	sdk, err := sdkshape.Load(goUnifiPackage, goUnifiSettingsPackage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(surfaces, func(s surface) bool { return s.name == "dhcp_option" })
+	s := surfaces[at]
+	s.patch, s.replaces = true, true
+	dir := t.TempDir()
+	if err := emit(t.Context(), s, sdk, filepath.Join("..", "..", "provider-codegen", "generated"), dir); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "dhcp_option_descriptor_gen.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(raw)
+	for _, want := range []string{
+		"func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Code }),",
+		"func(p *ui.DHCPOptionPatch) *ui.Opt[int64] { return &p.Width }, resourcekit.ClearDelete),",
+		"Patch: dhcpOptionPatchBackend(nil),",
+		"client.PatchDHCPOption,",
+	} {
+		if !strings.Contains(source, want) {
+			t.Errorf("the generated file lacks %q:\n%s", want, source)
+		}
+	}
+	if strings.Contains(source, "UpdateDHCPOptionFields") {
+		t.Error("the generated file still makes a masked write")
 	}
 }
