@@ -1,0 +1,15 @@
+[
+  {
+    "step": "create with an empty description",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/cmd/sitemgr",
+        "body": {
+          "cmd": "add-site",
+          "desc": ""
+        }
+      }
+    ]
+  }
+]

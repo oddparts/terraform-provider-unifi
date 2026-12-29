@@ -1,0 +1,28 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/cmd/sitemgr",
+        "body": {
+          "cmd": "add-site",
+          "desc": "Branch office"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the description",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/k3x9q1zt/cmd/sitemgr",
+        "body": {
+          "cmd": "update-site",
+          "desc": "Warehouse"
+        }
+      }
+    ]
+  }
+]
