@@ -267,3 +267,23 @@ func TestSiteToSiteVPNReleasedStatePlansNothing(t *testing.T) {
 		t.Errorf("loading the state wrote %v", writes)
 	}
 }
+
+// Network 10 and 11 give a tunnel written without an ESP cipher or hash the
+// IKE ones.
+func TestSiteToSiteVPNUnconfiguredESPFollowsIKE(t *testing.T) {
+	col := siteToSiteVPNCollection()
+	col.store = func(body map[string]any) {
+		for esp, ike := range map[string]string{"ipsec_esp_encryption": "ipsec_encryption", "ipsec_esp_hash": "ipsec_hash"} {
+			if _, sent := body[esp]; !sent {
+				body[esp] = body[ike]
+			}
+		}
+	}
+	r := newWireResource(t, newWireController(t, col).url, "unifi_site_to_site_vpn")
+	r.apply(t, merged(siteToSiteVPNBase(), map[string]any{"ike_encryption": "aes256", "ike_hash": "sha256"}))
+	config := merged(siteToSiteVPNBase(), map[string]any{"ike_encryption": "aes128", "ike_hash": "sha1"})
+	r.apply(t, config)
+	r.requireAttr(t, "esp_encryption", "aes128")
+	r.requireAttr(t, "esp_hash", "sha1")
+	r.requireNoChanges(t, config)
+}

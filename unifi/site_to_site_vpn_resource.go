@@ -29,6 +29,7 @@ var (
 	_ resource.ResourceWithIdentity         = &siteToSiteVPNKitResource{}
 	_ resource.ResourceWithUpgradeState     = &siteToSiteVPNKitResource{}
 	_ resource.ResourceWithConfigValidators = &siteToSiteVPNKitResource{}
+	_ resource.ResourceWithModifyPlan       = &siteToSiteVPNKitResource{}
 	_ list.ListResource                     = &siteToSiteVPNKitResource{}
 	_ list.ListResourceWithConfigure        = &siteToSiteVPNKitResource{}
 )
@@ -95,6 +96,28 @@ func (r *siteToSiteVPNKitResource) Configure(
 	r.Spec.Patch = siteToSiteVPNPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
+}
+
+// ModifyPlan leaves an unconfigured ESP cipher or hash open when the IKE one
+// changes: the controller makes it follow.
+func (r *siteToSiteVPNKitResource) ModifyPlan(
+	ctx context.Context,
+	req resource.ModifyPlanRequest,
+	resp *resource.ModifyPlanResponse,
+) {
+	r.Resource.ModifyPlan(ctx, req, resp)
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	for ike, esp := range map[string]string{"ike_encryption": "esp_encryption", "ike_hash": "esp_hash"} {
+		var prior, planned, configured types.String
+		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root(ike), &prior)...)
+		resp.Diagnostics.Append(resp.Plan.GetAttribute(ctx, path.Root(ike), &planned)...)
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root(esp), &configured)...)
+		if configured.IsNull() && !planned.Equal(prior) {
+			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root(esp), types.StringUnknown())...)
+		}
+	}
 }
 
 func (r *siteToSiteVPNKitResource) ConfigValidators(

@@ -74,6 +74,10 @@ All notable changes to this project will be documented in this file.
   the tunnel's IKE proposal, so check that the peer accepts it. `ike_encryption`
   and `ike_hash` may plan a change too, where the gateway was using another value
   than the configured one. Tunnels that configure none of the three plan nothing.
+- **Changing `ike_encryption` or `ike_hash` of a `unifi_site_to_site_vpn` now
+  shows that an unconfigured `esp_encryption` or `esp_hash` changes too.** The
+  controller makes them follow, and the state kept the old value until the next
+  refresh.
 - **`unifi_radius_user` and `unifi_account` without a VLAN can be updated.**
   The controller refused every such update with `api.err.InvalidValue`.
 - **State from `ubiquiti-community/unifi` 0.70.2 now loads.** It failed to
