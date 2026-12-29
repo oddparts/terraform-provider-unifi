@@ -92,14 +92,13 @@ func settingPatcher[M, S, P any, PS interface {
 }](client *ui.ApiClient, explain ...func(error) error) resourcekit.Patcher[M, S] {
 	return resourcekit.PatchBackend[M, S, P]{
 		Patch: func(ctx context.Context, site, _ string, p *P) (*S, error) {
-			stored := new(S)
-			if err := client.PatchSetting(ctx, site, PP(p), PS(stored)); err != nil {
+			stored, err := patchSetting[S, PS](ctx, client, site, PP(p))
+			if err != nil {
 				for _, f := range explain {
 					err = f(err)
 				}
-				return nil, err
 			}
-			return stored, nil
+			return stored, err
 		},
 	}
 }

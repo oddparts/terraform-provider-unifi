@@ -117,6 +117,12 @@ All notable changes to this project will be documented in this file.
   `UNIFI_INSECURE` and `UNIFI_CLOUD_CONNECTOR`.** The environment applies only
   when the argument is left out. A configuration that says `false` and relied
   on the variable must drop the argument.
+- **An update of a list no longer drops the settings of its elements that the
+  provider does not manage.** The controller replaces a list whole, so adding a
+  RADIUS server or an OSPF interface erased what the UI or a newer controller
+  had stored on the others. Each element now keeps its own, whatever the order,
+  and a removed one goes. Where two elements look the same and hold different
+  settings, neither is guessed at and the apply warns.
 - **The data source `unifi_client_info` can be read again.** Since v0.118.0
   every read failed with "Value Conversion Error" on `usage_bytes`.
 - **A `unifi_vpn_client` with neither `peer` nor `configuration` is refused at

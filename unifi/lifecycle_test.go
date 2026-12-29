@@ -40,8 +40,11 @@ type lifecycleObject struct {
 	// wires names the stored members of an attribute the policy does not
 	// place, or the ones it moves beside its own.
 	wires map[string]string
-	// rewritten names stored objects a write replaces whole, space separated. A
-	// member the provider does not model is lost from them: a known gap.
+	// identity names the stored members that tell the elements of a list apart,
+	// space separated. An element that changes one is another element, so it
+	// does not get what the provider does not model on the old one.
+	identity string
+	// rewritten names stored objects that lose such a member to any write.
 	rewritten string
 	// trueWhenAbsent names stored members the provider reads as true when they
 	// are missing, space separated: a controller has to report those as false.
@@ -93,7 +96,7 @@ type lifecycleSubject struct {
 	defaults map[string]any
 	// sdkType names the stored object in metatest.Constraints.
 	sdkType string
-	// lost records which of rewritten did lose a member.
+	// lost records which of rewritten and identity did lose a member.
 	lost sync.Map
 }
 
@@ -154,9 +157,9 @@ func TestLifecycle(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			t.Cleanup(func() {
-				for _, at := range strings.Fields(s.rewritten) {
+				for _, at := range strings.Fields(s.rewritten + " " + s.identity) {
 					if _, lost := s.lost.Load(at); !lost && !t.Failed() {
-						t.Errorf("%s keeps its unmodelled members, so it is no longer rewritten", at)
+						t.Errorf("no write lost an unmodelled member to %s", at)
 					}
 				}
 			})
@@ -391,7 +394,12 @@ func (run *lifecycleRun) step(t *testing.T, config map[string]any, changed bool,
 		}
 	}
 	for _, at := range slices.Sorted(maps.Keys(changes)) {
-		may := func(path string) bool { return run.mayChange(path, at) }
+		may := func(path string) bool {
+			if holder, unmodelled := strings.CutSuffix(at, ".future_key"); unmodelled {
+				return run.replaces(path, holder)
+			}
+			return run.mayChange(path, at)
+		}
 		if !slices.ContainsFunc(paths, may) && !run.rewrites(at) {
 			t.Errorf("changing %s also changed %s on the controller: %s", paths, at, changes[at])
 		}
@@ -560,6 +568,20 @@ func (s *lifecycleSubject) mayChange(path, at string) bool {
 		}
 	}
 	return false
+}
+
+// replaces reports an attribute that identifies the elements of holder, or of a
+// list they are in.
+func (s *lifecycleSubject) replaces(path, holder string) bool {
+	found := false
+	for _, member := range strings.Fields(s.identity) {
+		list := member[:strings.LastIndex(member, ".")]
+		if (holder == list || strings.HasPrefix(holder, list+".")) && slices.Contains(s.wires[path], member) {
+			s.lost.Store(member, true)
+			found = true
+		}
+	}
+	return found
 }
 
 // rewrites reports the loss of an unmodelled member from a rewritten object.

@@ -107,6 +107,8 @@ func scheduleTaskKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Schedul
 func scheduleTaskPatchBackend(client *ui.ApiClient) resourcekit.Patcher[scheduleTaskKitModel, ui.ScheduleTask] {
 	return resourcekit.PatchBackend[scheduleTaskKitModel, ui.ScheduleTask, ui.ScheduleTaskPatch]{
 		Create: resourcekit.CreateFrom[scheduleTaskKitModel, ui.ScheduleTask, ui.ScheduleTaskPatch](client.CreateScheduleTask),
-		Patch:  client.PatchScheduleTask,
+		Patch: keepingV1(client, "scheduletask", client.PatchScheduleTask, client.GetScheduleTask, keepRules{
+			"upgrade_targets": {by: "mac"},
+		}),
 	}
 }

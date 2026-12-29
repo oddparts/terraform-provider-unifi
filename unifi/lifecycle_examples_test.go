@@ -56,7 +56,6 @@ func lifecycleObjects() map[string]lifecycleObject {
 		"unifi_content_filtering": {
 			collections: func() []*wireCollection { return []*wireCollection{contentFilteringCollection()} },
 			shapes:      []map[string]any{contentFilteringBase(), contentFilteringFull()},
-			rewritten:   "cloud_template",
 		},
 		"unifi_device": {
 			collections: deviceAP,
@@ -133,7 +132,6 @@ func lifecycleObjects() map[string]lifecycleObject {
 		"unifi_firewall_zone": {
 			collections: func() []*wireCollection { return []*wireCollection{firewallZoneCollection()} },
 			shapes:      []map[string]any{firewallZoneBase(), {"name": "lab", "network_ids": []any{"net1", "net2"}}},
-			rewritten:   "cloud_template",
 		},
 		"unifi_global_config_network": {
 			collections: func() []*wireCollection {
@@ -165,7 +163,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 			},
 			kept: keptByController(
 				"dhcp_guarding.servers", "dhcp_server.ntp_servers", "ipv6_pd_interface", "subnet", "vlan"),
-			trueWhenAbsent: "enabled internet_access_enabled", rewritten: "nat_outbound_ip_addresses",
+			trueWhenAbsent: "enabled internet_access_enabled", identity: "nat_outbound_ip_addresses.wan_network_group",
 		},
 		"unifi_ospf_router": {
 			collections: func() []*wireCollection { return []*wireCollection{ospfRouterCollection()} },
@@ -176,8 +174,8 @@ func lifecycleObjects() map[string]lifecycleObject {
 				}},
 				"areas": []any{map[string]any{"area_id": "0.0.0.1", "area_type": "stub", "name": "edge", "network_ids": []any{"net1"}}},
 			})},
-			wires:     map[string]string{"interfaces.network_id": "interfaces"},
-			rewritten: "areas interfaces",
+			wires:    map[string]string{"interfaces.network_id": "interfaces"},
+			identity: "areas.area_id interfaces.network_id",
 		},
 		"unifi_port_forward": {
 			collections: func() []*wireCollection { return []*wireCollection{portForwardCollection()} },
@@ -187,7 +185,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 			change: map[string]map[string]any{
 				"destination_ips.interface": {"destination_ips.interface": "wan2"}, "wan.interface": {"wan.interface": "wan2"},
 			},
-			rewritten: "destination_ips",
+			identity: "destination_ips.interface",
 			kept: keptByController("name", "wan", "wan.interface", "wan.ip_address", "wan.port", "forward", "forward.ip", "forward.port",
 				"source_limiting", "source_limiting.firewall_group_id"),
 		},
@@ -213,7 +211,6 @@ func lifecycleObjects() map[string]lifecycleObject {
 				"heartbeat_interval": "settings.heartbeat_interval", "silence_threshold": "settings.silence_threshold",
 				"power_off_duration": "settings.power_off_duration",
 			},
-			rewritten: "power_sources",
 		},
 		"unifi_qos_rule": {
 			collections: func() []*wireCollection { return []*wireCollection{qosRuleCollection()} },
@@ -244,7 +241,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 			},
 		},
 		"unifi_radius_profile": simple("radiusprofile", radiusProfileBase(), radiusProfileFull()).keeps("acct_server", "auth_server").with(func(o *lifecycleObject) {
-			o.rewritten = "acct_servers auth_servers"
+			o.identity = "acct_servers.ip acct_servers.port auth_servers.ip auth_servers.port"
 			o.kept["acct_server.ip"] = "the controller refuses a server without an address"
 			o.kept["auth_server.ip"] = o.kept["acct_server.ip"]
 		}),
@@ -252,7 +249,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 		"unifi_account":     radiusUserLifecycle(),
 		"unifi_schedule_task": simple("scheduletask", scheduleTaskBase()).with(func(o *lifecycleObject) {
 			o.skip = map[string]string{"action": "it has one value"}
-			o.rewritten = "upgrade_targets"
+			o.identity = "upgrade_targets.mac"
 		}),
 		"unifi_site": {
 			collections: siteCollections,
@@ -277,9 +274,11 @@ func lifecycleObjects() map[string]lifecycleObject {
 				trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.0.1", "443")}}),
 			},
 			wires: map[string]string{
-				"destination.domain": "matching_target", "destination.ip": "matching_target", "destination.region": "matching_target",
+				"destination.domain": "matching_target domains.domain", "destination.ip": "matching_target", "destination.region": "matching_target",
+				"destination.ip.address": "ip_addresses.ip_or_subnet", "source.clients.mac": "target_devices.client_mac",
+				"source.networks.id": "target_devices.network_id",
 			},
-			rewritten: "domains ip_addresses target_devices",
+			identity: "domains.domain ip_addresses.ip_or_subnet target_devices.client_mac target_devices.network_id",
 		},
 		"unifi_vpn_client": {
 			collections: func() []*wireCollection { return []*wireCollection{networkCollection()} },
@@ -310,13 +309,13 @@ func lifecycleObjects() map[string]lifecycleObject {
 			collections: func() []*wireCollection { return []*wireCollection{networkCollection()} },
 			shapes:      []map[string]any{wanWith(nil), wanWith(wanFullBlocks()), wanFlatSteps()[2].config, wanFlatSteps()[6].config, wanFlatSteps()[8].config},
 			wires:       map[string]string{"networkgroup": "attr_hidden_id"},
-			rewritten:   "wan_dhcp_options wan_dhcpv6_options wan_provider_capabilities", trueWhenAbsent: "enabled",
+			identity:    "wan_dhcp_options.optionNumber wan_dhcpv6_options.optionNumber", trueWhenAbsent: "enabled",
 			kept: keptByController("dns.primary", "upnp.wan_interface"),
 		},
 		"unifi_wan_sla": {
 			collections: func() []*wireCollection { return []*wireCollection{wanSlaCollection()} },
 			shapes:      []map[string]any{wanSlaBase(), wanSlaFull()},
-			rewritten:   "monitors monitors.alert",
+			identity:    "monitors.type monitors.target",
 		},
 		"unifi_wireguard_peer": {
 			collections: func() []*wireCollection { return []*wireCollection{wireguardPeerCollection()} },
@@ -332,6 +331,8 @@ func lifecycleObjects() map[string]lifecycleObject {
 				merged(wlanBase(), map[string]any{"passphrase_wo": "correct-horse", "passphrase_wo_version": 1}),
 				merged(wlanBase(), map[string]any{
 					"passphrase": "correct-horse", "roaming_assistant_na_rssi": -70, "roaming_assistant_6e_rssi": -71,
+					// enhanced_iot, which the derived shape turns on, fixes these.
+					"dtim_ng": 2, "iapp_enabled": false, "pmf_mode": "optional", "wpa3_support": false, "wpa3_transition": false,
 				}),
 			},
 			change: map[string]map[string]any{
@@ -341,10 +342,12 @@ func lifecycleObjects() map[string]lifecycleObject {
 			},
 			wires: map[string]string{
 				"enhanced_iot": "dtim_ng iapp_enabled pmf_mode wpa3_support wpa3_transition", "schedule": "schedule_enabled",
+				"schedule.day_of_week": "schedule_with_duration.start_days_of_week",
 			},
-			kept:      keptByController("private_preshared_keys", "vlan"),
-			reimport:  map[string]string{"passphrase": readBack, "passphrase_wo_version": readBack},
-			rewritten: "private_preshared_keys schedule_with_duration",
+			kept:           keptByController("private_preshared_keys", "vlan"),
+			trueWhenAbsent: "iapp_enabled",
+			reimport:       map[string]string{"passphrase": readBack, "passphrase_wo_version": readBack},
+			identity:       "private_preshared_keys.networkconf_id schedule_with_duration.start_days_of_week schedule_with_duration.start_hour schedule_with_duration.start_minute",
 		},
 		"unifi_wlan_group": simple("wlangroup", map[string]any{"name": "lab-wlans"}),
 	}
@@ -373,13 +376,14 @@ func lifecycleObjects() map[string]lifecycleObject {
 		}
 		objects["unifi_setting."+section] = object
 	}
-	for section, rewritten := range map[string]string{
-		"dashboard": "widgets", "doh": "custom_servers", "ether_lighting": "network_overrides speed_overrides",
-		"global_switch": "acl_l3_isolation", "igmp_snooping": "querier_addresses", "ips": "alerts alerts.tracking honeypot whitelist",
-		"mdns": "custom_services predefined_services", "mgmt": "x_ssh_keys", "radio_ai": "channels_blacklist radios_configuration",
+	for section, identity := range map[string]string{
+		"dashboard": "widgets.name", "doh": "custom_servers.server_name", "ether_lighting": "network_overrides.key speed_overrides.key",
+		"global_switch": "acl_l3_isolation.source_network", "igmp_snooping": "querier_addresses.network_id querier_addresses.mac", "ips": "alerts.gid alerts.id alerts.tracking.direction alerts.tracking.mode alerts.tracking.value " +
+			"honeypot.network_id honeypot.version whitelist.direction whitelist.mode whitelist.value",
+		"mdns": "custom_services.name predefined_services.code", "mgmt": "x_ssh_keys.name x_ssh_keys.type x_ssh_keys.key", "radio_ai": "channels_blacklist.radio channels_blacklist.channel channels_blacklist.channel_width radios_configuration.radio",
 	} {
 		object := objects["unifi_setting."+section]
-		object.rewritten = rewritten
+		object.identity = identity
 		objects["unifi_setting."+section] = object
 	}
 	usg := objects["unifi_setting.usg"]

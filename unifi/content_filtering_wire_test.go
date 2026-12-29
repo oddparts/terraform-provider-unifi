@@ -25,7 +25,7 @@ func contentFilteringStore(body map[string]any) {
 }
 
 func contentFilteringCollection() *wireCollection {
-	return &wireCollection{path: "/v2/api/site/default/content-filtering", store: contentFilteringStore}
+	return &wireCollection{path: "/v2/api/site/default/content-filtering", store: contentFilteringStore, owned: []string{"cloud_template"}}
 }
 
 func contentFilteringBase() map[string]any {

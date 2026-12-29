@@ -136,7 +136,6 @@ func TestRadiusProfileTraps(t *testing.T) {
 	})
 
 	t.Run("an unmodelled server key survives an update", func(t *testing.T) {
-		t.Skip("known: the SDK's patch writes whole typed server entries, which carry no unmodelled key")
 		col, _, r := trap.start(t)
 		r.apply(t, trap.full)
 		servers, _ := col.docs[0]["auth_servers"].([]any)

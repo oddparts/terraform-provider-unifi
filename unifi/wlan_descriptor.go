@@ -525,6 +525,9 @@ func wlanKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.WLAN] {
 func wlanPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wlanKitModel, ui.WLAN] {
 	return resourcekit.PatchBackend[wlanKitModel, ui.WLAN, ui.WLANPatch]{
 		Create: resourcekit.CreateFrom[wlanKitModel, ui.WLAN, ui.WLANPatch](client.CreateWLAN),
-		Patch:  client.PatchWLAN,
+		Patch: keepingV1(client, "wlanconf", client.PatchWLAN, client.GetWLAN, keepRules{
+			"private_preshared_keys": {by: "networkconf_id"},
+			"schedule_with_duration": {by: "start_days_of_week start_hour start_minute"},
+		}),
 	}
 }

@@ -256,6 +256,8 @@ func portForwardKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.PortForw
 func portForwardPatchBackend(client *ui.ApiClient) resourcekit.Patcher[portForwardKitModel, ui.PortForward] {
 	return resourcekit.PatchBackend[portForwardKitModel, ui.PortForward, ui.PortForwardPatch]{
 		Create: resourcekit.CreateFrom[portForwardKitModel, ui.PortForward, ui.PortForwardPatch](client.CreatePortForward),
-		Patch:  client.PatchPortForward,
+		Patch: keepingV1(client, "portforward", client.PatchPortForward, client.GetPortForward, keepRules{
+			"destination_ips": {by: "interface"},
+		}),
 	}
 }

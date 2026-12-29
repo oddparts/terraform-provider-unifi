@@ -298,6 +298,10 @@ func ospfRouterKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.OSPFRoute
 func ospfRouterPatchBackend(client *ui.ApiClient) resourcekit.Patcher[ospfRouterKitModel, ui.OSPFRouter] {
 	return resourcekit.PatchBackend[ospfRouterKitModel, ui.OSPFRouter, ui.OSPFRouterPatch]{
 		Create: resourcekit.CreateFrom[ospfRouterKitModel, ui.OSPFRouter, ui.OSPFRouterPatch](client.CreateOSPFRouter),
-		Patch:  client.PatchOSPFRouter,
+		Patch: keepingV2(client, "ospf/router", client.PatchOSPFRouter, client.GetOSPFRouter, keepRules{
+			"areas":                              {by: "area_id"},
+			"interfaces":                         {by: "network_id"},
+			"interfaces.md5_authentication_keys": {by: "id"},
+		}),
 	}
 }

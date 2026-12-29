@@ -6,7 +6,8 @@ import "testing"
 // a zone and a key the provider does not model.
 func firewallZoneCollection() *wireCollection {
 	return &wireCollection{
-		path: "/v2/api/site/default/firewall/zone",
+		path:  "/v2/api/site/default/firewall/zone",
+		owned: []string{"cloud_template"},
 		store: func(body map[string]any) {
 			body["zone_key"] = "internal"
 			body["default_zone"] = false

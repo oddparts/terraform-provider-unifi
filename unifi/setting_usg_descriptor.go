@@ -32,6 +32,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
@@ -166,7 +167,7 @@ func usgKitSpec() resourcekit.Spec[settingUsgModel, settings.Usg] {
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.UDPStreamTimeout }),
 		}),
-		Patch: usgPatcher(nil),
+		Patch: settingPatcher[settingUsgModel, settings.Usg, settings.UsgPatch](nil),
 	}
 }
 
@@ -275,14 +276,6 @@ func usgAfterReceive(
 	return nil
 }
 
-// usgPatcher keeps the stored keys of dns_verification, which is written whole.
-func usgPatcher(client *ui.ApiClient) resourcekit.Patcher[settingUsgModel, settings.Usg] {
-	return keepingPatcher[settingUsgModel, settings.Usg, settings.UsgPatch](client, "dns_verification",
-		func(sent, stored any) {
-			keepStored(sent, stored, "domain", "primary_dns_server", "secondary_dns_server", "setting_preference")
-		})
-}
-
 // usgKitBackend reads the section; the Spec's Patch writes it.
 func usgKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Usg] {
 	return resourcekit.Backend[settings.Usg]{
@@ -388,10 +381,11 @@ func usgGeoPatcher(
 			if err != nil {
 				return nil, err
 			}
-			keepStored(sent, stored["ip_filtering"], "action", "countries", "enabled", "traffic_direction")
+			kept, _ := stored["ip_filtering"].(jsonObject)
+			keepRules{}.object("ip_filtering", reflect.TypeOf(current), sent, kept)
 			var out settings.UsgGeo
 			if err := client.PatchSetting(ctx, site,
-				encodedPatch{"usg_geo", map[string]any{"ip_filtering": sent}}, &out); err != nil {
+				encodedPatch{"usg_geo", jsonObject{"ip_filtering": sent}}, &out); err != nil {
 				return nil, err
 			}
 			if out.IPFiltering == nil {
@@ -453,7 +447,7 @@ func usgGeoKitDocument(client *ui.ApiClient) resourcekit.Document[settingUsgMode
 func usgKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := usgKitSpec()
 	spec.Backend = usgKitBackend(client)
-	spec.Patch = usgPatcher(client)
+	spec.Patch = settingPatcher[settingUsgModel, settings.Usg, settings.UsgPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingUsgModel, settings.Usg]{
 		SectionName:  "usg",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.USG },

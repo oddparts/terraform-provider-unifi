@@ -123,6 +123,8 @@ func wanSlaKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.WANSLA] {
 func wanSlaPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wanSlaKitModel, ui.WANSLA] {
 	return resourcekit.PatchBackend[wanSlaKitModel, ui.WANSLA, ui.WANSLAPatch]{
 		Create: resourcekit.CreateFrom[wanSlaKitModel, ui.WANSLA, ui.WANSLAPatch](client.CreateWANSLA),
-		Patch:  client.PatchWANSLA,
+		Patch: keepingV2(client, "wan-slas", client.PatchWANSLA, client.GetWANSLA, keepRules{
+			"monitors": {by: "type target"},
+		}),
 	}
 }

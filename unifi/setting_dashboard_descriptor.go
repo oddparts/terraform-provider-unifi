@@ -54,11 +54,7 @@ func dashboardPatcher(client *ui.ApiClient) resourcekit.Patcher[settingDashboard
 			if widgets, _ := p.Widgets.Get(); len(widgets) > 0 && p.LayoutPreference.IsZero() {
 				p.LayoutPreference = ui.Set("manual")
 			}
-			stored := new(settings.Dashboard)
-			if err := client.PatchSetting(ctx, site, p, stored); err != nil {
-				return nil, err
-			}
-			return stored, nil
+			return patchSetting[settings.Dashboard](ctx, client, site, p)
 		},
 	}
 }

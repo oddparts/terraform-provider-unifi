@@ -66,6 +66,9 @@ func networksOf(client *ui.ApiClient, purposes ...string) func(context.Context, 
 }
 
 func networkPatchBackend(client *ui.ApiClient) resourcekit.Patcher[netModel, ui.Network] {
+	write := keepingV1(client, "networkconf", client.PatchNetworkLAN, client.GetNetwork, keepRules{
+		"nat_outbound_ip_addresses": {by: "wan_network_group"},
+	})
 	return resourcekit.PatchBackend[netModel, ui.Network, ui.LANPatch]{
 		Create: resourcekit.CreateFrom[netModel, ui.Network, ui.LANPatch](
 			func(ctx context.Context, site string, in *ui.Network) (*ui.Network, error) {
@@ -76,7 +79,7 @@ func networkPatchBackend(client *ui.ApiClient) resourcekit.Patcher[netModel, ui.
 			if purpose, _ := p.Purpose.Get(); purpose == ui.PurposeVLANOnly {
 				p = networkVLANOnlyPatch(p)
 			}
-			return client.PatchNetworkLAN(ctx, site, id, p)
+			return write(ctx, site, id, p)
 		},
 	}
 }

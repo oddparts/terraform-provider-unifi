@@ -32,13 +32,16 @@ type wanChange = resourcekit.Change[wanKitModel]
 // network group. Taking over writes the patch alone, so what the plan does not
 // set keeps the value it has.
 func wanPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wanKitModel, ui.Network] {
-	patch := func(ctx context.Context, site, id string, p *wanPatch) (*ui.Network, error) {
+	patch := keepingV1(client, "networkconf", func(ctx context.Context, site, id string, p *wanPatch) (*ui.Network, error) {
 		updated, err := sendWAN(ctx, client, http.MethodPut, site, "/"+url.PathEscape(id), p)
 		if err != nil || updated != nil {
 			return updated, err
 		}
 		return client.GetNetwork(ctx, site, id)
-	}
+	}, client.GetNetwork, keepRules{
+		"wan_dhcp_options":   {by: "optionNumber"},
+		"wan_dhcpv6_options": {by: "optionNumber"},
+	})
 	return resourcekit.PatchBackend[wanKitModel, ui.Network, wanPatch]{
 		Create: func(ctx context.Context, site string, c wanChange, p *wanPatch) (*ui.Network, error) {
 			if !known(c.Plan.IPAliases) {

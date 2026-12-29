@@ -38,6 +38,8 @@ type wireCollection struct {
 	docs   []map[string]any
 	// answer edits a copy of a stored document before it is served.
 	answer func(doc map[string]any)
+	// owned members stay as stored, whatever a write that replaces a document says.
+	owned []string
 	// store edits a write's body before it is stored.
 	store func(body map[string]any)
 	// idKey is the member holding a document's id, "_id" when empty.
@@ -218,7 +220,14 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 			index = len(col.docs) - 1
 		} else {
 			if !col.v1 && !col.postMerges {
-				col.docs[index] = map[string]any{idKey: id}
+				kept := map[string]any{idKey: id}
+				for _, name := range col.owned {
+					if value, held := col.docs[index][name]; held {
+						kept[name] = value
+						delete(body, name)
+					}
+				}
+				col.docs[index] = kept
 			}
 			maps.Copy(col.docs[index], body)
 		}

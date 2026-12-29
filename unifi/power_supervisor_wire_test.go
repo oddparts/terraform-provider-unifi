@@ -15,6 +15,7 @@ func powerSupervisorStore(body map[string]any) {
 func powerSupervisorCollection() *wireCollection {
 	return &wireCollection{
 		path: "/v2/api/site/default/power-supervisors", idKey: "id", store: powerSupervisorStore,
+		owned: []string{"power_sources"},
 	}
 }
 

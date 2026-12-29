@@ -191,6 +191,9 @@ func radiusProfileKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.RADIUS
 func radiusProfilePatchBackend(client *ui.ApiClient) resourcekit.Patcher[radiusProfileKitModel, ui.RADIUSProfile] {
 	return resourcekit.PatchBackend[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfilePatch]{
 		Create: resourcekit.CreateFrom[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfilePatch](client.CreateRADIUSProfile),
-		Patch:  client.PatchRADIUSProfile,
+		Patch: keepingV1(client, "radiusprofile", client.PatchRADIUSProfile, client.GetRADIUSProfile, keepRules{
+			"acct_servers": {by: "ip port"},
+			"auth_servers": {by: "ip port"},
+		}),
 	}
 }

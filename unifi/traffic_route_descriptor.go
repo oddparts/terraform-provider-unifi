@@ -695,30 +695,12 @@ func trafficRouteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Traffic
 func trafficRoutePatchBackend(client *ui.ApiClient) resourcekit.Patcher[trafficRouteKitModel, ui.TrafficRoute] {
 	return resourcekit.PatchBackend[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRoutePatch]{
 		Create: resourcekit.CreateFrom[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRoutePatch](client.CreateTrafficRoute),
-		Patch: func(ctx context.Context, site, id string, p *ui.TrafficRoutePatch) (*ui.TrafficRoute, error) {
-			if domains, _ := p.Domains.Get(); len(domains) > 0 {
-				stored, err := client.GetTrafficRoute(ctx, site, id)
-				if err != nil {
-					return nil, err
-				}
-				p.Domains = ui.SetSlice(trafficRouteKeepDomainPorts(domains, stored.Domains))
-			}
-			return client.PatchTrafficRoute(ctx, site, id, p)
-		},
+		Patch: keepingV2(client, "trafficroutes", client.PatchTrafficRoute, client.GetTrafficRoute, keepRules{
+			// The resource has no attribute for the ports of a domain.
+			"domains":        {by: "domain", besides: "ports port_ranges"},
+			"ip_addresses":   {by: "ip_or_subnet"},
+			"ip_ranges":      {by: "ip_start ip_stop"},
+			"target_devices": {by: "type client_mac network_id"},
+		}),
 	}
-}
-
-// trafficRouteKeepDomainPorts carries over the ports of each domain that
-// stays: the resource has no attribute for them, and the array is replaced
-// whole.
-func trafficRouteKeepDomainPorts(planned, stored []ui.TrafficRouteDomains) []ui.TrafficRouteDomains {
-	held := map[string]ui.TrafficRouteDomains{}
-	for _, domain := range stored {
-		held[util.OrZero(domain.Domain)] = domain
-	}
-	kept := slices.Clone(planned)
-	for i, domain := range kept {
-		kept[i].Ports, kept[i].PortRanges = held[util.OrZero(domain.Domain)].Ports, held[util.OrZero(domain.Domain)].PortRanges
-	}
-	return kept
 }

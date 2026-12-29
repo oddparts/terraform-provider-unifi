@@ -45,12 +45,12 @@ func mgmtKitSpec() resourcekit.Spec[settingMgmtModel, settings.Mgmt] {
 				AttrTypes: mgmtSshKeysAttrTypes,
 				Encode:    mgmtSSHKeyEncode,
 				Decode:    mgmtSSHKeyDecode,
-				// The controller assigns these; mgmtPatcher sends back what it holds.
+				// The controller assigns these; settingRules sends back what it holds.
 				Unmodelled: []string{"date", "fingerprint"},
 				Elide:      resourcekit.KeepZero,
 			}, func(p *settings.MgmtPatch) *ui.OptSlice[settings.SettingMgmtSSHKeys] { return &p.SSHKeys }),
 		}),
-		Patch: mgmtPatcher(nil),
+		Patch: settingPatcher[settingMgmtModel, settings.Mgmt, settings.MgmtPatch](nil),
 	}
 }
 
@@ -131,31 +131,6 @@ func mgmtAfterReceive(
 	return nil
 }
 
-// mgmtPatcher carries over what is stored on an SSH key beyond the managed
-// members, its date and fingerprint included.
-func mgmtPatcher(client *ui.ApiClient) resourcekit.Patcher[settingMgmtModel, settings.Mgmt] {
-	return keepingPatcher[settingMgmtModel, settings.Mgmt, settings.MgmtPatch](client, "x_ssh_keys",
-		func(sent, stored any) {
-			keys, _ := sent.([]any)
-			held, _ := stored.([]any)
-			for _, key := range keys {
-				for _, old := range held {
-					if sameSSHKey(key, old) {
-						keepStored(key, old, "name", "type", "key", "comment")
-						break
-					}
-				}
-			}
-		})
-}
-
-// sameSSHKey reports whether two entries are one key, whatever their comment.
-func sameSSHKey(a, b any) bool {
-	x, ok := a.(map[string]any)
-	y, ok2 := b.(map[string]any)
-	return ok && ok2 && x["name"] == y["name"] && x["type"] == y["type"] && x["key"] == y["key"]
-}
-
 // mgmtKitBackend reads the section; the Spec's Patch writes it.
 func mgmtKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Mgmt] {
 	return resourcekit.Backend[settings.Mgmt]{
@@ -174,7 +149,7 @@ func mgmtKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Mgmt] {
 func mgmtKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := mgmtKitSpec()
 	spec.Backend = mgmtKitBackend(client)
-	spec.Patch = mgmtPatcher(client)
+	spec.Patch = settingPatcher[settingMgmtModel, settings.Mgmt, settings.MgmtPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingMgmtModel, settings.Mgmt]{
 		SectionName:  "mgmt",
 		Get:          func(m *settingResourceModel) *types.Object { return &m.Mgmt },
