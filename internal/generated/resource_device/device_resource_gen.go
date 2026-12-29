@@ -443,8 +443,8 @@ func DeviceResourceSchema(ctx context.Context) schema.Schema {
 						"name": schema.StringAttribute{
 							Optional:            true,
 							Computed:            true,
-							Description:         "Radio name.",
-							MarkdownDescription: "Radio name.",
+							Description:         "Name of the radio the entry is for, such as `wifi0`. Every entry needs one, and each radio can have only one entry.",
+							MarkdownDescription: "Name of the radio the entry is for, such as `wifi0`. Every entry needs one, and each radio can have only one entry.",
 						},
 						"radio": schema.StringAttribute{
 							Optional:            true,

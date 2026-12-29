@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 )
 
 const (
@@ -207,7 +209,6 @@ func devicePortShapeSteps() []wireStep {
 			map[string]any{"index": 3, "stormctrl_bcast_rate": 0, "stormctrl_mcast_rate": 0, "stormctrl_ucast_rate": 0},
 		)},
 		{"a block that names only its port", deviceDeclaring(map[string]any{"index": 3})},
-		{"two blocks for one port", deviceDeclaring(portBlock(2, "first"), map[string]any{"index": 2, "name": "second", "speed": 100})},
 		{"no aggregate member", deviceDeclaring(map[string]any{"index": 1, "aggregate_members": []any{}})},
 	}
 }
@@ -265,10 +266,7 @@ func deviceRadioSteps() []wireStep {
 }
 
 const (
-	deviceTwoPortBlocks   = "two blocks for one port pass validation, and the write then fails or never settles"
-	deviceTwoRadioBlocks  = "two blocks for one radio pass validation, and only the last is sent"
 	deviceFloorWithoutUse = "a min_rssi or sens_level beside its switch turned off is never sent"
-	deviceNamelessRadio   = "a radio without a name passes validation and is never sent"
 	deviceImportedRadios  = "an import leaves radio_table null, so the next plan writes the declared radios again"
 )
 
@@ -282,10 +280,8 @@ func deviceScenarios() map[string]wireScenario {
 
 func devicePortScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
-		"device_ports": {steps: devicePortSteps()},
-		"device_port_shapes": {devicePortShapeSteps(), map[string]string{
-			"two blocks for one port": deviceTwoPortBlocks,
-		}},
+		"device_ports":       {steps: devicePortSteps()},
+		"device_port_shapes": {steps: devicePortShapeSteps()},
 	}
 }
 
@@ -329,7 +325,6 @@ func TestDeviceWireCoverage(t *testing.T) {
 	}
 	requireWireCoverage(t, "unifi_device", map[string]string{
 		`outlet_overrides.index=0`: "outlets count from one",
-		`radio_table.name=""`:      deviceNamelessRadio,
 		`site=""`:                  "an empty site is the provider's own site, as if unset",
 	}, scenarios)
 }
@@ -343,7 +338,6 @@ func TestDevicePortTraps(t *testing.T) {
 			deviceDeclaring(map[string]any{"index": 1, "op_mode": "routed"}), deviceDeclaring(map[string]any{"index": 1, "op_mode": "switch"}))},
 		"every member but the name removed": {"", pair(deviceDeclaring(full), deviceDeclaring(map[string]any{"index": 1, "name": "phone"}))},
 		"every block removed":               {"", pair(deviceDeclaring(portBlock(1, "a")), deviceWith(nil))},
-		"two blocks for a port":             {deviceTwoPortBlocks, pair(deviceWith(nil), deviceDeclaring(portBlock(2, "first"), portBlock(2, "second")))},
 		"a new port that sets nothing":      {"", pair(deviceDeclaring(map[string]any{"index": 7}), deviceDeclaring(map[string]any{"index": 7}, map[string]any{"index": 8, "op_mode": "switch"}))},
 		"levels to rates": {"", pair(deviceDeclaring(full), deviceDeclaring(map[string]any{
 			"index": 1, "stormctrl_type": "rate", "stormctrl_bcast_rate": 100,
@@ -394,12 +388,10 @@ func TestDeviceRadioTraps(t *testing.T) {
 		}))},
 		"dfs the controller overrules": {"", pair(deviceWith(nil), deviceRadios(map[string]any{"name": "wifi1", "dfs": false}))},
 		"radio the device lacks":       {"", pair(deviceWith(nil), deviceRadios(map[string]any{"name": "wifi9", "channel": "6"}))},
-		"two blocks for a radio": {deviceTwoRadioBlocks, pair(deviceWith(nil), deviceRadios(
-			map[string]any{"name": "wifi0", "channel": "1"}, map[string]any{"name": "wifi0", "channel": "6"}))},
-		"radio removed":    {"", pair(deviceRadios(full, map[string]any{"name": "wifi1", "channel": "44"}), deviceRadios(full))},
-		"radios reordered": {"", pair(deviceRadios(full, map[string]any{"name": "wifi1", "channel": "44"}), deviceRadios(map[string]any{"name": "wifi1", "channel": "44"}, full))},
-		"table removed":    {"", pair(deviceRadios(full), deviceWith(nil))},
-		"table emptied":    {"", pair(deviceRadios(full), deviceRadios())},
+		"radio removed":                {"", pair(deviceRadios(full, map[string]any{"name": "wifi1", "channel": "44"}), deviceRadios(full))},
+		"radios reordered":             {"", pair(deviceRadios(full, map[string]any{"name": "wifi1", "channel": "44"}), deviceRadios(map[string]any{"name": "wifi1", "channel": "44"}, full))},
+		"table removed":                {"", pair(deviceRadios(full), deviceWith(nil))},
+		"table emptied":                {"", pair(deviceRadios(full), deviceRadios())},
 	}
 	for _, member := range slices.Sorted(maps.Keys(full)) {
 		if member != "name" {
@@ -424,13 +416,23 @@ func TestDeviceOutletKeepsItsOwnRelay(t *testing.T) {
 	}
 }
 
-func TestDeviceRadioWithoutAName(t *testing.T) {
-	skipKnown(t, deviceNamelessRadio)
-	config := deviceRadios(map[string]any{"radio": "ng", "channel": "6"})
-	c := newWireController(t, deviceAP()...)
-	r := newWireResource(t, c.url, "unifi_device")
-	if diags, _ := r.tryApply(t, r.config(t, config)); protoErrorText(diags) == "" && len(c.takeWrites()) < 2 {
-		t.Error("the apply succeeds without sending the radio")
+// Blocks that cannot be told apart, or that name no radio, fail the plan.
+func TestDeviceAmbiguousBlocksAreRefused(t *testing.T) {
+	r := newWireResource(t, newWireController(t).url, "unifi_device")
+	for want, config := range map[string]map[string]any{
+		"index = 2":            deviceDeclaring(portBlock(2, "first"), portBlock(2, "second")),
+		`name = "wifi0"`:       deviceRadios(map[string]any{"name": "wifi0", "channel": "1"}, map[string]any{"name": "wifi0", "ht": 20}),
+		"Radio Without A Name": deviceRadios(map[string]any{"radio": "ng", "channel": "6"}),
+	} {
+		valid, err := r.server.ValidateResourceConfig(t.Context(), &tfprotov6.ValidateResourceConfigRequest{
+			TypeName: r.typeName, Config: dynamicValue(t, r.typ, r.config(t, config)),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := protoErrorText(valid.Diagnostics); !strings.Contains(got, want) {
+			t.Errorf("got %q, want %q", got, want)
+		}
 	}
 }
 

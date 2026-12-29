@@ -2351,7 +2351,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "Radio name.",
+          "description": "Name of the radio the entry is for, such as `wifi0`. Every entry needs one, and each radio can have only one entry.",
           "description_kind": "plain"
         },
         "radio_table.radio": {

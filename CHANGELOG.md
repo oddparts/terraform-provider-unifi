@@ -102,6 +102,10 @@ All notable changes to this project will be documented in this file.
   have already deleted from the configuration is still waiting for an apply.
 - **A `port_override` deleted outside Terraform now shows as drift** and is
   written again. State used to keep it as if it were still there.
+- **`unifi_device` refuses blocks it cannot tell apart at plan time**: two
+  `port_override` blocks with one `index`, two `radio_table` entries with one
+  `name`, and an entry without a `name`. One block of a pair used to win without
+  a word, and an entry without a name was never sent.
 - **After an upgrade to Network 11, `unifi_firewall_policy` finds its new ID
   on the next refresh**, by name, action, index and zones, instead of
   stopping with `Stale Pre-Network-11 ID`. If two policies match, the

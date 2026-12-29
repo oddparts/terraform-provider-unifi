@@ -220,7 +220,7 @@ Optional:
 - `maxsta` (Number) Maximum number of stations. From 1 to 200.
 - `min_rssi` (Number) Minimum RSSI value. From -90 to -67.
 - `min_rssi_enabled` (Boolean) Enable minimum RSSI.
-- `name` (String) Radio name.
+- `name` (String) Name of the radio the entry is for, such as `wifi0`. Every entry needs one, and each radio can have only one entry.
 - `radio` (String) Radio band (ng, na, ad, 6e).
 - `sens_level` (Number) Sensitivity level. From -90 to -50.
 - `sens_level_enabled` (Boolean) Enable sensitivity level.

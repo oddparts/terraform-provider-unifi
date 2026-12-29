@@ -234,35 +234,6 @@
     ]
   },
   {
-    "step": "two blocks for one port",
-    "writes": [
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "port_overrides": [
-            {
-              "name": "second",
-              "port_idx": 2,
-              "speed": 100
-            }
-          ]
-        }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "mesh_sta_vap_enabled": false,
-          "outlet_overrides": [],
-          "switch_vlan_enabled": false,
-          "x_baresip_password": ""
-        }
-      }
-    ]
-  },
-  {
     "step": "no aggregate member",
     "writes": [
       {
