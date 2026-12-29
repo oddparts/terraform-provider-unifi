@@ -85,6 +85,8 @@ func testAccRestoreDefaultWAN(t *testing.T) {
 			Purpose:         unifi.PurposeWAN,
 			WANNetworkGroup: util.Ptr("WAN"),
 			WANType:         util.Ptr("dhcp"),
+			// Network 11 refuses a WAN without one.
+			WANLoadBalanceType: util.Ptr(wanProviderLoadBalanceType),
 		}); err != nil {
 			t.Errorf("restoring the primary WAN: %v", err)
 		}
