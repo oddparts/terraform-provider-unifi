@@ -46,6 +46,9 @@ type lifecycleObject struct {
 	identity string
 	// rewritten names stored objects that lose such a member to any write.
 	rewritten string
+	// whole names stored objects that get no defaults: a write leaves out the
+	// false and empty members of one, and means them.
+	whole string
 	// trueWhenAbsent names stored members the provider reads as true when they
 	// are missing, space separated: a controller has to report those as false.
 	trueWhenAbsent string
@@ -903,7 +906,7 @@ func (s *lifecycleSubject) factsAt(wire string) []schemaSnapshotFact {
 // does with its own defaults. It makes up no reference to another object.
 func (s *lifecycleSubject) fillDefaults(doc, defaults map[string]any, prefix string) {
 	for key, value := range defaults {
-		if strings.HasSuffix(key, "_id") || strings.HasSuffix(key, "_ids") || slices.Contains(strings.Fields(s.rewritten), prefix+key) {
+		if strings.HasSuffix(key, "_id") || strings.HasSuffix(key, "_ids") || slices.Contains(strings.Fields(s.whole), prefix+key) {
 			continue
 		}
 		held, ok := doc[key]

@@ -50,8 +50,13 @@ func keepingV1[S, P any](
 		if err != nil || !rules.need(reflect.TypeFor[P](), body) {
 			return patch(ctx, site, id, p)
 		}
-		path := "api/s/" + url.PathEscape(site) + "/rest/" + collection + "/" + url.PathEscape(id)
-		stored, err := storedV1(ctx, client, path, id)
+		api := "api/s/" + url.PathEscape(site)
+		path := api + "/rest/" + collection + "/" + url.PathEscape(id)
+		from := path
+		if collection == "device" {
+			from = api + "/stat/device" // which lists them all
+		}
+		stored, err := storedV1(ctx, client, from, id)
 		if err != nil {
 			return nil, err
 		}

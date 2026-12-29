@@ -86,7 +86,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 				"port_override.tagged_networkconf_ids": "the controller discards it",
 				"radio_table.dfs":                      "the controller discards it",
 			},
-			rewritten: "config_network outlet_overrides",
+			rewritten: "outlet_overrides", whole: "config_network",
 		},
 		"unifi_dhcp_option": simple("dhcpoption", dhcpOptionBase(), dhcpOptionFull()).keeps("width"),
 		"unifi_dns_record": {

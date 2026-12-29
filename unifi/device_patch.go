@@ -83,7 +83,7 @@ func writeDevice(ctx context.Context, client *ui.ApiClient, site, id string, p *
 			return nil, fmt.Errorf("could not update the radio table: %w", err)
 		}
 	}
-	return client.PatchDevice(ctx, site, id, &p.DevicePatch)
+	return keepingV1(client, "device", client.PatchDevice, client.GetDevice, nil)(ctx, site, id, &p.DevicePatch)
 }
 
 func writeDevicePorts(ctx context.Context, client *ui.ApiClient, site, id string, p *devicePatch) error {
