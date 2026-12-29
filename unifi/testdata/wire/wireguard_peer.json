@@ -1,0 +1,147 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/wireguard/net1/users/batch",
+        "body": null,
+        "batch": [
+          {
+            "allowed_ips": [],
+            "interface_ip": "10.6.0.2",
+            "name": "laptop",
+            "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE="
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wireguard/net1/users/batch",
+        "body": null,
+        "batch": [
+          {
+            "_id": "000000000000000000000001",
+            "allowed_ips": [],
+            "future_key": "kept",
+            "interface_ip": "10.6.0.2",
+            "interface_ipv6": "fd00::2",
+            "legacy_id": "legacy1",
+            "name": "desktop",
+            "network_id": "net1",
+            "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE="
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wireguard/net1/users/batch",
+        "body": null,
+        "batch": [
+          {
+            "_id": "000000000000000000000001",
+            "allowed_ips": [
+              "10.20.0.0/24",
+              "10.21.0.0/24"
+            ],
+            "future_key": "kept",
+            "interface_ip": "10.6.0.2",
+            "interface_ipv6": "fd00::2",
+            "legacy_id": "legacy1",
+            "name": "laptop",
+            "network_id": "net1",
+            "preshared_key": "cHNrLXBzay1wc2stcHNrLXBzay1wc2stcHNrLXBzazE=",
+            "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE="
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": "change the address and public key",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wireguard/net1/users/batch",
+        "body": null,
+        "batch": [
+          {
+            "_id": "000000000000000000000001",
+            "allowed_ips": [
+              "10.20.0.0/24",
+              "10.21.0.0/24"
+            ],
+            "future_key": "kept",
+            "interface_ip": "10.6.0.3",
+            "interface_ipv6": "fd00::2",
+            "legacy_id": "legacy1",
+            "name": "laptop",
+            "network_id": "net1",
+            "preshared_key": "cHNrLXBzay1wc2stcHNrLXBzay1wc2stcHNrLXBzazE=",
+            "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDI="
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": "remove one allowed network",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wireguard/net1/users/batch",
+        "body": null,
+        "batch": [
+          {
+            "_id": "000000000000000000000001",
+            "allowed_ips": [
+              "10.20.0.0/24"
+            ],
+            "future_key": "kept",
+            "interface_ip": "10.6.0.2",
+            "interface_ipv6": "fd00::2",
+            "legacy_id": "legacy1",
+            "name": "laptop",
+            "network_id": "net1",
+            "preshared_key": "cHNrLXBzay1wc2stcHNrLXBzay1wc2stcHNrLXBzazE=",
+            "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE="
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "step": "empty the list and the pre-shared key",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/wireguard/net1/users/batch",
+        "body": null,
+        "batch": [
+          {
+            "_id": "000000000000000000000001",
+            "allowed_ips": [],
+            "future_key": "kept",
+            "interface_ip": "10.6.0.2",
+            "interface_ipv6": "fd00::2",
+            "legacy_id": "legacy1",
+            "name": "laptop",
+            "network_id": "net1",
+            "preshared_key": null,
+            "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE="
+          }
+        ]
+      }
+    ]
+  }
+]

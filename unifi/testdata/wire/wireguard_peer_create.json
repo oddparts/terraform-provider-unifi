@@ -1,0 +1,23 @@
+[
+  {
+    "step": "create with every attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/wireguard/net1/users/batch",
+        "body": null,
+        "batch": [
+          {
+            "allowed_ips": [
+              "10.20.0.0/24"
+            ],
+            "interface_ip": "10.6.0.2",
+            "name": "laptop",
+            "preshared_key": "cHNrLXBzay1wc2stcHNrLXBzay1wc2stcHNrLXBzazE=",
+            "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE="
+          }
+        ]
+      }
+    ]
+  }
+]
