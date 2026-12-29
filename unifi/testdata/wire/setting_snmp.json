@@ -1,0 +1,76 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/snmp",
+        "body": {
+          "enabled": true,
+          "key": "snmp"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/snmp",
+        "body": {
+          "enabled": false,
+          "key": "snmp"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/snmp",
+        "body": {
+          "community": "lab-community",
+          "enabled": true,
+          "enabledV3": true,
+          "key": "snmp",
+          "username": "monitor",
+          "x_password": "snmp-password"
+        }
+      }
+    ]
+  },
+  {
+    "step": "rotate the secrets",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/snmp",
+        "body": {
+          "community": "another-community",
+          "enabled": true,
+          "enabledV3": true,
+          "key": "snmp",
+          "username": "monitor",
+          "x_password": "another-password"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/snmp",
+        "body": {
+          "enabled": false,
+          "enabledV3": false,
+          "key": "snmp"
+        }
+      }
+    ]
+  }
+]

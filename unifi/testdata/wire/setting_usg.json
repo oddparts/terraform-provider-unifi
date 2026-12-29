@@ -1,0 +1,352 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg",
+        "body": {
+          "broadcast_ping": true,
+          "key": "usg"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg",
+        "body": {
+          "broadcast_ping": false,
+          "key": "usg"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set one geo member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg_geo",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "ip_filtering": {
+            "action": "block",
+            "countries": "AQ",
+            "enabled": true,
+            "traffic_direction": "both"
+          },
+          "key": "usg_geo"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg",
+        "body": {
+          "broadcast_ping": true,
+          "dns_verification": {
+            "domain": "lab.example",
+            "primary_dns_server": "10.0.0.53",
+            "secondary_dns_server": "10.0.0.54",
+            "setting_preference": "manual"
+          },
+          "ftp_module": true,
+          "gre_module": true,
+          "h323_module": true,
+          "icmp_timeout": 90,
+          "key": "usg",
+          "mss_clamp": "custom",
+          "offload_accounting": true,
+          "offload_l2_blocking": true,
+          "offload_sch": true,
+          "other_timeout": 90,
+          "pptp_module": true,
+          "receive_redirects": true,
+          "send_redirects": true,
+          "sip_module": true,
+          "syn_cookies": true,
+          "tcp_close_timeout": 90,
+          "tcp_close_wait_timeout": 90,
+          "tcp_established_timeout": 90,
+          "tcp_fin_wait_timeout": 90,
+          "tcp_last_ack_timeout": 90,
+          "tcp_syn_recv_timeout": 90,
+          "tcp_syn_sent_timeout": 90,
+          "tcp_time_wait_timeout": 90,
+          "tftp_module": true,
+          "timeout_setting_preference": "manual",
+          "udp_other_timeout": 90,
+          "udp_stream_timeout": 90,
+          "unbind_wan_monitors": true,
+          "upnp_enabled": true,
+          "upnp_nat_pmp_enabled": true,
+          "upnp_secure_mode": true,
+          "upnp_wan_interface": "WAN2"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg_geo",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "ip_filtering": {
+            "action": "allow",
+            "countries": "NZ,AU",
+            "enabled": true,
+            "traffic_direction": "ingress"
+          },
+          "key": "usg_geo"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the DNS verification block",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg",
+        "body": {
+          "broadcast_ping": true,
+          "dns_verification": {
+            "domain": "other.example",
+            "primary_dns_server": "10.0.0.53",
+            "secondary_dns_server": "10.0.0.54",
+            "setting_preference": "manual"
+          },
+          "ftp_module": true,
+          "gre_module": true,
+          "h323_module": true,
+          "icmp_timeout": 90,
+          "key": "usg",
+          "mss_clamp": "custom",
+          "offload_accounting": true,
+          "offload_l2_blocking": true,
+          "offload_sch": true,
+          "other_timeout": 90,
+          "pptp_module": true,
+          "receive_redirects": true,
+          "send_redirects": true,
+          "sip_module": true,
+          "syn_cookies": true,
+          "tcp_close_timeout": 90,
+          "tcp_close_wait_timeout": 90,
+          "tcp_established_timeout": 90,
+          "tcp_fin_wait_timeout": 90,
+          "tcp_last_ack_timeout": 90,
+          "tcp_syn_recv_timeout": 90,
+          "tcp_syn_sent_timeout": 90,
+          "tcp_time_wait_timeout": 90,
+          "tftp_module": true,
+          "timeout_setting_preference": "manual",
+          "udp_other_timeout": 90,
+          "udp_stream_timeout": 90,
+          "unbind_wan_monitors": true,
+          "upnp_enabled": true,
+          "upnp_nat_pmp_enabled": true,
+          "upnp_secure_mode": true,
+          "upnp_wan_interface": "WAN2"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg_geo",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "ip_filtering": {
+            "action": "allow",
+            "countries": "NZ,AU",
+            "enabled": true,
+            "traffic_direction": "ingress"
+          },
+          "key": "usg_geo"
+        }
+      }
+    ]
+  },
+  {
+    "step": "DNS verification block with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg",
+        "body": {
+          "broadcast_ping": true,
+          "dns_verification": {
+            "setting_preference": "auto"
+          },
+          "ftp_module": true,
+          "gre_module": true,
+          "h323_module": true,
+          "icmp_timeout": 90,
+          "key": "usg",
+          "mss_clamp": "custom",
+          "offload_accounting": true,
+          "offload_l2_blocking": true,
+          "offload_sch": true,
+          "other_timeout": 90,
+          "pptp_module": true,
+          "receive_redirects": true,
+          "send_redirects": true,
+          "sip_module": true,
+          "syn_cookies": true,
+          "tcp_close_timeout": 90,
+          "tcp_close_wait_timeout": 90,
+          "tcp_established_timeout": 90,
+          "tcp_fin_wait_timeout": 90,
+          "tcp_last_ack_timeout": 90,
+          "tcp_syn_recv_timeout": 90,
+          "tcp_syn_sent_timeout": 90,
+          "tcp_time_wait_timeout": 90,
+          "tftp_module": true,
+          "timeout_setting_preference": "manual",
+          "udp_other_timeout": 90,
+          "udp_stream_timeout": 90,
+          "unbind_wan_monitors": true,
+          "upnp_enabled": true,
+          "upnp_nat_pmp_enabled": true,
+          "upnp_secure_mode": true,
+          "upnp_wan_interface": "WAN2"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg_geo",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "ip_filtering": {
+            "action": "allow",
+            "countries": "NZ,AU",
+            "enabled": true,
+            "traffic_direction": "ingress"
+          },
+          "key": "usg_geo"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove the DNS verification block",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg",
+        "body": {
+          "broadcast_ping": true,
+          "dns_verification": {
+            "setting_preference": "auto"
+          },
+          "ftp_module": true,
+          "gre_module": true,
+          "h323_module": true,
+          "icmp_timeout": 90,
+          "key": "usg",
+          "mss_clamp": "custom",
+          "offload_accounting": true,
+          "offload_l2_blocking": true,
+          "offload_sch": true,
+          "other_timeout": 90,
+          "pptp_module": true,
+          "receive_redirects": true,
+          "send_redirects": true,
+          "sip_module": true,
+          "syn_cookies": true,
+          "tcp_close_timeout": 90,
+          "tcp_close_wait_timeout": 90,
+          "tcp_established_timeout": 90,
+          "tcp_fin_wait_timeout": 90,
+          "tcp_last_ack_timeout": 90,
+          "tcp_syn_recv_timeout": 90,
+          "tcp_syn_sent_timeout": 90,
+          "tcp_time_wait_timeout": 90,
+          "tftp_module": true,
+          "timeout_setting_preference": "manual",
+          "udp_other_timeout": 90,
+          "udp_stream_timeout": 90,
+          "unbind_wan_monitors": true,
+          "upnp_enabled": true,
+          "upnp_nat_pmp_enabled": true,
+          "upnp_secure_mode": true,
+          "upnp_wan_interface": "WAN2"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg_geo",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "ip_filtering": {
+            "action": "allow",
+            "countries": "NZ,AU",
+            "enabled": true,
+            "traffic_direction": "ingress"
+          },
+          "key": "usg_geo"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg",
+        "body": {
+          "broadcast_ping": false,
+          "dns_verification": {},
+          "ftp_module": false,
+          "gre_module": false,
+          "h323_module": false,
+          "icmp_timeout": 0,
+          "key": "usg",
+          "offload_accounting": false,
+          "offload_l2_blocking": false,
+          "offload_sch": false,
+          "other_timeout": 0,
+          "pptp_module": false,
+          "receive_redirects": false,
+          "send_redirects": false,
+          "sip_module": false,
+          "syn_cookies": false,
+          "tcp_close_timeout": 0,
+          "tcp_close_wait_timeout": 0,
+          "tcp_established_timeout": 0,
+          "tcp_fin_wait_timeout": 0,
+          "tcp_last_ack_timeout": 0,
+          "tcp_syn_recv_timeout": 0,
+          "tcp_syn_sent_timeout": 0,
+          "tcp_time_wait_timeout": 0,
+          "tftp_module": false,
+          "udp_other_timeout": 0,
+          "udp_stream_timeout": 0,
+          "unbind_wan_monitors": false,
+          "upnp_enabled": false,
+          "upnp_nat_pmp_enabled": false,
+          "upnp_secure_mode": false
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/usg_geo",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "ip_filtering": {
+            "action": "allow",
+            "enabled": false,
+            "traffic_direction": "ingress"
+          },
+          "key": "usg_geo"
+        }
+      }
+    ]
+  }
+]

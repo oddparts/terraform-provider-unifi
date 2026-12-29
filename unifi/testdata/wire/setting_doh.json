@@ -1,0 +1,166 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/doh",
+        "body": {
+          "key": "doh",
+          "state": "auto"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/doh",
+        "body": {
+          "key": "doh",
+          "state": "manual"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/doh",
+        "body": {
+          "custom_servers": [
+            {
+              "enabled": true,
+              "sdns_stamp": "sdns://first",
+              "server_name": "first.example"
+            }
+          ],
+          "key": "doh",
+          "server_names": [
+            "cloudflare"
+          ],
+          "state": "custom"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add a custom server",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/doh",
+        "body": {
+          "custom_servers": [
+            {
+              "enabled": true,
+              "sdns_stamp": "sdns://first",
+              "server_name": "first.example"
+            },
+            {
+              "enabled": false,
+              "sdns_stamp": "sdns://second",
+              "server_name": "second.example"
+            }
+          ],
+          "key": "doh",
+          "server_names": [
+            "cloudflare"
+          ],
+          "state": "custom"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change a custom server",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/doh",
+        "body": {
+          "custom_servers": [
+            {
+              "enabled": false,
+              "sdns_stamp": "sdns://first",
+              "server_name": "first.example"
+            },
+            {
+              "enabled": false,
+              "sdns_stamp": "sdns://second",
+              "server_name": "second.example"
+            }
+          ],
+          "key": "doh",
+          "server_names": [
+            "cloudflare"
+          ],
+          "state": "custom"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a custom server",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/doh",
+        "body": {
+          "custom_servers": [
+            {
+              "enabled": false,
+              "sdns_stamp": "sdns://second",
+              "server_name": "second.example"
+            }
+          ],
+          "key": "doh",
+          "server_names": [
+            "cloudflare"
+          ],
+          "state": "custom"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty strings",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/doh",
+        "body": {
+          "custom_servers": [
+            {
+              "enabled": false
+            }
+          ],
+          "key": "doh",
+          "server_names": [
+            "cloudflare"
+          ],
+          "state": "custom"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the lists",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/doh",
+        "body": {
+          "custom_servers": [],
+          "key": "doh",
+          "server_names": [],
+          "state": "off"
+        }
+      }
+    ]
+  }
+]

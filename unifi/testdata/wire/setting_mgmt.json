@@ -1,0 +1,230 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mgmt",
+        "body": {
+          "auto_upgrade": true,
+          "key": "mgmt"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mgmt",
+        "body": {
+          "auto_upgrade": false,
+          "key": "mgmt"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mgmt",
+        "body": {
+          "advanced_feature_enabled": true,
+          "auto_upgrade": true,
+          "auto_upgrade_hour": 3,
+          "debug_tools_enabled": true,
+          "direct_connect_enabled": true,
+          "key": "mgmt",
+          "unifi_idp_enabled": true,
+          "wifiman_enabled": true,
+          "x_ssh_auth_password_enabled": true,
+          "x_ssh_enabled": true,
+          "x_ssh_keys": [
+            {
+              "comment": "alice@lab.example",
+              "date": "",
+              "fingerprint": "",
+              "key": "AAAAC3first",
+              "name": "alice",
+              "type": "ssh-ed25519"
+            }
+          ],
+          "x_ssh_password": "correct-horse",
+          "x_ssh_username": "admin"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add an SSH key",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mgmt",
+        "body": {
+          "advanced_feature_enabled": true,
+          "auto_upgrade": true,
+          "auto_upgrade_hour": 3,
+          "debug_tools_enabled": true,
+          "direct_connect_enabled": true,
+          "key": "mgmt",
+          "unifi_idp_enabled": true,
+          "wifiman_enabled": true,
+          "x_ssh_auth_password_enabled": true,
+          "x_ssh_enabled": true,
+          "x_ssh_keys": [
+            {
+              "comment": "alice@lab.example",
+              "date": "",
+              "fingerprint": "",
+              "key": "AAAAC3first",
+              "name": "alice",
+              "type": "ssh-ed25519"
+            },
+            {
+              "comment": "bob@lab.example",
+              "date": "",
+              "fingerprint": "",
+              "key": "AAAAC3second",
+              "name": "bob",
+              "type": "ssh-ed25519"
+            }
+          ],
+          "x_ssh_password": "correct-horse",
+          "x_ssh_username": "admin"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an SSH key",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mgmt",
+        "body": {
+          "advanced_feature_enabled": true,
+          "auto_upgrade": true,
+          "auto_upgrade_hour": 3,
+          "debug_tools_enabled": true,
+          "direct_connect_enabled": true,
+          "key": "mgmt",
+          "unifi_idp_enabled": true,
+          "wifiman_enabled": true,
+          "x_ssh_auth_password_enabled": true,
+          "x_ssh_enabled": true,
+          "x_ssh_keys": [
+            {
+              "comment": "alice@lab.example",
+              "date": "",
+              "fingerprint": "",
+              "key": "AAAAC3rotated",
+              "name": "alice",
+              "type": "ssh-ed25519"
+            },
+            {
+              "comment": "bob@lab.example",
+              "date": "",
+              "fingerprint": "",
+              "key": "AAAAC3second",
+              "name": "bob",
+              "type": "ssh-ed25519"
+            }
+          ],
+          "x_ssh_password": "correct-horse",
+          "x_ssh_username": "admin"
+        }
+      }
+    ]
+  },
+  {
+    "step": "SSH key with only the required members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mgmt",
+        "body": {
+          "advanced_feature_enabled": true,
+          "auto_upgrade": true,
+          "auto_upgrade_hour": 3,
+          "debug_tools_enabled": true,
+          "direct_connect_enabled": true,
+          "key": "mgmt",
+          "unifi_idp_enabled": true,
+          "wifiman_enabled": true,
+          "x_ssh_auth_password_enabled": true,
+          "x_ssh_enabled": true,
+          "x_ssh_keys": [
+            {
+              "comment": "",
+              "date": "",
+              "fingerprint": "",
+              "key": "",
+              "name": "carol",
+              "type": "ssh-rsa"
+            }
+          ],
+          "x_ssh_password": "correct-horse",
+          "x_ssh_username": "admin"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove an SSH key",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mgmt",
+        "body": {
+          "advanced_feature_enabled": true,
+          "auto_upgrade": true,
+          "auto_upgrade_hour": 3,
+          "debug_tools_enabled": true,
+          "direct_connect_enabled": true,
+          "key": "mgmt",
+          "unifi_idp_enabled": true,
+          "wifiman_enabled": true,
+          "x_ssh_auth_password_enabled": true,
+          "x_ssh_enabled": true,
+          "x_ssh_keys": [
+            {
+              "comment": "bob@lab.example",
+              "date": "",
+              "fingerprint": "",
+              "key": "AAAAC3second",
+              "name": "bob",
+              "type": "ssh-ed25519"
+            }
+          ],
+          "x_ssh_password": "correct-horse",
+          "x_ssh_username": "admin"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mgmt",
+        "body": {
+          "advanced_feature_enabled": false,
+          "auto_upgrade": false,
+          "auto_upgrade_hour": 0,
+          "debug_tools_enabled": false,
+          "direct_connect_enabled": false,
+          "key": "mgmt",
+          "unifi_idp_enabled": false,
+          "wifiman_enabled": false,
+          "x_ssh_auth_password_enabled": false,
+          "x_ssh_enabled": false
+        }
+      }
+    ]
+  }
+]

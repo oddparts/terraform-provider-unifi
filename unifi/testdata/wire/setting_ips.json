@@ -1,0 +1,571 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "ips_mode": "ips",
+          "key": "ips"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "ips_mode": "ipsInline",
+          "key": "ips"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "advanced_filtering_preference": "manual",
+          "content_filtering_blocking_page_enabled": true,
+          "enabled_categories": [
+            "emerging-dns",
+            "tor"
+          ],
+          "enabled_networks": [
+            "net-lan"
+          ],
+          "honeypot": [
+            {
+              "ip_address": "10.0.0.250",
+              "network_id": "net-lan",
+              "version": "v4"
+            }
+          ],
+          "honeypot_enabled": true,
+          "ips_mode": "ips",
+          "key": "ips",
+          "memory_optimized": true,
+          "restrict_torrents": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [
+            {
+              "category": "emerging-scan",
+              "gid": 1,
+              "id": 2000001,
+              "signature": "ET SCAN example",
+              "tracking": [
+                {
+                  "direction": "src",
+                  "mode": "ip",
+                  "value": "10.0.0.9"
+                }
+              ],
+              "type": "track"
+            }
+          ],
+          "key": "ips_suppression",
+          "whitelist": [
+            {
+              "direction": "src",
+              "mode": "ip",
+              "value": "10.0.0.10"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add to each nested list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "advanced_filtering_preference": "manual",
+          "content_filtering_blocking_page_enabled": true,
+          "enabled_categories": [
+            "emerging-dns",
+            "tor"
+          ],
+          "enabled_networks": [
+            "net-lan"
+          ],
+          "honeypot": [
+            {
+              "ip_address": "10.0.0.250",
+              "network_id": "net-lan",
+              "version": "v4"
+            },
+            {
+              "ip_address": "10.0.0.251",
+              "network_id": "net-lan",
+              "version": "v4"
+            }
+          ],
+          "honeypot_enabled": true,
+          "ips_mode": "ips",
+          "key": "ips",
+          "memory_optimized": true,
+          "restrict_torrents": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [
+            {
+              "category": "emerging-scan",
+              "gid": 1,
+              "id": 2000001,
+              "signature": "ET SCAN example",
+              "tracking": [
+                {
+                  "direction": "src",
+                  "mode": "ip",
+                  "value": "10.0.0.9"
+                }
+              ],
+              "type": "track"
+            },
+            {
+              "category": "emerging-scan",
+              "gid": 1,
+              "id": 2000002,
+              "signature": "ET SCAN example",
+              "type": "track"
+            }
+          ],
+          "key": "ips_suppression",
+          "whitelist": [
+            {
+              "direction": "src",
+              "mode": "ip",
+              "value": "10.0.0.10"
+            },
+            {
+              "direction": "both",
+              "mode": "subnet",
+              "value": "10.1.0.0/24"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add a tracking rule",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "advanced_filtering_preference": "manual",
+          "content_filtering_blocking_page_enabled": true,
+          "enabled_categories": [
+            "emerging-dns",
+            "tor"
+          ],
+          "enabled_networks": [
+            "net-lan"
+          ],
+          "honeypot": [
+            {
+              "ip_address": "10.0.0.250",
+              "network_id": "net-lan",
+              "version": "v4"
+            }
+          ],
+          "honeypot_enabled": true,
+          "ips_mode": "ips",
+          "key": "ips",
+          "memory_optimized": true,
+          "restrict_torrents": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [
+            {
+              "category": "emerging-scan",
+              "gid": 1,
+              "id": 2000001,
+              "signature": "ET SCAN example",
+              "tracking": [
+                {
+                  "direction": "src",
+                  "mode": "ip",
+                  "value": "10.0.0.9"
+                },
+                {
+                  "direction": "dest",
+                  "mode": "network",
+                  "value": "net-iot"
+                }
+              ],
+              "type": "track"
+            }
+          ],
+          "key": "ips_suppression",
+          "whitelist": [
+            {
+              "direction": "src",
+              "mode": "ip",
+              "value": "10.0.0.10"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change a tracking rule",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "advanced_filtering_preference": "manual",
+          "content_filtering_blocking_page_enabled": true,
+          "enabled_categories": [
+            "emerging-dns",
+            "tor"
+          ],
+          "enabled_networks": [
+            "net-lan"
+          ],
+          "honeypot": [
+            {
+              "ip_address": "10.0.0.250",
+              "network_id": "net-lan",
+              "version": "v4"
+            }
+          ],
+          "honeypot_enabled": true,
+          "ips_mode": "ips",
+          "key": "ips",
+          "memory_optimized": true,
+          "restrict_torrents": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [
+            {
+              "category": "emerging-scan",
+              "gid": 1,
+              "id": 2000001,
+              "signature": "ET SCAN example",
+              "tracking": [
+                {
+                  "direction": "src",
+                  "mode": "ip",
+                  "value": "10.0.0.9"
+                },
+                {
+                  "direction": "both",
+                  "mode": "subnet",
+                  "value": "10.2.0.0/24"
+                }
+              ],
+              "type": "track"
+            }
+          ],
+          "key": "ips_suppression",
+          "whitelist": [
+            {
+              "direction": "src",
+              "mode": "ip",
+              "value": "10.0.0.10"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a tracking rule",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "advanced_filtering_preference": "manual",
+          "content_filtering_blocking_page_enabled": true,
+          "enabled_categories": [
+            "emerging-dns",
+            "tor"
+          ],
+          "enabled_networks": [
+            "net-lan"
+          ],
+          "honeypot": [
+            {
+              "ip_address": "10.0.0.250",
+              "network_id": "net-lan",
+              "version": "v4"
+            }
+          ],
+          "honeypot_enabled": true,
+          "ips_mode": "ips",
+          "key": "ips",
+          "memory_optimized": true,
+          "restrict_torrents": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [
+            {
+              "category": "emerging-scan",
+              "gid": 1,
+              "id": 2000001,
+              "signature": "ET SCAN example",
+              "tracking": [
+                {
+                  "direction": "src",
+                  "mode": "ip",
+                  "value": "10.0.0.9"
+                }
+              ],
+              "type": "track"
+            }
+          ],
+          "key": "ips_suppression",
+          "whitelist": [
+            {
+              "direction": "src",
+              "mode": "ip",
+              "value": "10.0.0.10"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an element of each nested list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "advanced_filtering_preference": "manual",
+          "content_filtering_blocking_page_enabled": true,
+          "enabled_categories": [
+            "emerging-dns",
+            "tor"
+          ],
+          "enabled_networks": [
+            "net-lan"
+          ],
+          "honeypot": [
+            {
+              "ip_address": "10.0.0.252",
+              "network_id": "net-lan",
+              "version": "v4"
+            }
+          ],
+          "honeypot_enabled": true,
+          "ips_mode": "ips",
+          "key": "ips",
+          "memory_optimized": true,
+          "restrict_torrents": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [
+            {
+              "category": "emerging-scan",
+              "gid": 1,
+              "id": 2000001,
+              "signature": "ET SCAN example",
+              "tracking": [
+                {
+                  "direction": "src",
+                  "mode": "ip",
+                  "value": "10.0.0.9"
+                }
+              ],
+              "type": "track"
+            }
+          ],
+          "key": "ips_suppression",
+          "whitelist": [
+            {
+              "direction": "dest",
+              "mode": "ip",
+              "value": "10.0.0.11"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "an alert with no members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "advanced_filtering_preference": "manual",
+          "content_filtering_blocking_page_enabled": true,
+          "enabled_categories": [
+            "emerging-dns",
+            "tor"
+          ],
+          "enabled_networks": [
+            "net-lan"
+          ],
+          "honeypot": [
+            {
+              "ip_address": "10.0.0.250",
+              "network_id": "net-lan",
+              "version": "v4"
+            }
+          ],
+          "honeypot_enabled": true,
+          "ips_mode": "ips",
+          "key": "ips",
+          "memory_optimized": true,
+          "restrict_torrents": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [
+            {}
+          ],
+          "key": "ips_suppression",
+          "whitelist": [
+            {
+              "direction": "src",
+              "mode": "ip",
+              "value": "10.0.0.10"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "an alert with zero numbers and no tracking",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "advanced_filtering_preference": "manual",
+          "content_filtering_blocking_page_enabled": true,
+          "enabled_categories": [
+            "emerging-dns",
+            "tor"
+          ],
+          "enabled_networks": [
+            "net-lan"
+          ],
+          "honeypot": [
+            {
+              "ip_address": "10.0.0.250",
+              "network_id": "net-lan",
+              "version": "v4"
+            }
+          ],
+          "honeypot_enabled": true,
+          "ips_mode": "ips",
+          "key": "ips",
+          "memory_optimized": true,
+          "restrict_torrents": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [
+            {
+              "gid": 0,
+              "id": 0
+            }
+          ],
+          "key": "ips_suppression",
+          "whitelist": [
+            {
+              "direction": "src",
+              "mode": "ip",
+              "value": "10.0.0.10"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "content_filtering_blocking_page_enabled": false,
+          "enabled_categories": [],
+          "enabled_networks": [],
+          "honeypot": [],
+          "honeypot_enabled": false,
+          "key": "ips",
+          "memory_optimized": false,
+          "restrict_torrents": false
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips_suppression",
+        "body": {
+          "alerts": [],
+          "key": "ips_suppression",
+          "whitelist": []
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the section without the suppression lists",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ips",
+        "body": {
+          "enabled_categories": [],
+          "enabled_networks": [],
+          "ips_mode": "disabled",
+          "key": "ips"
+        }
+      }
+    ]
+  }
+]

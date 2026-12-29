@@ -1,0 +1,153 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mdns",
+        "body": {
+          "key": "mdns",
+          "mode": "all"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mdns",
+        "body": {
+          "key": "mdns",
+          "mode": "auto"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mdns",
+        "body": {
+          "custom_services": [
+            {
+              "address": "_ipp._tcp.local",
+              "name": "printer"
+            }
+          ],
+          "key": "mdns",
+          "mode": "custom",
+          "predefined_services": [
+            {
+              "code": "printers"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add to each list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mdns",
+        "body": {
+          "custom_services": [
+            {
+              "address": "_ipp._tcp.local",
+              "name": "printer"
+            },
+            {
+              "address": "_http._tcp.local",
+              "name": "web"
+            }
+          ],
+          "key": "mdns",
+          "mode": "custom",
+          "predefined_services": [
+            {
+              "code": "printers"
+            },
+            {
+              "code": "sonos"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an element of each list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mdns",
+        "body": {
+          "custom_services": [
+            {
+              "address": "_ipps._tcp.local",
+              "name": "printer"
+            },
+            {
+              "address": "_http._tcp.local",
+              "name": "web"
+            }
+          ],
+          "key": "mdns",
+          "mode": "custom",
+          "predefined_services": [
+            {
+              "code": "scanners"
+            },
+            {
+              "code": "sonos"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove from each list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mdns",
+        "body": {
+          "custom_services": [
+            {
+              "address": "_http._tcp.local",
+              "name": "web"
+            }
+          ],
+          "key": "mdns",
+          "mode": "custom",
+          "predefined_services": [
+            {
+              "code": "sonos"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty both lists",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/mdns",
+        "body": {
+          "custom_services": [],
+          "key": "mdns",
+          "mode": "custom",
+          "predefined_services": []
+        }
+      }
+    ]
+  }
+]

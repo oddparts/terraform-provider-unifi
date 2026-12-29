@@ -1,0 +1,399 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radio_ai",
+        "body": {
+          "enabled": true,
+          "key": "radio_ai"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radio_ai",
+        "body": {
+          "enabled": false,
+          "key": "radio_ai"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radio_ai",
+        "body": {
+          "auto_adjust_channels_to_country": true,
+          "auto_channel_presets_type": "custom",
+          "channels_6e": [
+            5,
+            21
+          ],
+          "channels_blacklist": [
+            {
+              "channel": 36,
+              "channel_width": 40,
+              "radio": "na"
+            }
+          ],
+          "channels_na": [
+            36,
+            40
+          ],
+          "channels_ng": [
+            1,
+            6,
+            11
+          ],
+          "cron_expr": "30 4 * * 1",
+          "enabled": true,
+          "exclude_devices": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "high_priority_devices": [
+            "aa:bb:cc:dd:ee:02"
+          ],
+          "ht_modes_na": [
+            40,
+            80
+          ],
+          "ht_modes_ng": [
+            20
+          ],
+          "key": "radio_ai",
+          "optimize": [
+            "channel",
+            "power"
+          ],
+          "radios": [
+            "na",
+            "ng"
+          ],
+          "radios_configuration": [
+            {
+              "channel_width": 80,
+              "dfs": true,
+              "radio": "na"
+            }
+          ],
+          "setting_preference": "manual"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add to each nested list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radio_ai",
+        "body": {
+          "auto_adjust_channels_to_country": true,
+          "auto_channel_presets_type": "custom",
+          "channels_6e": [
+            5,
+            21
+          ],
+          "channels_blacklist": [
+            {
+              "channel": 36,
+              "channel_width": 40,
+              "radio": "na"
+            },
+            {
+              "channel": 11,
+              "channel_width": 20,
+              "radio": "ng"
+            }
+          ],
+          "channels_na": [
+            36,
+            40
+          ],
+          "channels_ng": [
+            1,
+            6,
+            11
+          ],
+          "cron_expr": "30 4 * * 1",
+          "enabled": true,
+          "exclude_devices": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "high_priority_devices": [
+            "aa:bb:cc:dd:ee:02"
+          ],
+          "ht_modes_na": [
+            40,
+            80
+          ],
+          "ht_modes_ng": [
+            20
+          ],
+          "key": "radio_ai",
+          "optimize": [
+            "channel",
+            "power"
+          ],
+          "radios": [
+            "na",
+            "ng"
+          ],
+          "radios_configuration": [
+            {
+              "channel_width": 80,
+              "dfs": true,
+              "radio": "na"
+            },
+            {
+              "channel_width": 20,
+              "dfs": false,
+              "radio": "ng"
+            }
+          ],
+          "setting_preference": "manual"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an element of each nested list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radio_ai",
+        "body": {
+          "auto_adjust_channels_to_country": true,
+          "auto_channel_presets_type": "custom",
+          "channels_6e": [
+            5,
+            21
+          ],
+          "channels_blacklist": [
+            {
+              "channel": 44,
+              "channel_width": 80,
+              "radio": "na"
+            },
+            {
+              "channel": 11,
+              "channel_width": 20,
+              "radio": "ng"
+            }
+          ],
+          "channels_na": [
+            36,
+            40
+          ],
+          "channels_ng": [
+            1,
+            6,
+            11
+          ],
+          "cron_expr": "30 4 * * 1",
+          "enabled": true,
+          "exclude_devices": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "high_priority_devices": [
+            "aa:bb:cc:dd:ee:02"
+          ],
+          "ht_modes_na": [
+            40,
+            80
+          ],
+          "ht_modes_ng": [
+            20
+          ],
+          "key": "radio_ai",
+          "optimize": [
+            "channel",
+            "power"
+          ],
+          "radios": [
+            "na",
+            "ng"
+          ],
+          "radios_configuration": [
+            {
+              "channel_width": 160,
+              "dfs": false,
+              "radio": "na"
+            },
+            {
+              "channel_width": 20,
+              "dfs": false,
+              "radio": "ng"
+            }
+          ],
+          "setting_preference": "manual"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove from each nested list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radio_ai",
+        "body": {
+          "auto_adjust_channels_to_country": true,
+          "auto_channel_presets_type": "custom",
+          "channels_6e": [
+            5,
+            21
+          ],
+          "channels_blacklist": [
+            {
+              "channel": 11,
+              "channel_width": 20,
+              "radio": "ng"
+            }
+          ],
+          "channels_na": [
+            36,
+            40
+          ],
+          "channels_ng": [
+            1,
+            6,
+            11
+          ],
+          "cron_expr": "30 4 * * 1",
+          "enabled": true,
+          "exclude_devices": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "high_priority_devices": [
+            "aa:bb:cc:dd:ee:02"
+          ],
+          "ht_modes_na": [
+            40,
+            80
+          ],
+          "ht_modes_ng": [
+            20
+          ],
+          "key": "radio_ai",
+          "optimize": [
+            "channel",
+            "power"
+          ],
+          "radios": [
+            "na",
+            "ng"
+          ],
+          "radios_configuration": [
+            {
+              "channel_width": 20,
+              "dfs": false,
+              "radio": "ng"
+            }
+          ],
+          "setting_preference": "manual"
+        }
+      }
+    ]
+  },
+  {
+    "step": "zero values inside the nested lists",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radio_ai",
+        "body": {
+          "auto_adjust_channels_to_country": true,
+          "auto_channel_presets_type": "custom",
+          "channels_6e": [
+            5,
+            21
+          ],
+          "channels_blacklist": [
+            {
+              "channel": 11,
+              "channel_width": 20,
+              "radio": "ng"
+            }
+          ],
+          "channels_na": [
+            36,
+            40
+          ],
+          "channels_ng": [
+            1,
+            6,
+            11
+          ],
+          "cron_expr": "30 4 * * 1",
+          "enabled": true,
+          "exclude_devices": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "high_priority_devices": [
+            "aa:bb:cc:dd:ee:02"
+          ],
+          "ht_modes_na": [
+            40,
+            80
+          ],
+          "ht_modes_ng": [
+            20
+          ],
+          "key": "radio_ai",
+          "optimize": [
+            "channel",
+            "power"
+          ],
+          "radios": [
+            "na",
+            "ng"
+          ],
+          "radios_configuration": [
+            {
+              "channel_width": 20,
+              "dfs": false,
+              "radio": "ng"
+            }
+          ],
+          "setting_preference": "manual"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radio_ai",
+        "body": {
+          "auto_adjust_channels_to_country": false,
+          "channels_6e": [],
+          "channels_blacklist": [],
+          "channels_na": [],
+          "channels_ng": [],
+          "cron_expr": "",
+          "enabled": false,
+          "exclude_devices": [],
+          "high_priority_devices": [],
+          "ht_modes_na": [],
+          "ht_modes_ng": [],
+          "key": "radio_ai",
+          "optimize": [],
+          "radios": [],
+          "radios_configuration": []
+        }
+      }
+    ]
+  }
+]

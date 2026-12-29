@@ -1,0 +1,79 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radius",
+        "body": {
+          "enabled": true,
+          "key": "radius"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radius",
+        "body": {
+          "enabled": false,
+          "key": "radius"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radius",
+        "body": {
+          "accounting_enabled": true,
+          "acct_port": 1813,
+          "auth_port": 1812,
+          "enabled": true,
+          "interim_update_interval": 3600,
+          "key": "radius",
+          "x_secret": "radius-secret"
+        }
+      }
+    ]
+  },
+  {
+    "step": "rotate the secret",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radius",
+        "body": {
+          "accounting_enabled": true,
+          "acct_port": 1813,
+          "auth_port": 1812,
+          "enabled": true,
+          "interim_update_interval": 3600,
+          "key": "radius",
+          "x_secret": "another-secret"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/radius",
+        "body": {
+          "accounting_enabled": false,
+          "enabled": false,
+          "interim_update_interval": 0,
+          "key": "radius"
+        }
+      }
+    ]
+  }
+]
