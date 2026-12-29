@@ -369,7 +369,7 @@ func TestCommunityRewritesKeepValues(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.typeName, func(t *testing.T) {
-			r := newWireResource(t, "http://127.0.0.1:1", c.typeName)
+			r := newWireResource(t, newWireController(t).url, c.typeName)
 			loadState(t, r, communityInstance{SchemaVersion: c.version, Attributes: json.RawMessage(c.state), IdentitySchemaVersion: 2})
 			for _, at := range c.want {
 				if !hasValue(t, r.state, strings.Split(at, ".")) {

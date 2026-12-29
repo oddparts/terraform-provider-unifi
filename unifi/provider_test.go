@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"os"
+	"runtime/debug"
 	"testing"
 
 	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
@@ -21,6 +22,8 @@ var _ *unifi.ApiClient
 
 func TestMain(m *testing.M) {
 	if os.Getenv("TF_ACC") == "" {
+		// The plan and apply of a large schema is mostly garbage: collect it less often.
+		debug.SetGCPercent(400)
 		// short circuit non acceptance test runs
 		os.Exit(m.Run())
 	}

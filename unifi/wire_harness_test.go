@@ -309,6 +309,16 @@ type wireResource struct {
 	private  []byte
 }
 
+// servedSchemas is built once: it takes longer than everything else a test does.
+var servedSchemas = sync.OnceValues(func() (*tfprotov6.GetProviderSchemaResponse, error) {
+	ctx := context.Background()
+	server, err := providerserver.NewProtocol6WithError(New())()
+	if err != nil {
+		return nil, err
+	}
+	return server.GetProviderSchema(ctx, &tfprotov6.GetProviderSchemaRequest{})
+})
+
 func newWireResource(t *testing.T, controllerURL, typeName string) *wireResource {
 	t.Helper()
 	ctx := context.Background()
@@ -316,7 +326,7 @@ func newWireResource(t *testing.T, controllerURL, typeName string) *wireResource
 	if err != nil {
 		t.Fatalf("provider server: %v", err)
 	}
-	schemas, err := server.GetProviderSchema(ctx, &tfprotov6.GetProviderSchemaRequest{})
+	schemas, err := servedSchemas()
 	if err != nil {
 		t.Fatalf("GetProviderSchema: %v", err)
 	}
