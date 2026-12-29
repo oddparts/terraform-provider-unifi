@@ -311,6 +311,6 @@
     }
   ],
   "resource": "unifi_bgp",
-  "source_specification_sha256": "0a46ea5122d5c44d96b1102a8bac8835bbe70759c007e2da6c761788f86b9b74",
+  "source_specification_sha256": "cbb25ff7432f65629765633dff679b6ac0c55e4c2a1cc7be7f6a848d66a6e863",
   "surface_kind": "managed_resource"
 }

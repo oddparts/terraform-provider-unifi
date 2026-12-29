@@ -30,8 +30,8 @@ func TestAccPortProfileFramework_adoptWithoutAutoneg(t *testing.T) {
 	site := testAccDeviceSite()
 	client := testAccRawDeviceClient(t)
 	created, err := client.CreatePortProfile(context.Background(), site, &unifi.PortProfile{
-		Name:   "tfacc-adopt-no-autoneg",
-		OpMode: "switch",
+		Name:   new("tfacc-adopt-no-autoneg"),
+		OpMode: new("switch"),
 	})
 	if err != nil {
 		t.Fatalf("creating the profile outside Terraform: %v", err)

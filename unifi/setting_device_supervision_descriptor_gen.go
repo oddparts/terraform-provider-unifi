@@ -46,7 +46,7 @@ func settingDeviceSupervisionGenFields() []resourcekit.Field[settingDeviceSuperv
 			resourcekit.BoolField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
 				Wire:  "global_supervision_enabled",
 				Model: func(m *settingDeviceSupervisionModel) *types.Bool { return &m.GlobalSupervisionEnabled },
-				SDK:   func(s *settings.DeviceSupervision) *bool { return &s.GlobalSupervisionEnabled },
+				SDK:   func(s *settings.DeviceSupervision) **bool { return &s.GlobalSupervisionEnabled },
 			}, func(p *settings.DeviceSupervisionPatch) *ui.Opt[bool] { return &p.GlobalSupervisionEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[settingDeviceSupervisionModel, settings.DeviceSupervision]{

@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -61,8 +62,8 @@ func TestAnUnrelatedApplyDestroysDHCPGuardingServers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		n.DHCPguardEnabled = true
-		n.DHCPDIP1 = guard
+		n.DHCPguardEnabled = new(true)
+		n.DHCPDIP1 = new(guard)
 		if _, err := client.UpdateNetwork(ctx, site, n); err != nil {
 			t.Fatalf("setting the guarding server out of band: %v", err)
 		}
@@ -70,13 +71,13 @@ func TestAnUnrelatedApplyDestroysDHCPGuardingServers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if back.DHCPDIP1 != guard {
+		if util.OrZero(back.DHCPDIP1) != guard {
 			t.Fatalf("the controller did not store dhcpd_ip_1=%q (got %q), so there is "+
 				"nothing for the apply to destroy and this test would pass vacuously",
-				guard, back.DHCPDIP1)
+				guard, util.OrZero(back.DHCPDIP1))
 		}
 		t.Logf("POSITIVE CONTROL: controller holds dhcpd_ip_1=%q before the unrelated apply",
-			back.DHCPDIP1)
+			util.OrZero(back.DHCPDIP1))
 	}
 
 	checkAfterApply := func(*terraform.State) error {
@@ -85,14 +86,14 @@ func TestAnUnrelatedApplyDestroysDHCPGuardingServers(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if back.DHCPDIP1 != guard {
+		if util.OrZero(back.DHCPDIP1) != guard {
 			return fmt.Errorf(
 				"dhcpd_ip_1 is %q after an apply whose only change was the vlan.\n"+
 					"    The controller held %q and the provider was never asked to touch "+
 					"dhcp_guarding.",
-				back.DHCPDIP1, guard)
+				util.OrZero(back.DHCPDIP1), guard)
 		}
-		t.Logf("dhcpd_ip_1 survived the unrelated apply as %q", back.DHCPDIP1)
+		t.Logf("dhcpd_ip_1 survived the unrelated apply as %q", util.OrZero(back.DHCPDIP1))
 		return nil
 	}
 
@@ -191,13 +192,13 @@ func TestAnUnrelatedApplyResetsDHCPRelayAndV6(t *testing.T) {
 			set: func(n *ui.Network) {
 				// The controller refuses DhcpServerAndRelayCannotCoexist, so the
 				// server has to go before the relay can be enabled.
-				n.DHCPDEnabled = false
-				n.DHCPRelayEnabled = true
+				n.DHCPDEnabled = new(false)
+				n.DHCPRelayEnabled = new(true)
 				n.DHCPRelayServers = []string{"10.74.74.53"}
 			},
 			inspect: func(n *ui.Network) map[string]string {
 				return map[string]string{
-					"dhcp_relay_enabled (explicit false)": fmt.Sprintf("%v", n.DHCPRelayEnabled),
+					"dhcp_relay_enabled (explicit false)": fmt.Sprintf("%v", util.OrZero(n.DHCPRelayEnabled)),
 					"dhcp_relay_servers (never assigned)": fmt.Sprintf("%v", n.DHCPRelayServers),
 				}
 			},
@@ -205,13 +206,13 @@ func TestAnUnrelatedApplyResetsDHCPRelayAndV6(t *testing.T) {
 		{
 			name: "dhcp_v6_server", vlan: 73, subnet: "10.73.73.1/24",
 			set: func(n *ui.Network) {
-				n.DHCPDV6Enabled = true
-				n.DHCPDV6DNSAuto = true
+				n.DHCPDV6Enabled = new(true)
+				n.DHCPDV6DNSAuto = new(true)
 			},
 			inspect: func(n *ui.Network) map[string]string {
 				return map[string]string{
-					"dhcpdv6_enabled (never assigned)":  fmt.Sprintf("%v", n.DHCPDV6Enabled),
-					"dhcpdv6_dns_auto (never assigned)": fmt.Sprintf("%v", n.DHCPDV6DNSAuto),
+					"dhcpdv6_enabled (never assigned)":  fmt.Sprintf("%v", util.OrZero(n.DHCPDV6Enabled)),
+					"dhcpdv6_dns_auto (never assigned)": fmt.Sprintf("%v", util.OrZero(n.DHCPDV6DNSAuto)),
 				}
 			},
 		},

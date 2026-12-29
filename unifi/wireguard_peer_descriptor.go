@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_wireguard_peer "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wireguard_peer"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -111,8 +112,8 @@ func wireguardPeerPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wiregua
 		Create: resourcekit.CreateFrom[wireguardPeerKitModel, ui.WireGuardPeer, ui.WireGuardPeerPatch](
 			func(ctx context.Context, site string, in *ui.WireGuardPeer) (*ui.WireGuardPeer, error) {
 				// The URL names the network, so the body does not.
-				parent := in.NetworkID
-				in.NetworkID = ""
+				parent := util.OrZero(in.NetworkID)
+				in.NetworkID = new("")
 				return client.CreateWireGuardPeer(ctx, site, parent, in)
 			}),
 		Patch: func(ctx context.Context, site, id string, p *ui.WireGuardPeerPatch) (*ui.WireGuardPeer, error) {

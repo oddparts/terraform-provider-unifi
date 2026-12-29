@@ -31,21 +31,21 @@ func radiusUserGenFields() []resourcekit.Field[radiusUserKitModel, ui.Account] {
 			resourcekit.StringField[radiusUserKitModel, ui.Account]{
 				Wire:  "name",
 				Model: func(m *radiusUserKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.Account) *string { return &s.Name },
+				SDK:   func(s *ui.Account) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
 			resourcekit.StringField[radiusUserKitModel, ui.Account]{
 				Wire:  "networkconf_id",
 				Model: func(m *radiusUserKitModel) *types.String { return &m.NetworkID },
-				SDK:   func(s *ui.Account) *string { return &s.NetworkID },
+				SDK:   func(s *ui.Account) **string { return &s.NetworkID },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.NetworkID }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[radiusUserKitModel, ui.Account]{
 				Wire:  "tunnel_config_type",
 				Model: func(m *radiusUserKitModel) *types.String { return &m.TunnelConfigType },
-				SDK:   func(s *ui.Account) *string { return &s.TunnelConfigType },
+				SDK:   func(s *ui.Account) **string { return &s.TunnelConfigType },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.TunnelConfigType }),
 		resourcekit.Patched(
@@ -68,7 +68,7 @@ func radiusUserGenFields() []resourcekit.Field[radiusUserKitModel, ui.Account] {
 			resourcekit.StringField[radiusUserKitModel, ui.Account]{
 				Wire:  "x_password",
 				Model: func(m *radiusUserKitModel) *types.String { return &m.Password },
-				SDK:   func(s *ui.Account) *string { return &s.Password },
+				SDK:   func(s *ui.Account) **string { return &s.Password },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.Password }),
 	}

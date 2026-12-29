@@ -62,7 +62,7 @@ func settingMdnsGenFields() []resourcekit.Field[settingMdnsModel, settings.Mdns]
 			resourcekit.StringField[settingMdnsModel, settings.Mdns]{
 				Wire:  "mode",
 				Model: func(m *settingMdnsModel) *types.String { return &m.Mode },
-				SDK:   func(s *settings.Mdns) *string { return &s.Mode },
+				SDK:   func(s *settings.Mdns) **string { return &s.Mode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.MdnsPatch) *ui.Opt[string] { return &p.Mode }),
 	}

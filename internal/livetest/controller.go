@@ -406,7 +406,7 @@ func ensureWAN(
 	networks []unifi.Network,
 ) {
 	for _, n := range networks {
-		if n.Purpose == unifi.PurposeWAN && n.WANNetworkGroup != nil &&
+		if util.OrZero(n.Purpose) == unifi.PurposeWAN && n.WANNetworkGroup != nil &&
 			*n.WANNetworkGroup == "WAN" {
 			return
 		}
@@ -425,7 +425,7 @@ func ensureWAN(
 func defaultWAN(version string) *unifi.Network {
 	wan := &unifi.Network{
 		Name:            util.Ptr("Internet 1"),
-		Purpose:         unifi.PurposeWAN,
+		Purpose:         new(unifi.PurposeWAN),
 		WANNetworkGroup: util.Ptr("WAN"),
 		WANType:         util.Ptr("dhcp"),
 	}

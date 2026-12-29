@@ -33,7 +33,7 @@ func powerSupervisorGenFields() []resourcekit.Field[powerSupervisorKitModel, ui.
 			resourcekit.BoolField[powerSupervisorKitModel, ui.PowerSupervisor]{
 				Wire:  "enabled",
 				Model: func(m *powerSupervisorKitModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *ui.PowerSupervisor) *bool { return &s.Enabled },
+				SDK:   func(s *ui.PowerSupervisor) **bool { return &s.Enabled },
 			}, func(p *ui.PowerSupervisorPatch) *ui.Opt[bool] { return &p.Enabled }),
 	}
 }

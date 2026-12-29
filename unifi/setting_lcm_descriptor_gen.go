@@ -56,7 +56,7 @@ func settingLcmGenFields() []resourcekit.Field[settingLcmModel, settings.Lcm] {
 			resourcekit.BoolField[settingLcmModel, settings.Lcm]{
 				Wire:  "enabled",
 				Model: func(m *settingLcmModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.Lcm) *bool { return &s.Enabled },
+				SDK:   func(s *settings.Lcm) **bool { return &s.Enabled },
 			}, func(p *settings.LcmPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[settingLcmModel, settings.Lcm]{
@@ -70,13 +70,13 @@ func settingLcmGenFields() []resourcekit.Field[settingLcmModel, settings.Lcm] {
 			resourcekit.BoolField[settingLcmModel, settings.Lcm]{
 				Wire:  "sync",
 				Model: func(m *settingLcmModel) *types.Bool { return &m.Sync },
-				SDK:   func(s *settings.Lcm) *bool { return &s.Sync },
+				SDK:   func(s *settings.Lcm) **bool { return &s.Sync },
 			}, func(p *settings.LcmPatch) *ui.Opt[bool] { return &p.Sync }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingLcmModel, settings.Lcm]{
 				Wire:  "touch_event",
 				Model: func(m *settingLcmModel) *types.Bool { return &m.TouchEvent },
-				SDK:   func(s *settings.Lcm) *bool { return &s.TouchEvent },
+				SDK:   func(s *settings.Lcm) **bool { return &s.TouchEvent },
 			}, func(p *settings.LcmPatch) *ui.Opt[bool] { return &p.TouchEvent }),
 	}
 }

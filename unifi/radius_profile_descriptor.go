@@ -99,10 +99,10 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 				AttrTypes: radiusServerAttrTypes(),
 				Encode: func(_ context.Context, o types.Object) (ui.RADIUSProfileAcctServers, diag.Diagnostics) {
 					ip, port, secret := radiusServerParts(o)
-					return ui.RADIUSProfileAcctServers{IP: ip, Port: port, Secret: secret}, nil
+					return ui.RADIUSProfileAcctServers{IP: new(ip), Port: port, Secret: new(secret)}, nil
 				},
 				Decode: func(_ context.Context, e ui.RADIUSProfileAcctServers) (types.Object, diag.Diagnostics) {
-					return radiusServerObject(e.IP, e.Port, e.Secret)
+					return radiusServerObject(util.OrZero(e.IP), e.Port, util.OrZero(e.Secret))
 				},
 				// x_secret is modelled -- Encode above sets it from the
 				// object's "secret" attribute -- just under the renamed
@@ -120,10 +120,10 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 				AttrTypes: radiusServerAttrTypes(),
 				Encode: func(_ context.Context, o types.Object) (ui.RADIUSProfileAuthServers, diag.Diagnostics) {
 					ip, port, secret := radiusServerParts(o)
-					return ui.RADIUSProfileAuthServers{IP: ip, Port: port, Secret: secret}, nil
+					return ui.RADIUSProfileAuthServers{IP: new(ip), Port: port, Secret: new(secret)}, nil
 				},
 				Decode: func(_ context.Context, e ui.RADIUSProfileAuthServers) (types.Object, diag.Diagnostics) {
-					return radiusServerObject(e.IP, e.Port, e.Secret)
+					return radiusServerObject(util.OrZero(e.IP), e.Port, util.OrZero(e.Secret))
 				},
 				// Same rename as acct_servers above: x_secret is modelled as
 				// "secret", not unmodelled.
@@ -154,13 +154,13 @@ func radiusProfileKitList() resourcekit.ListSpec[ui.RADIUSProfile] {
 	return resourcekit.ListSpec[ui.RADIUSProfile]{
 		ConfigSchema: resourcekit.ListSchema("RADIUS profiles", []string{"name"}),
 		DisplayName: func(s *ui.RADIUSProfile) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.RADIUSProfile) string{
-			"name": func(s *ui.RADIUSProfile) string { return s.Name },
+			"name": func(s *ui.RADIUSProfile) string { return util.OrZero(s.Name) },
 		},
 	}
 }

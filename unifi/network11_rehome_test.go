@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -145,8 +146,8 @@ func TestWireGuardPeerRehomeMatchesByPublicKeyUnderTheRehomedServer(t *testing.T
 	if err != nil || peer == nil || peer.ID != "u-b" {
 		t.Fatalf("got %+v, %v; want u-b (the name alone is shared)", peer, err)
 	}
-	if peer.NetworkID != "u-server" {
-		t.Errorf("network_id = %q, want the server's new id u-server", peer.NetworkID)
+	if util.OrZero(peer.NetworkID) != "u-server" {
+		t.Errorf("network_id = %q, want the server's new id u-server", util.OrZero(peer.NetworkID))
 	}
 }
 

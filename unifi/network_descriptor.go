@@ -181,8 +181,8 @@ func networkKitBeforeSend(
 	// mdns_enabled is deprecated in the 10.x schema and retained for backwards
 	// compatibility. It is still the only wire multicast_dns has, and the
 	// attribute is released, so it is written until the attribute is retired.
-	sdk.MdnsEnabled = effective.MulticastDNS.ValueBool() //nolint:staticcheck // the only wire for a released attribute
-	sdk.Purpose = ui.PurposeCorporate
+	sdk.MdnsEnabled = new(effective.MulticastDNS.ValueBool()) //nolint:staticcheck // the only wire for a released attribute
+	sdk.Purpose = new(ui.PurposeCorporate)
 	networkPurposeToNetwork(effective.Purpose, effective.ThirdPartyGateway, sdk)
 	networkVLANToNetwork(effective.VLAN, sdk)
 
@@ -207,17 +207,17 @@ func networkKitBeforeSend(
 	if dhcpServerUnset && !relayEnabled {
 		// A DHCP server and a DHCP relay cannot coexist: with relay on, saying
 		// dhcpd_enabled=true makes the controller reject the request.
-		sdk.DHCPDBootEnabled = false
-		sdk.DHCPDBootServer = ""
+		sdk.DHCPDBootEnabled = new(false)
+		sdk.DHCPDBootServer = new("")
 		sdk.DHCPDBootFilename = util.Ptr("")
-		sdk.DHCPDEnabled = true
-		sdk.DHCPDGatewayEnabled = false
-		sdk.DHCPDConflictChecking = true
-		sdk.DHCPDNtpEnabled = false
-		sdk.DHCPDTimeOffsetEnabled = false
-		sdk.DHCPDDNSEnabled = false
+		sdk.DHCPDEnabled = new(true)
+		sdk.DHCPDGatewayEnabled = new(false)
+		sdk.DHCPDConflictChecking = new(true)
+		sdk.DHCPDNtpEnabled = new(false)
+		sdk.DHCPDTimeOffsetEnabled = new(false)
+		sdk.DHCPDDNSEnabled = new(false)
 		sdk.DHCPDLeaseTime = util.Ptr(int64(86400))
-		sdk.DHCPDWinsEnabled = false
+		sdk.DHCPDWinsEnabled = new(false)
 		sdk.DHCPDWins1 = util.Ptr("")
 		sdk.DHCPDWins2 = util.Ptr("")
 		sdk.DHCPDWPAdUrl = util.Ptr("")
@@ -243,7 +243,7 @@ func networkKitAfterReceive(
 	// Field: a Field's ToModel would overwrite it unconditionally before this
 	// hook ever saw the prior value.
 	if prior.MulticastDNS.IsNull() || prior.MulticastDNS.IsUnknown() {
-		model.MulticastDNS = types.BoolValue(sdk.MdnsEnabled) //nolint:staticcheck // as above
+		model.MulticastDNS = types.BoolValue(util.OrZero(sdk.MdnsEnabled)) //nolint:staticcheck // as above
 	} else {
 		model.MulticastDNS = prior.MulticastDNS
 	}
@@ -254,7 +254,7 @@ func networkKitAfterReceive(
 	// refresh would replace subnet, auto_scale and gateway_type with zeros and
 	// plan an update forever. Preserve the prior value (state on refresh, the
 	// plan on create) and let the API answer only where prior is unknown.
-	if sdk.Purpose == ui.PurposeVLANOnly {
+	if util.OrZero(sdk.Purpose) == ui.PurposeVLANOnly {
 		networkPreserveVLANOnly(model, prior, sdk)
 	}
 	return nil
@@ -303,7 +303,7 @@ func networkPreserveVLANOnly(model *netModel, prior netModel, sdk *ui.Network) {
 	if !prior.IPv6RA.IsUnknown() {
 		model.IPv6RA = prior.IPv6RA
 	} else {
-		model.IPv6RA = types.BoolValue(sdk.IPV6RaEnabled)
+		model.IPv6RA = types.BoolValue(util.OrZero(sdk.IPV6RaEnabled))
 	}
 	if !prior.IPv6RAPriority.IsUnknown() {
 		model.IPv6RAPriority = prior.IPv6RAPriority
@@ -335,7 +335,7 @@ func networkPreserveVLANOnly(model *netModel, prior netModel, sdk *ui.Network) {
 	if !prior.IPv6PDAutoPrefixidEnabled.IsUnknown() {
 		model.IPv6PDAutoPrefixidEnabled = prior.IPv6PDAutoPrefixidEnabled
 	} else {
-		model.IPv6PDAutoPrefixidEnabled = types.BoolValue(sdk.IPV6PDAutoPrefixidEnabled)
+		model.IPv6PDAutoPrefixidEnabled = types.BoolValue(util.OrZero(sdk.IPV6PDAutoPrefixidEnabled))
 	}
 	if !prior.DomainName.IsUnknown() {
 		model.DomainName = prior.DomainName
@@ -365,6 +365,20 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 				New: func(v basetypes.StringValue) cidrtypes.IPv4Prefix {
 					return cidrtypes.IPv4Prefix{StringValue: v}
 				},
+			},
+			resourcekit.BoolField[netModel, ui.Network]{
+				Wire:        "internet_access_enabled",
+				Model:       func(m *netModel) *types.Bool { return &m.InternetAccess },
+				SDK:         func(s *ui.Network) **bool { return &s.InternetAccessEnabled },
+				ReadDefault: true,
+			},
+			// Unlike the other strings, an empty prefix ID is a value: it asks for
+			// the first prefix of the delegation.
+			resourcekit.StringField[netModel, ui.Network]{
+				Wire:  "ipv6_pd_prefixid",
+				Model: func(m *netModel) *types.String { return &m.IPv6PDPrefixid },
+				SDK:   func(s *ui.Network) **string { return &s.IPV6PDPrefixid },
+				Elide: resourcekit.KeepZero,
 			},
 			resourcekit.DurationPtrField[netModel, ui.Network]{
 				Wire:  "ipv6_ra_preferred_lifetime",
@@ -409,7 +423,7 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 					if diags.HasError() {
 						return diags
 					}
-					sdk.DHCPguardEnabled = guarding.Enabled.ValueBool()
+					sdk.DHCPguardEnabled = new(guarding.Enabled.ValueBool())
 					networkDHCPGuardingServersToNetwork(ctx, &diags, guarding.Servers, sdk)
 					return diags
 				},
@@ -418,7 +432,7 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 				) (types.Object, diag.Diagnostics) {
 					var diags diag.Diagnostics
 					value := dhcpGuardingModel{
-						Enabled: types.BoolValue(sdk.DHCPguardEnabled),
+						Enabled: types.BoolValue(util.OrZero(sdk.DHCPguardEnabled)),
 						Servers: networkDHCPGuardingServersFromNetwork(ctx, &diags, sdk),
 					}
 					object, d := types.ObjectValueFrom(ctx, value.AttributeTypes(), value)
@@ -448,14 +462,14 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 						return diags
 					}
 					networkBootToNetwork(ctx, &diags, server.Boot, sdk)
-					sdk.DHCPDEnabled = server.Enabled.ValueBool()
+					sdk.DHCPDEnabled = new(server.Enabled.ValueBool())
 					sdk.DHCPDStart = server.Start.ValueStringPointer()
 					sdk.DHCPDStop = server.Stop.ValueStringPointer()
-					sdk.DHCPDGatewayEnabled = server.GatewayEnabled.ValueBool()
-					sdk.DHCPDConflictChecking = server.ConflictChecking.ValueBool()
-					sdk.DHCPDNtpEnabled = server.NtpEnabled.ValueBool()
-					sdk.DHCPDTimeOffsetEnabled = server.TimeOffsetEnabled.ValueBool()
-					sdk.DHCPDDNSEnabled = server.DnsEnabled.ValueBool()
+					sdk.DHCPDGatewayEnabled = new(server.GatewayEnabled.ValueBool())
+					sdk.DHCPDConflictChecking = new(server.ConflictChecking.ValueBool())
+					sdk.DHCPDNtpEnabled = new(server.NtpEnabled.ValueBool())
+					sdk.DHCPDTimeOffsetEnabled = new(server.TimeOffsetEnabled.ValueBool())
+					sdk.DHCPDDNSEnabled = new(server.DnsEnabled.ValueBool())
 					sdk.DHCPDLeaseTime = util.DurationUnitsPtr(server.Leasetime, time.Second)
 					networkWINSToNetwork(ctx, &diags, server.Wins, sdk)
 					// These three send an empty string rather than omitting: the
@@ -474,12 +488,12 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 					var diags diag.Diagnostics
 					value := dhcpServerModel{
 						Boot:              networkBootFromNetwork(ctx, &diags, sdk),
-						Enabled:           types.BoolValue(sdk.DHCPDEnabled),
-						GatewayEnabled:    types.BoolValue(sdk.DHCPDGatewayEnabled),
-						ConflictChecking:  types.BoolValue(sdk.DHCPDConflictChecking),
-						NtpEnabled:        types.BoolValue(sdk.DHCPDNtpEnabled),
-						TimeOffsetEnabled: types.BoolValue(sdk.DHCPDTimeOffsetEnabled),
-						DnsEnabled:        types.BoolValue(sdk.DHCPDDNSEnabled),
+						Enabled:           types.BoolValue(util.OrZero(sdk.DHCPDEnabled)),
+						GatewayEnabled:    types.BoolValue(util.OrZero(sdk.DHCPDGatewayEnabled)),
+						ConflictChecking:  types.BoolValue(util.OrZero(sdk.DHCPDConflictChecking)),
+						NtpEnabled:        types.BoolValue(util.OrZero(sdk.DHCPDNtpEnabled)),
+						TimeOffsetEnabled: types.BoolValue(util.OrZero(sdk.DHCPDTimeOffsetEnabled)),
+						DnsEnabled:        types.BoolValue(util.OrZero(sdk.DHCPDDNSEnabled)),
 						Leasetime:         util.DurationPtrValue(sdk.DHCPDLeaseTime, time.Second),
 						Wins:              networkWINSFromNetwork(ctx, &diags, sdk),
 						WpadUrl:           strPtrOrNull(sdk.DHCPDWPAdUrl),
@@ -518,8 +532,8 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 					if diags.HasError() {
 						return diags
 					}
-					sdk.DHCPDV6Enabled = v6.Enabled.ValueBool()
-					sdk.DHCPDV6DNSAuto = v6.DNSAuto.ValueBool()
+					sdk.DHCPDV6Enabled = new(v6.Enabled.ValueBool())
+					sdk.DHCPDV6DNSAuto = new(v6.DNSAuto.ValueBool())
 					sdk.DHCPDV6Start = v6.Start.ValueStringPointer()
 					sdk.DHCPDV6Stop = v6.Stop.ValueStringPointer()
 					sdk.DHCPDV6LeaseTime = v6.Lease.ValueInt64Pointer()
@@ -531,8 +545,8 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 				) (types.Object, diag.Diagnostics) {
 					var diags diag.Diagnostics
 					value := dhcpV6ServerModel{
-						Enabled:    types.BoolValue(sdk.DHCPDV6Enabled),
-						DNSAuto:    types.BoolValue(sdk.DHCPDV6DNSAuto),
+						Enabled:    types.BoolValue(util.OrZero(sdk.DHCPDV6Enabled)),
+						DNSAuto:    types.BoolValue(util.OrZero(sdk.DHCPDV6DNSAuto)),
 						DNSServers: networkDHCPV6ServerDNSFromNetwork(ctx, &diags, sdk),
 						Lease:      types.Int64PointerValue(sdk.DHCPDV6LeaseTime),
 						Start:      types.StringPointerValue(sdk.DHCPDV6Start),
@@ -564,7 +578,7 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 					if diags.HasError() {
 						return diags
 					}
-					sdk.DHCPRelayEnabled = relay.Enabled.ValueBool()
+					sdk.DHCPRelayEnabled = new(relay.Enabled.ValueBool())
 					if !relay.Servers.IsNull() && !relay.Servers.IsUnknown() {
 						var servers []string
 						diags.Append(relay.Servers.ElementsAs(ctx, &servers, false)...)
@@ -585,7 +599,7 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 						diags.Append(d...)
 					}
 					value := dhcpRelayModel{
-						Enabled: types.BoolValue(sdk.DHCPRelayEnabled),
+						Enabled: types.BoolValue(util.OrZero(sdk.DHCPRelayEnabled)),
 						Servers: servers,
 					}
 					object, d := types.ObjectValueFrom(ctx, value.AttributeTypes(), value)
@@ -609,7 +623,7 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 						return ui.NetworkNATOutboundIPAddresses{}, diags
 					}
 					return ui.NetworkNATOutboundIPAddresses{
-						IPAddress:       entry.IPAddress.ValueString(),
+						IPAddress:       new(entry.IPAddress.ValueString()),
 						Mode:            entry.Mode.ValueStringPointer(),
 						WANNetworkGroup: entry.WANNetworkGroup.ValueStringPointer(),
 					}, diags
@@ -625,7 +639,7 @@ func networkKitSpec() resourcekit.Spec[netModel, ui.Network] {
 						pool = value
 					}
 					object, d := types.ObjectValue(natOutboundIPAddresses(), map[string]attr.Value{
-						"ip_address":        types.StringValue(entry.IPAddress),
+						"ip_address":        types.StringValue(util.OrZero(entry.IPAddress)),
 						"ip_address_pool":   pool,
 						"mode":              types.StringPointerValue(entry.Mode),
 						"wan_network_group": types.StringPointerValue(entry.WANNetworkGroup),

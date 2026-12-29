@@ -2,9 +2,8 @@
   "format_version": 1,
   "source": {
     "repository": "oddparts.dev/go-unifi",
-    "version": "v1.118.2-0.20261228195902-f42d296c5a6e",
-    "commit": "f42d296c5a6e6e3b2b37af4f5e38876d536d4455",
-    "specification_sha256": "73bea2b613496598079535c0edeeb6bc8347e3d747a901af4fb1ab44dbb76b46"
+    "version": "directory replace",
+    "specification_sha256": "9e4bf99304a226dabbdd47f80d980e5c832d43a17bdc1203b447d5620aa2f4a4"
   },
   "resource": {
     "name": "unifi_firewall_zone",
@@ -49,22 +48,26 @@
           {
             "name": "allow_overrides",
             "type": "bool",
-            "go_name": "AllowOverrides"
+            "go_name": "AllowOverrides",
+            "pointer": true
           },
           {
             "name": "config_id",
             "type": "string",
-            "go_name": "ConfigID"
+            "go_name": "ConfigID",
+            "pointer": true
           },
           {
             "name": "detached",
             "type": "bool",
-            "go_name": "Detached"
+            "go_name": "Detached",
+            "pointer": true
           },
           {
             "name": "orchestration_id",
             "type": "string",
-            "go_name": "OrchestrationID"
+            "go_name": "OrchestrationID",
+            "pointer": true
           },
           {
             "name": "order",
@@ -78,17 +81,20 @@
           {
             "name": "organization_id",
             "type": "string",
-            "go_name": "OrganizationID"
+            "go_name": "OrganizationID",
+            "pointer": true
           },
           {
             "name": "revision_id",
             "type": "string",
-            "go_name": "RevisionID"
+            "go_name": "RevisionID",
+            "pointer": true
           },
           {
             "name": "template_id",
             "type": "string",
-            "go_name": "TemplateID"
+            "go_name": "TemplateID",
+            "pointer": true
           }
         ],
         "go_name": "CloudTemplate",
@@ -103,12 +109,14 @@
       {
         "name": "external_id",
         "type": "string",
-        "go_name": "ExternalID"
+        "go_name": "ExternalID",
+        "pointer": true
       },
       {
         "name": "name",
         "type": "string",
-        "go_name": "Name"
+        "go_name": "Name",
+        "pointer": true
       },
       {
         "name": "network_ids",
@@ -124,7 +132,8 @@
       {
         "name": "zone_key",
         "type": "string",
-        "go_name": "ZoneKey"
+        "go_name": "ZoneKey",
+        "pointer": true
       }
     ]
   }

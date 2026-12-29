@@ -40,7 +40,7 @@ func settingGlobalNetworkGenFields() []resourcekit.Field[settingGlobalNetworkMod
 			resourcekit.StringField[settingGlobalNetworkModel, settings.GlobalNetwork]{
 				Wire:  "default_security_posture",
 				Model: func(m *settingGlobalNetworkModel) *types.String { return &m.DefaultSecurityPosture },
-				SDK:   func(s *settings.GlobalNetwork) *string { return &s.DefaultSecurityPosture },
+				SDK:   func(s *settings.GlobalNetwork) **string { return &s.DefaultSecurityPosture },
 				Elide: resourcekit.KeepZero,
 			}),
 	}

@@ -42,14 +42,14 @@ func settingAutoSpeedtestGenFields() []resourcekit.Field[settingAutoSpeedtestMod
 			resourcekit.StringField[settingAutoSpeedtestModel, settings.AutoSpeedtest]{
 				Wire:  "cron_expr",
 				Model: func(m *settingAutoSpeedtestModel) *types.String { return &m.CronExpr },
-				SDK:   func(s *settings.AutoSpeedtest) *string { return &s.CronExpr },
+				SDK:   func(s *settings.AutoSpeedtest) **string { return &s.CronExpr },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.AutoSpeedtestPatch) *ui.Opt[string] { return &p.CronExpr }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingAutoSpeedtestModel, settings.AutoSpeedtest]{
 				Wire:  "enabled",
 				Model: func(m *settingAutoSpeedtestModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.AutoSpeedtest) *bool { return &s.Enabled },
+				SDK:   func(s *settings.AutoSpeedtest) **bool { return &s.Enabled },
 			}, func(p *settings.AutoSpeedtestPatch) *ui.Opt[bool] { return &p.Enabled }),
 	}
 }

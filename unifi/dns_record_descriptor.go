@@ -103,15 +103,15 @@ func dnsRecordKitList() resourcekit.ListSpec[ui.DNSRecord] {
 		// state the controller should produce, and showing an empty display
 		// name instead of an id would make the result unidentifiable.
 		DisplayName: func(s *ui.DNSRecord) string {
-			if s.Key != "" {
-				return s.Key
+			if util.OrZero(s.Key) != "" {
+				return util.OrZero(s.Key)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.DNSRecord) string{
-			"name":        func(s *ui.DNSRecord) string { return s.Key },
-			"record_type": func(s *ui.DNSRecord) string { return s.RecordType },
-			"enabled":     func(s *ui.DNSRecord) string { return fmt.Sprintf("%t", s.Enabled) },
+			"name":        func(s *ui.DNSRecord) string { return util.OrZero(s.Key) },
+			"record_type": func(s *ui.DNSRecord) string { return util.OrZero(s.RecordType) },
+			"enabled":     func(s *ui.DNSRecord) string { return fmt.Sprintf("%t", util.OrZero(s.Enabled)) },
 		},
 	}
 }

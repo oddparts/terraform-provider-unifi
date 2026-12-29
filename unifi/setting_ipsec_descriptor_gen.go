@@ -38,7 +38,7 @@ func settingIpsecGenFields() []resourcekit.Field[settingIpsecModel, settings.Ips
 		resourcekit.StringField[settingIpsecModel, settings.Ipsec]{
 			Wire:  "ikev2_reauthentication_method",
 			Model: func(m *settingIpsecModel) *types.String { return &m.Ikev2ReauthenticationMethod },
-			SDK:   func(s *settings.Ipsec) *string { return &s.Ikev2ReauthenticationMethod },
+			SDK:   func(s *settings.Ipsec) **string { return &s.Ikev2ReauthenticationMethod },
 			Elide: resourcekit.KeepZero,
 		},
 	}

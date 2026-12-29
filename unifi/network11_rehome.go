@@ -9,6 +9,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -32,7 +33,7 @@ func firewallZoneRehome(
 			return nil, err
 		}
 		zone, err := resourcekit.UniqueMatch(zones, fmt.Sprintf("zone name %q", name),
-			func(z *ui.FirewallZone) bool { return z.Name == name })
+			func(z *ui.FirewallZone) bool { return util.OrZero(z.Name) == name })
 		if zone != nil {
 			moved.Store(prior.ID.ValueString(), zone.ID)
 		}
@@ -66,11 +67,14 @@ func firewallPolicyRehome(
 		return resourcekit.UniqueMatch(policies,
 			fmt.Sprintf("firewall policy name %q at index %d", name, prior.Index.ValueInt64()),
 			func(p *ui.FirewallPolicy) bool {
-				return p.Name == name && !p.Predefined && p.Action == prior.Action.ValueString() &&
+				if p.Source == nil || p.Destination == nil {
+					return false
+				}
+				from, to := util.OrZero(p.Source.ZoneID), util.OrZero(p.Destination.ZoneID)
+				return util.OrZero(p.Name) == name && !util.OrZero(p.Predefined) &&
+					util.OrZero(p.Action) == prior.Action.ValueString() &&
 					p.Index != nil && *p.Index == prior.Index.ValueInt64() &&
-					p.Source != nil && p.Destination != nil &&
-					(p.Source.ZoneID == p.Destination.ZoneID) == (source == destination) &&
-					isZone(source, p.Source.ZoneID) && isZone(destination, p.Destination.ZoneID)
+					(from == to) == (source == destination) && isZone(source, from) && isZone(destination, to)
 			})
 	}
 }
@@ -95,7 +99,9 @@ func dnsRecordRehome(
 			return nil, err
 		}
 		return resourcekit.UniqueMatch(records, fmt.Sprintf("DNS record %s %q", recordType, key),
-			func(r *ui.DNSRecord) bool { return r.Key == key && r.RecordType == recordType })
+			func(r *ui.DNSRecord) bool {
+				return util.OrZero(r.Key) == key && util.OrZero(r.RecordType) == recordType
+			})
 	}
 }
 
@@ -114,7 +120,7 @@ func powerSupervisorRehome(
 			return nil, err
 		}
 		return resourcekit.UniqueMatch(supervisors, fmt.Sprintf("power supervisor MAC %s", mac),
-			func(s *ui.PowerSupervisor) bool { return strings.ToLower(s.ClientMAC) == mac })
+			func(s *ui.PowerSupervisor) bool { return strings.ToLower(util.OrZero(s.ClientMAC)) == mac })
 	}
 }
 
@@ -133,7 +139,7 @@ func apGroupRehome(
 			return nil, err
 		}
 		return resourcekit.UniqueMatch(groups, fmt.Sprintf("AP group name %q", name),
-			func(g *ui.APGroup) bool { return g.Name == name })
+			func(g *ui.APGroup) bool { return util.OrZero(g.Name) == name })
 	}
 }
 
@@ -153,7 +159,7 @@ func siteRehome(
 			return nil, err
 		}
 		return resourcekit.UniqueMatch(sites, fmt.Sprintf("site name %q", name),
-			func(s *ui.Site) bool { return s.Name == name })
+			func(s *ui.Site) bool { return util.OrZero(s.Name) == name })
 	}
 }
 
@@ -188,14 +194,14 @@ func wireguardPeerRehome(
 		switch {
 		case key != "":
 			found, err = resourcekit.UniqueMatch(peers, fmt.Sprintf("WireGuard public key %s", key),
-				func(p *ui.WireGuardPeer) bool { return p.PublicKey == key })
+				func(p *ui.WireGuardPeer) bool { return util.OrZero(p.PublicKey) == key })
 		case name != "":
 			found, err = resourcekit.UniqueMatch(peers, fmt.Sprintf("WireGuard peer name %q", name),
-				func(p *ui.WireGuardPeer) bool { return p.Name == name })
+				func(p *ui.WireGuardPeer) bool { return util.OrZero(p.Name) == name })
 		}
-		if found != nil && found.NetworkID == "" {
+		if found != nil && util.OrZero(found.NetworkID) == "" {
 			// The peer list is scoped by its URL and may not repeat the parent.
-			found.NetworkID = server.ID
+			found.NetworkID = new(server.ID)
 		}
 		return found, err
 	}

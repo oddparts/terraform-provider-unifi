@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_radius_user "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_radius_user"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -58,13 +59,13 @@ func radiusUserKitList() resourcekit.ListSpec[ui.Account] {
 	return resourcekit.ListSpec[ui.Account]{
 		ConfigSchema: resourcekit.ListSchema("RADIUS users", []string{"name"}),
 		DisplayName: func(s *ui.Account) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.Account) string{
-			"name": func(s *ui.Account) string { return s.Name },
+			"name": func(s *ui.Account) string { return util.OrZero(s.Name) },
 		},
 	}
 }

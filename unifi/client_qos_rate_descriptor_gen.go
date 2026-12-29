@@ -27,7 +27,7 @@ func clientQosRateGenFields() []resourcekit.Field[clientQosRateKitModel, ui.Clie
 			resourcekit.StringField[clientQosRateKitModel, ui.ClientGroup]{
 				Wire:  "name",
 				Model: func(m *clientQosRateKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.ClientGroup) *string { return &s.Name },
+				SDK:   func(s *ui.ClientGroup) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.ClientGroupPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(

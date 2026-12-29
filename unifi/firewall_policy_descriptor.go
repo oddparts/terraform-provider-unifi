@@ -230,12 +230,12 @@ func firewallPolicyEndpointObjectFrom(
 		MatchOppositeIPs:      types.BoolValue(values.MatchOppositeIPs),
 		MatchOppositeNetworks: types.BoolValue(values.MatchOppositeNetworks),
 		MatchOppositePorts:    types.BoolValue(values.MatchOppositePorts),
-		MAC:                   util.StringValueOrNull(values.MAC),
-		MACGroupID:            util.StringValueOrNull(values.MACGroupID),
-		Iid:                   util.StringValueOrNull(values.Iid),
+		MAC:                   util.StringValueOrNull(&values.MAC),
+		MACGroupID:            util.StringValueOrNull(&values.MACGroupID),
+		Iid:                   util.StringValueOrNull(&values.Iid),
 		MatchOppositeIid:      types.BoolValue(values.MatchOppositeIid),
-		WebGroupID:            util.StringValueOrNull(values.WebGroupID),
-		WebMatchingType:       util.StringValueOrNull(values.WebMatchingType),
+		WebGroupID:            util.StringValueOrNull(&values.WebGroupID),
+		WebMatchingType:       util.StringValueOrNull(&values.WebMatchingType),
 	}
 	for _, list := range []struct {
 		from []string
@@ -312,43 +312,43 @@ func firewallPolicySchedulePatch(v ui.FirewallPolicySchedule) ui.FirewallPolicyS
 		allDay = ui.Set(*v.TimeAllDay)
 	}
 	return ui.FirewallPolicySchedulePatch{
-		Date: setOrDelete(v.Date), DateStart: setOrDelete(v.DateStart), DateEnd: setOrDelete(v.DateEnd),
-		Mode: setOrDelete(v.Mode), RepeatOnDays: setOrDeleteSlice(v.RepeatOnDays), TimeAllDay: allDay,
-		TimeRangeStart: setOrDelete(v.TimeRangeStart), TimeRangeEnd: setOrDelete(v.TimeRangeEnd),
+		Date: setOrDelete(util.OrZero(v.Date)), DateStart: setOrDelete(util.OrZero(v.DateStart)), DateEnd: setOrDelete(util.OrZero(v.DateEnd)),
+		Mode: setOrDelete(util.OrZero(v.Mode)), RepeatOnDays: setOrDeleteSlice(v.RepeatOnDays), TimeAllDay: allDay,
+		TimeRangeStart: setOrDelete(util.OrZero(v.TimeRangeStart)), TimeRangeEnd: setOrDelete(util.OrZero(v.TimeRangeEnd)),
 	}
 }
 
 func firewallPolicySourcePatch(v ui.FirewallPolicySource) ui.FirewallPolicySourcePatch {
 	return ui.FirewallPolicySourcePatch{
-		ZoneID: ui.Set(v.ZoneID), MatchingTarget: setOrDelete(v.MatchingTarget),
-		MatchingTargetType: setOrDelete(v.MatchingTargetType),
-		Port:               setOrDelete(v.Port), PortGroupID: setOrDelete(v.PortGroupID),
-		PortMatchingType: setOrDelete(v.PortMatchingType),
-		IPs:              setOrDeleteSlice(v.IPs), IPGroupID: setOrDelete(v.IPGroupID),
+		ZoneID: ui.Set(util.OrZero(v.ZoneID)), MatchingTarget: setOrDelete(util.OrZero(v.MatchingTarget)),
+		MatchingTargetType: setOrDelete(util.OrZero(v.MatchingTargetType)),
+		Port:               setOrDelete(util.OrZero(v.Port)), PortGroupID: setOrDelete(util.OrZero(v.PortGroupID)),
+		PortMatchingType: setOrDelete(util.OrZero(v.PortMatchingType)),
+		IPs:              setOrDeleteSlice(v.IPs), IPGroupID: setOrDelete(util.OrZero(v.IPGroupID)),
 		NetworkIDs: setOrDeleteSlice(v.NetworkIDs), ClientMACs: setOrDeleteSlice(v.ClientMACs),
-		MatchMAC: ui.Set(v.MatchMAC), MatchOppositeIPs: ui.Set(v.MatchOppositeIPs),
-		MatchOppositeNetworks: ui.Set(v.MatchOppositeNetworks), MatchOppositePorts: ui.Set(v.MatchOppositePorts),
-		MAC: setOrDelete(v.MAC), MACs: setOrDeleteSlice(v.MACs), MACGroupID: setOrDelete(v.MACGroupID),
+		MatchMAC: ui.Set(util.OrZero(v.MatchMAC)), MatchOppositeIPs: ui.Set(util.OrZero(v.MatchOppositeIPs)),
+		MatchOppositeNetworks: ui.Set(util.OrZero(v.MatchOppositeNetworks)), MatchOppositePorts: ui.Set(util.OrZero(v.MatchOppositePorts)),
+		MAC: setOrDelete(util.OrZero(v.MAC)), MACs: setOrDeleteSlice(v.MACs), MACGroupID: setOrDelete(util.OrZero(v.MACGroupID)),
 		Regions: setOrDeleteSlice(v.Regions), RADIUSUserIDs: setOrDeleteSlice(v.RADIUSUserIDs),
 		UlpUserIDs: setOrDeleteSlice(v.UlpUserIDs), UlpUserGroupIDs: setOrDeleteSlice(v.UlpUserGroupIDs),
 		WireguardUserIDs: setOrDeleteSlice(v.WireguardUserIDs),
-		Iid:              setOrDelete(v.Iid), MatchOppositeIid: ui.Set(v.MatchOppositeIid),
+		Iid:              setOrDelete(util.OrZero(v.Iid)), MatchOppositeIid: ui.Set(util.OrZero(v.MatchOppositeIid)),
 	}
 }
 
 func firewallPolicyDestinationPatch(v ui.FirewallPolicyDestination) ui.FirewallPolicyDestinationPatch {
 	return ui.FirewallPolicyDestinationPatch{
-		ZoneID: ui.Set(v.ZoneID), MatchingTarget: setOrDelete(v.MatchingTarget),
-		MatchingTargetType: setOrDelete(v.MatchingTargetType),
-		Port:               setOrDelete(v.Port), PortGroupID: setOrDelete(v.PortGroupID),
-		PortMatchingType: setOrDelete(v.PortMatchingType),
-		IPs:              setOrDeleteSlice(v.IPs), IPGroupID: setOrDelete(v.IPGroupID),
+		ZoneID: ui.Set(util.OrZero(v.ZoneID)), MatchingTarget: setOrDelete(util.OrZero(v.MatchingTarget)),
+		MatchingTargetType: setOrDelete(util.OrZero(v.MatchingTargetType)),
+		Port:               setOrDelete(util.OrZero(v.Port)), PortGroupID: setOrDelete(util.OrZero(v.PortGroupID)),
+		PortMatchingType: setOrDelete(util.OrZero(v.PortMatchingType)),
+		IPs:              setOrDeleteSlice(v.IPs), IPGroupID: setOrDelete(util.OrZero(v.IPGroupID)),
 		NetworkIDs: setOrDeleteSlice(v.NetworkIDs), WebDomains: setOrDeleteSlice(v.WebDomains),
-		MatchOppositeIPs:      ui.Set(v.MatchOppositeIPs),
-		MatchOppositeNetworks: ui.Set(v.MatchOppositeNetworks), MatchOppositePorts: ui.Set(v.MatchOppositePorts),
-		Regions: setOrDeleteSlice(v.Regions), WebGroupID: setOrDelete(v.WebGroupID),
-		WebMatchingType: setOrDelete(v.WebMatchingType),
-		Iid:             setOrDelete(v.Iid), MatchOppositeIid: ui.Set(v.MatchOppositeIid),
+		MatchOppositeIPs:      ui.Set(util.OrZero(v.MatchOppositeIPs)),
+		MatchOppositeNetworks: ui.Set(util.OrZero(v.MatchOppositeNetworks)), MatchOppositePorts: ui.Set(util.OrZero(v.MatchOppositePorts)),
+		Regions: setOrDeleteSlice(v.Regions), WebGroupID: setOrDelete(util.OrZero(v.WebGroupID)),
+		WebMatchingType: setOrDelete(util.OrZero(v.WebMatchingType)),
+		Iid:             setOrDelete(util.OrZero(v.Iid)), MatchOppositeIid: ui.Set(util.OrZero(v.MatchOppositeIid)),
 	}
 }
 
@@ -426,12 +426,12 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 						return nil, diags
 					}
 					out := &ui.FirewallPolicySchedule{
-						Mode:           m.Mode.ValueString(),
-						Date:           m.Date.ValueString(),
-						DateStart:      m.DateStart.ValueString(),
-						DateEnd:        m.DateEnd.ValueString(),
-						TimeRangeStart: m.TimeRangeStart.ValueString(),
-						TimeRangeEnd:   m.TimeRangeEnd.ValueString(),
+						Mode:           new(m.Mode.ValueString()),
+						Date:           new(m.Date.ValueString()),
+						DateStart:      new(m.DateStart.ValueString()),
+						DateEnd:        new(m.DateEnd.ValueString()),
+						TimeRangeStart: new(m.TimeRangeStart.ValueString()),
+						TimeRangeEnd:   new(m.TimeRangeEnd.ValueString()),
 						TimeAllDay:     m.TimeAllDay.ValueBoolPointer(),
 					}
 					if !m.RepeatOnDays.IsNull() && !m.RepeatOnDays.IsUnknown() {
@@ -439,8 +439,8 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 					}
 					// An undeclared mode would be refused by the controller as
 					// null; default to always-on rather than leave it invalid.
-					if out.Mode == "" {
-						out.Mode = firewallPolicyScheduleAlways
+					if util.OrZero(out.Mode) == "" {
+						out.Mode = new(firewallPolicyScheduleAlways)
 					}
 					return out, diags
 				},
@@ -450,14 +450,14 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 					diags.Append(d...)
 					object, d := types.ObjectValueFrom(ctx, firewallPolicyScheduleAttrTypes(),
 						firewallPolicyScheduleModel{
-							Mode:           types.StringValue(sdk.Mode),
-							Date:           types.StringValue(sdk.Date),
-							DateStart:      types.StringValue(sdk.DateStart),
-							DateEnd:        types.StringValue(sdk.DateEnd),
+							Mode:           types.StringValue(util.OrZero(sdk.Mode)),
+							Date:           types.StringValue(util.OrZero(sdk.Date)),
+							DateStart:      types.StringValue(util.OrZero(sdk.DateStart)),
+							DateEnd:        types.StringValue(util.OrZero(sdk.DateEnd)),
 							RepeatOnDays:   days,
 							TimeAllDay:     types.BoolValue(sdk.TimeAllDay != nil && *sdk.TimeAllDay),
-							TimeRangeStart: types.StringValue(sdk.TimeRangeStart),
-							TimeRangeEnd:   types.StringValue(sdk.TimeRangeEnd),
+							TimeRangeStart: types.StringValue(util.OrZero(sdk.TimeRangeStart)),
+							TimeRangeEnd:   types.StringValue(util.OrZero(sdk.TimeRangeEnd)),
 						})
 					diags.Append(d...)
 					return object, diags
@@ -477,38 +477,38 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 						return nil, diags
 					}
 					return &ui.FirewallPolicySource{
-						ZoneID: v.ZoneID, MatchingTarget: v.MatchingTarget,
-						MatchingTargetType: v.MatchingTargetType,
-						Port:               v.Port, PortGroupID: v.PortGroupID, IPGroupID: v.IPGroupID,
-						PortMatchingType: v.PortMatchingType,
-						MatchMAC:         v.MatchMAC, MatchOppositeIPs: v.MatchOppositeIPs,
-						MatchOppositeNetworks: v.MatchOppositeNetworks,
-						MatchOppositePorts:    v.MatchOppositePorts,
+						ZoneID: new(v.ZoneID), MatchingTarget: new(v.MatchingTarget),
+						MatchingTargetType: new(v.MatchingTargetType),
+						Port:               new(v.Port), PortGroupID: new(v.PortGroupID), IPGroupID: new(v.IPGroupID),
+						PortMatchingType: new(v.PortMatchingType),
+						MatchMAC:         new(v.MatchMAC), MatchOppositeIPs: new(v.MatchOppositeIPs),
+						MatchOppositeNetworks: new(v.MatchOppositeNetworks),
+						MatchOppositePorts:    new(v.MatchOppositePorts),
 						NetworkIDs:            v.NetworkIDs, ClientMACs: v.ClientMACs,
 						IPs: v.IPs,
-						MAC: v.MAC, MACs: v.MACs, MACGroupID: v.MACGroupID,
+						MAC: new(v.MAC), MACs: v.MACs, MACGroupID: new(v.MACGroupID),
 						Regions: v.Regions, RADIUSUserIDs: v.RADIUSUserIDs,
 						UlpUserIDs: v.UlpUserIDs, UlpUserGroupIDs: v.UlpUserGroupIDs,
 						WireguardUserIDs: v.WireguardUserIDs,
-						Iid:              v.Iid, MatchOppositeIid: v.MatchOppositeIid,
+						Iid:              new(v.Iid), MatchOppositeIid: new(v.MatchOppositeIid),
 					}, diags
 				},
 				Decode: func(ctx context.Context, sdk *ui.FirewallPolicySource) (types.Object, diag.Diagnostics) {
 					return firewallPolicyEndpointObjectFrom(ctx, firewallPolicyEndpointValues{
-						ZoneID: sdk.ZoneID, MatchingTarget: sdk.MatchingTarget,
-						MatchingTargetType: sdk.MatchingTargetType,
-						Port:               sdk.Port, PortGroupID: sdk.PortGroupID, IPGroupID: sdk.IPGroupID,
-						PortMatchingType: sdk.PortMatchingType,
-						MatchMAC:         sdk.MatchMAC, MatchOppositeIPs: sdk.MatchOppositeIPs,
-						MatchOppositeNetworks: sdk.MatchOppositeNetworks,
-						MatchOppositePorts:    sdk.MatchOppositePorts,
+						ZoneID: util.OrZero(sdk.ZoneID), MatchingTarget: util.OrZero(sdk.MatchingTarget),
+						MatchingTargetType: util.OrZero(sdk.MatchingTargetType),
+						Port:               util.OrZero(sdk.Port), PortGroupID: util.OrZero(sdk.PortGroupID), IPGroupID: util.OrZero(sdk.IPGroupID),
+						PortMatchingType: util.OrZero(sdk.PortMatchingType),
+						MatchMAC:         util.OrZero(sdk.MatchMAC), MatchOppositeIPs: util.OrZero(sdk.MatchOppositeIPs),
+						MatchOppositeNetworks: util.OrZero(sdk.MatchOppositeNetworks),
+						MatchOppositePorts:    util.OrZero(sdk.MatchOppositePorts),
 						NetworkIDs:            sdk.NetworkIDs, ClientMACs: sdk.ClientMACs,
 						IPs: sdk.IPs,
-						MAC: sdk.MAC, MACs: sdk.MACs, MACGroupID: sdk.MACGroupID,
+						MAC: util.OrZero(sdk.MAC), MACs: sdk.MACs, MACGroupID: util.OrZero(sdk.MACGroupID),
 						Regions: sdk.Regions, RADIUSUserIDs: sdk.RADIUSUserIDs,
 						UlpUserIDs: sdk.UlpUserIDs, UlpUserGroupIDs: sdk.UlpUserGroupIDs,
 						WireguardUserIDs: sdk.WireguardUserIDs,
-						Iid:              sdk.Iid, MatchOppositeIid: sdk.MatchOppositeIid,
+						Iid:              util.OrZero(sdk.Iid), MatchOppositeIid: util.OrZero(sdk.MatchOppositeIid),
 					}, firewallPolicySourceAttrTypes())
 				},
 				Elide: resourcekit.KeepZero,
@@ -526,34 +526,34 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 						return nil, diags
 					}
 					return &ui.FirewallPolicyDestination{
-						ZoneID: v.ZoneID, MatchingTarget: v.MatchingTarget,
-						MatchingTargetType: v.MatchingTargetType,
-						Port:               v.Port, PortGroupID: v.PortGroupID, IPGroupID: v.IPGroupID,
-						PortMatchingType:      v.PortMatchingType,
-						MatchOppositeIPs:      v.MatchOppositeIPs,
-						MatchOppositeNetworks: v.MatchOppositeNetworks,
-						MatchOppositePorts:    v.MatchOppositePorts,
+						ZoneID: new(v.ZoneID), MatchingTarget: new(v.MatchingTarget),
+						MatchingTargetType: new(v.MatchingTargetType),
+						Port:               new(v.Port), PortGroupID: new(v.PortGroupID), IPGroupID: new(v.IPGroupID),
+						PortMatchingType:      new(v.PortMatchingType),
+						MatchOppositeIPs:      new(v.MatchOppositeIPs),
+						MatchOppositeNetworks: new(v.MatchOppositeNetworks),
+						MatchOppositePorts:    new(v.MatchOppositePorts),
 						NetworkIDs:            v.NetworkIDs,
 						IPs:                   v.IPs, WebDomains: v.WebDomains,
-						Regions: v.Regions, WebGroupID: v.WebGroupID,
-						WebMatchingType: v.WebMatchingType,
-						Iid:             v.Iid, MatchOppositeIid: v.MatchOppositeIid,
+						Regions: v.Regions, WebGroupID: new(v.WebGroupID),
+						WebMatchingType: new(v.WebMatchingType),
+						Iid:             new(v.Iid), MatchOppositeIid: new(v.MatchOppositeIid),
 					}, diags
 				},
 				Decode: func(ctx context.Context, sdk *ui.FirewallPolicyDestination) (types.Object, diag.Diagnostics) {
 					return firewallPolicyEndpointObjectFrom(ctx, firewallPolicyEndpointValues{
-						ZoneID: sdk.ZoneID, MatchingTarget: sdk.MatchingTarget,
-						MatchingTargetType: sdk.MatchingTargetType,
-						Port:               sdk.Port, PortGroupID: sdk.PortGroupID, IPGroupID: sdk.IPGroupID,
-						PortMatchingType:      sdk.PortMatchingType,
-						MatchOppositeIPs:      sdk.MatchOppositeIPs,
-						MatchOppositeNetworks: sdk.MatchOppositeNetworks,
-						MatchOppositePorts:    sdk.MatchOppositePorts,
+						ZoneID: util.OrZero(sdk.ZoneID), MatchingTarget: util.OrZero(sdk.MatchingTarget),
+						MatchingTargetType: util.OrZero(sdk.MatchingTargetType),
+						Port:               util.OrZero(sdk.Port), PortGroupID: util.OrZero(sdk.PortGroupID), IPGroupID: util.OrZero(sdk.IPGroupID),
+						PortMatchingType:      util.OrZero(sdk.PortMatchingType),
+						MatchOppositeIPs:      util.OrZero(sdk.MatchOppositeIPs),
+						MatchOppositeNetworks: util.OrZero(sdk.MatchOppositeNetworks),
+						MatchOppositePorts:    util.OrZero(sdk.MatchOppositePorts),
 						NetworkIDs:            sdk.NetworkIDs,
 						IPs:                   sdk.IPs, WebDomains: sdk.WebDomains,
-						Regions: sdk.Regions, WebGroupID: sdk.WebGroupID,
-						WebMatchingType: sdk.WebMatchingType,
-						Iid:             sdk.Iid, MatchOppositeIid: sdk.MatchOppositeIid,
+						Regions: sdk.Regions, WebGroupID: util.OrZero(sdk.WebGroupID),
+						WebMatchingType: util.OrZero(sdk.WebMatchingType),
+						Iid:             util.OrZero(sdk.Iid), MatchOppositeIid: util.OrZero(sdk.MatchOppositeIid),
 					}, firewallPolicyDestinationAttrTypes())
 				},
 				Elide: resourcekit.KeepZero,
@@ -635,15 +635,15 @@ func firewallPolicyKitList() resourcekit.ListSpec[ui.FirewallPolicy] {
 	return resourcekit.ListSpec[ui.FirewallPolicy]{
 		ConfigSchema: resourcekit.ListSchema("firewall policies", []string{"name", "action", "enabled"}),
 		DisplayName: func(s *ui.FirewallPolicy) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.FirewallPolicy) string{
-			"name":    func(s *ui.FirewallPolicy) string { return s.Name },
-			"action":  func(s *ui.FirewallPolicy) string { return s.Action },
-			"enabled": func(s *ui.FirewallPolicy) string { return strconv.FormatBool(s.Enabled) },
+			"name":    func(s *ui.FirewallPolicy) string { return util.OrZero(s.Name) },
+			"action":  func(s *ui.FirewallPolicy) string { return util.OrZero(s.Action) },
+			"enabled": func(s *ui.FirewallPolicy) string { return strconv.FormatBool(util.OrZero(s.Enabled)) },
 		},
 	}
 }

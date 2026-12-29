@@ -24,6 +24,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/surface"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -393,10 +394,10 @@ func TestSurfaceMatchAgreesWithTheProvider(t *testing.T) {
 	}
 	check("unifi_network", "purpose", accepted...)
 
-	check("unifi_wan", "purpose", wanKitSpec().New().Purpose)
-	check("unifi_site_to_site_vpn", "purpose", siteToSiteVPNKitSpec().New().Purpose)
+	check("unifi_wan", "purpose", util.OrZero(wanKitSpec().New().Purpose))
+	check("unifi_site_to_site_vpn", "purpose", util.OrZero(siteToSiteVPNKitSpec().New().Purpose))
 	client := newVPNClient()
-	check("unifi_vpn_client", "purpose", client.Purpose)
+	check("unifi_vpn_client", "purpose", util.OrZero(client.Purpose))
 	check("unifi_vpn_client", "vpn_type", *client.VPNType)
 	check("unifi_vpn_server", "purpose", ui.PurposeUserVPN)
 }
@@ -511,10 +512,10 @@ func TestSurfaceHandWrittenWires(t *testing.T) {
 	}
 	vlan := int64(10)
 	networks := []ui.Network{
-		{ID: "a", Purpose: ui.PurposeCorporate, VLAN: &vlan},
-		{ID: "b", Purpose: ui.PurposeCorporate, VLAN: &vlan},
+		{ID: "a", Purpose: new(ui.PurposeCorporate), VLAN: &vlan},
+		{ID: "b", Purpose: new(ui.PurposeCorporate), VLAN: &vlan},
 	}
-	profile := &ui.PortProfile{TaggedVLANMgmt: "custom", ExcludedNetworkIDs: []string{"a"}}
+	profile := &ui.PortProfile{TaggedVLANMgmt: new("custom"), ExcludedNetworkIDs: []string{"a"}}
 	var profileModel ppModel
 	if diags := setPortProfileTaggedNetworkState(ctx, profile, networks, &profileModel); diags.HasError() {
 		t.Fatal(diags)
@@ -547,7 +548,7 @@ func TestSurfaceElementKeys(t *testing.T) {
 	})
 	first, second := int64(1), int64(2)
 	ports, diags := deviceReconcilePortOverrides(ctx, types.SetValueMust(port.Type(ctx), []attr.Value{port}),
-		[]ui.DevicePortOverrides{{PortIDX: &first, Name: "one"}, {PortIDX: &second, Name: "two"}})
+		[]ui.DevicePortOverrides{{PortIDX: &first, Name: new("one")}, {PortIDX: &second, Name: new("two")}})
 	if diags.HasError() {
 		t.Fatal(diags)
 	}
@@ -559,7 +560,7 @@ func TestSurfaceElementKeys(t *testing.T) {
 		"name": types.StringValue("wifi1"), "radio": types.StringValue("ng"),
 	})
 	radios, diags := deviceReconcileRadioTable(ctx, types.ListValueMust(radio.Type(ctx), []attr.Value{radio}),
-		[]ui.DeviceRadioTable{{Name: "wifi0", Radio: "ng"}, {Name: "wifi1", Radio: "na"}})
+		[]ui.DeviceRadioTable{{Name: new("wifi0"), Radio: new("ng")}, {Name: new("wifi1"), Radio: new("na")}})
 	if diags.HasError() {
 		t.Fatal(diags)
 	}

@@ -86,7 +86,7 @@ func drain(stream *list.ListResultsStream) string {
 // TestListRefusesAFilterThatNamesNoField is the assertion for the divergence.
 func TestListRefusesAFilterThatNamesNoField(t *testing.T) {
 	backend := &fakeDNSRecordBackend{result: &ui.DNSRecord{
-		ID: "rec-1", Key: "host.example", RecordType: "A", Value: "10.0.0.1",
+		ID: "rec-1", Key: new("host.example"), RecordType: new("A"), Value: new("10.0.0.1"),
 	}}
 	r, _, _ := dnsRecordHarness(t, backend)
 
@@ -112,7 +112,7 @@ func TestListRefusesAFilterThatNamesNoField(t *testing.T) {
 // surface entirely while looking like a stricter provider.
 func TestListAcceptsTheFiltersTheSurfaceDeclares(t *testing.T) {
 	backend := &fakeDNSRecordBackend{result: &ui.DNSRecord{
-		ID: "rec-1", Key: "host.example", RecordType: "A", Value: "10.0.0.1",
+		ID: "rec-1", Key: new("host.example"), RecordType: new("A"), Value: new("10.0.0.1"),
 	}}
 	r, _, _ := dnsRecordHarness(t, backend)
 

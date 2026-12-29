@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/datasource_firewall_zone"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -114,8 +115,8 @@ func (d *firewallZoneDataSource) Read(
 
 	data.ID = types.StringValue(zone.ID)
 	data.Site = types.StringValue(site)
-	data.Name = types.StringValue(zone.Name)
-	data.ZoneKey = types.StringValue(zone.ZoneKey)
+	data.Name = types.StringValue(util.OrZero(zone.Name))
+	data.ZoneKey = types.StringValue(util.OrZero(zone.ZoneKey))
 
 	networkIDs, diags := types.ListValueFrom(ctx, types.StringType, zone.NetworkIDs)
 	resp.Diagnostics.Append(diags...)

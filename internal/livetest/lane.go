@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -118,9 +119,9 @@ func publishFixtureDevices(ctx context.Context, logger Logger, client *unifi.Api
 		var found []unifi.Device
 		var macs []string
 		for _, device := range devices {
-			if device.Type == want.Type {
+			if util.OrZero(device.Type) == want.Type {
 				found = append(found, device)
-				macs = append(macs, device.MAC)
+				macs = append(macs, util.OrZero(device.MAC))
 			}
 		}
 		if len(found) != 1 {
@@ -128,8 +129,8 @@ func publishFixtureDevices(ctx context.Context, logger Logger, client *unifi.Api
 				len(found), want.Type, macs)
 		}
 		logger.Printf("fixture device %s: %s (adopted %t, state %d)",
-			want.Type, found[0].MAC, found[0].Adopted, found[0].State)
-		if err := os.Setenv(want.Env, found[0].MAC); err != nil {
+			want.Type, util.OrZero(found[0].MAC), util.OrZero(found[0].Adopted), util.OrZero(found[0].State))
+		if err := os.Setenv(want.Env, util.OrZero(found[0].MAC)); err != nil {
 			return fmt.Errorf("publish %s: %w", want.Env, err)
 		}
 	}

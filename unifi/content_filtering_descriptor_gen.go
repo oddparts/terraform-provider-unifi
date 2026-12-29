@@ -107,13 +107,13 @@ func contentFilteringGenFields() []resourcekit.Field[contentFilteringKitModel, u
 			resourcekit.BoolField[contentFilteringKitModel, ui.ContentFiltering]{
 				Wire:  "enabled",
 				Model: func(m *contentFilteringKitModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *ui.ContentFiltering) *bool { return &s.Enabled },
+				SDK:   func(s *ui.ContentFiltering) **bool { return &s.Enabled },
 			}, func(p *ui.ContentFilteringPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[contentFilteringKitModel, ui.ContentFiltering]{
 				Wire:  "name",
 				Model: func(m *contentFilteringKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.ContentFiltering) *string { return &s.Name },
+				SDK:   func(s *ui.ContentFiltering) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.ContentFilteringPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.PatchedSlice(

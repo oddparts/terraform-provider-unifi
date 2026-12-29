@@ -94,13 +94,13 @@ func settingRadioAiGenFields() []resourcekit.Field[settingRadioAiModel, settings
 			resourcekit.BoolField[settingRadioAiModel, settings.RadioAi]{
 				Wire:  "auto_adjust_channels_to_country",
 				Model: func(m *settingRadioAiModel) *types.Bool { return &m.AutoAdjustChannelsToCountry },
-				SDK:   func(s *settings.RadioAi) *bool { return &s.AutoAdjustChannelsToCountry },
+				SDK:   func(s *settings.RadioAi) **bool { return &s.AutoAdjustChannelsToCountry },
 			}, func(p *settings.RadioAiPatch) *ui.Opt[bool] { return &p.AutoAdjustChannelsToCountry }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
 				Wire:  "auto_channel_presets_type",
 				Model: func(m *settingRadioAiModel) *types.String { return &m.AutoChannelPresetsType },
-				SDK:   func(s *settings.RadioAi) *string { return &s.AutoChannelPresetsType },
+				SDK:   func(s *settings.RadioAi) **string { return &s.AutoChannelPresetsType },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.RadioAiPatch) *ui.Opt[string] { return &p.AutoChannelPresetsType }),
 		resourcekit.PatchedSlice(
@@ -128,14 +128,14 @@ func settingRadioAiGenFields() []resourcekit.Field[settingRadioAiModel, settings
 			resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
 				Wire:  "cron_expr",
 				Model: func(m *settingRadioAiModel) *types.String { return &m.CronExpr },
-				SDK:   func(s *settings.RadioAi) *string { return &s.CronExpr },
+				SDK:   func(s *settings.RadioAi) **string { return &s.CronExpr },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.RadioAiPatch) *ui.Opt[string] { return &p.CronExpr }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingRadioAiModel, settings.RadioAi]{
 				Wire:  "enabled",
 				Model: func(m *settingRadioAiModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.RadioAi) *bool { return &s.Enabled },
+				SDK:   func(s *settings.RadioAi) **bool { return &s.Enabled },
 			}, func(p *settings.RadioAiPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringListField[settingRadioAiModel, settings.RadioAi]{
@@ -183,7 +183,7 @@ func settingRadioAiGenFields() []resourcekit.Field[settingRadioAiModel, settings
 			resourcekit.StringField[settingRadioAiModel, settings.RadioAi]{
 				Wire:  "setting_preference",
 				Model: func(m *settingRadioAiModel) *types.String { return &m.SettingPreference },
-				SDK:   func(s *settings.RadioAi) *string { return &s.SettingPreference },
+				SDK:   func(s *settings.RadioAi) **string { return &s.SettingPreference },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.RadioAiPatch) *ui.Opt[string] { return &p.SettingPreference }),
 	}

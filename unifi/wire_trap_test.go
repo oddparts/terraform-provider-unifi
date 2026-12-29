@@ -45,6 +45,16 @@ func (w patchedResource) run(t *testing.T) {
 			imported.importID(t, id)
 			imported.requireNoChanges(t, config)
 		})
+		t.Run("zeros left out of the answers, "+name, func(t *testing.T) {
+			w.requireZerosUnreported(t, config)
+			col, c, r := w.start(t)
+			r.apply(t, config)
+			col.answer = omitZeros
+			imported := newWireResource(t, c.url, w.typeName)
+			id, _ := col.docs[0]["_id"].(string)
+			imported.importID(t, id)
+			imported.requireNoChanges(t, config)
+		})
 	}
 
 	t.Run("an unmodelled key survives an update", func(t *testing.T) {

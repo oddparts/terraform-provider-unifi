@@ -1502,6 +1502,6 @@
     }
   ],
   "resource": "unifi_device",
-  "source_specification_sha256": "588bc69fed97682e2dd1208560bf25c3e9c17956e53995888052c16b415700b1",
+  "source_specification_sha256": "db8af8e6bb67e7cbe377817ccf8650884711b531f570aa4132cff7917139ae5f",
   "surface_kind": "managed_resource"
 }

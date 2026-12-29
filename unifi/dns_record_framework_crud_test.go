@@ -134,8 +134,8 @@ func dnsRecordModelFor(id string) dnsRecordKitModel {
 func TestDNSRecordCreateWritesStateAndIdentity(t *testing.T) {
 	ctx := context.Background()
 	backend := &fakeDNSRecordBackend{result: &ui.DNSRecord{
-		ID: "created-1", Enabled: true, Key: "host.example",
-		RecordType: "A", Value: "10.0.0.1",
+		ID: "created-1", Enabled: new(true), Key: new("host.example"),
+		RecordType: new("A"), Value: new("10.0.0.1"),
 	}}
 	r, state, identity := dnsRecordHarness(t, backend)
 
@@ -238,7 +238,7 @@ func TestDNSRecordReadReportsARealFailure(t *testing.T) {
 func TestDNSRecordUpdateWritesOnlyThePlannedFields(t *testing.T) {
 	ctx := context.Background()
 	backend := &fakeDNSRecordBackend{result: &ui.DNSRecord{
-		ID: "rec-1", Enabled: true, Key: "host.example", RecordType: "A", Value: "10.0.0.2",
+		ID: "rec-1", Enabled: new(true), Key: new("host.example"), RecordType: new("A"), Value: new("10.0.0.2"),
 	}}
 	r, state, identity := dnsRecordHarness(t, backend)
 

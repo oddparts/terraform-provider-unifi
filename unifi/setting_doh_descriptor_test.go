@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -120,7 +121,7 @@ func TestDohCustomServerEnabledDefaultsTrueWhenUnset(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("dohCustomServerEncode: %v", diags)
 	}
-	if !got.Enabled {
+	if !util.OrZero(got.Enabled) {
 		t.Error("Enabled = false, want true (the model left it unset)")
 	}
 
@@ -137,7 +138,7 @@ func TestDohCustomServerEnabledDefaultsTrueWhenUnset(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("dohCustomServerEncode: %v", diags)
 	}
-	if got.Enabled {
+	if util.OrZero(got.Enabled) {
 		t.Error("Enabled = true, want false (the model explicitly set it)")
 	}
 }
@@ -182,8 +183,8 @@ func TestDohSettingRoundTrip(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if sdk.State != "custom" {
-		t.Errorf("ToSDK: State = %q, want custom", sdk.State)
+	if util.OrZero(sdk.State) != "custom" {
+		t.Errorf("ToSDK: State = %q, want custom", util.OrZero(sdk.State))
 	}
 	if len(sdk.ServerNames) != 1 || sdk.ServerNames[0] != "cloudflare" {
 		t.Errorf("ToSDK: ServerNames = %v, want [cloudflare]", sdk.ServerNames)
@@ -191,9 +192,9 @@ func TestDohSettingRoundTrip(t *testing.T) {
 	if len(sdk.CustomServers) != 1 {
 		t.Fatalf("ToSDK: CustomServers has %d element(s), want 1", len(sdk.CustomServers))
 	}
-	if !sdk.CustomServers[0].Enabled ||
-		sdk.CustomServers[0].SdnsStamp != "sdns://AQcAAAAAAAAABzguOC44Ljg" ||
-		sdk.CustomServers[0].ServerName != "google" {
+	if !util.OrZero(sdk.CustomServers[0].Enabled) ||
+		util.OrZero(sdk.CustomServers[0].SdnsStamp) != "sdns://AQcAAAAAAAAABzguOC44Ljg" ||
+		util.OrZero(sdk.CustomServers[0].ServerName) != "google" {
 		t.Errorf("ToSDK: CustomServers[0] = %+v, want Enabled=true SdnsStamp=sdns://... ServerName=google",
 			sdk.CustomServers[0])
 	}

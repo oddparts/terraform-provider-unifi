@@ -12,8 +12,8 @@ import (
 )
 
 var populatedCloudTemplate = cloudTemplateValues{
-	AllowOverrides: true, ConfigID: "cfg", Detached: true, OrchestrationID: "orch",
-	Order: util.Ptr[int64](2), OrganizationID: "org", RevisionID: "rev", TemplateID: "tmpl",
+	AllowOverrides: new(true), ConfigID: new("cfg"), Detached: new(true), OrchestrationID: new("orch"),
+	Order: util.Ptr[int64](2), OrganizationID: new("org"), RevisionID: new("rev"), TemplateID: new("tmpl"),
 }
 
 // cloudTemplateCase drives one surface's cloud_template through its spec:
@@ -62,7 +62,7 @@ func cloudTemplateSurfaces() map[string]cloudTemplateCase {
 			spec := trafficRouteKitSpec()
 			tmpl := ui.TrafficRouteCloudTemplate(populatedCloudTemplate)
 			var model trafficRouteKitModel
-			if diags := spec.ToModel(ctx, &ui.TrafficRoute{ID: "x", NetworkID: "n", CloudTemplate: &tmpl}, &model, "default"); diags.HasError() {
+			if diags := spec.ToModel(ctx, &ui.TrafficRoute{ID: "x", NetworkID: new("n"), CloudTemplate: &tmpl}, &model, "default"); diags.HasError() {
 				t.Fatalf("ToModel() errors: %v", diags)
 			}
 			body, diags := spec.PatchBody(ctx, &model, nil)

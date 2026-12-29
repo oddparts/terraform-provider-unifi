@@ -218,58 +218,58 @@ func settingGuestAccessGenFields() []resourcekit.Field[settingGuestAccessModel, 
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "auth",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.Auth },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.Auth },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.Auth },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.Auth }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PortalEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PortalEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PortalEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PortalEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_use_hostname",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PortalUseHostname },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PortalUseHostname },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PortalUseHostname },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PortalUseHostname }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_hostname",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalHostname },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalHostname },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalHostname },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalHostname }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "redirect_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.RedirectEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.RedirectEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.RedirectEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.RedirectEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "redirect_url",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.RedirectURL },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.RedirectUrl },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.RedirectUrl },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.RedirectUrl }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "redirect_https",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.RedirectHTTPS },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.RedirectHttps },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.RedirectHttps },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.RedirectHttps }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "redirect_to_https",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.RedirectToHTTPS },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.RedirectToHttps },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.RedirectToHttps },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.RedirectToHttps }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "expire",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.Expire },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.Expire },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.Expire },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.Expire }),
 		resourcekit.Patched(
@@ -292,20 +292,20 @@ func settingGuestAccessGenFields() []resourcekit.Field[settingGuestAccessModel, 
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "radius_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.RADIUSEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.RADIUSEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.RADIUSEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.RADIUSEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "radius_auth_type",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.RADIUSAuthType },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.RADIUSAuthType },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.RADIUSAuthType },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.RADIUSAuthType }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "radius_disconnect_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.RADIUSDisconnectEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.RADIUSDisconnectEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.RADIUSDisconnectEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.RADIUSDisconnectEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[settingGuestAccessModel, settings.GuestAccess]{
@@ -319,171 +319,171 @@ func settingGuestAccessGenFields() []resourcekit.Field[settingGuestAccessModel, 
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "radiusprofile_id",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.RadiusprofileID },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.RADIUSProfileID },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.RADIUSProfileID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.RADIUSProfileID }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "password_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PasswordEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PasswordEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PasswordEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PasswordEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "voucher_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.VoucherEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.VoucherEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.VoucherEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.VoucherEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "payment_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PaymentEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PaymentEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PaymentEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PaymentEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "gateway",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.Gateway },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.Gateway },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.Gateway },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.Gateway }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "ec_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.EcEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.EcEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.EcEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.EcEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_password",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.Password },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.Password },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.Password },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.Password }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_facebook_app_secret",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.FacebookAppSecret },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.FacebookAppSecret },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.FacebookAppSecret },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.FacebookAppSecret }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_google_client_secret",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.GoogleClientSecret },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.GoogleClientSecret },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.GoogleClientSecret },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.GoogleClientSecret }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_wechat_app_secret",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.WechatAppSecret },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.WechatAppSecret },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.WechatAppSecret },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.WechatAppSecret }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_wechat_secret_key",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.WechatSecretKey },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.WechatSecretKey },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.WechatSecretKey },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.WechatSecretKey }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_authorize_loginid",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.AuthorizeLoginid },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.AuthorizeLoginid },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.AuthorizeLoginid },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.AuthorizeLoginid }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_authorize_transactionkey",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.AuthorizeTransactionkey },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.AuthorizeTransactionkey },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.AuthorizeTransactionkey },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.AuthorizeTransactionkey }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_paypal_username",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PaypalUsername },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PaypalUsername },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PaypalUsername },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PaypalUsername }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_paypal_password",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PaypalPassword },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PaypalPassword },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PaypalPassword },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PaypalPassword }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_paypal_signature",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PaypalSignature },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PaypalSignature },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PaypalSignature },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PaypalSignature }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_quickpay_agreementid",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.QuickpayAgreementid },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.QuickpayAgreementid },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.QuickpayAgreementid },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.QuickpayAgreementid }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_quickpay_merchantid",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.QuickpayMerchantid },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.QuickpayMerchantid },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.QuickpayMerchantid },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.QuickpayMerchantid }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_quickpay_apikey",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.QuickpayApikey },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.QuickpayApikey },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.QuickpayApikey },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.QuickpayApikey }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_merchantwarrior_merchantuuid",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.MerchantwarriorMerchantuuid },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.MerchantwarriorMerchantuuid },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.MerchantwarriorMerchantuuid },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.MerchantwarriorMerchantuuid }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_merchantwarrior_apikey",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.MerchantwarriorApikey },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.MerchantwarriorApikey },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.MerchantwarriorApikey },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.MerchantwarriorApikey }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_merchantwarrior_apipassphrase",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.MerchantwarriorApipassphrase },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.MerchantwarriorApipassphrase },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.MerchantwarriorApipassphrase },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.MerchantwarriorApipassphrase }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_ippay_terminalid",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.IppayTerminalid },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.IPpayTerminalid },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.IPpayTerminalid },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.IPpayTerminalid }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "x_stripe_api_key",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.StripeApiKey },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.StripeApiKey },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.StripeApiKey },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.StripeApiKey }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "restricted_dns_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.RestrictedDNSEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.RestrictedDNSEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.RestrictedDNSEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.RestrictedDNSEnabled }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringListField[settingGuestAccessModel, settings.GuestAccess]{
@@ -496,175 +496,175 @@ func settingGuestAccessGenFields() []resourcekit.Field[settingGuestAccessModel, 
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "facebook_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.FacebookEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.FacebookEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.FacebookEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.FacebookEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "facebook_app_id",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.FacebookAppID },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.FacebookAppID },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.FacebookAppID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.FacebookAppID }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "facebook_scope_email",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.FacebookScopeEmail },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.FacebookScopeEmail },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.FacebookScopeEmail },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.FacebookScopeEmail }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "google_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.GoogleEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.GoogleEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.GoogleEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.GoogleEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "google_client_id",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.GoogleClientID },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.GoogleClientID },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.GoogleClientID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.GoogleClientID }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "google_domain",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.GoogleDomain },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.GoogleDomain },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.GoogleDomain },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.GoogleDomain }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "google_scope_email",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.GoogleScopeEmail },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.GoogleScopeEmail },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.GoogleScopeEmail },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.GoogleScopeEmail }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "wechat_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.WechatEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.WechatEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.WechatEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.WechatEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "wechat_app_id",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.WechatAppID },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.WechatAppID },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.WechatAppID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.WechatAppID }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "wechat_shop_id",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.WechatShopID },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.WechatShopID },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.WechatShopID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.WechatShopID }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "authorize_use_sandbox",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.AuthorizeUseSandbox },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.AuthorizeUseSandbox },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.AuthorizeUseSandbox },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.AuthorizeUseSandbox }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "ippay_use_sandbox",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.IppayUseSandbox },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.IPpayUseSandbox },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.IPpayUseSandbox },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.IPpayUseSandbox }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "merchantwarrior_use_sandbox",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.MerchantwarriorUseSandbox },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.MerchantwarriorUseSandbox },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.MerchantwarriorUseSandbox },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.MerchantwarriorUseSandbox }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "paypal_use_sandbox",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PaypalUseSandbox },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PaypalUseSandbox },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PaypalUseSandbox },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PaypalUseSandbox }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "quickpay_testmode",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.QuickpayTestmode },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.QuickpayTestmode },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.QuickpayTestmode },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.QuickpayTestmode }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "auth_url",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.AuthURL },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.AuthUrl },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.AuthUrl },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.AuthUrl }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "custom_ip",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.CustomIP },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.CustomIP },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.CustomIP },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.CustomIP }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "voucher_customized",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.VoucherCustomized },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.VoucherCustomized },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.VoucherCustomized },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.VoucherCustomized }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PortalCustomized },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PortalCustomized },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PortalCustomized },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PortalCustomized }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_authentication_text",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedAuthenticationText },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedAuthenticationText },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedAuthenticationText },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedAuthenticationText }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_bg_color",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedBgColor },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedBgColor },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedBgColor },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedBgColor }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_bg_image_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PortalCustomizedBgImageEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PortalCustomizedBgImageEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PortalCustomizedBgImageEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PortalCustomizedBgImageEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_bg_image_filename",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedBgImageFilename },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedBgImageFilename },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedBgImageFilename },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedBgImageFilename }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_bg_image_tile",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PortalCustomizedBgImageTile },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PortalCustomizedBgImageTile },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PortalCustomizedBgImageTile },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PortalCustomizedBgImageTile }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_bg_type",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedBgType },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedBgType },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedBgType },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedBgType }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_box_color",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedBoxColor },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedBoxColor },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedBoxColor },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedBoxColor }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_box_link_color",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedBoxLinkColor },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedBoxLinkColor },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedBoxLinkColor },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedBoxLinkColor }),
 		resourcekit.Patched(
@@ -686,28 +686,28 @@ func settingGuestAccessGenFields() []resourcekit.Field[settingGuestAccessModel, 
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_box_text_color",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedBoxTextColor },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedBoxTextColor },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedBoxTextColor },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedBoxTextColor }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_button_color",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedButtonColor },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedButtonColor },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedButtonColor },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedButtonColor }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_button_text",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedButtonText },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedButtonText },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedButtonText },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedButtonText }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_button_text_color",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedButtonTextColor },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedButtonTextColor },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedButtonTextColor },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedButtonTextColor }),
 		resourcekit.PatchedSlice(
@@ -721,27 +721,27 @@ func settingGuestAccessGenFields() []resourcekit.Field[settingGuestAccessModel, 
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_link_color",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedLinkColor },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedLinkColor },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedLinkColor },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedLinkColor }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_logo_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PortalCustomizedLogoEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PortalCustomizedLogoEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PortalCustomizedLogoEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PortalCustomizedLogoEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_logo_filename",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedLogoFilename },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedLogoFilename },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedLogoFilename },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedLogoFilename }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_logo_position",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedLogoPosition },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedLogoPosition },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedLogoPosition },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedLogoPosition }),
 		resourcekit.Patched(
@@ -756,68 +756,68 @@ func settingGuestAccessGenFields() []resourcekit.Field[settingGuestAccessModel, 
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_success_text",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedSuccessText },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedSuccessText },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedSuccessText },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedSuccessText }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_text_color",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedTextColor },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedTextColor },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedTextColor },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedTextColor }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_title",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedTitle },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedTitle },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedTitle },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedTitle }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_tos",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedTos },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedTos },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedTos },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedTos }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_tos_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PortalCustomizedTosEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PortalCustomizedTosEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PortalCustomizedTosEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PortalCustomizedTosEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_unsplash_author_name",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedUnsplashAuthorName },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedUnsplashAuthorName },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedUnsplashAuthorName },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedUnsplashAuthorName }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_unsplash_author_username",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedUnsplashAuthorUsername },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedUnsplashAuthorUsername },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedUnsplashAuthorUsername },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedUnsplashAuthorUsername }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_welcome_text",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedWelcomeText },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedWelcomeText },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedWelcomeText },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedWelcomeText }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_welcome_text_enabled",
 				Model: func(m *settingGuestAccessModel) *types.Bool { return &m.PortalCustomizedWelcomeTextEnabled },
-				SDK:   func(s *settings.GuestAccess) *bool { return &s.PortalCustomizedWelcomeTextEnabled },
+				SDK:   func(s *settings.GuestAccess) **bool { return &s.PortalCustomizedWelcomeTextEnabled },
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[bool] { return &p.PortalCustomizedWelcomeTextEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGuestAccessModel, settings.GuestAccess]{
 				Wire:  "portal_customized_welcome_text_position",
 				Model: func(m *settingGuestAccessModel) *types.String { return &m.PortalCustomizedWelcomeTextPosition },
-				SDK:   func(s *settings.GuestAccess) *string { return &s.PortalCustomizedWelcomeTextPosition },
+				SDK:   func(s *settings.GuestAccess) **string { return &s.PortalCustomizedWelcomeTextPosition },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GuestAccessPatch) *ui.Opt[string] { return &p.PortalCustomizedWelcomeTextPosition }),
 	}

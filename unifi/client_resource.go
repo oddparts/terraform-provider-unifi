@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -61,7 +62,7 @@ func (r *clientKitResource) resolveGroupID(
 		return "", fmt.Errorf("listing network members groups: %w", err)
 	}
 	for _, g := range groups {
-		if g.Name == groupName {
+		if util.OrZero(g.Name) == groupName {
 			return g.ID, nil
 		}
 	}
@@ -149,8 +150,8 @@ func (r *clientKitResource) List(
 	if activeClients, infoErr := r.api.ListClientInfo(ctx, site); infoErr == nil {
 		for i := range activeClients {
 			ci := &activeClients[i]
-			if ci.UserId != "" {
-				infoByUserID[ci.UserId] = ci
+			if util.OrZero(ci.UserId) != "" {
+				infoByUserID[util.OrZero(ci.UserId)] = ci
 			}
 		}
 	}
@@ -173,28 +174,28 @@ func (r *clientKitResource) List(
 			}
 
 			if len(nameFilter) > 0 {
-				if _, ok := nameFilter[client.Name]; !ok {
+				if _, ok := nameFilter[util.OrZero(client.Name)]; !ok {
 					continue
 				}
 			}
 
 			if len(displayNameFilter) > 0 {
-				if _, ok := displayNameFilter[client.DisplayName]; !ok {
+				if _, ok := displayNameFilter[util.OrZero(client.DisplayName)]; !ok {
 					continue
 				}
 			}
 
 			if len(fixedIPFilter) > 0 {
-				if _, ok := fixedIPFilter[client.FixedIP]; !ok {
+				if _, ok := fixedIPFilter[util.OrZero(client.FixedIP)]; !ok {
 					continue
 				}
 			}
 
 			// Post-filter by network_id (OR across values): match VirtualNetworkOverrideID or NetworkID.
 			if len(networkIDFilter) > 0 {
-				clientNetworkID := client.VirtualNetworkOverrideID
+				clientNetworkID := util.OrZero(client.VirtualNetworkOverrideID)
 				if clientNetworkID == "" {
-					clientNetworkID = client.NetworkID
+					clientNetworkID = util.OrZero(client.NetworkID)
 				}
 				if _, ok := networkIDFilter[clientNetworkID]; !ok {
 					continue
@@ -204,7 +205,7 @@ func (r *clientKitResource) List(
 			if len(networkNameFilter) > 0 {
 				netName := ""
 				if info != nil {
-					netName = info.NetworkName
+					netName = util.OrZero(info.NetworkName)
 				}
 				if _, ok := networkNameFilter[netName]; !ok {
 					continue
@@ -216,14 +217,14 @@ func (r *clientKitResource) List(
 			// Set display name: prefer user-assigned name, then ClientInfo hostname,
 			// then the stored hostname, falling back to MAC address.
 			switch {
-			case client.Name != "":
-				result.DisplayName = client.Name
-			case info != nil && info.Hostname != "":
-				result.DisplayName = info.Hostname
-			case client.Hostname != "":
-				result.DisplayName = client.Hostname
+			case util.OrZero(client.Name) != "":
+				result.DisplayName = util.OrZero(client.Name)
+			case info != nil && util.OrZero(info.Hostname) != "":
+				result.DisplayName = util.OrZero(info.Hostname)
+			case util.OrZero(client.Hostname) != "":
+				result.DisplayName = util.OrZero(client.Hostname)
 			default:
-				result.DisplayName = client.MAC
+				result.DisplayName = util.OrZero(client.MAC)
 			}
 
 			// Sets both id and mac: a query check treats id's absence as a
@@ -234,7 +235,7 @@ func (r *clientKitResource) List(
 				result.Identity.SetAttribute(
 					ctx,
 					path.Root("mac"),
-					hwtypes.NewMACAddressValue(client.MAC),
+					hwtypes.NewMACAddressValue(util.OrZero(client.MAC)),
 				)...)
 
 			// ToModel has no groups to resolve ids with, so the two fields that

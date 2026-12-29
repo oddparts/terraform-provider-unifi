@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -67,8 +68,8 @@ func TestWireguardPeerComputedOnlyAttributesAreNeverWritten(t *testing.T) {
 
 	var model wireguardPeerKitModel
 	if diags := spec.ToModel(ctx, &unifi.WireGuardPeer{
-		ID: "x", Name: "p", InterfaceIP: "10.0.0.2", PublicKey: "k==",
-		InterfaceIPV6: "fd00::2", LegacyID: "legacy", UlpUserID: "user",
+		ID: "x", Name: new("p"), InterfaceIP: new("10.0.0.2"), PublicKey: new("k=="),
+		InterfaceIPV6: new("fd00::2"), LegacyID: new("legacy"), UlpUserID: new("user"),
 	}, &model, "default"); diags.HasError() {
 		t.Fatalf("ToModel() errors: %v", diags)
 	}
@@ -83,8 +84,8 @@ func TestWireguardPeerComputedOnlyAttributesAreNeverWritten(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK() errors: %v", diags)
 	}
-	if got.InterfaceIPV6 != "" || got.LegacyID != "" || got.UlpUserID != "" {
-		t.Errorf("Computed-only values were encoded: %q %q %q", got.InterfaceIPV6, got.LegacyID, got.UlpUserID)
+	if util.OrZero(got.InterfaceIPV6) != "" || util.OrZero(got.LegacyID) != "" || util.OrZero(got.UlpUserID) != "" {
+		t.Errorf("Computed-only values were encoded: %q %q %q", util.OrZero(got.InterfaceIPV6), util.OrZero(got.LegacyID), util.OrZero(got.UlpUserID))
 	}
 	mask, err := spec.WireFields(&model)
 	if err != nil {

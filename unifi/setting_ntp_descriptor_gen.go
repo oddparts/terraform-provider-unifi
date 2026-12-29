@@ -48,35 +48,35 @@ func settingNtpGenFields() []resourcekit.Field[settingNtpModel, settings.Ntp] {
 			resourcekit.StringField[settingNtpModel, settings.Ntp]{
 				Wire:  "ntp_server_1",
 				Model: func(m *settingNtpModel) *types.String { return &m.NTPServer1 },
-				SDK:   func(s *settings.Ntp) *string { return &s.NtpServer1 },
+				SDK:   func(s *settings.Ntp) **string { return &s.NtpServer1 },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.NtpServer1 }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingNtpModel, settings.Ntp]{
 				Wire:  "ntp_server_2",
 				Model: func(m *settingNtpModel) *types.String { return &m.NTPServer2 },
-				SDK:   func(s *settings.Ntp) *string { return &s.NtpServer2 },
+				SDK:   func(s *settings.Ntp) **string { return &s.NtpServer2 },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.NtpServer2 }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingNtpModel, settings.Ntp]{
 				Wire:  "ntp_server_3",
 				Model: func(m *settingNtpModel) *types.String { return &m.NTPServer3 },
-				SDK:   func(s *settings.Ntp) *string { return &s.NtpServer3 },
+				SDK:   func(s *settings.Ntp) **string { return &s.NtpServer3 },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.NtpServer3 }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingNtpModel, settings.Ntp]{
 				Wire:  "ntp_server_4",
 				Model: func(m *settingNtpModel) *types.String { return &m.NTPServer4 },
-				SDK:   func(s *settings.Ntp) *string { return &s.NtpServer4 },
+				SDK:   func(s *settings.Ntp) **string { return &s.NtpServer4 },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.NtpServer4 }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingNtpModel, settings.Ntp]{
 				Wire:  "setting_preference",
 				Model: func(m *settingNtpModel) *types.String { return &m.SettingPreference },
-				SDK:   func(s *settings.Ntp) *string { return &s.SettingPreference },
+				SDK:   func(s *settings.Ntp) **string { return &s.SettingPreference },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.SettingPreference }),
 	}

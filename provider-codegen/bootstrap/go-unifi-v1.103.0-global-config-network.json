@@ -2,9 +2,8 @@
   "format_version": 1,
   "source": {
     "repository": "oddparts.dev/go-unifi",
-    "version": "v1.118.2-0.20261228195902-f42d296c5a6e",
-    "commit": "f42d296c5a6e6e3b2b37af4f5e38876d536d4455",
-    "specification_sha256": "914e5d855706c06110040679cc70f44b6ee26bc33c89edfd0afe8e828262ed46"
+    "version": "directory replace",
+    "specification_sha256": "46184cc6ffda319d42aea7179fac1c3d8b16a1affc6a48dda0de99987887b58c"
   },
   "resource": {
     "name": "unifi_global_config_network",
@@ -45,7 +44,8 @@
       {
         "name": "default_security_posture",
         "type": "string",
-        "go_name": "DefaultSecurityPosture"
+        "go_name": "DefaultSecurityPosture",
+        "pointer": true
       },
       {
         "name": "flood_unknown_multicast_for_network_ids",
@@ -64,17 +64,20 @@
           {
             "name": "mac",
             "type": "string",
-            "go_name": "MAC"
+            "go_name": "MAC",
+            "pointer": true
           },
           {
             "name": "network_id",
             "type": "string",
-            "go_name": "NetworkID"
+            "go_name": "NetworkID",
+            "pointer": true
           },
           {
             "name": "querier_address",
             "type": "string",
-            "go_name": "QuerierAddress"
+            "go_name": "QuerierAddress",
+            "pointer": true
           }
         ],
         "go_name": "IGMPQuerierSwitches"
@@ -82,7 +85,8 @@
       {
         "name": "igmp_snooping_for",
         "type": "string",
-        "go_name": "IGMPSnoopingFor"
+        "go_name": "IGMPSnoopingFor",
+        "pointer": true
       },
       {
         "name": "igmp_snooping_for_network_ids",
@@ -96,12 +100,14 @@
           {
             "name": "wan_id",
             "type": "string",
-            "go_name": "WANID"
+            "go_name": "WANID",
+            "pointer": true
           },
           {
             "name": "wan_networkgroup",
             "type": "string",
-            "go_name": "WANNetworkGroup"
+            "go_name": "WANNetworkGroup",
+            "pointer": true
           }
         ],
         "go_name": "IPV6PDInterfaces"
@@ -110,6 +116,7 @@
         "name": "mdns_enabled_for",
         "type": "string",
         "go_name": "MdnsEnabledFor",
+        "pointer": true,
         "constraint": {
           "values": [
             "all",

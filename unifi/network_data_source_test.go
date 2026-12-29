@@ -324,7 +324,7 @@ func Test_networkDataSource_setDataSourceData(t *testing.T) {
 			network: &unifi.Network{
 				ID:      "net-001",
 				Name:    &name,
-				Purpose: "corporate",
+				Purpose: new("corporate"),
 				Enabled: true,
 			},
 			site:    "default",
@@ -342,6 +342,9 @@ func Test_networkDataSource_setDataSourceData(t *testing.T) {
 			}
 			if model.ID.ValueString() != tt.checkID {
 				t.Errorf("ID = %q, want %q", model.ID.ValueString(), tt.checkID)
+			}
+			if !model.InternetAccess.ValueBool() {
+				t.Error("internet_access = false for a network that does not report it")
 			}
 			if model.Site.ValueString() != tt.site {
 				t.Errorf("Site = %q, want %q", model.Site.ValueString(), tt.site)

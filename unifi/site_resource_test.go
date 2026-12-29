@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -112,24 +113,24 @@ func TestSiteDescriptorRoundTripsTheSite(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if sdk.Description != "Default site" {
-		t.Errorf("Description = %q, want the plan's", sdk.Description)
+	if util.OrZero(sdk.Description) != "Default site" {
+		t.Errorf("Description = %q, want the plan's", util.OrZero(sdk.Description))
 	}
-	if sdk.Name != "" {
-		t.Errorf("ToSDK wrote name %q; the name is read-only and only BeforeSend may set it", sdk.Name)
+	if util.OrZero(sdk.Name) != "" {
+		t.Errorf("ToSDK wrote name %q; the name is read-only and only BeforeSend may set it", util.OrZero(sdk.Name))
 	}
 	var prior siteKitModel
 	if d := spec.BeforeSend(ctx, &model, &model, prior, sdk, nil); d.HasError() {
 		t.Fatalf("BeforeSend: %v", d)
 	}
-	if sdk.Name != "default" {
-		t.Errorf("Name = %q after BeforeSend, want the state's name", sdk.Name)
+	if util.OrZero(sdk.Name) != "default" {
+		t.Errorf("Name = %q after BeforeSend, want the state's name", util.OrZero(sdk.Name))
 	}
 
 	site := &unifi.Site{
 		ID:          "abc123",
-		Name:        "default",
-		Description: "Default site",
+		Name:        new("default"),
+		Description: new("Default site"),
 	}
 	var back siteKitModel
 	if d := spec.ToModel(ctx, site, &back, ""); d.HasError() {

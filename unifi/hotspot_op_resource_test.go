@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -92,14 +93,14 @@ func TestHotspotOpDescriptorRoundTripsEveryField(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
 		}
 	}
-	if sdk.Name != "Front Desk" {
-		t.Errorf("name did not reach the SDK struct: %q", sdk.Name)
+	if util.OrZero(sdk.Name) != "Front Desk" {
+		t.Errorf("name did not reach the SDK struct: %q", util.OrZero(sdk.Name))
 	}
-	if sdk.Password != "s3cret" {
-		t.Errorf("password did not reach the SDK struct's x_password: %q", sdk.Password)
+	if util.OrZero(sdk.Password) != "s3cret" {
+		t.Errorf("password did not reach the SDK struct's x_password: %q", util.OrZero(sdk.Password))
 	}
-	if sdk.Note != "lobby kiosk" {
-		t.Errorf("note did not reach the SDK struct: %q", sdk.Note)
+	if util.OrZero(sdk.Note) != "lobby kiosk" {
+		t.Errorf("note did not reach the SDK struct: %q", util.OrZero(sdk.Note))
 	}
 
 	var back hotspotOpKitModel

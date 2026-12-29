@@ -111,7 +111,7 @@ func networkKitList() resourcekit.ListSpec[ui.Network] {
 				}
 				return *s.Name
 			},
-			"purpose": func(s *ui.Network) string { return s.Purpose },
+			"purpose": func(s *ui.Network) string { return util.OrZero(s.Purpose) },
 		},
 	}
 }

@@ -45,7 +45,7 @@ type wanKitModel struct {
 func wanGenFields() []resourcekit.Field[wanKitModel, ui.Network] {
 	return []resourcekit.Field[wanKitModel, ui.Network]{
 		resourcekit.Patched(
-			resourcekit.BoolField[wanKitModel, ui.Network]{
+			resourcekit.BoolValueField[wanKitModel, ui.Network]{
 				Wire:  "enabled",
 				Model: func(m *wanKitModel) *types.Bool { return &m.Enabled },
 				SDK:   func(s *ui.Network) *bool { return &s.Enabled },
@@ -68,7 +68,7 @@ func wanGenFields() []resourcekit.Field[wanKitModel, ui.Network] {
 			resourcekit.BoolField[wanKitModel, ui.Network]{
 				Wire:  "report_wan_event",
 				Model: func(m *wanKitModel) *types.Bool { return &m.ReportWANEvent },
-				SDK:   func(s *ui.Network) *bool { return &s.ReportWANEvent },
+				SDK:   func(s *ui.Network) **bool { return &s.ReportWANEvent },
 			}, func(p *wanPatch) *ui.Opt[bool] { return &p.ReportWANEvent }),
 		resourcekit.Patched(
 			resourcekit.StringLikePtrField[wanKitModel, ui.Network, types.String]{

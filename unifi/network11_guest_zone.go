@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -81,7 +82,7 @@ func (r *networkKitResource) planGuestZone(
 	}
 	hotspot := ""
 	for i := range zones {
-		if zones[i].ZoneKey == "hotspot" {
+		if util.OrZero(zones[i].ZoneKey) == "hotspot" {
 			hotspot = zones[i].ID
 			break
 		}

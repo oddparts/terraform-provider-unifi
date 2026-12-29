@@ -76,50 +76,50 @@ func settingGlobalSwitchGenFields() []resourcekit.Field[settingGlobalSwitchModel
 			resourcekit.BoolField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "auto_stp_edge_detection_enabled",
 				Model: func(m *settingGlobalSwitchModel) *types.Bool { return &m.AutoSTPEdgeDetectionEnabled },
-				SDK:   func(s *settings.GlobalSwitch) *bool { return &s.AutoStpEdgeDetectionEnabled },
+				SDK:   func(s *settings.GlobalSwitch) **bool { return &s.AutoStpEdgeDetectionEnabled },
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[bool] { return &p.AutoStpEdgeDetectionEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "dhcp_snoop",
 				Model: func(m *settingGlobalSwitchModel) *types.Bool { return &m.DHCPSnoop },
-				SDK:   func(s *settings.GlobalSwitch) *bool { return &s.DHCPSnoop },
+				SDK:   func(s *settings.GlobalSwitch) **bool { return &s.DHCPSnoop },
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[bool] { return &p.DHCPSnoop }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "dot1x_fallback_networkconf_id",
 				Model: func(m *settingGlobalSwitchModel) *types.String { return &m.Dot1xFallbackNetworkconfID },
-				SDK:   func(s *settings.GlobalSwitch) *string { return &s.Dot1XFallbackNetworkID },
+				SDK:   func(s *settings.GlobalSwitch) **string { return &s.Dot1XFallbackNetworkID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[string] { return &p.Dot1XFallbackNetworkID }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "dot1x_portctrl_enabled",
 				Model: func(m *settingGlobalSwitchModel) *types.Bool { return &m.Dot1xPortctrlEnabled },
-				SDK:   func(s *settings.GlobalSwitch) *bool { return &s.Dot1XPortctrlEnabled },
+				SDK:   func(s *settings.GlobalSwitch) **bool { return &s.Dot1XPortctrlEnabled },
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[bool] { return &p.Dot1XPortctrlEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "flood_known_protocols",
 				Model: func(m *settingGlobalSwitchModel) *types.Bool { return &m.FloodKnownProtocols },
-				SDK:   func(s *settings.GlobalSwitch) *bool { return &s.FloodKnownProtocols },
+				SDK:   func(s *settings.GlobalSwitch) **bool { return &s.FloodKnownProtocols },
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[bool] { return &p.FloodKnownProtocols }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "flowctrl_enabled",
 				Model: func(m *settingGlobalSwitchModel) *types.Bool { return &m.FlowctrlEnabled },
-				SDK:   func(s *settings.GlobalSwitch) *bool { return &s.FlowctrlEnabled },
+				SDK:   func(s *settings.GlobalSwitch) **bool { return &s.FlowctrlEnabled },
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[bool] { return &p.FlowctrlEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "forward_unknown_mcast_router_ports",
 				Model: func(m *settingGlobalSwitchModel) *types.Bool { return &m.ForwardUnknownMcastRouterPorts },
-				SDK:   func(s *settings.GlobalSwitch) *bool { return &s.ForwardUnknownMcastRouterPorts },
+				SDK:   func(s *settings.GlobalSwitch) **bool { return &s.ForwardUnknownMcastRouterPorts },
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[bool] { return &p.ForwardUnknownMcastRouterPorts }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "jumboframe_enabled",
 				Model: func(m *settingGlobalSwitchModel) *types.Bool { return &m.JumboframeEnabled },
-				SDK:   func(s *settings.GlobalSwitch) *bool { return &s.JumboframeEnabled },
+				SDK:   func(s *settings.GlobalSwitch) **bool { return &s.JumboframeEnabled },
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[bool] { return &p.JumboframeEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[settingGlobalSwitchModel, settings.GlobalSwitch]{
@@ -139,14 +139,14 @@ func settingGlobalSwitchGenFields() []resourcekit.Field[settingGlobalSwitchModel
 			resourcekit.StringField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "radiusprofile_id",
 				Model: func(m *settingGlobalSwitchModel) *types.String { return &m.RadiusprofileID },
-				SDK:   func(s *settings.GlobalSwitch) *string { return &s.RADIUSProfileID },
+				SDK:   func(s *settings.GlobalSwitch) **string { return &s.RADIUSProfileID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[string] { return &p.RADIUSProfileID }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingGlobalSwitchModel, settings.GlobalSwitch]{
 				Wire:  "stp_version",
 				Model: func(m *settingGlobalSwitchModel) *types.String { return &m.STPVersion },
-				SDK:   func(s *settings.GlobalSwitch) *string { return &s.StpVersion },
+				SDK:   func(s *settings.GlobalSwitch) **string { return &s.StpVersion },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GlobalSwitchPatch) *ui.Opt[string] { return &p.StpVersion }),
 		resourcekit.PatchedSlice(

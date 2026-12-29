@@ -116,7 +116,7 @@ func TestNoSurfaceMasksAZeroForAPartlyFilledBlock(t *testing.T) {
 	for _, field := range scatteredFieldsOf(t, networkKitSpec()) {
 		report, err := resourcekit.MaskedZeroProblems(t.Context(), field,
 			fullProbeObject(t, field.AttrTypes), func(n *ui.Network) {
-				n.Purpose = ui.PurposeCorporate
+				n.Purpose = new(ui.PurposeCorporate)
 				subnet := "10.0.0.0/24"
 				n.IPSubnet = &subnet
 			})

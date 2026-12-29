@@ -114,7 +114,7 @@ func Test_clientListEntryAttrTypes(t *testing.T) {
 func Test_clientListEntryValues(t *testing.T) {
 	c := &gounifi.Client{
 		ID:  "abc123",
-		MAC: "aa:bb:cc:dd:ee:ff",
+		MAC: new("aa:bb:cc:dd:ee:ff"),
 	}
 	got := clientListEntryValues(c, nil)
 	if got["id"] != types.StringValue("abc123") {
@@ -127,14 +127,14 @@ func Test_clientListEntryValues(t *testing.T) {
 
 func Test_networkIDValue(t *testing.T) {
 	t.Run("VirtualNetworkOverrideID wins", func(t *testing.T) {
-		c := &gounifi.Client{NetworkID: "net1", VirtualNetworkOverrideID: "vnet1"}
+		c := &gounifi.Client{NetworkID: new("net1"), VirtualNetworkOverrideID: new("vnet1")}
 		got := networkIDValue(c)
 		if got.ValueString() != "vnet1" {
 			t.Errorf("got %q, want %q", got.ValueString(), "vnet1")
 		}
 	})
 	t.Run("falls back to NetworkID", func(t *testing.T) {
-		c := &gounifi.Client{NetworkID: "net1"}
+		c := &gounifi.Client{NetworkID: new("net1")}
 		got := networkIDValue(c)
 		if got.ValueString() != "net1" {
 			t.Errorf("got %q, want %q", got.ValueString(), "net1")

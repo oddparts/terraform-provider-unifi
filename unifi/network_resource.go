@@ -276,7 +276,7 @@ func (r *networkKitResource) ModifyPlan(
 // flag -- vlan_enabled derives from whether vlan is configured, so neither field alone is the attribute's source.
 func networkVLANToNetwork(vlan types.Int64, network *ui.Network) {
 	network.VLAN = vlan.ValueInt64Pointer()
-	network.VLANEnabled = !vlan.IsNull() && !vlan.IsUnknown()
+	network.VLANEnabled = new(!vlan.IsNull() && !vlan.IsUnknown())
 }
 
 // networkVLANFromNetwork reads the vlan number back. vlan_enabled is not read:
@@ -293,10 +293,10 @@ func networkPurposeToNetwork(
 	network *ui.Network,
 ) {
 	if !purpose.IsNull() && !purpose.IsUnknown() && purpose.ValueString() != "" {
-		network.Purpose = purpose.ValueString()
+		network.Purpose = new(purpose.ValueString())
 	}
 	if thirdPartyGateway.ValueBool() {
-		network.Purpose = ui.PurposeVLANOnly
+		network.Purpose = new(ui.PurposeVLANOnly)
 	}
 }
 
@@ -304,10 +304,10 @@ func networkPurposeToNetwork(
 // observed field; an empty controller purpose reads back as corporate, which is what it means.
 func networkPurposeFromNetwork(network *ui.Network) (types.String, types.Bool) {
 	purpose := types.StringValue(ui.PurposeCorporate)
-	if network.Purpose != "" {
-		purpose = types.StringValue(network.Purpose)
+	if util.OrZero(network.Purpose) != "" {
+		purpose = types.StringValue(util.OrZero(network.Purpose))
 	}
-	return purpose, types.BoolValue(network.Purpose == ui.PurposeVLANOnly)
+	return purpose, types.BoolValue(util.OrZero(network.Purpose) == ui.PurposeVLANOnly)
 }
 
 // networkDHCPGuardingServersToNetwork distributes servers positionally into the
@@ -327,13 +327,13 @@ func networkDHCPGuardingServersToNetwork(
 		return
 	}
 	if len(values) > 0 {
-		network.DHCPDIP1 = values[0]
+		network.DHCPDIP1 = new(values[0])
 	}
 	if len(values) > 1 {
-		network.DHCPDIP2 = values[1]
+		network.DHCPDIP2 = new(values[1])
 	}
 	if len(values) > 2 {
-		network.DHCPDIP3 = values[2]
+		network.DHCPDIP3 = new(values[2])
 	}
 }
 
@@ -345,7 +345,7 @@ func networkDHCPGuardingServersFromNetwork(
 	network *ui.Network,
 ) types.List {
 	return stringListOrNull(ctx, diags, collectNonEmptyStrings(
-		network.DHCPDIP1, network.DHCPDIP2, network.DHCPDIP3,
+		util.OrZero(network.DHCPDIP1), util.OrZero(network.DHCPDIP2), util.OrZero(network.DHCPDIP3),
 	))
 }
 
@@ -491,7 +491,7 @@ func networkWINSToNetwork(
 	network *ui.Network,
 ) {
 	if winsObject.IsNull() || winsObject.IsUnknown() {
-		network.DHCPDWinsEnabled = false
+		network.DHCPDWinsEnabled = new(false)
 		network.DHCPDWins1 = util.Ptr("")
 		network.DHCPDWins2 = util.Ptr("")
 		return
@@ -502,7 +502,7 @@ func networkWINSToNetwork(
 	if diags.HasError() {
 		return
 	}
-	network.DHCPDWinsEnabled = wins.Enabled.ValueBool()
+	network.DHCPDWinsEnabled = new(wins.Enabled.ValueBool())
 
 	slots := []**string{&network.DHCPDWins1, &network.DHCPDWins2}
 	if wins.Addresses.IsNull() || wins.Addresses.IsUnknown() {
@@ -533,7 +533,7 @@ func networkWINSFromNetwork(
 	network *ui.Network,
 ) types.Object {
 	value := winsModel{
-		Enabled: types.BoolValue(network.DHCPDWinsEnabled),
+		Enabled: types.BoolValue(util.OrZero(network.DHCPDWinsEnabled)),
 		Addresses: stringListOrNull(ctx, diags, collectNonEmptyStringPointers(
 			network.DHCPDWins1, network.DHCPDWins2,
 		)),
@@ -552,8 +552,8 @@ func networkBootToNetwork(
 	network *ui.Network,
 ) {
 	if bootObject.IsNull() || bootObject.IsUnknown() {
-		network.DHCPDBootEnabled = false
-		network.DHCPDBootServer = ""
+		network.DHCPDBootEnabled = new(false)
+		network.DHCPDBootServer = new("")
 		network.DHCPDBootFilename = util.Ptr("")
 		return
 	}
@@ -563,11 +563,11 @@ func networkBootToNetwork(
 	if diags.HasError() {
 		return
 	}
-	network.DHCPDBootEnabled = boot.Enabled.ValueBool()
+	network.DHCPDBootEnabled = new(boot.Enabled.ValueBool())
 	if boot.Server.IsNull() || boot.Server.IsUnknown() {
-		network.DHCPDBootServer = ""
+		network.DHCPDBootServer = new("")
 	} else {
-		network.DHCPDBootServer = boot.Server.ValueString()
+		network.DHCPDBootServer = new(boot.Server.ValueString())
 	}
 	if boot.Filename.IsNull() || boot.Filename.IsUnknown() {
 		network.DHCPDBootFilename = util.Ptr("")
@@ -584,15 +584,15 @@ func networkBootFromNetwork(
 	network *ui.Network,
 ) types.Object {
 	server := types.StringNull()
-	if network.DHCPDBootServer != "" {
-		server = types.StringValue(network.DHCPDBootServer)
+	if util.OrZero(network.DHCPDBootServer) != "" {
+		server = types.StringValue(util.OrZero(network.DHCPDBootServer))
 	}
 	filename := types.StringNull()
 	if network.DHCPDBootFilename != nil && *network.DHCPDBootFilename != "" {
 		filename = types.StringValue(*network.DHCPDBootFilename)
 	}
 	value := dhcpBootModel{
-		Enabled:  types.BoolValue(network.DHCPDBootEnabled),
+		Enabled:  types.BoolValue(util.OrZero(network.DHCPDBootEnabled)),
 		Server:   server,
 		Filename: filename,
 	}
@@ -622,7 +622,7 @@ func (r *networkKitResource) ValidateConfig(
 	}
 	// ToSDK doesn't derive purpose (BeforeSend does, and hasn't run yet), so the
 	// same derivation happens here -- otherwise the warning names " network" and hides which purpose dropped what.
-	network.Purpose = ui.PurposeCorporate
+	network.Purpose = new(ui.PurposeCorporate)
 	networkPurposeToNetwork(model.Purpose, model.ThirdPartyGateway, network)
-	resp.Diagnostics.Append(droppedOnWrite(network.Purpose+" network", network)...)
+	resp.Diagnostics.Append(droppedOnWrite(util.OrZero(network.Purpose)+" network", network)...)
 }

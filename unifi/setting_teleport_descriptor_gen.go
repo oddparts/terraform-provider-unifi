@@ -42,13 +42,13 @@ func settingTeleportGenFields() []resourcekit.Field[settingTeleportModel, settin
 			resourcekit.BoolField[settingTeleportModel, settings.Teleport]{
 				Wire:  "enabled",
 				Model: func(m *settingTeleportModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.Teleport) *bool { return &s.Enabled },
+				SDK:   func(s *settings.Teleport) **bool { return &s.Enabled },
 			}, func(p *settings.TeleportPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingTeleportModel, settings.Teleport]{
 				Wire:  "subnet_cidr",
 				Model: func(m *settingTeleportModel) *types.String { return &m.SubnetCidr },
-				SDK:   func(s *settings.Teleport) *string { return &s.SubnetCidr },
+				SDK:   func(s *settings.Teleport) **string { return &s.SubnetCidr },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.TeleportPatch) *ui.Opt[string] { return &p.SubnetCidr }),
 	}

@@ -177,6 +177,6 @@
     }
   ],
   "resource": "unifi_dns_record",
-  "source_specification_sha256": "1c0ca10203257d172a18adf2279bada0353bfb710292c0d7034a8661514cacf4",
+  "source_specification_sha256": "6a0f33a3c30359fade497872bdd703f33aa030ab349de5a4817d1307a960b835",
   "surface_kind": "data_source"
 }

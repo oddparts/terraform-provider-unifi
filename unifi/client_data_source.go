@@ -125,30 +125,30 @@ func (d *clientDataSource) Read(
 	state.Site = types.StringValue(site)
 	state.MAC = util.MACValueOrNull(client.MAC)
 
-	if client.Name != "" {
-		state.Name = types.StringValue(client.Name)
+	if util.OrZero(client.Name) != "" {
+		state.Name = types.StringValue(util.OrZero(client.Name))
 	} else {
 		state.Name = types.StringNull()
 	}
 
-	if client.DisplayName != "" {
-		state.DisplayName = types.StringValue(client.DisplayName)
+	if util.OrZero(client.DisplayName) != "" {
+		state.DisplayName = types.StringValue(util.OrZero(client.DisplayName))
 	} else {
 		state.DisplayName = types.StringNull()
 	}
 
-	if client.UserGroupID != "" {
-		group, err := d.client.GetClientGroup(ctx, site, client.UserGroupID)
+	if util.OrZero(client.UserGroupID) != "" {
+		group, err := d.client.GetClientGroup(ctx, site, util.OrZero(client.UserGroupID))
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Client Group",
-				fmt.Sprintf("Could not read client group %q: %s", client.UserGroupID, resourcekit.DiagErrorText(err)),
+				fmt.Sprintf("Could not read client group %q: %s", util.OrZero(client.UserGroupID), resourcekit.DiagErrorText(err)),
 			)
 			return
 		}
 		qos := qosRateModel{
 			ID:      types.StringValue(group.ID),
-			Name:    types.StringValue(group.Name),
+			Name:    types.StringValue(util.OrZero(group.Name)),
 			MaxUp:   types.Int64PointerValue(group.QOSRateMaxUp),
 			MaxDown: types.Int64PointerValue(group.QOSRateMaxDown),
 		}
@@ -159,8 +159,8 @@ func (d *clientDataSource) Read(
 		state.QoSRate = types.ObjectNull(qosRateModel{}.AttributeTypes())
 	}
 
-	if client.Note != "" {
-		state.Note = types.StringValue(client.Note)
+	if util.OrZero(client.Note) != "" {
+		state.Note = types.StringValue(util.OrZero(client.Note))
 	} else {
 		state.Note = types.StringNull()
 	}
@@ -182,7 +182,7 @@ func (d *clientDataSource) Read(
 		}
 		idToName := make(map[string]string, len(groups))
 		for _, g := range groups {
-			idToName[g.ID] = g.Name
+			idToName[g.ID] = util.OrZero(g.Name)
 		}
 		elements := make([]attr.Value, 0, len(client.NetworkMembersGroupIDs))
 		for _, id := range client.NetworkMembersGroupIDs {
@@ -203,14 +203,14 @@ func (d *clientDataSource) Read(
 
 	state.Blocked = types.BoolPointerValue(client.Blocked)
 
-	if client.LocalDNSRecord != "" {
-		state.LocalDNSRecord = types.StringValue(client.LocalDNSRecord)
+	if util.OrZero(client.LocalDNSRecord) != "" {
+		state.LocalDNSRecord = types.StringValue(util.OrZero(client.LocalDNSRecord))
 	} else {
 		state.LocalDNSRecord = types.StringNull()
 	}
 
-	if client.Hostname != "" {
-		state.Hostname = types.StringValue(client.Hostname)
+	if util.OrZero(client.Hostname) != "" {
+		state.Hostname = types.StringValue(util.OrZero(client.Hostname))
 	} else {
 		state.Hostname = types.StringNull()
 	}

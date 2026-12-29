@@ -60,13 +60,13 @@ func settingNetflowGenFields() []resourcekit.Field[settingNetflowModel, settings
 			resourcekit.BoolField[settingNetflowModel, settings.Netflow]{
 				Wire:  "auto_engine_id_enabled",
 				Model: func(m *settingNetflowModel) *types.Bool { return &m.AutoEngineIDEnabled },
-				SDK:   func(s *settings.Netflow) *bool { return &s.AutoEngineIDEnabled },
+				SDK:   func(s *settings.Netflow) **bool { return &s.AutoEngineIDEnabled },
 			}, func(p *settings.NetflowPatch) *ui.Opt[bool] { return &p.AutoEngineIDEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingNetflowModel, settings.Netflow]{
 				Wire:  "enabled",
 				Model: func(m *settingNetflowModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.Netflow) *bool { return &s.Enabled },
+				SDK:   func(s *settings.Netflow) **bool { return &s.Enabled },
 			}, func(p *settings.NetflowPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
@@ -109,7 +109,7 @@ func settingNetflowGenFields() []resourcekit.Field[settingNetflowModel, settings
 			resourcekit.StringField[settingNetflowModel, settings.Netflow]{
 				Wire:  "sampling_mode",
 				Model: func(m *settingNetflowModel) *types.String { return &m.SamplingMode },
-				SDK:   func(s *settings.Netflow) *string { return &s.SamplingMode },
+				SDK:   func(s *settings.Netflow) **string { return &s.SamplingMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.NetflowPatch) *ui.Opt[string] { return &p.SamplingMode }),
 		resourcekit.Patched(
@@ -124,7 +124,7 @@ func settingNetflowGenFields() []resourcekit.Field[settingNetflowModel, settings
 			resourcekit.StringField[settingNetflowModel, settings.Netflow]{
 				Wire:  "server",
 				Model: func(m *settingNetflowModel) *types.String { return &m.Server },
-				SDK:   func(s *settings.Netflow) *string { return &s.Server },
+				SDK:   func(s *settings.Netflow) **string { return &s.Server },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.NetflowPatch) *ui.Opt[string] { return &p.Server }),
 		resourcekit.Patched(

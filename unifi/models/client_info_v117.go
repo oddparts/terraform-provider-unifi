@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/datasource_client_info"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -167,49 +168,49 @@ func nonEmpty(s string) *string {
 // NewClientInfoV117Model converts the v1.117 members of a client.
 func NewClientInfoV117Model(ci *unifi.ClientInfo) ClientInfoV117Model {
 	m := ClientInfoV117Model{
-		Dot1xIdentity:               nonEmpty(ci.Dot1XIdentity),
+		Dot1xIdentity:               nonEmpty(util.OrZero(ci.Dot1XIdentity)),
 		AverageRssi:                 ci.AverageRssi,
 		DeviceTypeID:                ci.DeviceTypeID,
-		EagerlyDiscovered:           ci.EagerlyDiscovered,
-		ExternalClientID:            nonEmpty(ci.ExternalClientID),
-		FixedApMAC:                  nonEmpty(ci.FixedApMAC),
+		EagerlyDiscovered:           util.OrZero(ci.EagerlyDiscovered),
+		ExternalClientID:            nonEmpty(util.OrZero(ci.ExternalClientID)),
+		FixedApMAC:                  nonEmpty(util.OrZero(ci.FixedApMAC)),
 		GracefulShutdownTriggeredAt: ci.GracefulShutdownTriggeredAt,
 		LastRssi:                    ci.LastRssi,
 		LastUplinkRemoteUnitID:      ci.LastUplinkRemoteUnitID,
-		MldMAC:                      nonEmpty(ci.MldMAC),
-		Note:                        nonEmpty(ci.Note),
-		PeerID:                      nonEmpty(ci.PeerID),
-		RemoteIP:                    nonEmpty(ci.RemoteIP),
+		MldMAC:                      nonEmpty(util.OrZero(ci.MldMAC)),
+		Note:                        nonEmpty(util.OrZero(ci.Note)),
+		PeerID:                      nonEmpty(util.OrZero(ci.PeerID)),
+		RemoteIP:                    nonEmpty(util.OrZero(ci.RemoteIP)),
 		RoamCount:                   ci.RoamCount,
 		SwPortUnitID:                ci.SwPortUnitID,
-		TokenID:                     nonEmpty(ci.TokenID),
-		UplinkConfident:             ci.UplinkConfident,
-		UplinkID:                    nonEmpty(ci.UplinkID),
-		UplinkName:                  nonEmpty(ci.UplinkName),
-		UplinkTbrMAC:                nonEmpty(ci.UplinkTbrMAC),
-		UplinkTbrName:               nonEmpty(ci.UplinkTbrName),
-		UsageBytes:                  ci.UsageBytes,
+		TokenID:                     nonEmpty(util.OrZero(ci.TokenID)),
+		UplinkConfident:             util.OrZero(ci.UplinkConfident),
+		UplinkID:                    nonEmpty(util.OrZero(ci.UplinkID)),
+		UplinkName:                  nonEmpty(util.OrZero(ci.UplinkName)),
+		UplinkTbrMAC:                nonEmpty(util.OrZero(ci.UplinkTbrMAC)),
+		UplinkTbrName:               nonEmpty(util.OrZero(ci.UplinkTbrName)),
+		UsageBytes:                  util.OrZero(ci.UsageBytes),
 		VLAN:                        ci.VLAN,
-		VPNInterface:                nonEmpty(ci.VPNInterface),
-		VPNType:                     nonEmpty(ci.VPNType),
+		VPNInterface:                nonEmpty(util.OrZero(ci.VPNInterface)),
+		VPNType:                     nonEmpty(util.OrZero(ci.VPNType)),
 	}
 	if icon := ci.AiIcon; icon != nil {
 		m.AiIcon = &clientAiIconModel{
-			IconID: nonEmpty(icon.IconID), Manufacturer: nonEmpty(icon.Manufacturer), Model: nonEmpty(icon.Model),
+			IconID: nonEmpty(util.OrZero(icon.IconID)), Manufacturer: nonEmpty(util.OrZero(icon.Manufacturer)), Model: nonEmpty(util.OrZero(icon.Model)),
 		}
 		for _, asset := range icon.Assets {
 			m.AiIcon.Assets = append(m.AiIcon.Assets, clientAiIconAsset{
-				Height: asset.Height, URL: nonEmpty(asset.Url), Width: asset.Width,
+				Height: asset.Height, URL: nonEmpty(util.OrZero(asset.Url)), Width: asset.Width,
 			})
 		}
 	}
 	if user := ci.AssignedUser; user != nil {
-		m.AssignedUser = &clientAssignedUser{AvatarURL: nonEmpty(user.AvatarUrl), Name: nonEmpty(user.Name)}
+		m.AssignedUser = &clientAssignedUser{AvatarURL: nonEmpty(util.OrZero(user.AvatarUrl)), Name: nonEmpty(util.OrZero(user.Name))}
 	}
 	if s := ci.DeviceSupervisor; s != nil {
 		m.DeviceSupervisor = &clientSupervisor{
 			ConsecutiveFailures:        s.ConsecutiveFailures,
-			ControlMode:                nonEmpty(s.ControlMode),
+			ControlMode:                nonEmpty(util.OrZero(s.ControlMode)),
 			LastActionTimestamp:        s.LastActionTimestamp,
 			LastCheckTimestamp:         s.LastCheckTimestamp,
 			NextAllowedActionTimestamp: s.NextAllowedActionTimestamp,
@@ -218,8 +219,8 @@ func NewClientInfoV117Model(ci *unifi.ClientInfo) ClientInfoV117Model {
 			m.DeviceSupervisor.PowerSources = append(m.DeviceSupervisor.PowerSources, clientPowerSource{
 				ClientPsuIndex:   source.ClientPsuIndex,
 				PowerSourceIndex: source.PowerSourceIndex,
-				PowerSourceMAC:   nonEmpty(source.PowerSourceMAC),
-				PowerSourceType:  nonEmpty(source.PowerSourceType),
+				PowerSourceMAC:   nonEmpty(util.OrZero(source.PowerSourceMAC)),
+				PowerSourceType:  nonEmpty(util.OrZero(source.PowerSourceType)),
 			})
 		}
 	}
@@ -228,58 +229,58 @@ func NewClientInfoV117Model(ci *unifi.ClientInfo) ClientInfoV117Model {
 	}
 	for _, link := range ci.MloDetails {
 		m.MloDetails = append(m.MloDetails, clientMloDetail{
-			Channel: link.Channel, ChannelWidth: nonEmpty(link.ChannelWidth), MAC: nonEmpty(link.MAC),
-			Mimo: nonEmpty(link.Mimo), Noise: link.Noise, Radio: nonEmpty(link.Radio),
-			RadioName: nonEmpty(link.RadioName), RadioProto: nonEmpty(link.RadioProto),
+			Channel: link.Channel, ChannelWidth: nonEmpty(util.OrZero(link.ChannelWidth)), MAC: nonEmpty(util.OrZero(link.MAC)),
+			Mimo: nonEmpty(util.OrZero(link.Mimo)), Noise: link.Noise, Radio: nonEmpty(util.OrZero(link.Radio)),
+			RadioName: nonEmpty(util.OrZero(link.RadioName)), RadioProto: nonEmpty(util.OrZero(link.RadioProto)),
 			RateImbalance: link.RateImbalance, Rssi: link.Rssi, RxBytes: link.RxBytes, RxBytesR: link.RxBytesR,
 			RxPackets: link.RxPackets, RxRate: link.RxRate, Signal: link.Signal, TxBytes: link.TxBytes,
 			TxBytesR: link.TxBytesR, TxMcsIndex: link.TxMcsIndex, TxPackets: link.TxPackets, TxRate: link.TxRate,
 		})
 	}
 	if ups := ci.UpsDevice; ups != nil {
-		m.UpsDevice = &clientUpsDeviceModel{MAC: nonEmpty(ups.MAC), Name: nonEmpty(ups.Name)}
+		m.UpsDevice = &clientUpsDeviceModel{MAC: nonEmpty(util.OrZero(ups.MAC)), Name: nonEmpty(util.OrZero(ups.Name))}
 	}
 	return m
 }
 
 func newClientMatterModel(matter *unifi.ClientInfoMatter) *clientMatterModel {
 	m := &clientMatterModel{
-		Connection: nonEmpty(matter.Connection),
-		DeviceName: nonEmpty(matter.DeviceName),
+		Connection: nonEmpty(util.OrZero(matter.Connection)),
+		DeviceName: nonEmpty(util.OrZero(matter.DeviceName)),
 		NodeID:     matter.NodeID,
-		Status:     nonEmpty(matter.Status),
+		Status:     nonEmpty(util.OrZero(matter.Status)),
 	}
 	if info := matter.BasicInfo; info != nil {
 		m.BasicInfo = &clientMatterBasicInfo{
 			HardwareVersion:       info.HardwareVersion,
-			HardwareVersionString: nonEmpty(info.HardwareVersionString),
-			NodeLabel:             nonEmpty(info.NodeLabel),
+			HardwareVersionString: nonEmpty(util.OrZero(info.HardwareVersionString)),
+			NodeLabel:             nonEmpty(util.OrZero(info.NodeLabel)),
 			ProductID:             info.ProductID,
-			ProductName:           nonEmpty(info.ProductName),
-			SerialNumber:          nonEmpty(info.SerialNumber),
+			ProductName:           nonEmpty(util.OrZero(info.ProductName)),
+			SerialNumber:          nonEmpty(util.OrZero(info.SerialNumber)),
 			SoftwareVersion:       info.SoftwareVersion,
-			SoftwareVersionString: nonEmpty(info.SoftwareVersionString),
-			UniqueID:              nonEmpty(info.UniqueID),
+			SoftwareVersionString: nonEmpty(util.OrZero(info.SoftwareVersionString)),
+			UniqueID:              nonEmpty(util.OrZero(info.UniqueID)),
 			VendorID:              info.VendorID,
-			VendorName:            nonEmpty(info.VendorName),
+			VendorName:            nonEmpty(util.OrZero(info.VendorName)),
 		}
 	}
 	for _, endpoint := range matter.Endpoints {
 		e := clientMatterEndpoint{
 			Clusters:       endpoint.Clusters,
-			DeviceTypeName: nonEmpty(endpoint.DeviceTypeName),
+			DeviceTypeName: nonEmpty(util.OrZero(endpoint.DeviceTypeName)),
 			EndpointID:     endpoint.EndpointID,
 		}
 		if battery := endpoint.Battery; battery != nil {
 			e.Battery = &clientMatterBattery{
-				ChargeLevel: nonEmpty(battery.ChargeLevel), PercentRemaining: battery.PercentRemaining,
+				ChargeLevel: nonEmpty(util.OrZero(battery.ChargeLevel)), PercentRemaining: battery.PercentRemaining,
 			}
 		}
 		m.Endpoints = append(m.Endpoints, e)
 	}
 	for _, fabric := range matter.Fabrics {
 		m.Fabrics = append(m.Fabrics, clientMatterFabric{
-			Label: nonEmpty(fabric.Label), VendorID: fabric.VendorID, VendorName: nonEmpty(fabric.VendorName),
+			Label: nonEmpty(util.OrZero(fabric.Label)), VendorID: fabric.VendorID, VendorName: nonEmpty(util.OrZero(fabric.VendorName)),
 		})
 	}
 	return m

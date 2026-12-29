@@ -36,6 +36,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -86,8 +87,8 @@ func mdnsCustomServiceEncode(
 	var model mdnsCustomServicesModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingMdnsCustomServices{
-		Address: model.Address.ValueString(),
-		Name:    model.Name.ValueString(),
+		Address: new(model.Address.ValueString()),
+		Name:    new(model.Name.ValueString()),
 	}, diags
 }
 
@@ -95,8 +96,8 @@ func mdnsCustomServiceDecode(
 	ctx context.Context, element settings.SettingMdnsCustomServices,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, mdnsCustomServicesAttrTypes, mdnsCustomServicesModel{
-		Address: types.StringValue(element.Address),
-		Name:    types.StringValue(element.Name),
+		Address: types.StringValue(util.OrZero(element.Address)),
+		Name:    types.StringValue(util.OrZero(element.Name)),
 	})
 }
 
@@ -106,7 +107,7 @@ func mdnsPredefinedServiceEncode(
 	var model mdnsPredefinedServicesModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingMdnsPredefinedServices{
-		Code: model.Code.ValueString(),
+		Code: new(model.Code.ValueString()),
 	}, diags
 }
 
@@ -114,7 +115,7 @@ func mdnsPredefinedServiceDecode(
 	ctx context.Context, element settings.SettingMdnsPredefinedServices,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, mdnsPredefinedServicesAttrTypes, mdnsPredefinedServicesModel{
-		Code: types.StringValue(element.Code),
+		Code: types.StringValue(util.OrZero(element.Code)),
 	})
 }
 

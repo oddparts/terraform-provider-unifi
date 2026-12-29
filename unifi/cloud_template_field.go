@@ -11,14 +11,14 @@ import (
 // struct shares, in the same order, so each converts to it directly. A
 // struct that gains or loses a member stops converting and fails the build.
 type cloudTemplateValues struct {
-	AllowOverrides  bool
-	ConfigID        string
-	Detached        bool
-	OrchestrationID string
+	AllowOverrides  *bool
+	ConfigID        *string
+	Detached        *bool
+	OrchestrationID *string
 	Order           *int64
-	OrganizationID  string
-	RevisionID      string
-	TemplateID      string
+	OrganizationID  *string
+	RevisionID      *string
+	TemplateID      *string
 }
 
 // cloudTemplateModel has the member list of every generated
@@ -41,9 +41,9 @@ type cloudTemplateModel struct {
 // ever encodes one. An empty string reads as null.
 func cloudTemplateModelOf(v cloudTemplateValues) cloudTemplateModel {
 	return cloudTemplateModel{
-		AllowOverrides:  types.BoolValue(v.AllowOverrides),
+		AllowOverrides:  types.BoolValue(util.OrZero(v.AllowOverrides)),
 		ConfigID:        util.StringValueOrNull(v.ConfigID),
-		Detached:        types.BoolValue(v.Detached),
+		Detached:        types.BoolValue(util.OrZero(v.Detached)),
 		OrchestrationID: util.StringValueOrNull(v.OrchestrationID),
 		Order:           types.Int64PointerValue(v.Order),
 		OrganizationID:  util.StringValueOrNull(v.OrganizationID),

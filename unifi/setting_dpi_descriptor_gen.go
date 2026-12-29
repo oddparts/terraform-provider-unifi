@@ -42,13 +42,13 @@ func settingDpiGenFields() []resourcekit.Field[settingDpiModel, settings.Dpi] {
 			resourcekit.BoolField[settingDpiModel, settings.Dpi]{
 				Wire:  "enabled",
 				Model: func(m *settingDpiModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.Dpi) *bool { return &s.Enabled },
+				SDK:   func(s *settings.Dpi) **bool { return &s.Enabled },
 			}, func(p *settings.DpiPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingDpiModel, settings.Dpi]{
 				Wire:  "fingerprintingEnabled",
 				Model: func(m *settingDpiModel) *types.Bool { return &m.FingerprintingEnabled },
-				SDK:   func(s *settings.Dpi) *bool { return &s.FingerprintingEnabled },
+				SDK:   func(s *settings.Dpi) **bool { return &s.FingerprintingEnabled },
 			}, func(p *settings.DpiPatch) *ui.Opt[bool] { return &p.FingerprintingEnabled }),
 	}
 }

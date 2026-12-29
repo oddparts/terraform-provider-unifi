@@ -34,14 +34,14 @@ func firewallGroupGenFields() []resourcekit.Field[firewallGroupKitModel, ui.Fire
 			resourcekit.StringField[firewallGroupKitModel, ui.FirewallGroup]{
 				Wire:  "group_type",
 				Model: func(m *firewallGroupKitModel) *types.String { return &m.Type },
-				SDK:   func(s *ui.FirewallGroup) *string { return &s.GroupType },
+				SDK:   func(s *ui.FirewallGroup) **string { return &s.GroupType },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.FirewallGroupPatch) *ui.Opt[string] { return &p.GroupType }),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallGroupKitModel, ui.FirewallGroup]{
 				Wire:  "name",
 				Model: func(m *firewallGroupKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.FirewallGroup) *string { return &s.Name },
+				SDK:   func(s *ui.FirewallGroup) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.FirewallGroupPatch) *ui.Opt[string] { return &p.Name }),
 	}

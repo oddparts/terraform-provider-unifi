@@ -593,12 +593,12 @@ func Test_trafficRouteSpec_ToModel(t *testing.T) {
 	t.Run("basic fields populated", func(t *testing.T) {
 		route := &unifi.TrafficRoute{
 			ID:                "route-123",
-			Description:       "my-route",
-			Enabled:           true,
-			KillSwitchEnabled: false,
-			NetworkID:         "net-abc",
-			MatchingTarget:    "INTERNET",
-			TargetDevices:     []unifi.TrafficRouteTargetDevices{{Type: "ALL_CLIENTS"}},
+			Description:       new("my-route"),
+			Enabled:           new(true),
+			KillSwitchEnabled: new(false),
+			NetworkID:         new("net-abc"),
+			MatchingTarget:    new("INTERNET"),
+			TargetDevices:     []unifi.TrafficRouteTargetDevices{{Type: new("ALL_CLIENTS")}},
 		}
 		var model trafficRouteKitModel
 		diags := trafficRouteKitSpec().ToModel(ctx, route, &model, "default")
@@ -622,13 +622,13 @@ func Test_trafficRouteSpec_ToModel(t *testing.T) {
 	t.Run("domain route sets destination", func(t *testing.T) {
 		route := &unifi.TrafficRoute{
 			ID:             "route-456",
-			Enabled:        true,
-			MatchingTarget: "DOMAIN",
+			Enabled:        new(true),
+			MatchingTarget: new("DOMAIN"),
 			Domains: []unifi.TrafficRouteDomains{
-				{Domain: "example.com"},
-				{Domain: "test.com"},
+				{Domain: new("example.com")},
+				{Domain: new("test.com")},
 			},
-			TargetDevices: []unifi.TrafficRouteTargetDevices{{Type: "ALL_CLIENTS"}},
+			TargetDevices: []unifi.TrafficRouteTargetDevices{{Type: new("ALL_CLIENTS")}},
 		}
 		var model trafficRouteKitModel
 		diags := trafficRouteKitSpec().ToModel(ctx, route, &model, "site1")

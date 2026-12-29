@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -41,33 +42,33 @@ func TestDoesTheControllerHoldAFirewallPolicySchedule(t *testing.T) {
 		schedule *ui.FirewallPolicySchedule
 	}{
 		{"EVERY_DAY with a time range", &ui.FirewallPolicySchedule{
-			Mode: "EVERY_DAY", TimeAllDay: boolPtrForTest(false),
-			TimeRangeStart: "09:00", TimeRangeEnd: "17:00",
+			Mode: new("EVERY_DAY"), TimeAllDay: boolPtrForTest(false),
+			TimeRangeStart: new("09:00"), TimeRangeEnd: new("17:00"),
 		}},
 		{"EVERY_WEEK on weekdays", &ui.FirewallPolicySchedule{
-			Mode: "EVERY_WEEK", TimeAllDay: boolPtrForTest(true),
+			Mode: new("EVERY_WEEK"), TimeAllDay: boolPtrForTest(true),
 			RepeatOnDays: []string{"mon", "tue", "wed", "thu", "fri"},
 		}},
 		{"ONE_TIME_ONLY on a date", &ui.FirewallPolicySchedule{
-			Mode: "ONE_TIME_ONLY", TimeAllDay: boolPtrForTest(false),
-			Date: "2030-01-01", TimeRangeStart: "09:00", TimeRangeEnd: "17:00",
+			Mode: new("ONE_TIME_ONLY"), TimeAllDay: boolPtrForTest(false),
+			Date: new("2030-01-01"), TimeRangeStart: new("09:00"), TimeRangeEnd: new("17:00"),
 		}},
 	}
 
 	held := 0
 	for index, candidate := range candidates {
 		policy := &ui.FirewallPolicy{
-			Name:             fmt.Sprintf("tfacc-schedule-probe-%d", index),
-			Action:           "ALLOW",
-			Enabled:          true,
-			Protocol:         "all",
-			Version:          "IPV4",
+			Name:             new(fmt.Sprintf("tfacc-schedule-probe-%d", index)),
+			Action:           new("ALLOW"),
+			Enabled:          new(true),
+			Protocol:         new("all"),
+			Version:          new("IPV4"),
 			ConnectionStates: []string{},
 			Source: &ui.FirewallPolicySource{
-				ZoneID: zone, MatchingTarget: "ANY", PortMatchingType: "ANY",
+				ZoneID: new(zone), MatchingTarget: new("ANY"), PortMatchingType: new("ANY"),
 			},
 			Destination: &ui.FirewallPolicyDestination{
-				ZoneID: zone, MatchingTarget: "ANY", PortMatchingType: "ANY",
+				ZoneID: new(zone), MatchingTarget: new("ANY"), PortMatchingType: new("ANY"),
 			},
 			Schedule: candidate.schedule,
 		}
@@ -91,15 +92,15 @@ func TestDoesTheControllerHoldAFirewallPolicySchedule(t *testing.T) {
 		switch {
 		case back.Schedule == nil:
 			t.Logf("  DROPPED  %s: the controller returns no schedule at all", candidate.label)
-		case back.Schedule.Mode == candidate.schedule.Mode:
+		case util.OrZero(back.Schedule.Mode) == util.OrZero(candidate.schedule.Mode):
 			held++
 			t.Logf("  HELD     %s: mode=%q all_day=%v range=%q-%q days=%v",
-				candidate.label, back.Schedule.Mode, back.Schedule.TimeAllDay,
-				back.Schedule.TimeRangeStart, back.Schedule.TimeRangeEnd,
+				candidate.label, util.OrZero(back.Schedule.Mode), back.Schedule.TimeAllDay,
+				util.OrZero(back.Schedule.TimeRangeStart), util.OrZero(back.Schedule.TimeRangeEnd),
 				back.Schedule.RepeatOnDays)
 		default:
 			t.Logf("  RESET    %s: asked for mode=%q, the controller stored %q",
-				candidate.label, candidate.schedule.Mode, back.Schedule.Mode)
+				candidate.label, util.OrZero(candidate.schedule.Mode), util.OrZero(back.Schedule.Mode))
 		}
 	}
 
@@ -129,7 +130,7 @@ func TestAnUnrelatedApplyResetsAFirewallPolicySchedule(t *testing.T) {
 			t.Fatal(err)
 		}
 		for i := range policies {
-			if policies[i].Name == "tfacc-schedule-victim" {
+			if util.OrZero(policies[i].Name) == "tfacc-schedule-victim" {
 				policyID = policies[i].ID
 				break
 			}
@@ -142,8 +143,8 @@ func TestAnUnrelatedApplyResetsAFirewallPolicySchedule(t *testing.T) {
 			t.Fatal(err)
 		}
 		wanted = &ui.FirewallPolicySchedule{
-			Mode: "EVERY_DAY", TimeAllDay: boolPtrForTest(false),
-			TimeRangeStart: "09:00", TimeRangeEnd: "17:00",
+			Mode: new("EVERY_DAY"), TimeAllDay: boolPtrForTest(false),
+			TimeRangeStart: new("09:00"), TimeRangeEnd: new("17:00"),
 		}
 		target.Schedule = wanted
 		if _, err := client.UpdateFirewallPolicy(ctx, site, target); err != nil {
@@ -153,12 +154,12 @@ func TestAnUnrelatedApplyResetsAFirewallPolicySchedule(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if back.Schedule == nil || back.Schedule.Mode != "EVERY_DAY" {
+		if back.Schedule == nil || util.OrZero(back.Schedule.Mode) != "EVERY_DAY" {
 			t.Skip("the controller did not store the schedule, so there is nothing " +
 				"for the apply to destroy")
 		}
 		t.Logf("POSITIVE CONTROL: controller holds schedule mode=%q %s-%s",
-			back.Schedule.Mode, back.Schedule.TimeRangeStart, back.Schedule.TimeRangeEnd)
+			util.OrZero(back.Schedule.Mode), util.OrZero(back.Schedule.TimeRangeStart), util.OrZero(back.Schedule.TimeRangeEnd))
 	}
 
 	check := func(*terraform.State) error {
@@ -171,8 +172,8 @@ func TestAnUnrelatedApplyResetsAFirewallPolicySchedule(t *testing.T) {
 			return fmt.Errorf("the policy now carries no schedule at all")
 		}
 		t.Logf("after the apply: schedule mode=%q range=%q-%q",
-			back.Schedule.Mode, back.Schedule.TimeRangeStart, back.Schedule.TimeRangeEnd)
-		if back.Schedule.Mode != "EVERY_DAY" {
+			util.OrZero(back.Schedule.Mode), util.OrZero(back.Schedule.TimeRangeStart), util.OrZero(back.Schedule.TimeRangeEnd))
+		if util.OrZero(back.Schedule.Mode) != "EVERY_DAY" {
 			return fmt.Errorf(
 				"THIS FIREWALL RULE NOW RUNS AROUND THE CLOCK.\n"+
 					"    Before the apply it ran %s-%s every day. Its mode is now %q.\n"+
@@ -187,7 +188,7 @@ func TestAnUnrelatedApplyResetsAFirewallPolicySchedule(t *testing.T) {
 					"    A MASK DOES NOT FIX IT: the controller rejects an absent schedule\n"+
 					"    exactly as it rejects a null one, so the key has to be on every\n"+
 					"    write and the update has to carry the controller's own value.",
-				wanted.TimeRangeStart, wanted.TimeRangeEnd, back.Schedule.Mode)
+				util.OrZero(wanted.TimeRangeStart), util.OrZero(wanted.TimeRangeEnd), util.OrZero(back.Schedule.Mode))
 		}
 		return nil
 	}
@@ -245,17 +246,17 @@ func TestCanAFirewallPolicyBeCreatedWithoutASchedule(t *testing.T) {
 	}
 
 	created, err := client.CreateFirewallPolicy(ctx, site, &ui.FirewallPolicy{
-		Name:             "tfacc-no-schedule-probe",
-		Action:           "ALLOW",
-		Enabled:          true,
-		Protocol:         "all",
-		Version:          "IPV4",
+		Name:             new("tfacc-no-schedule-probe"),
+		Action:           new("ALLOW"),
+		Enabled:          new(true),
+		Protocol:         new("all"),
+		Version:          new("IPV4"),
 		ConnectionStates: []string{},
 		Source: &ui.FirewallPolicySource{
-			ZoneID: zones[0].ID, MatchingTarget: "ANY", PortMatchingType: "ANY",
+			ZoneID: new(zones[0].ID), MatchingTarget: new("ANY"), PortMatchingType: new("ANY"),
 		},
 		Destination: &ui.FirewallPolicyDestination{
-			ZoneID: zones[0].ID, MatchingTarget: "ANY", PortMatchingType: "ANY",
+			ZoneID: new(zones[0].ID), MatchingTarget: new("ANY"), PortMatchingType: new("ANY"),
 		},
 		// Schedule deliberately nil: omitempty makes the key absent.
 	})
@@ -280,5 +281,5 @@ func TestCanAFirewallPolicyBeCreatedWithoutASchedule(t *testing.T) {
 		return
 	}
 	t.Logf("the controller accepts a policy with no schedule and defaults it to mode=%q",
-		back.Schedule.Mode)
+		util.OrZero(back.Schedule.Mode))
 }

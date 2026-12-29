@@ -455,10 +455,10 @@ func Test_staticRouteFrameworkResource_modelToRouting(t *testing.T) {
 			name:      "nexthop-route sends the hop and not the interface",
 			routeType: "nexthop-route",
 			want: &unifi.Routing{
-				Type: "static-route", Name: "route1",
-				StaticRouteNetwork: "192.168.0.0/24", StaticRouteType: "nexthop-route",
-				StaticRouteDistance: &dist, StaticRouteNexthop: "192.168.1.1",
-				Enabled: true, GatewayType: "default",
+				Type: new("static-route"), Name: new("route1"),
+				StaticRouteNetwork: new("192.168.0.0/24"), StaticRouteType: new("nexthop-route"),
+				StaticRouteDistance: &dist, StaticRouteNexthop: new("192.168.1.1"),
+				Enabled: new(true), GatewayType: new("default"),
 			},
 		},
 		{
@@ -467,20 +467,20 @@ func Test_staticRouteFrameworkResource_modelToRouting(t *testing.T) {
 			name:      "interface-route sends the interface and not the hop",
 			routeType: "interface-route",
 			want: &unifi.Routing{
-				Type: "static-route", Name: "route1",
-				StaticRouteNetwork: "192.168.0.0/24", StaticRouteType: "interface-route",
-				StaticRouteDistance: &dist, StaticRouteInterface: "eth0",
-				Enabled: true, GatewayType: "default",
+				Type: new("static-route"), Name: new("route1"),
+				StaticRouteNetwork: new("192.168.0.0/24"), StaticRouteType: new("interface-route"),
+				StaticRouteDistance: &dist, StaticRouteInterface: new("eth0"),
+				Enabled: new(true), GatewayType: new("default"),
 			},
 		},
 		{
 			name:      "blackhole sends neither",
 			routeType: "blackhole",
 			want: &unifi.Routing{
-				Type: "static-route", Name: "route1",
-				StaticRouteNetwork: "192.168.0.0/24", StaticRouteType: "blackhole",
+				Type: new("static-route"), Name: new("route1"),
+				StaticRouteNetwork: new("192.168.0.0/24"), StaticRouteType: new("blackhole"),
 				StaticRouteDistance: &dist,
-				Enabled:             true, GatewayType: "default",
+				Enabled:             new(true), GatewayType: new("default"),
 			},
 		},
 	} {
@@ -538,13 +538,13 @@ func Test_staticRouteFrameworkResource_routingToModel(t *testing.T) {
 	dist := int64(1)
 	routing := &unifi.Routing{
 		ID:                  "abc123",
-		Name:                "route1",
-		StaticRouteNetwork:  "192.168.0.0/24",
-		StaticRouteType:     "nexthop-route",
+		Name:                new("route1"),
+		StaticRouteNetwork:  new("192.168.0.0/24"),
+		StaticRouteType:     new("nexthop-route"),
 		StaticRouteDistance: &dist,
-		StaticRouteNexthop:  "192.168.1.1",
-		Enabled:             true,
-		GatewayType:         "default",
+		StaticRouteNexthop:  new("192.168.1.1"),
+		Enabled:             new(true),
+		GatewayType:         new("default"),
 	}
 	model := &staticRouteKitModel{}
 	if diags := staticRouteKitSpec().ToModel(context.Background(), routing, model, "default"); diags.HasError() {
@@ -569,7 +569,7 @@ func Test_staticRouteFrameworkResource_gatewayTypeDefaultsOnAnEmptyRead(t *testi
 		{"upstream", "upstream"},
 	} {
 		model := &staticRouteKitModel{}
-		routing := &unifi.Routing{GatewayType: testCase.reported}
+		routing := &unifi.Routing{GatewayType: new(testCase.reported)}
 		if diags := staticRouteKitSpec().ToModel(context.Background(), routing, model, "default"); diags.HasError() {
 			t.Fatalf("ToModel: %v", diags)
 		}

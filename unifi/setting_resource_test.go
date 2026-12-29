@@ -16,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -73,7 +74,7 @@ func TestAccSettingResource_mgmtMaskedWriteLeavesSiblingsAlone(t *testing.T) {
 		if err != nil {
 			t.Fatalf("reading mgmt out of band: %v", err)
 		}
-		mgmt.LedEnabled = ledOutOfBand
+		mgmt.LedEnabled = new(ledOutOfBand)
 		if err := client.UpdateSetting(ctx, site, mgmt); err != nil {
 			t.Fatalf("setting led_enabled out of band: %v", err)
 		}
@@ -81,13 +82,13 @@ func TestAccSettingResource_mgmtMaskedWriteLeavesSiblingsAlone(t *testing.T) {
 		if err != nil {
 			t.Fatalf("reading mgmt back out of band: %v", err)
 		}
-		if back.LedEnabled != ledOutOfBand {
+		if util.OrZero(back.LedEnabled) != ledOutOfBand {
 			t.Fatalf("the controller did not store led_enabled=%v (got %v), so there is "+
 				"nothing for the next apply to clobber and this test would pass vacuously",
-				ledOutOfBand, back.LedEnabled)
+				ledOutOfBand, util.OrZero(back.LedEnabled))
 		}
 		t.Logf("POSITIVE CONTROL: controller holds led_enabled=%v before the apply "+
-			"that changes a different mgmt attribute", back.LedEnabled)
+			"that changes a different mgmt attribute", util.OrZero(back.LedEnabled))
 	}
 
 	checkLedSurvived := func(*terraform.State) error {
@@ -96,13 +97,13 @@ func TestAccSettingResource_mgmtMaskedWriteLeavesSiblingsAlone(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if mgmt.LedEnabled != ledOutOfBand {
+		if util.OrZero(mgmt.LedEnabled) != ledOutOfBand {
 			return fmt.Errorf(
 				"led_enabled = %v after an apply that only changed auto_upgrade; the "+
 					"masked write named auto_upgrade alone and must not have touched this",
-				mgmt.LedEnabled)
+				util.OrZero(mgmt.LedEnabled))
 		}
-		t.Logf("led_enabled survived the masked write as %v", mgmt.LedEnabled)
+		t.Logf("led_enabled survived the masked write as %v", util.OrZero(mgmt.LedEnabled))
 		return nil
 	}
 

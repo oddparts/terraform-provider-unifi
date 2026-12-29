@@ -40,7 +40,7 @@ func settingLocaleGenFields() []resourcekit.Field[settingLocaleModel, settings.L
 			resourcekit.StringField[settingLocaleModel, settings.Locale]{
 				Wire:  "timezone",
 				Model: func(m *settingLocaleModel) *types.String { return &m.Timezone },
-				SDK:   func(s *settings.Locale) *string { return &s.Timezone },
+				SDK:   func(s *settings.Locale) **string { return &s.Timezone },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.LocalePatch) *ui.Opt[string] { return &p.Timezone }),
 	}

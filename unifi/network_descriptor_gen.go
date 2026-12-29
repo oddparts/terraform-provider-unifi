@@ -61,7 +61,7 @@ func networkGenFields() []resourcekit.Field[networkKitModel, ui.Network] {
 		resourcekit.BoolField[networkKitModel, ui.Network]{
 			Wire:  "auto_scale_enabled",
 			Model: func(m *networkKitModel) *types.Bool { return &m.AutoScale },
-			SDK:   func(s *ui.Network) *bool { return &s.AutoScaleEnabled },
+			SDK:   func(s *ui.Network) **bool { return &s.AutoScaleEnabled },
 		},
 		resourcekit.StringLikePtrField[networkKitModel, ui.Network, types.String]{
 			Wire:  "domain_name",
@@ -69,7 +69,7 @@ func networkGenFields() []resourcekit.Field[networkKitModel, ui.Network] {
 			SDK:   func(s *ui.Network) **string { return &s.DomainName },
 			New:   func(v basetypes.StringValue) types.String { return v },
 		},
-		resourcekit.BoolField[networkKitModel, ui.Network]{
+		resourcekit.BoolValueField[networkKitModel, ui.Network]{
 			Wire:  "enabled",
 			Model: func(m *networkKitModel) *types.Bool { return &m.Enabled },
 			SDK:   func(s *ui.Network) *bool { return &s.Enabled },
@@ -89,12 +89,7 @@ func networkGenFields() []resourcekit.Field[networkKitModel, ui.Network] {
 		resourcekit.BoolField[networkKitModel, ui.Network]{
 			Wire:  "igmp_snooping",
 			Model: func(m *networkKitModel) *types.Bool { return &m.IGMPSnooping },
-			SDK:   func(s *ui.Network) *bool { return &s.IGMPSnooping },
-		},
-		resourcekit.BoolField[networkKitModel, ui.Network]{
-			Wire:  "internet_access_enabled",
-			Model: func(m *networkKitModel) *types.Bool { return &m.InternetAccess },
-			SDK:   func(s *ui.Network) *bool { return &s.InternetAccessEnabled },
+			SDK:   func(s *ui.Network) **bool { return &s.IGMPSnooping },
 		},
 		resourcekit.StringListField[networkKitModel, ui.Network]{
 			Wire:  "ip_aliases",
@@ -123,19 +118,13 @@ func networkGenFields() []resourcekit.Field[networkKitModel, ui.Network] {
 		resourcekit.BoolField[networkKitModel, ui.Network]{
 			Wire:  "ipv6_pd_auto_prefixid_enabled",
 			Model: func(m *networkKitModel) *types.Bool { return &m.IPv6PDAutoPrefixidEnabled },
-			SDK:   func(s *ui.Network) *bool { return &s.IPV6PDAutoPrefixidEnabled },
+			SDK:   func(s *ui.Network) **bool { return &s.IPV6PDAutoPrefixidEnabled },
 		},
 		resourcekit.StringLikePtrField[networkKitModel, ui.Network, types.String]{
 			Wire:  "ipv6_pd_interface",
 			Model: func(m *networkKitModel) *types.String { return &m.IPv6PDInterface },
 			SDK:   func(s *ui.Network) **string { return &s.IPV6PDInterface },
 			New:   func(v basetypes.StringValue) types.String { return v },
-		},
-		resourcekit.StringField[networkKitModel, ui.Network]{
-			Wire:  "ipv6_pd_prefixid",
-			Model: func(m *networkKitModel) *types.String { return &m.IPv6PDPrefixid },
-			SDK:   func(s *ui.Network) *string { return &s.IPV6PDPrefixid },
-			Elide: resourcekit.KeepZero,
 		},
 		resourcekit.StringLikePtrField[networkKitModel, ui.Network, types.String]{
 			Wire:  "ipv6_pd_start",
@@ -152,7 +141,7 @@ func networkGenFields() []resourcekit.Field[networkKitModel, ui.Network] {
 		resourcekit.BoolField[networkKitModel, ui.Network]{
 			Wire:  "ipv6_ra_enabled",
 			Model: func(m *networkKitModel) *types.Bool { return &m.IPv6RA },
-			SDK:   func(s *ui.Network) *bool { return &s.IPV6RaEnabled },
+			SDK:   func(s *ui.Network) **bool { return &s.IPV6RaEnabled },
 		},
 		resourcekit.StringLikePtrField[networkKitModel, ui.Network, types.String]{
 			Wire:  "ipv6_ra_priority",
@@ -169,7 +158,7 @@ func networkGenFields() []resourcekit.Field[networkKitModel, ui.Network] {
 		resourcekit.BoolField[networkKitModel, ui.Network]{
 			Wire:  "lte_lan_enabled",
 			Model: func(m *networkKitModel) *types.Bool { return &m.LteLAN },
-			SDK:   func(s *ui.Network) *bool { return &s.LteLanEnabled },
+			SDK:   func(s *ui.Network) **bool { return &s.LteLanEnabled },
 		},
 		resourcekit.StringLikePtrField[networkKitModel, ui.Network, types.String]{
 			Wire:  "name",
@@ -180,7 +169,7 @@ func networkGenFields() []resourcekit.Field[networkKitModel, ui.Network] {
 		resourcekit.BoolField[networkKitModel, ui.Network]{
 			Wire:  "network_isolation_enabled",
 			Model: func(m *networkKitModel) *types.Bool { return &m.NetworkIsolation },
-			SDK:   func(s *ui.Network) *bool { return &s.NetworkIsolationEnabled },
+			SDK:   func(s *ui.Network) **bool { return &s.NetworkIsolationEnabled },
 		},
 		resourcekit.StringLikePtrField[networkKitModel, ui.Network, types.String]{
 			Wire:  "setting_preference",

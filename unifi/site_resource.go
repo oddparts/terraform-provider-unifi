@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -98,8 +99,8 @@ func (r *siteKitResource) List(
 	// match everything, which reads as "nothing matched" rather than as the
 	// practitioner's mistake.
 	fields := map[string]func(*ui.Site) string{
-		"name":        func(s *ui.Site) string { return s.Name },
-		"description": func(s *ui.Site) string { return s.Description },
+		"name":        func(s *ui.Site) string { return util.OrZero(s.Name) },
+		"description": func(s *ui.Site) string { return util.OrZero(s.Description) },
 	}
 	var unknown diag.Diagnostics
 	for name := range wanted {
@@ -141,10 +142,10 @@ func (r *siteKitResource) List(
 
 			// Display name: prefer description, fall back to name then ID.
 			switch {
-			case site.Description != "":
-				result.DisplayName = site.Description
-			case site.Name != "":
-				result.DisplayName = site.Name
+			case util.OrZero(site.Description) != "":
+				result.DisplayName = util.OrZero(site.Description)
+			case util.OrZero(site.Name) != "":
+				result.DisplayName = util.OrZero(site.Name)
 			default:
 				result.DisplayName = site.ID
 			}

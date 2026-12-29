@@ -224,11 +224,6 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 						"by %s. Either this entry is paired with another field, or the SDK "+
 						"renamed it", wire, f.SDK, desc.SDKType, wire, member.GoName)
 				}
-				if member.Pointer != kindCarriesAPointer(f.Kind) {
-					t.Errorf("%s: the SDK field is pointer=%v and the descriptor uses %s; a "+
-						"pointer distinguishes absent from zero and the two must agree",
-						wire, member.Pointer, f.Kind)
-				}
 				if tag, ok := desc.ModelTags[f.Model]; !ok {
 					t.Errorf("%s: the entry names model field %s, which the model struct does "+
 						"not declare", wire, f.Model)
@@ -242,9 +237,7 @@ func TestEveryDescriptorAgreesWithItsSources(t *testing.T) {
 }
 
 // derivableKind is the field kind the mapping alone implies, or "" where the
-// mapping cannot say. It always returns the non-pointer kind: pointer-ness is
-// a property of the SDK struct, not the mapping, so Int64Field and
-// Int64PtrField are treated as agreeing here.
+// mapping cannot say.
 func derivableKind(f mappingField) string {
 	switch {
 	case f.StructuralType == "int64" && f.TerraformType == "string":
@@ -260,21 +253,22 @@ func derivableKind(f mappingField) string {
 	case f.StructuralType == "bool" && f.TerraformType == "bool":
 		return "BoolField"
 	case f.StructuralType == "int64" && f.TerraformType == "int64":
-		return "Int64Field"
+		return "Int64PtrField"
 	}
 	return ""
 }
 
 // kindAgrees compares the kinds the mapping can actually distinguish. Two
 // distinctions are dropped because the mapping itself can't make them:
-// pointer-ness (checked separately against the SDK field) and StringLikeField
-// vs. a plain string (the mapping records both as string -> string).
+// whether an unreported value reads as null, and StringLikeField vs. a plain
+// string (the mapping records both as string -> string).
 func kindAgrees(got, want string) bool {
-	base := strings.Replace(strings.Replace(got, "Like", "", 1), "Ptr", "", 1)
+	plain := strings.NewReplacer("Like", "", "Ptr", "", "Value", "").Replace
+	base := plain(got)
 	if base == "SecretField" {
 		return want == "StringField"
 	}
-	return base == want
+	return base == plain(want)
 }
 
 // TestDescriptorDerivabilityIsReported asserts nothing about the numbers on
@@ -292,7 +286,7 @@ func TestDescriptorDerivabilityIsReported(t *testing.T) {
 		t.Fatalf("resolving %s: %v", goUnifiPackage, err)
 	}
 
-	var total, wireOK, kindOK, pointerNeedsSDK, identNeedsSDK int
+	var total, wireOK, kindOK, identNeedsSDK int
 	var needsSDK []string
 
 	for _, name := range sortedDescriptorNames(descriptors) {
@@ -317,11 +311,6 @@ func TestDescriptorDerivabilityIsReported(t *testing.T) {
 				if !ok {
 					continue
 				}
-				if member.Pointer {
-					pointerNeedsSDK++
-					needsSDK = append(needsSDK, fmt.Sprintf(
-						"%s.%s is *T in the SDK and %s in the mapping", name, wire, want.StructuralType))
-				}
 				// Strip both separators before comparing: wire names use
 				// underscores and, for static_route, hyphens too (e.g.
 				// "static-route_distance" is StaticRouteDistance in Go).
@@ -338,8 +327,7 @@ func TestDescriptorDerivabilityIsReported(t *testing.T) {
 	sort.Strings(needsSDK)
 	t.Logf("%d descriptor(s), %d field(s)", len(descriptors), total)
 	t.Logf("  wire name from structural_name       %d/%d", wireOK, total)
-	t.Logf("  field kind from the type pair        %d/%d  (pointer-ness excluded)", kindOK, total)
-	t.Logf("  pointer-ness the mapping cannot say  %d/%d", pointerNeedsSDK, total)
+	t.Logf("  field kind from the type pair        %d/%d", kindOK, total)
 	t.Logf("  Go identifier not a case-fold of the wire  %d/%d", identNeedsSDK, total)
 	if len(needsSDK) > 0 {
 		t.Logf("  facts only the SDK struct carries:\n    %s", strings.Join(needsSDK, "\n    "))
@@ -933,19 +921,6 @@ func qualifiedExprName(e ast.Expr) string {
 		return qualifiedExprName(t.X)
 	}
 	return ""
-}
-
-// kindCarriesAPointer reports whether a field kind's SDK accessor addresses a
-// pointer, which is what decides whether it can express "absent" as distinct
-// from "the zero value". ObjectField is a special case: its accessor is
-// func(*S) **E, pointer-carrying by construction despite the name having no
-// "Ptr" in it. ObjectListField needs no such case: its accessor is
-// func(*S) *[]E over a slice member, so the JSON member isn't a pointer.
-func kindCarriesAPointer(kind string) bool {
-	if kind == "ObjectField" {
-		return true
-	}
-	return strings.Contains(kind, "Ptr")
 }
 
 // claimedStructuralNames is every SDK attribute a claim in the surface's

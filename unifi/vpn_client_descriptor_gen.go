@@ -31,7 +31,7 @@ type vpnClientKitModel struct {
 func vpnClientGenFields() []resourcekit.Field[vpnClientKitModel, ui.Network] {
 	return []resourcekit.Field[vpnClientKitModel, ui.Network]{
 		resourcekit.Patched(
-			resourcekit.BoolField[vpnClientKitModel, ui.Network]{
+			resourcekit.BoolValueField[vpnClientKitModel, ui.Network]{
 				Wire:  "enabled",
 				Model: func(m *vpnClientKitModel) *types.Bool { return &m.Enabled },
 				SDK:   func(s *ui.Network) *bool { return &s.Enabled },
@@ -54,13 +54,13 @@ func vpnClientGenFields() []resourcekit.Field[vpnClientKitModel, ui.Network] {
 			resourcekit.BoolField[vpnClientKitModel, ui.Network]{
 				Wire:  "vpn_client_default_route",
 				Model: func(m *vpnClientKitModel) *types.Bool { return &m.DefaultRoute },
-				SDK:   func(s *ui.Network) *bool { return &s.VPNClientDefaultRoute },
+				SDK:   func(s *ui.Network) **bool { return &s.VPNClientDefaultRoute },
 			}, func(p *ui.VPNClientPatch) *ui.Opt[bool] { return &p.VPNClientDefaultRoute }),
 		resourcekit.Patched(
 			resourcekit.BoolField[vpnClientKitModel, ui.Network]{
 				Wire:  "vpn_client_pull_dns",
 				Model: func(m *vpnClientKitModel) *types.Bool { return &m.PullDNS },
-				SDK:   func(s *ui.Network) *bool { return &s.VPNClientPullDNS },
+				SDK:   func(s *ui.Network) **bool { return &s.VPNClientPullDNS },
 			}, func(p *ui.VPNClientPatch) *ui.Opt[bool] { return &p.VPNClientPullDNS }),
 		resourcekit.ReadOnly[vpnClientKitModel, ui.Network](
 			resourcekit.StringLikePtrField[vpnClientKitModel, ui.Network, types.String]{
@@ -75,6 +75,6 @@ func vpnClientGenFields() []resourcekit.Field[vpnClientKitModel, ui.Network] {
 // vpnClientBranch sets the discriminator values every unifi_vpn_client object carries,
 // from its policy's branch.
 func vpnClientBranch(s *ui.Network) {
-	s.Purpose = "vpn-client"
+	s.Purpose = new("vpn-client")
 	s.VPNType = new("wireguard-client")
 }

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -52,15 +53,15 @@ func TestDHCPOptionBackendDecodesANumericCode(t *testing.T) {
 			if err != nil {
 				t.Fatalf("create: %v", err)
 			}
-			if created.Code != "100" {
-				t.Errorf("created code %q, want 100", created.Code)
+			if util.OrZero(created.Code) != "100" {
+				t.Errorf("created code %q, want 100", util.OrZero(created.Code))
 			}
 			read, err := backend.Read(context.Background(), "default", "opt-1")
 			if err != nil {
 				t.Fatalf("read: %v", err)
 			}
-			if read.Code != "100" {
-				t.Errorf("read code %q, want 100", read.Code)
+			if util.OrZero(read.Code) != "100" {
+				t.Errorf("read code %q, want 100", util.OrZero(read.Code))
 			}
 		})
 	}

@@ -89,14 +89,14 @@ func TestPowerSupervisorModelRoundTrip(t *testing.T) {
 	}
 
 	api := powerSupervisorTestToSDK(t, &model)
-	if api.ClientMAC != "94:2a:6f:d6:ce:fd" {
-		t.Errorf("ClientMAC = %q, want the device MAC", api.ClientMAC)
+	if util.OrZero(api.ClientMAC) != "94:2a:6f:d6:ce:fd" {
+		t.Errorf("ClientMAC = %q, want the device MAC", util.OrZero(api.ClientMAC))
 	}
-	if !api.Enabled {
+	if !util.OrZero(api.Enabled) {
 		t.Errorf("Enabled = false, want true")
 	}
-	if api.Settings.HeartbeatInterval != 30 || api.Settings.SilenceThreshold != 600 ||
-		api.Settings.PowerOffDuration != 90 {
+	if util.OrZero(api.Settings.HeartbeatInterval) != 30 || util.OrZero(api.Settings.SilenceThreshold) != 600 ||
+		util.OrZero(api.Settings.PowerOffDuration) != 90 {
 		t.Errorf("settings not mapped: %+v", api.Settings)
 	}
 	if api.PowerSources != nil {
@@ -106,18 +106,18 @@ func TestPowerSupervisorModelRoundTrip(t *testing.T) {
 	// Simulate the controller's resting response and read it back.
 	resp := &unifi.PowerSupervisor{
 		ID:                  "000000000000000000000001",
-		ClientMAC:           "94:2a:6f:d6:ce:fd",
-		Enabled:             true,
-		ConsecutiveFailures: 2,
+		ClientMAC:           new("94:2a:6f:d6:ce:fd"),
+		Enabled:             new(true),
+		ConsecutiveFailures: new(int(2)),
 		Settings: unifi.PowerSupervisorSettings{
-			HeartbeatInterval: 30, SilenceThreshold: 600, PowerOffDuration: 90,
+			HeartbeatInterval: new(int(30)), SilenceThreshold: new(int(600)), PowerOffDuration: new(int(90)),
 		},
 		PowerSources: []unifi.PowerSupervisorSource{
 			{
-				ClientPsuIndex:   1,
-				PowerSourceIndex: 4,
-				PowerSourceMAC:   "f4:e2:c6:ad:4f:82",
-				PowerSourceType:  "poe_port",
+				ClientPsuIndex:   new(int(1)),
+				PowerSourceIndex: new(int(4)),
+				PowerSourceMAC:   new("f4:e2:c6:ad:4f:82"),
+				PowerSourceType:  new("poe_port"),
 			},
 		},
 	}
@@ -227,20 +227,20 @@ func Test_powerSupervisorDescriptor_toSDK(t *testing.T) {
 			PowerOffDuration:  util.DurationValue(120, time.Second),
 		}
 		got := powerSupervisorTestToSDK(t, &model)
-		if got.ClientMAC != "aa:bb:cc:dd:ee:ff" {
-			t.Errorf("ClientMAC = %q, want aa:bb:cc:dd:ee:ff", got.ClientMAC)
+		if util.OrZero(got.ClientMAC) != "aa:bb:cc:dd:ee:ff" {
+			t.Errorf("ClientMAC = %q, want aa:bb:cc:dd:ee:ff", util.OrZero(got.ClientMAC))
 		}
-		if !got.Enabled {
+		if !util.OrZero(got.Enabled) {
 			t.Error("Enabled should be true")
 		}
-		if got.Settings.HeartbeatInterval != 60 {
-			t.Errorf("HeartbeatInterval = %d, want 60", got.Settings.HeartbeatInterval)
+		if util.OrZero(got.Settings.HeartbeatInterval) != 60 {
+			t.Errorf("HeartbeatInterval = %d, want 60", util.OrZero(got.Settings.HeartbeatInterval))
 		}
-		if got.Settings.SilenceThreshold != 300 {
-			t.Errorf("SilenceThreshold = %d, want 300", got.Settings.SilenceThreshold)
+		if util.OrZero(got.Settings.SilenceThreshold) != 300 {
+			t.Errorf("SilenceThreshold = %d, want 300", util.OrZero(got.Settings.SilenceThreshold))
 		}
-		if got.Settings.PowerOffDuration != 120 {
-			t.Errorf("PowerOffDuration = %d, want 120", got.Settings.PowerOffDuration)
+		if util.OrZero(got.Settings.PowerOffDuration) != 120 {
+			t.Errorf("PowerOffDuration = %d, want 120", util.OrZero(got.Settings.PowerOffDuration))
 		}
 	})
 
@@ -253,11 +253,11 @@ func Test_powerSupervisorDescriptor_toSDK(t *testing.T) {
 			PowerOffDuration:  util.DurationValue(60, time.Second),
 		}
 		got := powerSupervisorTestToSDK(t, &model)
-		if got.Enabled {
+		if util.OrZero(got.Enabled) {
 			t.Error("Enabled should be false")
 		}
-		if got.ClientMAC != "11:22:33:44:55:66" {
-			t.Errorf("ClientMAC = %q", got.ClientMAC)
+		if util.OrZero(got.ClientMAC) != "11:22:33:44:55:66" {
+			t.Errorf("ClientMAC = %q", util.OrZero(got.ClientMAC))
 		}
 	})
 }
@@ -266,20 +266,20 @@ func Test_powerSupervisorDescriptor_toModel(t *testing.T) {
 	t.Run("populates all fields", func(t *testing.T) {
 		supervisor := &unifi.PowerSupervisor{
 			ID:                  "sup-123",
-			ClientMAC:           "aa:bb:cc:dd:ee:ff",
-			Enabled:             true,
-			ConsecutiveFailures: 3,
+			ClientMAC:           new("aa:bb:cc:dd:ee:ff"),
+			Enabled:             new(true),
+			ConsecutiveFailures: new(int(3)),
 			Settings: unifi.PowerSupervisorSettings{
-				HeartbeatInterval: 60,
-				SilenceThreshold:  900,
-				PowerOffDuration:  120,
+				HeartbeatInterval: new(int(60)),
+				SilenceThreshold:  new(int(900)),
+				PowerOffDuration:  new(int(120)),
 			},
 			PowerSources: []unifi.PowerSupervisorSource{
 				{
-					ClientPsuIndex:   0,
-					PowerSourceIndex: 2,
-					PowerSourceMAC:   "de:ad:be:ef:00:01",
-					PowerSourceType:  "poe_port",
+					ClientPsuIndex:   new(int(0)),
+					PowerSourceIndex: new(int(2)),
+					PowerSourceMAC:   new("de:ad:be:ef:00:01"),
+					PowerSourceType:  new("poe_port"),
 				},
 			},
 		}
@@ -310,8 +310,8 @@ func Test_powerSupervisorDescriptor_toModel(t *testing.T) {
 	t.Run("empty power sources", func(t *testing.T) {
 		supervisor := &unifi.PowerSupervisor{
 			ID:           "sup-456",
-			ClientMAC:    "11:22:33:44:55:66",
-			Enabled:      false,
+			ClientMAC:    new("11:22:33:44:55:66"),
+			Enabled:      new(false),
 			PowerSources: []unifi.PowerSupervisorSource{},
 		}
 		model := powerSupervisorTestToModel(t, supervisor, "default")

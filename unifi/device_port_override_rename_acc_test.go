@@ -36,8 +36,8 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 
 	// Made outside Terraform so they can outlive the ports that use them.
 	network, err := client.CreateNetwork(ctx, site, &unifi.Network{
-		Name: util.Ptr("tfacc-po-native"), Purpose: unifi.PurposeVLANOnly,
-		VLAN: ptrInt64(3907), VLANEnabled: true,
+		Name: util.Ptr("tfacc-po-native"), Purpose: new(unifi.PurposeVLANOnly),
+		VLAN: ptrInt64(3907), VLANEnabled: new(true),
 	})
 	if err != nil {
 		t.Fatalf("create the native network: %v", err)
@@ -49,7 +49,7 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 	})
 	var profiles []string
 	for _, name := range []string{"tfacc-po-a", "tfacc-po-b"} {
-		profile, err := client.CreatePortProfile(ctx, site, &unifi.PortProfile{Name: name})
+		profile, err := client.CreatePortProfile(ctx, site, &unifi.PortProfile{Name: new(name)})
 		if err != nil {
 			t.Fatalf("create port profile %s: %v", name, err)
 		}
@@ -99,13 +99,13 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 					var wrong []string
 					for _, p := range want {
 						got := stored[p.index]
-						if got.Name != p.name ||
-							(p.profile != "" && got.PortProfileID != p.profile) ||
-							(p.native != "" && got.NATiveNetworkID != p.native) ||
-							(p.poe != "" && got.PoeMode != p.poe) {
+						if util.OrZero(got.Name) != p.name ||
+							(p.profile != "" && util.OrZero(got.PortProfileID) != p.profile) ||
+							(p.native != "" && util.OrZero(got.NATiveNetworkID) != p.native) ||
+							(p.poe != "" && util.OrZero(got.PoeMode) != p.poe) {
 							wrong = append(wrong, fmt.Sprintf(
 								"port %d stored name=%q profile=%q native=%q poe=%q, want %+v",
-								p.index, got.Name, got.PortProfileID, got.NATiveNetworkID, got.PoeMode, p))
+								p.index, util.OrZero(got.Name), util.OrZero(got.PortProfileID), util.OrZero(got.NATiveNetworkID), util.OrZero(got.PoeMode), p))
 						}
 					}
 					if wrong != nil {

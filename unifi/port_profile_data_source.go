@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/datasource_port_profile"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -91,7 +92,7 @@ func (d *portProfileDataSource) Read(
 
 	var portProfile *unifi.PortProfile
 	for _, profile := range portProfiles {
-		if profile.Name == name {
+		if util.OrZero(profile.Name) == name {
 			portProfile = &profile
 			break
 		}
@@ -107,16 +108,16 @@ func (d *portProfileDataSource) Read(
 
 	data.ID = types.StringValue(portProfile.ID)
 	data.Site = types.StringValue(site)
-	data.Name = types.StringValue(portProfile.Name)
+	data.Name = types.StringValue(util.OrZero(portProfile.Name))
 
-	if portProfile.Forward == "" {
+	if util.OrZero(portProfile.Forward) == "" {
 		data.Forward = types.StringValue("native")
 	} else {
-		data.Forward = types.StringValue(portProfile.Forward)
+		data.Forward = types.StringValue(util.OrZero(portProfile.Forward))
 	}
 
-	if portProfile.NATiveNetworkID != "" {
-		data.NativeNetworkconfID = types.StringValue(portProfile.NATiveNetworkID)
+	if util.OrZero(portProfile.NATiveNetworkID) != "" {
+		data.NativeNetworkconfID = types.StringValue(util.OrZero(portProfile.NATiveNetworkID))
 	} else {
 		data.NativeNetworkconfID = types.StringNull()
 	}
@@ -129,9 +130,9 @@ func (d *portProfileDataSource) Read(
 		)
 		return
 	}
-	universe := portProfileTaggedNetworkUniverse(networks, portProfile.NATiveNetworkID)
+	universe := portProfileTaggedNetworkUniverse(networks, util.OrZero(portProfile.NATiveNetworkID))
 	tagged := portProfileActualTaggedNetworkIDs(
-		portProfile.TaggedVLANMgmt,
+		util.OrZero(portProfile.TaggedVLANMgmt),
 		universe,
 		portProfile.ExcludedNetworkIDs,
 	)
@@ -142,7 +143,7 @@ func (d *portProfileDataSource) Read(
 		resp.Diagnostics.Append(d...)
 		data.TaggedNetworkconfIDs = value
 	}
-	if portProfile.TaggedVLANMgmt == "custom" {
+	if util.OrZero(portProfile.TaggedVLANMgmt) == "custom" {
 		excluded := portProfile.ExcludedNetworkIDs
 		if excluded == nil {
 			excluded = []string{}
@@ -157,10 +158,10 @@ func (d *portProfileDataSource) Read(
 	} else {
 		data.ExcludedNetworkconfIDs = types.SetNull(types.StringType)
 	}
-	if portProfile.TaggedVLANMgmt == "" {
+	if util.OrZero(portProfile.TaggedVLANMgmt) == "" {
 		data.TaggedVLANMgmt = types.StringNull()
 	} else {
-		data.TaggedVLANMgmt = types.StringValue(portProfile.TaggedVLANMgmt)
+		data.TaggedVLANMgmt = types.StringValue(util.OrZero(portProfile.TaggedVLANMgmt))
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

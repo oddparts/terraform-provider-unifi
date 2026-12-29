@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -40,7 +41,7 @@ func ipsecKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ipsec] {
 		) (*settings.Ipsec, error) {
 			// Not in: its empty "key" would go out too.
 			return do(ctx, "POST", site, map[string]string{
-				"ikev2_reauthentication_method": in.Ikev2ReauthenticationMethod,
+				"ikev2_reauthentication_method": util.OrZero(in.Ikev2ReauthenticationMethod),
 			})
 		},
 	}

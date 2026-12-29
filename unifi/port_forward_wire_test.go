@@ -16,6 +16,17 @@ func portForwardFull() map[string]any {
 	}
 }
 
+// A create names a boolean the configuration leaves out as false, not at all
+// or as null.
+func TestCreateSendsFalseForAnUnsetBool(t *testing.T) {
+	c := newWireController(t, portForwardCollection())
+	r := newWireResource(t, c.url, "unifi_port_forward")
+	r.apply(t, map[string]any{"name": "web"})
+	if got := c.takeWrites()[0].Body["src_limiting_enabled"]; got != false {
+		t.Errorf("src_limiting_enabled = %v on a create, want false", got)
+	}
+}
+
 func TestPortForwardWire(t *testing.T) {
 	c := newWireController(t, portForwardCollection())
 	r := newWireResource(t, c.url, "unifi_port_forward")

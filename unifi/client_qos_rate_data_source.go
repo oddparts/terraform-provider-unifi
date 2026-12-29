@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/datasource_client_qos_rate"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -87,7 +88,7 @@ func (d *clientQosRateDataSource) Read(
 
 	var clientGroup *unifi.ClientGroup
 	for _, group := range clientGroups {
-		if group.Name == name {
+		if util.OrZero(group.Name) == name {
 			clientGroup = &group
 			break
 		}
@@ -103,7 +104,7 @@ func (d *clientQosRateDataSource) Read(
 
 	data.ID = types.StringValue(clientGroup.ID)
 	data.Site = types.StringValue(site)
-	data.Name = types.StringValue(clientGroup.Name)
+	data.Name = types.StringValue(util.OrZero(clientGroup.Name))
 	data.QoSRateMaxDown = types.Int64PointerValue(clientGroup.QOSRateMaxDown)
 	data.QoSRateMaxUp = types.Int64PointerValue(clientGroup.QOSRateMaxUp)
 

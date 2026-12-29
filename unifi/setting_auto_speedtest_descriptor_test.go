@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // TestAutoSpeedtestSettingRoundTrip ports the deleted
@@ -25,7 +26,7 @@ func TestAutoSpeedtestSettingRoundTrip(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if !setting.Enabled || setting.CronExpr != "0 3 * * *" {
+	if !util.OrZero(setting.Enabled) || util.OrZero(setting.CronExpr) != "0 3 * * *" {
 		t.Fatalf("ToSDK = %+v, want enabled cron=0 3 * * *", setting)
 	}
 

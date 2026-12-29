@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -118,7 +119,7 @@ func wanInNetworkGroup(ctx context.Context, client *ui.ApiClient, site, group st
 		return "", err
 	}
 	for _, n := range networks {
-		if n.Purpose == ui.PurposeWAN && n.WANNetworkGroup != nil && *n.WANNetworkGroup == group {
+		if util.OrZero(n.Purpose) == ui.PurposeWAN && n.WANNetworkGroup != nil && *n.WANNetworkGroup == group {
 			return n.ID, nil
 		}
 	}
@@ -157,7 +158,7 @@ func wanWriteLANOptions(_ context.Context, c wanChange, p *wanPatch) diag.Diagno
 func wanReadLANOptions(
 	_ context.Context, sdk *ui.Network, _ resourcekit.Received[wanKitModel], model *wanKitModel,
 ) diag.Diagnostics {
-	model.MACOverrideEnabled = types.BoolValue(sdk.MACOverrideEnabled)
+	model.MACOverrideEnabled = types.BoolValue(util.OrZero(sdk.MACOverrideEnabled))
 	model.SingleNetworkLAN = types.StringPointerValue(sdk.SingleNetworkLan)
 	return nil
 }
@@ -180,7 +181,7 @@ func wanReadDsliteHost(
 	if host := sdk.WANDsliteRemoteHost; host != nil && *host != "" {
 		model.WANDsliteRemoteHost = types.StringValue(*host)
 	}
-	model.WANDsliteRemoteHostAuto = types.BoolValue(sdk.WANDsliteRemoteHostAuto)
+	model.WANDsliteRemoteHostAuto = types.BoolValue(util.OrZero(sdk.WANDsliteRemoteHostAuto))
 	if in.Written && known(in.Known.WANDsliteRemoteHostAuto) {
 		model.WANDsliteRemoteHostAuto = in.Known.WANDsliteRemoteHostAuto
 	}

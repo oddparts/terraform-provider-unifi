@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -130,8 +131,8 @@ func TestFirewallZoneDescriptorRoundTripsEveryField(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
 		}
 	}
-	if sdk.Name != "Trusted" {
-		t.Errorf("name did not reach the SDK struct: %q", sdk.Name)
+	if util.OrZero(sdk.Name) != "Trusted" {
+		t.Errorf("name did not reach the SDK struct: %q", util.OrZero(sdk.Name))
 	}
 	if len(sdk.NetworkIDs) != 2 {
 		t.Errorf("network_ids reached the SDK struct as %v", sdk.NetworkIDs)

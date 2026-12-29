@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/unifi-emu/herder"
 )
@@ -240,7 +241,7 @@ func readyHerderDevice(
 	if err != nil {
 		return err
 	}
-	logger.Printf("✓ controller sees %s (state %s)", mac, device.State)
+	logger.Printf("✓ controller sees %s (state %s)", mac, util.OrZero(device.State))
 	if !member.Adopt {
 		return nil
 	}

@@ -114,14 +114,14 @@ func settingIpsGenFields() []resourcekit.Field[settingIpsModel, settings.Ips] {
 			resourcekit.StringField[settingIpsModel, settings.Ips]{
 				Wire:  "advanced_filtering_preference",
 				Model: func(m *settingIpsModel) *types.String { return &m.AdvancedFilteringPreference },
-				SDK:   func(s *settings.Ips) *string { return &s.AdvancedFilteringPreference },
+				SDK:   func(s *settings.Ips) **string { return &s.AdvancedFilteringPreference },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.IpsPatch) *ui.Opt[string] { return &p.AdvancedFilteringPreference }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingIpsModel, settings.Ips]{
 				Wire:  "content_filtering_blocking_page_enabled",
 				Model: func(m *settingIpsModel) *types.Bool { return &m.ContentFilteringBlockingPageEnabled },
-				SDK:   func(s *settings.Ips) *bool { return &s.ContentFilteringBlockingPageEnabled },
+				SDK:   func(s *settings.Ips) **bool { return &s.ContentFilteringBlockingPageEnabled },
 			}, func(p *settings.IpsPatch) *ui.Opt[bool] { return &p.ContentFilteringBlockingPageEnabled }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringListField[settingIpsModel, settings.Ips]{
@@ -141,26 +141,26 @@ func settingIpsGenFields() []resourcekit.Field[settingIpsModel, settings.Ips] {
 			resourcekit.BoolField[settingIpsModel, settings.Ips]{
 				Wire:  "honeypot_enabled",
 				Model: func(m *settingIpsModel) *types.Bool { return &m.HoneypotEnabled },
-				SDK:   func(s *settings.Ips) *bool { return &s.HoneypotEnabled },
+				SDK:   func(s *settings.Ips) **bool { return &s.HoneypotEnabled },
 			}, func(p *settings.IpsPatch) *ui.Opt[bool] { return &p.HoneypotEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingIpsModel, settings.Ips]{
 				Wire:  "ips_mode",
 				Model: func(m *settingIpsModel) *types.String { return &m.IPsMode },
-				SDK:   func(s *settings.Ips) *string { return &s.IPsMode },
+				SDK:   func(s *settings.Ips) **string { return &s.IPsMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.IpsPatch) *ui.Opt[string] { return &p.IPsMode }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingIpsModel, settings.Ips]{
 				Wire:  "memory_optimized",
 				Model: func(m *settingIpsModel) *types.Bool { return &m.MemoryOptimized },
-				SDK:   func(s *settings.Ips) *bool { return &s.MemoryOptimized },
+				SDK:   func(s *settings.Ips) **bool { return &s.MemoryOptimized },
 			}, func(p *settings.IpsPatch) *ui.Opt[bool] { return &p.MemoryOptimized }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingIpsModel, settings.Ips]{
 				Wire:  "restrict_torrents",
 				Model: func(m *settingIpsModel) *types.Bool { return &m.RestrictTorrents },
-				SDK:   func(s *settings.Ips) *bool { return &s.RestrictTorrents },
+				SDK:   func(s *settings.Ips) **bool { return &s.RestrictTorrents },
 			}, func(p *settings.IpsPatch) *ui.Opt[bool] { return &p.RestrictTorrents }),
 	}
 }

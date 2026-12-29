@@ -3,11 +3,13 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wlan_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -27,7 +29,7 @@ func wlanGroupGenFields() []resourcekit.Field[wlanGroupKitModel, ui.WLANGroup] {
 			resourcekit.StringField[wlanGroupKitModel, ui.WLANGroup]{
 				Wire:  "name",
 				Model: func(m *wlanGroupKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.WLANGroup) *string { return &s.Name },
+				SDK:   func(s *ui.WLANGroup) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WLANGroupPatch) *ui.Opt[string] { return &p.Name }),
 	}
@@ -65,13 +67,10 @@ func wlanGroupKitList() resourcekit.ListSpec[ui.WLANGroup] {
 	return resourcekit.ListSpec[ui.WLANGroup]{
 		ConfigSchema: resourcekit.ListSchema("WLAN groups", []string{"name"}),
 		DisplayName: func(s *ui.WLANGroup) string {
-			if s.Name != "" {
-				return s.Name
-			}
-			return s.ID
+			return cmp.Or(util.OrZero(s.Name), s.ID)
 		},
 		Filters: map[string]func(*ui.WLANGroup) string{
-			"name": func(s *ui.WLANGroup) string { return s.Name },
+			"name": func(s *ui.WLANGroup) string { return util.OrZero(s.Name) },
 		},
 	}
 }

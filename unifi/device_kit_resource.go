@@ -137,19 +137,19 @@ func deviceKitList() resourcekit.ListSpec[ui.Device] {
 	return resourcekit.ListSpec[ui.Device]{
 		ConfigSchema: resourcekit.ListSchema("devices", []string{"name", "mac", "model", "type"}),
 		DisplayName: func(s *ui.Device) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
-			if s.MAC != "" {
-				return s.MAC
+			if util.OrZero(s.MAC) != "" {
+				return util.OrZero(s.MAC)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.Device) string{
-			"name":  func(s *ui.Device) string { return s.Name },
-			"mac":   func(s *ui.Device) string { return s.MAC },
-			"model": func(s *ui.Device) string { return s.Model },
-			"type":  func(s *ui.Device) string { return s.Type },
+			"name":  func(s *ui.Device) string { return util.OrZero(s.Name) },
+			"mac":   func(s *ui.Device) string { return util.OrZero(s.MAC) },
+			"model": func(s *ui.Device) string { return util.OrZero(s.Model) },
+			"type":  func(s *ui.Device) string { return util.OrZero(s.Type) },
 		},
 	}
 }

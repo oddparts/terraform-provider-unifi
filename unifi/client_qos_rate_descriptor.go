@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_client_qos_rate "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_client_qos_rate"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -48,13 +49,13 @@ func clientQosRateKitList() resourcekit.ListSpec[ui.ClientGroup] {
 		// a state the controller should produce, and an empty display name
 		// would make the row unidentifiable.
 		DisplayName: func(s *ui.ClientGroup) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.ClientGroup) string{
-			"name": func(s *ui.ClientGroup) string { return s.Name },
+			"name": func(s *ui.ClientGroup) string { return util.OrZero(s.Name) },
 		},
 	}
 }

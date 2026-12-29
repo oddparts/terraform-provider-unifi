@@ -10,6 +10,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -172,7 +173,7 @@ func TestWriteDeviceRadiosMergePreservesEverythingElse(t *testing.T) {
 
 	byName := map[string]unifi.DeviceRadioTable{}
 	for _, r := range got.RadioTable {
-		byName[r.Name] = r
+		byName[util.OrZero(r.Name)] = r
 	}
 
 	// wifi-na got its min_rssi, and kept maxsta (a member the write did not name).
@@ -191,8 +192,8 @@ func TestWriteDeviceRadiosMergePreservesEverythingElse(t *testing.T) {
 		t.Errorf("wifi-ng maxsta = %v, want 99", r.Maxsta)
 	}
 	// wifi-6e was never named and must be untouched.
-	if r := byName["wifi-6e"]; r.Channel != "37" {
-		t.Errorf("wifi-6e channel = %q, want 37 -- a radio the write never named must survive", r.Channel)
+	if r := byName["wifi-6e"]; util.OrZero(r.Channel) != "37" {
+		t.Errorf("wifi-6e channel = %q, want 37 -- a radio the write never named must survive", util.OrZero(r.Channel))
 	}
 }
 
@@ -253,7 +254,7 @@ func Test_deviceReconcileRadioTable(t *testing.T) {
 			VwireEnabled:          types.BoolNull(),
 		})
 		api := []unifi.DeviceRadioTable{
-			{Name: "wifi-na", Channel: "40", Maxsta: ptrInt64(100), Radio: "na"},
+			{Name: new("wifi-na"), Channel: new("40"), Maxsta: ptrInt64(100), Radio: new("na")},
 		}
 		out, diags := deviceReconcileRadioTable(ctx, prior, api)
 		if diags.HasError() {
@@ -285,7 +286,7 @@ func Test_deviceReconcileRadioTable(t *testing.T) {
 			VwireEnabled: types.BoolNull(),
 		})
 		// The controller reports a different radio, not wifi-6e.
-		api := []unifi.DeviceRadioTable{{Name: "wifi-na", Channel: "40"}}
+		api := []unifi.DeviceRadioTable{{Name: new("wifi-na"), Channel: new("40")}}
 		out, diags := deviceReconcileRadioTable(ctx, prior, api)
 		if diags.HasError() {
 			t.Fatalf("reconcile: %v", diags)
@@ -309,7 +310,7 @@ func Test_deviceReconcileRadioTable(t *testing.T) {
 			VwireEnabled: types.BoolNull(),
 		})
 		// Controller reports dfs false (it discarded the written true).
-		api := []unifi.DeviceRadioTable{{Name: "wifi-na", Dfs: false}}
+		api := []unifi.DeviceRadioTable{{Name: new("wifi-na"), Dfs: new(false)}}
 		out, diags := deviceReconcileRadioTable(ctx, prior, api)
 		if diags.HasError() {
 			t.Fatalf("reconcile: %v", diags)
@@ -337,7 +338,7 @@ func Test_deviceReconcileRadioTable(t *testing.T) {
 		if diags.HasError() {
 			t.Fatalf("building list: %v", diags)
 		}
-		api := []unifi.DeviceRadioTable{{Name: "wifi-na", Dfs: true}}
+		api := []unifi.DeviceRadioTable{{Name: new("wifi-na"), Dfs: new(true)}}
 		out, d := deviceReconcileRadioTable(ctx, prior, api)
 		if d.HasError() {
 			t.Fatalf("reconcile: %v", d)
@@ -353,7 +354,7 @@ func Test_deviceReconcileRadioTable(t *testing.T) {
 
 	t.Run("empty prior yields an empty list", func(t *testing.T) {
 		prior := priorRadioList(t)
-		out, diags := deviceReconcileRadioTable(ctx, prior, []unifi.DeviceRadioTable{{Name: "wifi-na"}})
+		out, diags := deviceReconcileRadioTable(ctx, prior, []unifi.DeviceRadioTable{{Name: new("wifi-na")}})
 		if diags.HasError() {
 			t.Fatalf("reconcile: %v", diags)
 		}

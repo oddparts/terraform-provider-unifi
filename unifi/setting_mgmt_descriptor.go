@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -62,10 +63,10 @@ func mgmtSSHKeyEncode(
 	var model mgmtSshKeysModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingMgmtSSHKeys{
-		Name:    model.Name.ValueString(),
-		KeyType: model.Type.ValueString(),
-		Key:     model.Key.ValueString(),
-		Comment: model.Comment.ValueString(),
+		Name:    new(model.Name.ValueString()),
+		KeyType: new(model.Type.ValueString()),
+		Key:     new(model.Key.ValueString()),
+		Comment: new(model.Comment.ValueString()),
 	}, diags
 }
 
@@ -73,10 +74,10 @@ func mgmtSSHKeyDecode(
 	ctx context.Context, element settings.SettingMgmtSSHKeys,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, mgmtSshKeysAttrTypes, mgmtSshKeysModel{
-		Name:    types.StringValue(element.Name),
-		Type:    types.StringValue(element.KeyType),
-		Key:     types.StringValue(element.Key),
-		Comment: types.StringValue(element.Comment),
+		Name:    types.StringValue(util.OrZero(element.Name)),
+		Type:    types.StringValue(util.OrZero(element.KeyType)),
+		Key:     types.StringValue(util.OrZero(element.Key)),
+		Comment: types.StringValue(util.OrZero(element.Comment)),
 	})
 }
 
@@ -91,7 +92,7 @@ func mgmtAfterReceive(
 ) diag.Diagnostics {
 	// A view-only login is shown none of the SSH members, and the SDK decodes
 	// that as false and "". An administrator's answer carries x_mgmt_key.
-	if sdk.MgmtKey == "" && !sdk.SSHEnabled && !sdk.SSHAuthPasswordEnabled && sdk.SSHUsername == "" {
+	if util.OrZero(sdk.MgmtKey) == "" && !util.OrZero(sdk.SSHEnabled) && !util.OrZero(sdk.SSHAuthPasswordEnabled) && util.OrZero(sdk.SSHUsername) == "" {
 		model.SSHEnabled = prior.SSHEnabled
 		model.SSHAuthPasswordEnabled = prior.SSHAuthPasswordEnabled
 		model.SSHUsername = prior.SSHUsername

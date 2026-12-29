@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_firewall_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -47,14 +48,14 @@ func firewallGroupKitList() resourcekit.ListSpec[ui.FirewallGroup] {
 	return resourcekit.ListSpec[ui.FirewallGroup]{
 		ConfigSchema: resourcekit.ListSchema("firewall groups", []string{"name", "type"}),
 		DisplayName: func(s *ui.FirewallGroup) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.FirewallGroup) string{
-			"name": func(s *ui.FirewallGroup) string { return s.Name },
-			"type": func(s *ui.FirewallGroup) string { return s.GroupType },
+			"name": func(s *ui.FirewallGroup) string { return util.OrZero(s.Name) },
+			"type": func(s *ui.FirewallGroup) string { return util.OrZero(s.GroupType) },
 		},
 	}
 }

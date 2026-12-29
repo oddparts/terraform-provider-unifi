@@ -127,123 +127,123 @@ func settingUsgGenFields() []resourcekit.Field[settingUsgModel, settings.Usg] {
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "broadcast_ping",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.BroadcastPing },
-				SDK:   func(s *settings.Usg) *bool { return &s.BroadcastPing },
+				SDK:   func(s *settings.Usg) **bool { return &s.BroadcastPing },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.BroadcastPing }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "ftp_module",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.FtpModule },
-				SDK:   func(s *settings.Usg) *bool { return &s.FtpModule },
+				SDK:   func(s *settings.Usg) **bool { return &s.FtpModule },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.FtpModule }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "gre_module",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.GreModule },
-				SDK:   func(s *settings.Usg) *bool { return &s.GreModule },
+				SDK:   func(s *settings.Usg) **bool { return &s.GreModule },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.GreModule }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "h323_module",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.H323Module },
-				SDK:   func(s *settings.Usg) *bool { return &s.H323Module },
+				SDK:   func(s *settings.Usg) **bool { return &s.H323Module },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.H323Module }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingUsgModel, settings.Usg]{
 				Wire:  "mss_clamp",
 				Model: func(m *settingUsgModel) *types.String { return &m.MssClamp },
-				SDK:   func(s *settings.Usg) *string { return &s.MssClamp },
+				SDK:   func(s *settings.Usg) **string { return &s.MssClamp },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[string] { return &p.MssClamp }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "offload_accounting",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.OffloadAccounting },
-				SDK:   func(s *settings.Usg) *bool { return &s.OffloadAccounting },
+				SDK:   func(s *settings.Usg) **bool { return &s.OffloadAccounting },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.OffloadAccounting }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "offload_l2_blocking",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.OffloadL2Blocking },
-				SDK:   func(s *settings.Usg) *bool { return &s.OffloadL2Blocking },
+				SDK:   func(s *settings.Usg) **bool { return &s.OffloadL2Blocking },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.OffloadL2Blocking }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "offload_sch",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.OffloadSch },
-				SDK:   func(s *settings.Usg) *bool { return &s.OffloadSch },
+				SDK:   func(s *settings.Usg) **bool { return &s.OffloadSch },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.OffloadSch }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "pptp_module",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.PptpModule },
-				SDK:   func(s *settings.Usg) *bool { return &s.PptpModule },
+				SDK:   func(s *settings.Usg) **bool { return &s.PptpModule },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.PptpModule }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "receive_redirects",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.ReceiveRedirects },
-				SDK:   func(s *settings.Usg) *bool { return &s.ReceiveRedirects },
+				SDK:   func(s *settings.Usg) **bool { return &s.ReceiveRedirects },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.ReceiveRedirects }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "send_redirects",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.SendRedirects },
-				SDK:   func(s *settings.Usg) *bool { return &s.SendRedirects },
+				SDK:   func(s *settings.Usg) **bool { return &s.SendRedirects },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.SendRedirects }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "sip_module",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.SipModule },
-				SDK:   func(s *settings.Usg) *bool { return &s.SipModule },
+				SDK:   func(s *settings.Usg) **bool { return &s.SipModule },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.SipModule }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "syn_cookies",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.SynCookies },
-				SDK:   func(s *settings.Usg) *bool { return &s.SynCookies },
+				SDK:   func(s *settings.Usg) **bool { return &s.SynCookies },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.SynCookies }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "tftp_module",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.TFTPModule },
-				SDK:   func(s *settings.Usg) *bool { return &s.TFTPModule },
+				SDK:   func(s *settings.Usg) **bool { return &s.TFTPModule },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.TFTPModule }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingUsgModel, settings.Usg]{
 				Wire:  "timeout_setting_preference",
 				Model: func(m *settingUsgModel) *types.String { return &m.TimeoutSettingPreference },
-				SDK:   func(s *settings.Usg) *string { return &s.TimeoutSettingPreference },
+				SDK:   func(s *settings.Usg) **string { return &s.TimeoutSettingPreference },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[string] { return &p.TimeoutSettingPreference }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "unbind_wan_monitors",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.UnbindWANMonitors },
-				SDK:   func(s *settings.Usg) *bool { return &s.UnbindWANMonitors },
+				SDK:   func(s *settings.Usg) **bool { return &s.UnbindWANMonitors },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.UnbindWANMonitors }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "upnp_enabled",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.UPnPEnabled },
-				SDK:   func(s *settings.Usg) *bool { return &s.UPnPEnabled },
+				SDK:   func(s *settings.Usg) **bool { return &s.UPnPEnabled },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.UPnPEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "upnp_nat_pmp_enabled",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.UPnPNATPmpEnabled },
-				SDK:   func(s *settings.Usg) *bool { return &s.UPnPNATPmpEnabled },
+				SDK:   func(s *settings.Usg) **bool { return &s.UPnPNATPmpEnabled },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.UPnPNATPmpEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingUsgModel, settings.Usg]{
 				Wire:  "upnp_secure_mode",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.UPnPSecureMode },
-				SDK:   func(s *settings.Usg) *bool { return &s.UPnPSecureMode },
+				SDK:   func(s *settings.Usg) **bool { return &s.UPnPSecureMode },
 			}, func(p *settings.UsgPatch) *ui.Opt[bool] { return &p.UPnPSecureMode }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingUsgModel, settings.Usg]{
 				Wire:  "upnp_wan_interface",
 				Model: func(m *settingUsgModel) *types.String { return &m.UPnPWANInterface },
-				SDK:   func(s *settings.Usg) *string { return &s.UPnPWANInterface },
+				SDK:   func(s *settings.Usg) **string { return &s.UPnPWANInterface },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[string] { return &p.UPnPWANInterface }),
 	}

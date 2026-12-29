@@ -34,7 +34,7 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "ap_group_mode",
 				Model: func(m *wlanKitModel) *types.String { return &m.APGroupMode },
-				SDK:   func(s *ui.WLAN) *string { return &s.ApGroupMode },
+				SDK:   func(s *ui.WLAN) **string { return &s.ApGroupMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.ApGroupMode }),
 		resourcekit.PatchedSlice(
@@ -48,7 +48,7 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "bss_transition",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.BssTransition },
-				SDK:   func(s *ui.WLAN) *bool { return &s.BssTransition },
+				SDK:   func(s *ui.WLAN) **bool { return &s.BssTransition },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.BssTransition }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[wlanKitModel, ui.WLAN]{
@@ -62,7 +62,7 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "dtim_mode",
 				Model: func(m *wlanKitModel) *types.String { return &m.DtimMode },
-				SDK:   func(s *ui.WLAN) *string { return &s.DTIMMode },
+				SDK:   func(s *ui.WLAN) **string { return &s.DTIMMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.DTIMMode }),
 		resourcekit.Patched(
@@ -85,19 +85,19 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.Enabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.Enabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "enhanced_iot",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.EnhancedIot },
-				SDK:   func(s *ui.WLAN) *bool { return &s.EnhancedIot },
+				SDK:   func(s *ui.WLAN) **bool { return &s.EnhancedIot },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.EnhancedIot }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "fast_roaming_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.FastRoamingEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.FastRoamingEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.FastRoamingEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.FastRoamingEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[wlanKitModel, ui.WLAN]{
@@ -110,115 +110,115 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "hide_ssid",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.HideSSID },
-				SDK:   func(s *ui.WLAN) *bool { return &s.HideSSID },
+				SDK:   func(s *ui.WLAN) **bool { return &s.HideSSID },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.HideSSID }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "hotspot2conf_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.Hotspot2confEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.Hotspot2ConfEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.Hotspot2ConfEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.Hotspot2ConfEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "iapp_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.IappEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.IappEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.IappEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.IappEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "is_guest",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.IsGuest },
-				SDK:   func(s *ui.WLAN) *bool { return &s.IsGuest },
+				SDK:   func(s *ui.WLAN) **bool { return &s.IsGuest },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.IsGuest }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "l2_isolation",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.L2Isolation },
-				SDK:   func(s *ui.WLAN) *bool { return &s.L2Isolation },
+				SDK:   func(s *ui.WLAN) **bool { return &s.L2Isolation },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.L2Isolation }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "mcastenhance_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.MulticastEnhance },
-				SDK:   func(s *ui.WLAN) *bool { return &s.MulticastEnhanceEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.MulticastEnhanceEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.MulticastEnhanceEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "minrate_setting_preference",
 				Model: func(m *wlanKitModel) *types.String { return &m.MinrateSettingPreference },
-				SDK:   func(s *ui.WLAN) *string { return &s.MinrateSettingPreference },
+				SDK:   func(s *ui.WLAN) **string { return &s.MinrateSettingPreference },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.MinrateSettingPreference }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "mlo_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.MloEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.MloEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.MloEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.MloEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "name",
 				Model: func(m *wlanKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.WLAN) *string { return &s.Name },
+				SDK:   func(s *ui.WLAN) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "nas_identifier_type",
 				Model: func(m *wlanKitModel) *types.String { return &m.NasIdentifierType },
-				SDK:   func(s *ui.WLAN) *string { return &s.NasIDentifierType },
+				SDK:   func(s *ui.WLAN) **string { return &s.NasIDentifierType },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.NasIDentifierType }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "networkconf_id",
 				Model: func(m *wlanKitModel) *types.String { return &m.NetworkID },
-				SDK:   func(s *ui.WLAN) *string { return &s.NetworkID },
+				SDK:   func(s *ui.WLAN) **string { return &s.NetworkID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.NetworkID }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "no2ghz_oui",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.No2ghzOUI },
-				SDK:   func(s *ui.WLAN) *bool { return &s.No2GhzOui },
+				SDK:   func(s *ui.WLAN) **bool { return &s.No2GhzOui },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.No2GhzOui }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "pmf_mode",
 				Model: func(m *wlanKitModel) *types.String { return &m.PMFMode },
-				SDK:   func(s *ui.WLAN) *string { return &s.PMFMode },
+				SDK:   func(s *ui.WLAN) **string { return &s.PMFMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.PMFMode }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "private_preshared_keys_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.PrivatePresharedKeysEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.PrivatePresharedKeysEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.PrivatePresharedKeysEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.PrivatePresharedKeysEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "proxy_arp",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.ProxyARP },
-				SDK:   func(s *ui.WLAN) *bool { return &s.ProxyArp },
+				SDK:   func(s *ui.WLAN) **bool { return &s.ProxyArp },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.ProxyArp }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "radius_mac_auth_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.RADIUSMACAuthEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.RADIUSMACAuthEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.RADIUSMACAuthEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.RADIUSMACAuthEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "radiusprofile_id",
 				Model: func(m *wlanKitModel) *types.String { return &m.RADIUSProfileID },
-				SDK:   func(s *ui.WLAN) *string { return &s.RADIUSProfileID },
+				SDK:   func(s *ui.WLAN) **string { return &s.RADIUSProfileID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.RADIUSProfileID }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "roaming_assistant_6e_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.RoamingAssistant6EEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.RoamingAssistant6EEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.RoamingAssistant6EEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.RoamingAssistant6EEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[wlanKitModel, ui.WLAN]{
@@ -232,7 +232,7 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "roaming_assistant_na_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.RoamingAssistantNaEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.RoamingAssistantNaEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.RoamingAssistantNaEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.RoamingAssistantNaEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[wlanKitModel, ui.WLAN]{
@@ -246,20 +246,20 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "security",
 				Model: func(m *wlanKitModel) *types.String { return &m.Security },
-				SDK:   func(s *ui.WLAN) *string { return &s.Security },
+				SDK:   func(s *ui.WLAN) **string { return &s.Security },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.Security }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "uapsd_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.Uapsd },
-				SDK:   func(s *ui.WLAN) *bool { return &s.UapsdEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.UapsdEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.UapsdEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "usergroup_id",
 				Model: func(m *wlanKitModel) *types.String { return &m.UserGroupID },
-				SDK:   func(s *ui.WLAN) *string { return &s.UserGroupID },
+				SDK:   func(s *ui.WLAN) **string { return &s.UserGroupID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.UserGroupID }),
 		resourcekit.Patched(
@@ -274,7 +274,7 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "vlan_enabled",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.VLANEnabled },
-				SDK:   func(s *ui.WLAN) *bool { return &s.VLANEnabled },
+				SDK:   func(s *ui.WLAN) **bool { return &s.VLANEnabled },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.VLANEnabled }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringSetField[wlanKitModel, ui.WLAN]{
@@ -287,38 +287,38 @@ func wlanGenFields() []resourcekit.Field[wlanKitModel, ui.WLAN] {
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "wpa3_enhanced_192",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.WPA3Enhanced192 },
-				SDK:   func(s *ui.WLAN) *bool { return &s.WPA3Enhanced192 },
+				SDK:   func(s *ui.WLAN) **bool { return &s.WPA3Enhanced192 },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.WPA3Enhanced192 }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "wpa3_fast_roaming",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.WPA3FastRoaming },
-				SDK:   func(s *ui.WLAN) *bool { return &s.WPA3FastRoaming },
+				SDK:   func(s *ui.WLAN) **bool { return &s.WPA3FastRoaming },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.WPA3FastRoaming }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "wpa3_support",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.WPA3Support },
-				SDK:   func(s *ui.WLAN) *bool { return &s.WPA3Support },
+				SDK:   func(s *ui.WLAN) **bool { return &s.WPA3Support },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.WPA3Support }),
 		resourcekit.Patched(
 			resourcekit.BoolField[wlanKitModel, ui.WLAN]{
 				Wire:  "wpa3_transition",
 				Model: func(m *wlanKitModel) *types.Bool { return &m.WPA3Transition },
-				SDK:   func(s *ui.WLAN) *bool { return &s.WPA3Transition },
+				SDK:   func(s *ui.WLAN) **bool { return &s.WPA3Transition },
 			}, func(p *ui.WLANPatch) *ui.Opt[bool] { return &p.WPA3Transition }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "wpa_enc",
 				Model: func(m *wlanKitModel) *types.String { return &m.WPAEnc },
-				SDK:   func(s *ui.WLAN) *string { return &s.WPAEnc },
+				SDK:   func(s *ui.WLAN) **string { return &s.WPAEnc },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.WPAEnc }),
 		resourcekit.Patched(
 			resourcekit.StringField[wlanKitModel, ui.WLAN]{
 				Wire:  "wpa_mode",
 				Model: func(m *wlanKitModel) *types.String { return &m.WPAMode },
-				SDK:   func(s *ui.WLAN) *string { return &s.WPAMode },
+				SDK:   func(s *ui.WLAN) **string { return &s.WPAMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.WLANPatch) *ui.Opt[string] { return &p.WPAMode }),
 	}

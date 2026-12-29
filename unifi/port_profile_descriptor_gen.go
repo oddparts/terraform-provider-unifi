@@ -64,17 +64,11 @@ type portProfileKitModel struct {
 // over these with resourcekit.Override.
 func portProfileGenFields() []resourcekit.Field[portProfileKitModel, ui.PortProfile] {
 	return []resourcekit.Field[portProfileKitModel, ui.PortProfile]{
-		resourcekit.Patched(
-			resourcekit.BoolPtrField[portProfileKitModel, ui.PortProfile]{
-				Wire:  "autoneg",
-				Model: func(m *portProfileKitModel) *types.Bool { return &m.Autoneg },
-				SDK:   func(s *ui.PortProfile) **bool { return &s.Autoneg },
-			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.Autoneg }),
 		resourcekit.ReadOnly[portProfileKitModel, ui.PortProfile](
 			resourcekit.StringField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "dot1x_identity_scope",
 				Model: func(m *portProfileKitModel) *types.String { return &m.Dot1xIdentityScope },
-				SDK:   func(s *ui.PortProfile) *string { return &s.Dot1XIDentityScope },
+				SDK:   func(s *ui.PortProfile) **string { return &s.Dot1XIDentityScope },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.ReadOnly[portProfileKitModel, ui.PortProfile](
@@ -103,32 +97,32 @@ func portProfileGenFields() []resourcekit.Field[portProfileKitModel, ui.PortProf
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "egress_rate_limit_kbps_enabled",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.EgressRateLimitKbpsEnabled },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.EgressRateLimitKbpsEnabled },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.EgressRateLimitKbpsEnabled },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.EgressRateLimitKbpsEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "fec_mode",
 				Model: func(m *portProfileKitModel) *types.String { return &m.FecMode },
-				SDK:   func(s *ui.PortProfile) *string { return &s.FecMode },
+				SDK:   func(s *ui.PortProfile) **string { return &s.FecMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.PortProfilePatch) *ui.Opt[string] { return &p.FecMode }),
 		resourcekit.Patched(
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "full_duplex",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.FullDuplex },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.FullDuplex },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.FullDuplex },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.FullDuplex }),
 		resourcekit.Patched(
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "isolation",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.Isolation },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.Isolation },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.Isolation },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.Isolation }),
 		resourcekit.Patched(
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "lldpmed_enabled",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.LldpmedEnabled },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.LldpmedEnabled },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.LldpmedEnabled },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.LldpmedEnabled }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringSetField[portProfileKitModel, ui.PortProfile]{
@@ -141,34 +135,34 @@ func portProfileGenFields() []resourcekit.Field[portProfileKitModel, ui.PortProf
 			resourcekit.StringField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "name",
 				Model: func(m *portProfileKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.PortProfile) *string { return &s.Name },
+				SDK:   func(s *ui.PortProfile) **string { return &s.Name },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.PortProfilePatch) *ui.Opt[string] { return &p.Name }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "native_networkconf_id",
 				Model: func(m *portProfileKitModel) *types.String { return &m.NativeNetworkconfID },
-				SDK:   func(s *ui.PortProfile) *string { return &s.NATiveNetworkID },
+				SDK:   func(s *ui.PortProfile) **string { return &s.NATiveNetworkID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.PortProfilePatch) *ui.Opt[string] { return &p.NATiveNetworkID }),
 		resourcekit.Patched(
 			resourcekit.StringField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "poe_mode",
 				Model: func(m *portProfileKitModel) *types.String { return &m.PoeMode },
-				SDK:   func(s *ui.PortProfile) *string { return &s.PoeMode },
+				SDK:   func(s *ui.PortProfile) **string { return &s.PoeMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.PortProfilePatch) *ui.Opt[string] { return &p.PoeMode }),
 		resourcekit.Patched(
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "port_keepalive_enabled",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.PortKeepaliveEnabled },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.PortKeepaliveEnabled },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.PortKeepaliveEnabled },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.PortKeepaliveEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "port_security_enabled",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.PortSecurityEnabled },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.PortSecurityEnabled },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.PortSecurityEnabled },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.PortSecurityEnabled }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringSetField[portProfileKitModel, ui.PortProfile]{
@@ -209,7 +203,7 @@ func portProfileGenFields() []resourcekit.Field[portProfileKitModel, ui.PortProf
 			resourcekit.StringField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "setting_preference",
 				Model: func(m *portProfileKitModel) *types.String { return &m.SettingPreference },
-				SDK:   func(s *ui.PortProfile) *string { return &s.SettingPreference },
+				SDK:   func(s *ui.PortProfile) **string { return &s.SettingPreference },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.PortProfilePatch) *ui.Opt[string] { return &p.SettingPreference }),
 		resourcekit.Patched(
@@ -224,7 +218,7 @@ func portProfileGenFields() []resourcekit.Field[portProfileKitModel, ui.PortProf
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "stormctrl_bcast_enabled",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.StormctrlBcastEnabled },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.StormctrlBroadcastastEnabled },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.StormctrlBroadcastastEnabled },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.StormctrlBroadcastastEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[portProfileKitModel, ui.PortProfile]{
@@ -244,7 +238,7 @@ func portProfileGenFields() []resourcekit.Field[portProfileKitModel, ui.PortProf
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "stormctrl_mcast_enabled",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.StormctrlMcastEnabled },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.StormctrlMcastEnabled },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.StormctrlMcastEnabled },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.StormctrlMcastEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[portProfileKitModel, ui.PortProfile]{
@@ -264,14 +258,14 @@ func portProfileGenFields() []resourcekit.Field[portProfileKitModel, ui.PortProf
 			resourcekit.StringField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "stormctrl_type",
 				Model: func(m *portProfileKitModel) *types.String { return &m.StormctrlType },
-				SDK:   func(s *ui.PortProfile) *string { return &s.StormctrlType },
+				SDK:   func(s *ui.PortProfile) **string { return &s.StormctrlType },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.PortProfilePatch) *ui.Opt[string] { return &p.StormctrlType }),
 		resourcekit.Patched(
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "stormctrl_ucast_enabled",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.StormctrlUcastEnabled },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.StormctrlUcastEnabled },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.StormctrlUcastEnabled },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.StormctrlUcastEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[portProfileKitModel, ui.PortProfile]{
@@ -291,13 +285,13 @@ func portProfileGenFields() []resourcekit.Field[portProfileKitModel, ui.PortProf
 			resourcekit.BoolField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "stp_port_mode",
 				Model: func(m *portProfileKitModel) *types.Bool { return &m.STPPortMode },
-				SDK:   func(s *ui.PortProfile) *bool { return &s.StpPortMode },
+				SDK:   func(s *ui.PortProfile) **bool { return &s.StpPortMode },
 			}, func(p *ui.PortProfilePatch) *ui.Opt[bool] { return &p.StpPortMode }),
 		resourcekit.Patched(
 			resourcekit.StringField[portProfileKitModel, ui.PortProfile]{
 				Wire:  "voice_networkconf_id",
 				Model: func(m *portProfileKitModel) *types.String { return &m.VoiceNetworkconfID },
-				SDK:   func(s *ui.PortProfile) *string { return &s.VoiceNetworkID },
+				SDK:   func(s *ui.PortProfile) **string { return &s.VoiceNetworkID },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.PortProfilePatch) *ui.Opt[string] { return &p.VoiceNetworkID }, resourcekit.ClearZero),
 	}

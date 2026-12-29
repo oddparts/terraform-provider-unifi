@@ -64,13 +64,13 @@ func hotspotPackageKitSpec() resourcekit.Spec[hotspotPackageKitModel, ui.Hotspot
 				resourcekit.Patched(resourcekit.Float64Field[hotspotPackageKitModel, ui.HotspotPackage]{
 					Wire:  "amount",
 					Model: func(m *hotspotPackageKitModel) *types.Float64 { return &m.Amount },
-					SDK:   func(s *ui.HotspotPackage) *float64 { return &s.Amount },
+					SDK:   func(s *ui.HotspotPackage) **float64 { return &s.Amount },
 					Elide: resourcekit.NullZero,
 				}, func(p *ui.HotspotPackagePatch) *ui.Opt[float64] { return &p.Amount }),
 				resourcekit.Patched(resourcekit.Float64Field[hotspotPackageKitModel, ui.HotspotPackage]{
 					Wire:  "trial_reset",
 					Model: func(m *hotspotPackageKitModel) *types.Float64 { return &m.TrialReset },
-					SDK:   func(s *ui.HotspotPackage) *float64 { return &s.TrialReset },
+					SDK:   func(s *ui.HotspotPackage) **float64 { return &s.TrialReset },
 					Elide: resourcekit.NullZero,
 				}, func(p *ui.HotspotPackagePatch) *ui.Opt[float64] { return &p.TrialReset }, resourcekit.ClearZero),
 			},

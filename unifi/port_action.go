@@ -46,12 +46,12 @@ func mergePortOverride(
 	merged := slices.Clone(existing)
 	for i := range merged {
 		if merged[i].PortIDX != nil && *merged[i].PortIDX == portNumber {
-			merged[i].PoeMode = poeMode
+			merged[i].PoeMode = new(poeMode)
 			return merged
 		}
 	}
 	port := portNumber
-	return append(merged, ui.DevicePortOverrides{PortIDX: &port, PoeMode: poeMode})
+	return append(merged, ui.DevicePortOverrides{PortIDX: &port, PoeMode: new(poeMode)})
 }
 
 func (a *portAction) Metadata(

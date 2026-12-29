@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -160,11 +161,11 @@ func TestFirewallGroupDescriptorRoundTripsEveryField(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
 		}
 	}
-	if sdk.Name != "Test" {
-		t.Errorf("name did not reach the SDK struct: %q", sdk.Name)
+	if util.OrZero(sdk.Name) != "Test" {
+		t.Errorf("name did not reach the SDK struct: %q", util.OrZero(sdk.Name))
 	}
-	if sdk.GroupType != "address-group" {
-		t.Errorf("group_type did not reach the SDK struct: %q", sdk.GroupType)
+	if util.OrZero(sdk.GroupType) != "address-group" {
+		t.Errorf("group_type did not reach the SDK struct: %q", util.OrZero(sdk.GroupType))
 	}
 	if len(sdk.GroupMembers) != 2 {
 		t.Errorf("group_members reached the SDK struct as %v", sdk.GroupMembers)
@@ -191,7 +192,7 @@ func TestFirewallGroupDescriptorRoundTripsEveryField(t *testing.T) {
 func TestFirewallGroupEmptyMembersStaysEmpty(t *testing.T) {
 	ctx := context.Background()
 	spec := firewallGroupKitSpec()
-	api := ui.FirewallGroup{ID: "fg2", Name: "Empty", GroupType: "address-group", GroupMembers: []string{}}
+	api := ui.FirewallGroup{ID: "fg2", Name: new("Empty"), GroupType: new("address-group"), GroupMembers: []string{}}
 
 	var model firewallGroupKitModel
 	for _, field := range spec.Fields {

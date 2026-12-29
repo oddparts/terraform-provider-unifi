@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -25,9 +26,9 @@ func TestSnmpAfterReceiveKeepsThePlansSecretWhenNamed(t *testing.T) {
 
 	t.Run("nil community and password plan produces null community and password model", func(t *testing.T) {
 		sdk := &settings.Snmp{
-			Community: "remote-community",
-			Password:  "remote-password",
-			Username:  "remote-user",
+			Community: new("remote-community"),
+			Password:  new("remote-password"),
+			Username:  new("remote-user"),
 		}
 		var model settingSnmpModel
 		if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
@@ -53,7 +54,7 @@ func TestSnmpAfterReceiveKeepsThePlansSecretWhenNamed(t *testing.T) {
 	})
 
 	t.Run("non-null community and password plan reflects the controller's own echo", func(t *testing.T) {
-		sdk := &settings.Snmp{Community: "the-community", Password: "the-password"}
+		sdk := &settings.Snmp{Community: new("the-community"), Password: new("the-password")}
 		var model settingSnmpModel
 		if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
 			t.Fatalf("ToModel: %v", diags)
@@ -80,7 +81,7 @@ func TestSnmpAfterReceiveKeepsThePlansSecretWhenNamed(t *testing.T) {
 	})
 
 	t.Run("only community named nulls password alone", func(t *testing.T) {
-		sdk := &settings.Snmp{Community: "the-community", Password: "the-password"}
+		sdk := &settings.Snmp{Community: new("the-community"), Password: new("the-password")}
 		var model settingSnmpModel
 		if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
 			t.Fatalf("ToModel: %v", diags)
@@ -119,17 +120,17 @@ func TestSnmpSettingRoundTrip(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if sdk.Community != "my-community" {
-		t.Errorf("ToSDK: Community = %q, want my-community", sdk.Community)
+	if util.OrZero(sdk.Community) != "my-community" {
+		t.Errorf("ToSDK: Community = %q, want my-community", util.OrZero(sdk.Community))
 	}
-	if !sdk.Enabled || !sdk.EnabledV3 {
-		t.Errorf("ToSDK: Enabled/EnabledV3 = %v/%v, want true/true", sdk.Enabled, sdk.EnabledV3)
+	if !util.OrZero(sdk.Enabled) || !util.OrZero(sdk.EnabledV3) {
+		t.Errorf("ToSDK: Enabled/EnabledV3 = %v/%v, want true/true", util.OrZero(sdk.Enabled), util.OrZero(sdk.EnabledV3))
 	}
-	if sdk.Password != "my-password" {
-		t.Errorf("ToSDK: Password = %q, want my-password", sdk.Password)
+	if util.OrZero(sdk.Password) != "my-password" {
+		t.Errorf("ToSDK: Password = %q, want my-password", util.OrZero(sdk.Password))
 	}
-	if sdk.Username != "my-user" {
-		t.Errorf("ToSDK: Username = %q, want my-user", sdk.Username)
+	if util.OrZero(sdk.Username) != "my-user" {
+		t.Errorf("ToSDK: Username = %q, want my-user", util.OrZero(sdk.Username))
 	}
 
 	var out settingSnmpModel

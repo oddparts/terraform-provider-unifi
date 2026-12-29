@@ -19,7 +19,7 @@ func TestDecodeVPNClientWireguardNeverLeaksAWriteOnlyKeyBackIntoState(t *testing
 	echoedPSK := "must-not-enter-state-psk"
 	network := &ui.Network{
 		WireguardPrivateKey:                &echoedKey,
-		WireguardClientPresharedKeyEnabled: true,
+		WireguardClientPresharedKeyEnabled: new(true),
 		WireguardClientPresharedKey:        &echoedPSK,
 	}
 
@@ -103,7 +103,7 @@ func TestDecodeVPNClientWireguardKeepsRoundTrippingAConfigManagedPresharedKey(t 
 	ctx := context.Background()
 	echoedFromController := "psk-from-controller"
 	network := &ui.Network{
-		WireguardClientPresharedKeyEnabled: true,
+		WireguardClientPresharedKeyEnabled: new(true),
 		WireguardClientPresharedKey:        &echoedFromController,
 	}
 

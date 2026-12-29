@@ -31,6 +31,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -81,9 +82,9 @@ func dohCustomServerEncode(
 		enabled = model.Enabled.ValueBool()
 	}
 	return settings.SettingDohCustomServers{
-		Enabled:    enabled,
-		SdnsStamp:  model.SdnsStamp.ValueString(),
-		ServerName: model.ServerName.ValueString(),
+		Enabled:    new(enabled),
+		SdnsStamp:  new(model.SdnsStamp.ValueString()),
+		ServerName: new(model.ServerName.ValueString()),
 	}, diags
 }
 
@@ -91,9 +92,9 @@ func dohCustomServerDecode(
 	ctx context.Context, element settings.SettingDohCustomServers,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, dohCustomServersAttrTypes, dohCustomServersModel{
-		Enabled:    types.BoolValue(element.Enabled),
-		SdnsStamp:  types.StringValue(element.SdnsStamp),
-		ServerName: types.StringValue(element.ServerName),
+		Enabled:    types.BoolValue(util.OrZero(element.Enabled)),
+		SdnsStamp:  types.StringValue(util.OrZero(element.SdnsStamp)),
+		ServerName: types.StringValue(util.OrZero(element.ServerName)),
 	})
 }
 

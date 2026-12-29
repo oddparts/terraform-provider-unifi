@@ -26,7 +26,7 @@ import (
 func configNetworkToObject(ctx context.Context, cn *ui.DeviceConfigNetwork) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
-	if cn == nil || (cn.Type == "" && cn.IP == "" && cn.Gateway == "" && cn.Netmask == "") {
+	if cn == nil || (util.OrZero(cn.Type) == "" && util.OrZero(cn.IP) == "" && util.OrZero(cn.Gateway) == "" && util.OrZero(cn.Netmask) == "") {
 		return types.ObjectNull(configNetworkAttrTypes()), diags
 	}
 
@@ -38,7 +38,7 @@ func configNetworkToObject(ctx context.Context, cn *ui.DeviceConfigNetwork) (typ
 		DNS1:           util.StringValueOrNull(cn.DNS1),
 		DNS2:           util.StringValueOrNull(cn.DNS2),
 		DNSsuffix:      util.StringValueOrNull(cn.DNSsuffix),
-		BondingEnabled: types.BoolValue(cn.BondingEnabled),
+		BondingEnabled: types.BoolValue(util.OrZero(cn.BondingEnabled)),
 	}
 
 	objVal, objDiags := types.ObjectValueFrom(ctx, configNetworkAttrTypes(), model)
@@ -60,14 +60,14 @@ func configNetworkFromObject(ctx context.Context, object types.Object) (*ui.Devi
 	}
 
 	cn := &ui.DeviceConfigNetwork{
-		Type:           model.Type.ValueString(),
-		IP:             model.IP.ValueString(),
-		Netmask:        model.Netmask.ValueString(),
-		Gateway:        model.Gateway.ValueString(),
-		DNS1:           model.DNS1.ValueString(),
-		DNS2:           model.DNS2.ValueString(),
-		DNSsuffix:      model.DNSsuffix.ValueString(),
-		BondingEnabled: model.BondingEnabled.ValueBool(),
+		Type:           new(model.Type.ValueString()),
+		IP:             new(model.IP.ValueString()),
+		Netmask:        new(model.Netmask.ValueString()),
+		Gateway:        new(model.Gateway.ValueString()),
+		DNS1:           new(model.DNS1.ValueString()),
+		DNS2:           new(model.DNS2.ValueString()),
+		DNSsuffix:      new(model.DNSsuffix.ValueString()),
+		BondingEnabled: new(model.BondingEnabled.ValueBool()),
 	}
 
 	return cn, diags
@@ -87,7 +87,7 @@ func deviceKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Device] {
 			if err != nil {
 				return err
 			}
-			return client.ForgetDevice(ctx, site, device.MAC)
+			return client.ForgetDevice(ctx, site, util.OrZero(device.MAC))
 		},
 		List: func(ctx context.Context, site string) ([]ui.Device, error) {
 			return client.ListDevice(ctx, site)
@@ -134,7 +134,7 @@ func deviceWaitForState(
 
 			var state string
 			if device != nil {
-				state = device.State.String()
+				state = util.OrZero(device.State).String()
 			}
 
 			if device == nil {
@@ -257,31 +257,31 @@ func deviceReconcilePortOverrides(
 
 		updated := pm
 
-		updated.Name = reconcileString(pm.Name, apiPO.Name)
-		updated.PortProfileID = reconcileString(pm.PortProfileID, apiPO.PortProfileID)
-		updated.PoeMode = reconcileString(pm.PoeMode, apiPO.PoeMode)
-		updated.Dot1xCtrl = reconcileString(pm.Dot1xCtrl, apiPO.Dot1XCtrl)
-		updated.FecMode = reconcileString(pm.FecMode, apiPO.FecMode)
-		updated.Forward = reconcileString(pm.Forward, apiPO.Forward)
-		updated.NativeNetworkID = reconcileString(pm.NativeNetworkID, apiPO.NATiveNetworkID)
-		updated.SettingPreference = reconcileString(pm.SettingPreference, apiPO.SettingPreference)
-		updated.StormctrlType = reconcileString(pm.StormctrlType, apiPO.StormctrlType)
-		updated.TaggedVLANMgmt = reconcileString(pm.TaggedVLANMgmt, apiPO.TaggedVLANMgmt)
-		updated.VoiceNetworkID = reconcileString(pm.VoiceNetworkID, apiPO.VoiceNetworkID)
+		updated.Name = reconcileString(pm.Name, util.OrZero(apiPO.Name))
+		updated.PortProfileID = reconcileString(pm.PortProfileID, util.OrZero(apiPO.PortProfileID))
+		updated.PoeMode = reconcileString(pm.PoeMode, util.OrZero(apiPO.PoeMode))
+		updated.Dot1xCtrl = reconcileString(pm.Dot1xCtrl, util.OrZero(apiPO.Dot1XCtrl))
+		updated.FecMode = reconcileString(pm.FecMode, util.OrZero(apiPO.FecMode))
+		updated.Forward = reconcileString(pm.Forward, util.OrZero(apiPO.Forward))
+		updated.NativeNetworkID = reconcileString(pm.NativeNetworkID, util.OrZero(apiPO.NATiveNetworkID))
+		updated.SettingPreference = reconcileString(pm.SettingPreference, util.OrZero(apiPO.SettingPreference))
+		updated.StormctrlType = reconcileString(pm.StormctrlType, util.OrZero(apiPO.StormctrlType))
+		updated.TaggedVLANMgmt = reconcileString(pm.TaggedVLANMgmt, util.OrZero(apiPO.TaggedVLANMgmt))
+		updated.VoiceNetworkID = reconcileString(pm.VoiceNetworkID, util.OrZero(apiPO.VoiceNetworkID))
 
-		updated.Autoneg = reconcileBool(pm.Autoneg, apiPO.Autoneg)
-		updated.EgressRateLimitKbpsEnabled = reconcileBool(pm.EgressRateLimitKbpsEnabled, apiPO.EgressRateLimitKbpsEnabled)
-		updated.FlowControlEnabled = reconcileBool(pm.FlowControlEnabled, apiPO.FlowControlEnabled)
-		updated.FullDuplex = reconcileBool(pm.FullDuplex, apiPO.FullDuplex)
-		updated.Isolation = reconcileBool(pm.Isolation, apiPO.Isolation)
-		updated.LldpmedEnabled = reconcileBool(pm.LldpmedEnabled, apiPO.LldpmedEnabled)
-		updated.LldpmedNotifyEnabled = reconcileBool(pm.LldpmedNotifyEnabled, apiPO.LldpmedNotifyEnabled)
-		updated.PortKeepaliveEnabled = reconcileBool(pm.PortKeepaliveEnabled, apiPO.PortKeepaliveEnabled)
-		updated.PortSecurityEnabled = reconcileBool(pm.PortSecurityEnabled, apiPO.PortSecurityEnabled)
-		updated.StormctrlBroadcastEnabled = reconcileBool(pm.StormctrlBroadcastEnabled, apiPO.StormctrlBroadcastastEnabled)
-		updated.StormctrlMcastEnabled = reconcileBool(pm.StormctrlMcastEnabled, apiPO.StormctrlMcastEnabled)
-		updated.StormctrlUcastEnabled = reconcileBool(pm.StormctrlUcastEnabled, apiPO.StormctrlUcastEnabled)
-		updated.StpPortMode = reconcileBool(pm.StpPortMode, apiPO.StpPortMode)
+		updated.Autoneg = reconcileBool(pm.Autoneg, util.OrZero(apiPO.Autoneg))
+		updated.EgressRateLimitKbpsEnabled = reconcileBool(pm.EgressRateLimitKbpsEnabled, util.OrZero(apiPO.EgressRateLimitKbpsEnabled))
+		updated.FlowControlEnabled = reconcileBool(pm.FlowControlEnabled, util.OrZero(apiPO.FlowControlEnabled))
+		updated.FullDuplex = reconcileBool(pm.FullDuplex, util.OrZero(apiPO.FullDuplex))
+		updated.Isolation = reconcileBool(pm.Isolation, util.OrZero(apiPO.Isolation))
+		updated.LldpmedEnabled = reconcileBool(pm.LldpmedEnabled, util.OrZero(apiPO.LldpmedEnabled))
+		updated.LldpmedNotifyEnabled = reconcileBool(pm.LldpmedNotifyEnabled, util.OrZero(apiPO.LldpmedNotifyEnabled))
+		updated.PortKeepaliveEnabled = reconcileBool(pm.PortKeepaliveEnabled, util.OrZero(apiPO.PortKeepaliveEnabled))
+		updated.PortSecurityEnabled = reconcileBool(pm.PortSecurityEnabled, util.OrZero(apiPO.PortSecurityEnabled))
+		updated.StormctrlBroadcastEnabled = reconcileBool(pm.StormctrlBroadcastEnabled, util.OrZero(apiPO.StormctrlBroadcastastEnabled))
+		updated.StormctrlMcastEnabled = reconcileBool(pm.StormctrlMcastEnabled, util.OrZero(apiPO.StormctrlMcastEnabled))
+		updated.StormctrlUcastEnabled = reconcileBool(pm.StormctrlUcastEnabled, util.OrZero(apiPO.StormctrlUcastEnabled))
+		updated.StpPortMode = reconcileBool(pm.StpPortMode, util.OrZero(apiPO.StpPortMode))
 
 		updated.EgressRateLimitKbps = reconcileInt64(pm.EgressRateLimitKbps, apiPO.EgressRateLimitKbps)
 		updated.MirrorPortIDX = reconcileInt64(pm.MirrorPortIDX, apiPO.MirrorPortIDX)
@@ -323,10 +323,10 @@ func deviceReconcilePortOverrides(
 
 		// op_mode is computed, so it is read whether or not it is declared. A
 		// plain switch port reports none.
-		if apiPO.OpMode == "" {
+		if util.OrZero(apiPO.OpMode) == "" {
 			updated.OpMode = types.StringValue("switch")
 		} else {
-			updated.OpMode = types.StringValue(apiPO.OpMode)
+			updated.OpMode = types.StringValue(util.OrZero(apiPO.OpMode))
 		}
 
 		// tagged_networkconf_ids stays out of the reconcile: it is
@@ -519,8 +519,8 @@ func deviceReconcileRadioTable(
 
 	apiByName := make(map[string]ui.DeviceRadioTable, len(apiRadios))
 	for _, r := range apiRadios {
-		if r.Name != "" {
-			apiByName[r.Name] = r
+		if util.OrZero(r.Name) != "" {
+			apiByName[util.OrZero(r.Name)] = r
 		}
 	}
 
@@ -571,17 +571,17 @@ func deviceReconcileRadioTable(
 
 		updated := pm
 
-		updated.Radio = reconcileString(pm.Radio, apiR.Radio)
-		updated.Channel = reconcileString(pm.Channel, apiR.Channel)
-		updated.TxPower = reconcileString(pm.TxPower, apiR.TxPower)
-		updated.TxPowerMode = reconcileString(pm.TxPowerMode, apiR.TxPowerMode)
-		updated.Name = reconcileString(pm.Name, apiR.Name)
+		updated.Radio = reconcileString(pm.Radio, util.OrZero(apiR.Radio))
+		updated.Channel = reconcileString(pm.Channel, util.OrZero(apiR.Channel))
+		updated.TxPower = reconcileString(pm.TxPower, util.OrZero(apiR.TxPower))
+		updated.TxPowerMode = reconcileString(pm.TxPowerMode, util.OrZero(apiR.TxPowerMode))
+		updated.Name = reconcileString(pm.Name, util.OrZero(apiR.Name))
 
-		updated.MinRssiEnabled = reconcileBool(pm.MinRssiEnabled, apiR.MinRssiEnabled)
-		updated.HardNoiseFloorEnabled = reconcileBool(pm.HardNoiseFloorEnabled, apiR.HardNoiseFloorEnabled)
-		updated.LoadbalanceEnabled = reconcileBool(pm.LoadbalanceEnabled, apiR.LoadbalanceEnabled)
-		updated.SensLevelEnabled = reconcileBool(pm.SensLevelEnabled, apiR.SensLevelEnabled)
-		updated.VwireEnabled = reconcileBool(pm.VwireEnabled, apiR.VwireEnabled)
+		updated.MinRssiEnabled = reconcileBool(pm.MinRssiEnabled, util.OrZero(apiR.MinRssiEnabled))
+		updated.HardNoiseFloorEnabled = reconcileBool(pm.HardNoiseFloorEnabled, util.OrZero(apiR.HardNoiseFloorEnabled))
+		updated.LoadbalanceEnabled = reconcileBool(pm.LoadbalanceEnabled, util.OrZero(apiR.LoadbalanceEnabled))
+		updated.SensLevelEnabled = reconcileBool(pm.SensLevelEnabled, util.OrZero(apiR.SensLevelEnabled))
+		updated.VwireEnabled = reconcileBool(pm.VwireEnabled, util.OrZero(apiR.VwireEnabled))
 
 		updated.Ht = reconcileInt64(pm.Ht, apiR.Ht)
 		updated.MinRssi = reconcileInt64(pm.MinRssi, apiR.MinRssi)
@@ -595,7 +595,7 @@ func deviceReconcileRadioTable(
 		// forever. It is Optional+Computed, though, so an unset one is Unknown
 		// and has to resolve to a known value; take the controller's only then.
 		if pm.Dfs.IsUnknown() {
-			updated.Dfs = types.BoolValue(apiR.Dfs)
+			updated.Dfs = types.BoolValue(util.OrZero(apiR.Dfs))
 		} else {
 			updated.Dfs = pm.Dfs
 		}
@@ -647,17 +647,21 @@ func deviceKitSpec() resourcekit.Spec[deviceKitModel, ui.Device] {
 			resourcekit.ReadOnly(resourcekit.StringLikeField[deviceKitModel, ui.Device, hwtypes.MACAddress]{
 				Wire:  "mac",
 				Model: func(m *deviceKitModel) *hwtypes.MACAddress { return &m.MAC },
-				SDK:   func(s *ui.Device) *string { return &s.MAC },
+				SDK:   func(s *ui.Device) **string { return &s.MAC },
 				New: func(v basetypes.StringValue) hwtypes.MACAddress {
 					return hwtypes.MACAddress{StringValue: v}
 				},
 				Elide: resourcekit.NullZero,
 			}),
-			resourcekit.ReadOnly(resourcekit.Int64Field[deviceKitModel, ui.Device]{
-				Wire:  "state",
-				Model: func(m *deviceKitModel) *types.Int64 { return &m.State },
-				SDK:   func(s *ui.Device) *int64 { return (*int64)(&s.State) },
-				Elide: resourcekit.KeepZero,
+			// The SDK gives state a type of its own, which no kind maps.
+			resourcekit.ReadOnly(resourcekit.CustomField[deviceKitModel, ui.Device, devicePatch]{
+				Wires: []string{"state"},
+				Read: func(
+					_ context.Context, sdk *ui.Device, _ resourcekit.Received[deviceKitModel], model *deviceKitModel,
+				) diag.Diagnostics {
+					model.State = types.Int64Value(int64(util.OrZero(sdk.State)))
+					return nil
+				},
 			}),
 			resourcekit.Extend(resourcekit.PatchedSlice(resourcekit.ObjectListField[deviceKitModel, ui.Device, ui.DeviceOutletOverrides]{
 				Wire:      "outlet_overrides",
@@ -697,9 +701,9 @@ func deviceKitSpec() resourcekit.Spec[deviceKitModel, ui.Device] {
 // deviceRestoreCreateValues fixes up the answer to a create, which can still
 // carry the adopted flag and the name from before the adoption.
 func deviceRestoreCreateValues(created *ui.Device, name string) {
-	created.Adopted = true
+	created.Adopted = new(true)
 	if name != "" {
-		created.Name = name
+		created.Name = new(name)
 	}
 }
 

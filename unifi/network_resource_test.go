@@ -1094,10 +1094,10 @@ func Test_networkResource_modelToNetwork(t *testing.T) {
 			if *got.Name != "test-net" {
 				t.Errorf("modelToNetwork() Name = %v, want test-net", *got.Name)
 			}
-			if got.Purpose != unifi.PurposeCorporate {
+			if util.OrZero(got.Purpose) != unifi.PurposeCorporate {
 				t.Errorf(
 					"modelToNetwork() Purpose = %v, want %v",
-					got.Purpose,
+					util.OrZero(got.Purpose),
 					unifi.PurposeCorporate,
 				)
 			}
@@ -1130,7 +1130,7 @@ func Test_networkResource_networkToModel(t *testing.T) {
 				network: &unifi.Network{
 					ID:      "net-123",
 					Name:    strPtr("test-net"),
-					Purpose: unifi.PurposeCorporate,
+					Purpose: new(unifi.PurposeCorporate),
 					Enabled: true,
 				},
 				model: &netModel{},
@@ -1268,10 +1268,10 @@ func Test_networkResource_networkToModel_multicastDNS(t *testing.T) {
 	network := &unifi.Network{
 		ID:          "net-1",
 		Name:        strPtr("IoT"),
-		Purpose:     unifi.PurposeCorporate,
+		Purpose:     new(unifi.PurposeCorporate),
 		Enabled:     true,
 		IPSubnet:    strPtr("10.0.2.1/24"),
-		MdnsEnabled: false,
+		MdnsEnabled: new(false),
 	}
 
 	t.Run("configured true is preserved", func(t *testing.T) {
@@ -1329,8 +1329,8 @@ func Test_networkResource_purpose(t *testing.T) {
 		if d.HasError() {
 			t.Fatalf("modelToNetwork: %v", d)
 		}
-		if got.Purpose != unifi.PurposeCorporate {
-			t.Errorf("Purpose = %q, want %q", got.Purpose, unifi.PurposeCorporate)
+		if util.OrZero(got.Purpose) != unifi.PurposeCorporate {
+			t.Errorf("Purpose = %q, want %q", util.OrZero(got.Purpose), unifi.PurposeCorporate)
 		}
 	})
 
@@ -1341,8 +1341,8 @@ func Test_networkResource_purpose(t *testing.T) {
 		if d.HasError() {
 			t.Fatalf("modelToNetwork: %v", d)
 		}
-		if got.Purpose != unifi.PurposeGuest {
-			t.Errorf("Purpose = %q, want %q", got.Purpose, unifi.PurposeGuest)
+		if util.OrZero(got.Purpose) != unifi.PurposeGuest {
+			t.Errorf("Purpose = %q, want %q", util.OrZero(got.Purpose), unifi.PurposeGuest)
 		}
 	})
 
@@ -1354,10 +1354,10 @@ func Test_networkResource_purpose(t *testing.T) {
 		if d.HasError() {
 			t.Fatalf("modelToNetwork: %v", d)
 		}
-		if got.Purpose != unifi.PurposeVLANOnly {
+		if util.OrZero(got.Purpose) != unifi.PurposeVLANOnly {
 			t.Errorf(
 				"Purpose = %q, want %q (third_party_gateway precedence)",
-				got.Purpose,
+				util.OrZero(got.Purpose),
 				unifi.PurposeVLANOnly,
 			)
 		}
@@ -1367,7 +1367,7 @@ func Test_networkResource_purpose(t *testing.T) {
 		network := &unifi.Network{
 			ID:       "net-guest",
 			Name:     strPtr("Guest"),
-			Purpose:  unifi.PurposeGuest,
+			Purpose:  new(unifi.PurposeGuest),
 			Enabled:  true,
 			IPSubnet: strPtr("10.0.9.1/24"),
 		}
@@ -1465,12 +1465,12 @@ func Test_networkToModel_readsBackTheMaskedCollections(t *testing.T) {
 	network := &unifi.Network{
 		ID:        "net-1",
 		Name:      strPtr("IoT"),
-		Purpose:   unifi.PurposeCorporate,
+		Purpose:   new(unifi.PurposeCorporate),
 		Enabled:   true,
 		IPSubnet:  strPtr("10.0.2.1/24"),
 		IPAliases: []string{"10.0.2.9/24", "10.0.2.10/24"},
 		NATOutboundIPAddresses: []unifi.NetworkNATOutboundIPAddresses{
-			{IPAddress: "203.0.113.5", Mode: &mode},
+			{IPAddress: new("203.0.113.5"), Mode: &mode},
 		},
 	}
 
@@ -1521,7 +1521,7 @@ func Test_networkToModel_emptyCollectionsAreEmptyNotNull(t *testing.T) {
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			network := &unifi.Network{
-				ID: "net-1", Name: strPtr("IoT"), Purpose: unifi.PurposeCorporate,
+				ID: "net-1", Name: strPtr("IoT"), Purpose: new(unifi.PurposeCorporate),
 				Enabled: true, IPSubnet: strPtr("10.0.2.1/24"),
 				IPAliases: testCase.aliases,
 			}
@@ -1552,8 +1552,8 @@ func Test_networkToModel_vlanOnlyResolvesUnknownPrefixID(t *testing.T) {
 	r := newNetworkKitResource()
 
 	network := &unifi.Network{
-		ID: "net-1", Name: strPtr("VLAN"), Purpose: unifi.PurposeVLANOnly, Enabled: true,
-		IPV6PDPrefixid: "1a",
+		ID: "net-1", Name: strPtr("VLAN"), Purpose: new(unifi.PurposeVLANOnly), Enabled: true,
+		IPV6PDPrefixid: new("1a"),
 	}
 	prev := &netModel{IPv6PDPrefixid: types.StringUnknown()}
 
@@ -1610,35 +1610,35 @@ func (r *networkKitResource) networkToModel(
 func dhcpDecodeFixture() *unifi.Network {
 	return &unifi.Network{
 		ID:                     "net-1",
-		Purpose:                unifi.PurposeCorporate,
-		DHCPguardEnabled:       true,
-		DHCPDIP1:               "192.168.1.5",
-		DHCPDEnabled:           true,
+		Purpose:                new(unifi.PurposeCorporate),
+		DHCPguardEnabled:       new(true),
+		DHCPDIP1:               new("192.168.1.5"),
+		DHCPDEnabled:           new(true),
 		DHCPDStart:             strPtr("192.168.1.6"),
 		DHCPDStop:              strPtr("192.168.1.254"),
-		DHCPDGatewayEnabled:    true,
-		DHCPDConflictChecking:  true,
-		DHCPDNtpEnabled:        true,
-		DHCPDTimeOffsetEnabled: true,
-		DHCPDDNSEnabled:        true,
+		DHCPDGatewayEnabled:    new(true),
+		DHCPDConflictChecking:  new(true),
+		DHCPDNtpEnabled:        new(true),
+		DHCPDTimeOffsetEnabled: new(true),
+		DHCPDDNSEnabled:        new(true),
 		DHCPDLeaseTime:         util.Ptr(int64(86400)),
 		DHCPDWPAdUrl:           strPtr("http://wpad.example/wpad.dat"),
 		DHCPDTFTPServer:        strPtr("192.168.1.2"),
 		DHCPDUnifiController:   strPtr("192.168.1.3"),
 		DHCPDDNS1:              strPtr("1.1.1.1"),
-		DHCPDBootEnabled:       true,
-		DHCPDBootServer:        "192.168.1.4",
+		DHCPDBootEnabled:       new(true),
+		DHCPDBootServer:        new("192.168.1.4"),
 		DHCPDBootFilename:      strPtr("pxelinux.0"),
-		DHCPDWinsEnabled:       true,
+		DHCPDWinsEnabled:       new(true),
 		DHCPDWins1:             strPtr("192.168.1.7"),
 		DHCPDNtp1:              strPtr("192.168.1.8"),
-		DHCPDV6Enabled:         true,
-		DHCPDV6DNSAuto:         true,
+		DHCPDV6Enabled:         new(true),
+		DHCPDV6DNSAuto:         new(true),
 		DHCPDV6Start:           strPtr("::2"),
 		DHCPDV6Stop:            strPtr("::7d1"),
 		DHCPDV6LeaseTime:       util.Ptr(int64(86400)),
 		DHCPDV6DNS1:            strPtr("2001:4860:4860::8888"),
-		DHCPRelayEnabled:       true,
+		DHCPRelayEnabled:       new(true),
 		DHCPRelayServers:       []string{"192.168.1.9"},
 	}
 }
@@ -1785,7 +1785,7 @@ func unknownNetworkAttr(t *testing.T, typ attr.Type) attr.Value {
 // Terraform refuses an unknown after apply.
 func Test_networkDecodeResolvesUnknownPriorMembers(t *testing.T) {
 	ctx := context.Background()
-	network := &unifi.Network{ID: "net-1", Purpose: unifi.PurposeCorporate}
+	network := &unifi.Network{ID: "net-1", Purpose: new(unifi.PurposeCorporate)}
 	for _, scattered := range networkScatteredFields(t) {
 		members := make(map[string]attr.Value, len(scattered.AttrTypes))
 		for name, typ := range scattered.AttrTypes {

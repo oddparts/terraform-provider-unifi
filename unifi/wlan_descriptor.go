@@ -93,11 +93,11 @@ func decodeWlanMacFilter(sdk *ui.WLAN) (types.Object, diag.Diagnostics) {
 		list = set
 	}
 	policy := types.StringNull()
-	if sdk.MACFilterPolicy != "" {
-		policy = types.StringValue(sdk.MACFilterPolicy)
+	if util.OrZero(sdk.MACFilterPolicy) != "" {
+		policy = types.StringValue(util.OrZero(sdk.MACFilterPolicy))
 	}
 	object, d := types.ObjectValue(wlanMacFilterModel{}.AttributeTypes(), map[string]attr.Value{
-		"enabled": types.BoolValue(sdk.MACFilterEnabled),
+		"enabled": types.BoolValue(util.OrZero(sdk.MACFilterEnabled)),
 		"list":    list,
 		"policy":  policy,
 	})
@@ -124,7 +124,7 @@ func wlanScheduleField() wlanCustomField {
 					StartHour:       entry.StartHour.ValueInt64Pointer(),
 					StartMinute:     entry.StartMinute.ValueInt64Pointer(),
 					DurationMinutes: util.DurationUnitsPtr(entry.Duration, time.Minute),
-					Name:            entry.Name.ValueString(),
+					Name:            new(entry.Name.ValueString()),
 				})
 			}
 			p.ScheduleWithDuration = ui.SetSlice(schedule)
@@ -152,7 +152,7 @@ func wlanScheduleFromSDK(sdk *ui.WLAN, model *wlanKitModel) diag.Diagnostics {
 				"start_hour":   types.Int64PointerValue(entry.StartHour),
 				"start_minute": types.Int64PointerValue(entry.StartMinute),
 				"duration":     util.DurationPtrValue(entry.DurationMinutes, time.Minute),
-				"name":         types.StringValue(entry.Name),
+				"name":         types.StringValue(util.OrZero(entry.Name)),
 			})
 			diags.Append(d...)
 			values = append(values, object)
@@ -212,7 +212,7 @@ func wlanBandField() wlanCustomField {
 			return diags
 		},
 		Read: func(_ context.Context, sdk *ui.WLAN, _ resourcekit.Received[wlanKitModel], model *wlanKitModel) diag.Diagnostics {
-			model.WLANBand = types.StringValue(cmp.Or(sdk.WLANBand, "both"))
+			model.WLANBand = types.StringValue(cmp.Or(util.OrZero(sdk.WLANBand), "both"))
 			return nil
 		},
 	}
@@ -255,15 +255,15 @@ func wlanPrivatePresharedKeysState(
 	ppskType := types.ObjectType{AttrTypes: wlanPrivatePresharedKeysAttrTypes}
 
 	// Disabled PPSK, or an absent list, has no key state to preserve.
-	if !wlan.PrivatePresharedKeysEnabled || len(wlan.PrivatePresharedKeys) == 0 {
+	if !util.OrZero(wlan.PrivatePresharedKeysEnabled) || len(wlan.PrivatePresharedKeys) == 0 {
 		return types.ListNull(ppskType), diags
 	}
 
 	values := make([]wlanPrivatePresharedKeysModel, len(wlan.PrivatePresharedKeys))
 	for i, key := range wlan.PrivatePresharedKeys {
 		values[i] = wlanPrivatePresharedKeysModel{
-			NetworkID: types.StringValue(key.NetworkID),
-			Password:  types.StringValue(key.Password),
+			NetworkID: types.StringValue(util.OrZero(key.NetworkID)),
+			Password:  types.StringValue(util.OrZero(key.Password)),
 		}
 	}
 	remote, d := types.ListValueFrom(ctx, ppskType, values)
@@ -281,10 +281,10 @@ func wlanPrivatePresharedKeysState(
 	matched := make([]bool, len(keys))
 	match := func(current ui.WLANPrivatePresharedKeys) bool {
 		for i, old := range keys {
-			if matched[i] || old.NetworkID.ValueString() != current.NetworkID {
+			if matched[i] || old.NetworkID.ValueString() != util.OrZero(current.NetworkID) {
 				continue
 			}
-			if current.Password != "" && old.Password.ValueString() != current.Password {
+			if util.OrZero(current.Password) != "" && old.Password.ValueString() != util.OrZero(current.Password) {
 				continue
 			}
 			matched[i] = true
@@ -296,12 +296,12 @@ func wlanPrivatePresharedKeysState(
 	// Match visible passwords first, so an omitted password cannot consume the
 	// binding a visible one needs.
 	for _, current := range wlan.PrivatePresharedKeys {
-		if current.Password != "" && !match(current) {
+		if util.OrZero(current.Password) != "" && !match(current) {
 			return remote, diags
 		}
 	}
 	for _, current := range wlan.PrivatePresharedKeys {
-		if current.Password == "" && !match(current) {
+		if util.OrZero(current.Password) == "" && !match(current) {
 			return remote, diags
 		}
 	}
@@ -397,9 +397,9 @@ func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 				Wire:      "x_passphrase",
 				Model:     func(m *wlanKitModel) *types.String { return &m.Passphrase },
 				WriteOnly: func(m *wlanKitModel) *types.String { return &m.PassphraseWO },
-				SDK:       func(s *ui.WLAN) *string { return &s.Passphrase },
+				SDK:       func(s *ui.WLAN) **string { return &s.Passphrase },
 				Patch:     func(p *ui.WLANPatch) *ui.Opt[string] { return &p.Passphrase },
-				InUse:     func(s *ui.WLAN) bool { return s.Security == "wpapsk" },
+				InUse:     func(s *ui.WLAN) bool { return util.OrZero(s.Security) == "wpapsk" },
 			},
 			resourcekit.Extend(resourcekit.PatchedSlice(
 				resourcekit.StringSetField[wlanKitModel, ui.WLAN]{
@@ -439,14 +439,14 @@ func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 					var element wlanPrivatePresharedKeysModel
 					diags.Append(object.As(ctx, &element, basetypes.ObjectAsOptions{})...)
 					return ui.WLANPrivatePresharedKeys{
-						NetworkID: element.NetworkID.ValueString(),
-						Password:  element.Password.ValueString(),
+						NetworkID: new(element.NetworkID.ValueString()),
+						Password:  new(element.Password.ValueString()),
 					}, diags
 				},
 				Decode: func(ctx context.Context, element ui.WLANPrivatePresharedKeys) (types.Object, diag.Diagnostics) {
 					return types.ObjectValueFrom(ctx, wlanPrivatePresharedKeysAttrTypes, wlanPrivatePresharedKeysModel{
-						NetworkID: types.StringValue(element.NetworkID),
-						Password:  types.StringValue(element.Password),
+						NetworkID: types.StringValue(util.OrZero(element.NetworkID)),
+						Password:  types.StringValue(util.OrZero(element.Password)),
 					})
 				},
 			}, func(p *ui.WLANPatch) *ui.OptSlice[ui.WLANPrivatePresharedKeys] { return &p.PrivatePresharedKeys }),
@@ -473,15 +473,15 @@ func wlanKitList() resourcekit.ListSpec[ui.WLAN] {
 	return resourcekit.ListSpec[ui.WLAN]{
 		ConfigSchema: resourcekit.ListSchema("WLANs", []string{"name", "enabled"}),
 		DisplayName: func(s *ui.WLAN) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.WLAN) string{
-			"name": func(s *ui.WLAN) string { return s.Name },
+			"name": func(s *ui.WLAN) string { return util.OrZero(s.Name) },
 			"enabled": func(s *ui.WLAN) string {
-				if s.Enabled {
+				if util.OrZero(s.Enabled) {
 					return "true"
 				}
 				return "false"

@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // A network created from a minimal configuration must store what the
@@ -32,21 +33,21 @@ resource "unifi_network" "fresh" {
 					return err
 				}
 				for attribute, held := range map[string]bool{
-					"auto_scale":                      stored.AutoScaleEnabled,
-					"dhcp_guarding.enabled":           !stored.DHCPguardEnabled,
-					"dhcp_server.enabled":             stored.DHCPDEnabled,
-					"dhcp_server.boot.enabled":        !stored.DHCPDBootEnabled,
-					"dhcp_server.conflict_checking":   stored.DHCPDConflictChecking,
-					"dhcp_server.dns_enabled":         !stored.DHCPDDNSEnabled,
-					"dhcp_server.gateway_enabled":     !stored.DHCPDGatewayEnabled,
-					"dhcp_server.ntp_enabled":         !stored.DHCPDNtpEnabled,
-					"dhcp_server.time_offset_enabled": !stored.DHCPDTimeOffsetEnabled,
-					"dhcp_server.wins.enabled":        !stored.DHCPDWinsEnabled,
-					"dhcp_v6_server.enabled":          !stored.DHCPDV6Enabled,
+					"auto_scale":                      util.OrZero(stored.AutoScaleEnabled),
+					"dhcp_guarding.enabled":           !util.OrZero(stored.DHCPguardEnabled),
+					"dhcp_server.enabled":             util.OrZero(stored.DHCPDEnabled),
+					"dhcp_server.boot.enabled":        !util.OrZero(stored.DHCPDBootEnabled),
+					"dhcp_server.conflict_checking":   util.OrZero(stored.DHCPDConflictChecking),
+					"dhcp_server.dns_enabled":         !util.OrZero(stored.DHCPDDNSEnabled),
+					"dhcp_server.gateway_enabled":     !util.OrZero(stored.DHCPDGatewayEnabled),
+					"dhcp_server.ntp_enabled":         !util.OrZero(stored.DHCPDNtpEnabled),
+					"dhcp_server.time_offset_enabled": !util.OrZero(stored.DHCPDTimeOffsetEnabled),
+					"dhcp_server.wins.enabled":        !util.OrZero(stored.DHCPDWinsEnabled),
+					"dhcp_v6_server.enabled":          !util.OrZero(stored.DHCPDV6Enabled),
 					"enabled":                         stored.Enabled,
-					"igmp_snooping":                   !stored.IGMPSnooping,
-					"internet_access":                 stored.InternetAccessEnabled,
-					"network_isolation":               !stored.NetworkIsolationEnabled,
+					"igmp_snooping":                   !util.OrZero(stored.IGMPSnooping),
+					"internet_access":                 stored.InternetAccessEnabled == nil || *stored.InternetAccessEnabled,
+					"network_isolation":               !util.OrZero(stored.NetworkIsolationEnabled),
 				} {
 					if !held {
 						return fmt.Errorf("a new network stored a non-default %s: %+v", attribute, stored)

@@ -95,7 +95,7 @@ func deviceAdopt(ctx context.Context, client *ui.ApiClient, site string, plan *d
 	if device == nil {
 		return "", fmt.Errorf("no device has MAC %s", mac)
 	}
-	if device.Adopted {
+	if util.OrZero(device.Adopted) {
 		return device.ID, nil
 	}
 	if !plan.AllowAdoption.ValueBool() {
@@ -130,7 +130,7 @@ func deviceDropSwitchMode(
 	other := map[int64]bool{}
 	for _, port := range stored {
 		if port.PortIDX != nil {
-			other[*port.PortIDX] = port.OpMode != "" && port.OpMode != "switch"
+			other[*port.PortIDX] = util.OrZero(port.OpMode) != "" && util.OrZero(port.OpMode) != "switch"
 		}
 	}
 	var out []ui.DevicePortOverridesPatch
@@ -372,9 +372,9 @@ func deviceWriteOutlets(ctx context.Context, c deviceChange, p *devicePatch) dia
 func deviceOutletToSDK(m outletOverrideModel) ui.DeviceOutletOverrides {
 	return ui.DeviceOutletOverrides{
 		Index:        m.Index.ValueInt64Pointer(),
-		Name:         m.Name.ValueString(),
-		RelayState:   m.RelayState.ValueBool(),
-		CycleEnabled: m.CycleEnabled.ValueBool(),
+		Name:         new(m.Name.ValueString()),
+		RelayState:   new(m.RelayState.ValueBool()),
+		CycleEnabled: new(m.CycleEnabled.ValueBool()),
 	}
 }
 
@@ -388,7 +388,7 @@ func deviceOutletToObject(ctx context.Context, outlet ui.DeviceOutletOverrides) 
 	return types.ObjectValueFrom(ctx, outletOverrideAttrTypes(), outletOverrideModel{
 		Index:        types.Int64PointerValue(outlet.Index),
 		Name:         util.StringValueOrNull(outlet.Name),
-		RelayState:   types.BoolValue(outlet.RelayState),
-		CycleEnabled: types.BoolValue(outlet.CycleEnabled),
+		RelayState:   types.BoolValue(util.OrZero(outlet.RelayState)),
+		CycleEnabled: types.BoolValue(util.OrZero(outlet.CycleEnabled)),
 	})
 }

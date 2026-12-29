@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_traffic_route "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_traffic_route"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -118,7 +119,7 @@ func trafficRouteKitSpec() resourcekit.Spec[trafficRouteKitModel, ui.TrafficRout
 			resourcekit.Patched(resourcekit.StringLikeField[trafficRouteKitModel, ui.TrafficRoute, iptypes.IPAddress]{
 				Wire:  "next_hop",
 				Model: func(m *trafficRouteKitModel) *iptypes.IPAddress { return &m.NextHop },
-				SDK:   func(s *ui.TrafficRoute) *string { return &s.NextHop },
+				SDK:   func(s *ui.TrafficRoute) **string { return &s.NextHop },
 				New: func(v basetypes.StringValue) iptypes.IPAddress {
 					return iptypes.IPAddress{StringValue: v}
 				},
@@ -169,12 +170,12 @@ func trafficRouteWriteNetwork(
 func trafficRouteReadNetwork(
 	ctx context.Context, sdk *ui.TrafficRoute, in resourcekit.Received[trafficRouteKitModel], m *trafficRouteKitModel,
 ) diag.Diagnostics {
-	m.NetworkID = types.StringValue(sdk.NetworkID)
+	m.NetworkID = types.StringValue(util.OrZero(sdk.NetworkID))
 	known := in.Known.NetworkID
 	if known.IsNull() || known.IsUnknown() || known.ValueString() != "" {
 		return nil
 	}
-	if id, err := trafficRouteDefaultWAN(ctx, in.Prefetched); err == nil && id == sdk.NetworkID {
+	if id, err := trafficRouteDefaultWAN(ctx, in.Prefetched); err == nil && id == util.OrZero(sdk.NetworkID) {
 		m.NetworkID = known
 	}
 	return nil
@@ -199,7 +200,7 @@ func trafficRouteWriteDestination(
 	if diags.HasError() {
 		return diags
 	}
-	p.MatchingTarget = ui.Set(route.MatchingTarget)
+	p.MatchingTarget = ui.Set(util.OrZero(route.MatchingTarget))
 	if c.Next.Destination.IsNull() && (c.Prior == nil || c.Prior.Destination.IsNull()) {
 		return diags
 	}
@@ -282,7 +283,7 @@ const trafficRouteAllClients = "ALL_CLIENTS"
 // arrays and sets the discriminator. No destination is all traffic.
 func trafficRouteDestination(ctx context.Context, object types.Object) (*ui.TrafficRoute, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	route := &ui.TrafficRoute{MatchingTarget: "INTERNET"}
+	route := &ui.TrafficRoute{MatchingTarget: new("INTERNET")}
 	if object.IsNull() || object.IsUnknown() {
 		return route, diags
 	}
@@ -294,7 +295,7 @@ func trafficRouteDestination(ctx context.Context, object types.Object) (*ui.Traf
 	}
 
 	if !dest.Domain.IsNull() && !dest.Domain.IsUnknown() {
-		route.MatchingTarget = "DOMAIN"
+		route.MatchingTarget = new("DOMAIN")
 		var domains []string
 		diags.Append(dest.Domain.ElementsAs(ctx, &domains, false)...)
 		if diags.HasError() {
@@ -302,19 +303,19 @@ func trafficRouteDestination(ctx context.Context, object types.Object) (*ui.Traf
 		}
 		route.Domains = make([]ui.TrafficRouteDomains, len(domains))
 		for i, d := range domains {
-			route.Domains[i] = ui.TrafficRouteDomains{Domain: d}
+			route.Domains[i] = ui.TrafficRouteDomains{Domain: new(d)}
 		}
 	}
 
 	if !dest.Region.IsNull() && !dest.Region.IsUnknown() {
-		route.MatchingTarget = "REGION"
+		route.MatchingTarget = new("REGION")
 		var regions []string
 		diags.Append(dest.Region.ElementsAs(ctx, &regions, false)...)
 		route.Regions = regions
 	}
 
 	if !dest.IP.IsNull() && !dest.IP.IsUnknown() {
-		route.MatchingTarget = "IP"
+		route.MatchingTarget = new("IP")
 		var ips []destinationIPModel
 		diags.Append(dest.IP.ElementsAs(ctx, &ips, false)...)
 		if diags.HasError() {
@@ -352,23 +353,23 @@ func trafficRouteDestinationIPToAPI(
 		if strings.Contains(address, "-") {
 			parts := strings.SplitN(address, "-", 2)
 			entry := ui.TrafficRouteIPRanges{
-				Start:   strings.TrimSpace(parts[0]),
-				Stop:    strings.TrimSpace(parts[1]),
-				Version: ui.TrafficRouteIPVersionV4,
+				Start:   new(strings.TrimSpace(parts[0])),
+				Stop:    new(strings.TrimSpace(parts[1])),
+				Version: new(ui.TrafficRouteIPVersionV4),
 			}
-			if ipAddr, err := netip.ParseAddr(entry.Start); err == nil && ipAddr.Is6() {
-				entry.Version = ui.TrafficRouteIPVersionV6
+			if ipAddr, err := netip.ParseAddr(util.OrZero(entry.Start)); err == nil && ipAddr.Is6() {
+				entry.Version = new(ui.TrafficRouteIPVersionV6)
 			}
 			ranges = append(ranges, entry)
 			continue
 		}
 
 		entry := ui.TrafficRouteIPAddresses{
-			Address: address,
-			Version: ui.TrafficRouteIPVersionV4,
+			Address: new(address),
+			Version: new(ui.TrafficRouteIPVersionV4),
 		}
 		if ipAddr, err := netip.ParseAddr(address); err == nil && ipAddr.Is6() {
-			entry.Version = ui.TrafficRouteIPVersionV6
+			entry.Version = new(ui.TrafficRouteIPVersionV6)
 		}
 
 		if !ip.Ports.IsNull() && !ip.Ports.IsUnknown() {
@@ -419,7 +420,7 @@ func trafficRouteTargetDevicesToAPI(
 	diags *diag.Diagnostics,
 	source types.Object,
 ) ([]ui.TrafficRouteTargetDevices, bool) {
-	allClients := []ui.TrafficRouteTargetDevices{{Type: trafficRouteAllClients}}
+	allClients := []ui.TrafficRouteTargetDevices{{Type: new(trafficRouteAllClients)}}
 	if source.IsNull() || source.IsUnknown() {
 		return allClients, true
 	}
@@ -437,8 +438,8 @@ func trafficRouteTargetDevicesToAPI(
 		diags.Append(src.Networks.ElementsAs(ctx, &networks, false)...)
 		for _, n := range networks {
 			devices = append(devices, ui.TrafficRouteTargetDevices{
-				NetworkID: n.ID.ValueString(),
-				Type:      "NETWORK",
+				NetworkID: new(n.ID.ValueString()),
+				Type:      new("NETWORK"),
 			})
 		}
 	}
@@ -448,8 +449,8 @@ func trafficRouteTargetDevicesToAPI(
 		diags.Append(src.Clients.ElementsAs(ctx, &clients, false)...)
 		for _, c := range clients {
 			devices = append(devices, ui.TrafficRouteTargetDevices{
-				ClientMAC: c.MAC.ValueString(),
-				Type:      "CLIENT",
+				ClientMAC: new(c.MAC.ValueString()),
+				Type:      new("CLIENT"),
 			})
 		}
 	}
@@ -477,7 +478,7 @@ func trafficRouteDestinationFromAPI(
 	if len(route.Domains) > 0 {
 		elements := make([]attr.Value, len(route.Domains))
 		for i, dom := range route.Domains {
-			elements[i] = types.StringValue(dom.Domain)
+			elements[i] = types.StringValue(util.OrZero(dom.Domain))
 		}
 		list, d := types.ListValue(types.StringType, elements)
 		diags.Append(d...)
@@ -542,7 +543,7 @@ func trafficRouteDestinationIPFromAPI(
 		}
 
 		obj, d := types.ObjectValueFrom(ctx, destinationIPModel{}.AttributeTypes(), destinationIPModel{
-			Address: types.StringValue(addr.Address),
+			Address: types.StringValue(util.OrZero(addr.Address)),
 			Ports:   ports,
 		})
 		diags.Append(d...)
@@ -551,7 +552,7 @@ func trafficRouteDestinationIPFromAPI(
 
 	for _, ipRange := range route.IPRanges {
 		obj, d := types.ObjectValueFrom(ctx, destinationIPModel{}.AttributeTypes(), destinationIPModel{
-			Address: types.StringValue(ipRange.Start + "-" + ipRange.Stop),
+			Address: types.StringValue(util.OrZero(ipRange.Start) + "-" + util.OrZero(ipRange.Stop)),
 			Ports:   types.ListNull(types.StringType),
 		})
 		diags.Append(d...)
@@ -579,12 +580,12 @@ func trafficRouteSourceFromAPI(
 	var clientElements []attr.Value
 
 	for _, td := range route.TargetDevices {
-		switch td.Type {
+		switch util.OrZero(td.Type) {
 		case "NETWORK":
 			obj, d := types.ObjectValueFrom(
 				ctx,
 				sourceNetworkModel{}.AttributeTypes(),
-				sourceNetworkModel{ID: types.StringValue(td.NetworkID)},
+				sourceNetworkModel{ID: types.StringValue(util.OrZero(td.NetworkID))},
 			)
 			diags.Append(d...)
 			networkElements = append(networkElements, obj)
@@ -592,7 +593,7 @@ func trafficRouteSourceFromAPI(
 			obj, d := types.ObjectValueFrom(
 				ctx,
 				sourceClientModel{}.AttributeTypes(),
-				sourceClientModel{MAC: types.StringValue(td.ClientMAC)},
+				sourceClientModel{MAC: types.StringValue(util.OrZero(td.ClientMAC))},
 			)
 			diags.Append(d...)
 			clientElements = append(clientElements, obj)
@@ -641,7 +642,7 @@ func trafficRoutePrefetchWANID(
 				return "", fmt.Errorf("unable to list networks: %w", err)
 			}
 			for _, n := range networks {
-				if n.Purpose == ui.PurposeWAN && n.WANNetworkGroup != nil &&
+				if util.OrZero(n.Purpose) == ui.PurposeWAN && n.WANNetworkGroup != nil &&
 					*n.WANNetworkGroup == "WAN" {
 					return n.ID, nil
 				}
@@ -662,16 +663,16 @@ func trafficRouteKitList() resourcekit.ListSpec[ui.TrafficRoute] {
 	return resourcekit.ListSpec[ui.TrafficRoute]{
 		ConfigSchema: resourcekit.ListSchema("traffic routes", []string{"enabled", "matching_target", "network_id", "description"}),
 		DisplayName: func(s *ui.TrafficRoute) string {
-			if s.Description != "" {
-				return s.Description
+			if util.OrZero(s.Description) != "" {
+				return util.OrZero(s.Description)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.TrafficRoute) string{
-			"description":     func(s *ui.TrafficRoute) string { return s.Description },
-			"enabled":         func(s *ui.TrafficRoute) string { return fmt.Sprintf("%t", s.Enabled) },
-			"matching_target": func(s *ui.TrafficRoute) string { return s.MatchingTarget },
-			"network_id":      func(s *ui.TrafficRoute) string { return s.NetworkID },
+			"description":     func(s *ui.TrafficRoute) string { return util.OrZero(s.Description) },
+			"enabled":         func(s *ui.TrafficRoute) string { return fmt.Sprintf("%t", util.OrZero(s.Enabled)) },
+			"matching_target": func(s *ui.TrafficRoute) string { return util.OrZero(s.MatchingTarget) },
+			"network_id":      func(s *ui.TrafficRoute) string { return util.OrZero(s.NetworkID) },
 		},
 	}
 }
@@ -714,11 +715,11 @@ func trafficRoutePatchBackend(client *ui.ApiClient) resourcekit.Patcher[trafficR
 func trafficRouteKeepDomainPorts(planned, stored []ui.TrafficRouteDomains) []ui.TrafficRouteDomains {
 	held := map[string]ui.TrafficRouteDomains{}
 	for _, domain := range stored {
-		held[domain.Domain] = domain
+		held[util.OrZero(domain.Domain)] = domain
 	}
 	kept := slices.Clone(planned)
 	for i, domain := range kept {
-		kept[i].Ports, kept[i].PortRanges = held[domain.Domain].Ports, held[domain.Domain].PortRanges
+		kept[i].Ports, kept[i].PortRanges = held[util.OrZero(domain.Domain)].Ports, held[util.OrZero(domain.Domain)].PortRanges
 	}
 	return kept
 }

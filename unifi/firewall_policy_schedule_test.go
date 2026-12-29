@@ -3,13 +3,13 @@ package unifi
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"testing"
 
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -32,17 +32,17 @@ func TestAccFirewallPolicyScheduleIsManageable(t *testing.T) {
 				return err
 			}
 			for i := range policies {
-				if policies[i].Name == "tfacc-sched-managed" {
+				if util.OrZero(policies[i].Name) == "tfacc-sched-managed" {
 					s := policies[i].Schedule
 					if s == nil {
 						return fmt.Errorf("the controller holds no schedule at all")
 					}
-					if s.Mode != wantMode || s.TimeRangeStart != wantStart || s.TimeRangeEnd != wantEnd {
+					if util.OrZero(s.Mode) != wantMode || util.OrZero(s.TimeRangeStart) != wantStart || util.OrZero(s.TimeRangeEnd) != wantEnd {
 						return fmt.Errorf(
 							"controller holds mode=%q %q-%q, want mode=%q %q-%q",
-							s.Mode, s.TimeRangeStart, s.TimeRangeEnd, wantMode, wantStart, wantEnd)
+							util.OrZero(s.Mode), util.OrZero(s.TimeRangeStart), util.OrZero(s.TimeRangeEnd), wantMode, wantStart, wantEnd)
 					}
-					t.Logf("controller holds mode=%q %s-%s", s.Mode, s.TimeRangeStart, s.TimeRangeEnd)
+					t.Logf("controller holds mode=%q %s-%s", util.OrZero(s.Mode), util.OrZero(s.TimeRangeStart), util.OrZero(s.TimeRangeEnd))
 					return nil
 				}
 			}
@@ -170,14 +170,14 @@ func TestFirewallPolicySchemaExposesConfigurableSchedule(t *testing.T) {
 func TestFirewallPolicyScheduleRoundTripsControllerValue(t *testing.T) {
 	allDay := false
 	want := &ui.FirewallPolicySchedule{
-		Date:           "2026-07-10",
-		DateStart:      "2026-07-01",
-		DateEnd:        "2026-07-31",
-		Mode:           "EVERY_WEEK",
+		Date:           new("2026-07-10"),
+		DateStart:      new("2026-07-01"),
+		DateEnd:        new("2026-07-31"),
+		Mode:           new("EVERY_WEEK"),
 		RepeatOnDays:   []string{"mon", "wed", "fri"},
 		TimeAllDay:     &allDay,
-		TimeRangeStart: "09:00",
-		TimeRangeEnd:   "17:30",
+		TimeRangeStart: new("09:00"),
+		TimeRangeEnd:   new("17:30"),
 	}
 	assertFirewallPolicyScheduleRoundTrip(t, want)
 }
@@ -187,13 +187,13 @@ func TestFirewallPolicyScheduleRoundTripsControllerValue(t *testing.T) {
 func TestFirewallPolicySchedulePreservesLegacyAlwaysMetadata(t *testing.T) {
 	allDay := false
 	want := &ui.FirewallPolicySchedule{
-		DateStart:      "2025-06-20",
-		DateEnd:        "2025-06-27",
-		Mode:           "ALWAYS",
+		DateStart:      new("2025-06-20"),
+		DateEnd:        new("2025-06-27"),
+		Mode:           new("ALWAYS"),
 		RepeatOnDays:   []string{},
 		TimeAllDay:     &allDay,
-		TimeRangeStart: "09:00",
-		TimeRangeEnd:   "12:00",
+		TimeRangeStart: new("09:00"),
+		TimeRangeEnd:   new("12:00"),
 	}
 	assertFirewallPolicyScheduleRoundTrip(t, want)
 }
@@ -213,7 +213,7 @@ func TestFirewallPolicyOmittedScheduleFallsBackToAlways(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("resource model to API conversion failed: %v", diags)
 	}
-	if roundTripped.Schedule == nil || roundTripped.Schedule.Mode != "ALWAYS" {
+	if roundTripped.Schedule == nil || util.OrZero(roundTripped.Schedule.Mode) != "ALWAYS" {
 		t.Fatalf("omitted schedule = %#v, want ALWAYS fallback", roundTripped.Schedule)
 	}
 }
@@ -230,32 +230,28 @@ func assertFirewallPolicyScheduleRoundTrip(t *testing.T, want *ui.FirewallPolicy
 	if diags.HasError() {
 		t.Fatalf("resource model to API conversion failed: %v", diags)
 	}
-	if !reflect.DeepEqual(roundTripped.Schedule, want) {
-		t.Fatalf(
-			"schedule changed during round-trip:\n got: %#v\nwant: %#v",
-			roundTripped.Schedule,
-			want,
-		)
+	if got, want := encoded(t, roundTripped.Schedule), encoded(t, want); got != want {
+		t.Fatalf("schedule changed during round-trip:\n got: %s\nwant: %s", got, want)
 	}
 }
 
 func testScheduledFirewallPolicy(schedule *ui.FirewallPolicySchedule) *ui.FirewallPolicy {
 	return &ui.FirewallPolicy{
-		Name:     "scheduled policy",
-		Action:   "BLOCK",
-		Enabled:  true,
-		Protocol: "all",
-		Version:  "BOTH",
+		Name:     new("scheduled policy"),
+		Action:   new("BLOCK"),
+		Enabled:  new(true),
+		Protocol: new("all"),
+		Version:  new("BOTH"),
 		Schedule: schedule,
 		Source: &ui.FirewallPolicySource{
-			ZoneID:           "zone-internal",
-			MatchingTarget:   "ANY",
-			PortMatchingType: "ANY",
+			ZoneID:           new("zone-internal"),
+			MatchingTarget:   new("ANY"),
+			PortMatchingType: new("ANY"),
 		},
 		Destination: &ui.FirewallPolicyDestination{
-			ZoneID:           "zone-external",
-			MatchingTarget:   "ANY",
-			PortMatchingType: "ANY",
+			ZoneID:           new("zone-external"),
+			MatchingTarget:   new("ANY"),
+			PortMatchingType: new("ANY"),
 		},
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_site_to_site_vpn "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_site_to_site_vpn"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -91,7 +92,7 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 				// util.DurationPtrValue produced.
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.SiteVPNPatch) *ui.Opt[int64] { return &p.IPSecEspLifetime }),
-			resourcekit.SecretPtrField[s2sModel, ui.Network, ui.SiteVPNPatch]{
+			resourcekit.SecretField[s2sModel, ui.Network, ui.SiteVPNPatch]{
 				Wire:      "x_ipsec_pre_shared_key",
 				Model:     func(m *s2sModel) *types.String { return &m.PreSharedKey },
 				WriteOnly: func(m *s2sModel) *types.String { return &m.PreSharedKeyWO },
@@ -112,7 +113,7 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 
 // newSiteToSiteVPN holds what makes a network a site-to-site VPN.
 func newSiteToSiteVPN() *ui.Network {
-	return &ui.Network{Purpose: ui.PurposeSiteVPN, VPNType: ui.Ptr("ipsec-vpn")}
+	return &ui.Network{Purpose: new(ui.PurposeSiteVPN), VPNType: ui.Ptr("ipsec-vpn")}
 }
 
 func siteToSiteVPNKitSchema() resourcekit.SchemaSpec {
@@ -174,7 +175,7 @@ func siteToSiteVPNKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Networ
 			}
 			out := make([]ui.Network, 0, len(all))
 			for _, n := range all {
-				if n.Purpose == ui.PurposeSiteVPN {
+				if util.OrZero(n.Purpose) == ui.PurposeSiteVPN {
 					out = append(out, n)
 				}
 			}

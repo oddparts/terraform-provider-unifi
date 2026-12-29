@@ -3,11 +3,13 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dpi_app"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -41,7 +43,7 @@ func dpiAppGenFields() []resourcekit.Field[dpiAppKitModel, ui.DpiApp] {
 			resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
 				Wire:  "blocked",
 				Model: func(m *dpiAppKitModel) *types.Bool { return &m.Blocked },
-				SDK:   func(s *ui.DpiApp) *bool { return &s.Blocked },
+				SDK:   func(s *ui.DpiApp) **bool { return &s.Blocked },
 			}, func(p *ui.DpiAppPatch) *ui.Opt[bool] { return &p.Blocked }),
 		resourcekit.PatchedSlice(
 			resourcekit.Int64ListField[dpiAppKitModel, ui.DpiApp]{
@@ -54,19 +56,19 @@ func dpiAppGenFields() []resourcekit.Field[dpiAppKitModel, ui.DpiApp] {
 			resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
 				Wire:  "enabled",
 				Model: func(m *dpiAppKitModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *ui.DpiApp) *bool { return &s.Enabled },
+				SDK:   func(s *ui.DpiApp) **bool { return &s.Enabled },
 			}, func(p *ui.DpiAppPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
 				Wire:  "log",
 				Model: func(m *dpiAppKitModel) *types.Bool { return &m.Log },
-				SDK:   func(s *ui.DpiApp) *bool { return &s.Log },
+				SDK:   func(s *ui.DpiApp) **bool { return &s.Log },
 			}, func(p *ui.DpiAppPatch) *ui.Opt[bool] { return &p.Log }),
 		resourcekit.Patched(
 			resourcekit.StringField[dpiAppKitModel, ui.DpiApp]{
 				Wire:  "name",
 				Model: func(m *dpiAppKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.DpiApp) *string { return &s.Name },
+				SDK:   func(s *ui.DpiApp) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.DpiAppPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
@@ -120,13 +122,10 @@ func dpiAppKitList() resourcekit.ListSpec[ui.DpiApp] {
 	return resourcekit.ListSpec[ui.DpiApp]{
 		ConfigSchema: resourcekit.ListSchema("DPI application rules", []string{"name"}),
 		DisplayName: func(s *ui.DpiApp) string {
-			if s.Name != "" {
-				return s.Name
-			}
-			return s.ID
+			return cmp.Or(util.OrZero(s.Name), s.ID)
 		},
 		Filters: map[string]func(*ui.DpiApp) string{
-			"name": func(s *ui.DpiApp) string { return s.Name },
+			"name": func(s *ui.DpiApp) string { return util.OrZero(s.Name) },
 		},
 	}
 }

@@ -40,21 +40,21 @@ func clientGenFields() []resourcekit.Field[clientKitModel, ui.Client] {
 			resourcekit.StringField[clientKitModel, ui.Client]{
 				Wire:  "display_name",
 				Model: func(m *clientKitModel) *types.String { return &m.DisplayName },
-				SDK:   func(s *ui.Client) *string { return &s.DisplayName },
+				SDK:   func(s *ui.Client) **string { return &s.DisplayName },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.DisplayName }),
 		resourcekit.Patched(
 			resourcekit.StringField[clientKitModel, ui.Client]{
 				Wire:  "name",
 				Model: func(m *clientKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.Client) *string { return &s.Name },
+				SDK:   func(s *ui.Client) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
 			resourcekit.StringField[clientKitModel, ui.Client]{
 				Wire:  "note",
 				Model: func(m *clientKitModel) *types.String { return &m.Note },
-				SDK:   func(s *ui.Client) *string { return &s.Note },
+				SDK:   func(s *ui.Client) **string { return &s.Note },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.Note }),
 	}

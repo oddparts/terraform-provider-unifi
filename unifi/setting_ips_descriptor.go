@@ -96,9 +96,9 @@ func ipsHoneypotEncode(
 	var model ipsHoneypotModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingIpsHoneypot{
-		IPAddress: model.IPAddress.ValueString(),
-		NetworkID: model.NetworkID.ValueString(),
-		Version:   model.Version.ValueString(),
+		IPAddress: new(model.IPAddress.ValueString()),
+		NetworkID: new(model.NetworkID.ValueString()),
+		Version:   new(model.Version.ValueString()),
 	}, diags
 }
 
@@ -106,9 +106,9 @@ func ipsHoneypotDecode(
 	ctx context.Context, element settings.SettingIpsHoneypot,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, ipsHoneypotAttrTypes, ipsHoneypotModel{
-		IPAddress: types.StringValue(element.IPAddress),
-		NetworkID: types.StringValue(element.NetworkID),
-		Version:   types.StringValue(element.Version),
+		IPAddress: types.StringValue(util.OrZero(element.IPAddress)),
+		NetworkID: types.StringValue(util.OrZero(element.NetworkID)),
+		Version:   types.StringValue(util.OrZero(element.Version)),
 	})
 }
 
@@ -120,9 +120,9 @@ func ipsWhitelistEncode(
 	var model ipsSuppressionWhitelistModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingIpsSuppressionWhitelist{
-		Direction: model.Direction.ValueString(),
-		Mode:      model.Mode.ValueString(),
-		Value:     model.Value.ValueString(),
+		Direction: new(model.Direction.ValueString()),
+		Mode:      new(model.Mode.ValueString()),
+		Value:     new(model.Value.ValueString()),
 	}, diags
 }
 
@@ -130,9 +130,9 @@ func ipsWhitelistDecode(
 	ctx context.Context, element settings.SettingIpsSuppressionWhitelist,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, ipsSuppressionWhitelistAttrTypes, ipsSuppressionWhitelistModel{
-		Direction: types.StringValue(element.Direction),
-		Mode:      types.StringValue(element.Mode),
-		Value:     types.StringValue(element.Value),
+		Direction: types.StringValue(util.OrZero(element.Direction)),
+		Mode:      types.StringValue(util.OrZero(element.Mode)),
+		Value:     types.StringValue(util.OrZero(element.Value)),
 	})
 }
 
@@ -145,9 +145,9 @@ func ipsTrackingEncode(
 	var model ipsSuppressionAlertsTrackingModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingIpsSuppressionTracking{
-		Direction: model.Direction.ValueString(),
-		Mode:      model.Mode.ValueString(),
-		Value:     model.Value.ValueString(),
+		Direction: new(model.Direction.ValueString()),
+		Mode:      new(model.Mode.ValueString()),
+		Value:     new(model.Value.ValueString()),
 	}, diags
 }
 
@@ -155,9 +155,9 @@ func ipsTrackingDecode(
 	ctx context.Context, element settings.SettingIpsSuppressionTracking,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, ipsSuppressionAlertsTrackingAttrTypes, ipsSuppressionAlertsTrackingModel{
-		Direction: types.StringValue(element.Direction),
-		Mode:      types.StringValue(element.Mode),
-		Value:     types.StringValue(element.Value),
+		Direction: types.StringValue(util.OrZero(element.Direction)),
+		Mode:      types.StringValue(util.OrZero(element.Mode)),
+		Value:     types.StringValue(util.OrZero(element.Value)),
 	})
 }
 
@@ -185,9 +185,9 @@ func ipsAlertEncode(
 	var model ipsSuppressionAlertsModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	alert := settings.SettingIpsSuppressionAlerts{
-		Category:  model.Category.ValueString(),
-		Signature: model.Signature.ValueString(),
-		Type:      model.Type.ValueString(),
+		Category:  new(model.Category.ValueString()),
+		Signature: new(model.Signature.ValueString()),
+		Type:      new(model.Type.ValueString()),
 	}
 	if !model.Gid.IsNull() && !model.Gid.IsUnknown() {
 		gid := model.Gid.ValueInt64()

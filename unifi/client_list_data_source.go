@@ -169,7 +169,7 @@ func (d *clientListDataSource) resolveGroupID(
 
 	siteCache := make(map[string]string, len(groups))
 	for _, g := range groups {
-		siteCache[g.Name] = g.ID
+		siteCache[util.OrZero(g.Name)] = g.ID
 	}
 	d.groupCache[site] = siteCache
 
@@ -260,8 +260,8 @@ func (d *clientListDataSource) Read(
 	} else {
 		for i := range activeClients {
 			ci := &activeClients[i]
-			if ci.UserId != "" {
-				infoByUserID[ci.UserId] = ci
+			if util.OrZero(ci.UserId) != "" {
+				infoByUserID[util.OrZero(ci.UserId)] = ci
 			}
 		}
 	}
@@ -277,9 +277,9 @@ func (d *clientListDataSource) Read(
 		for i := range historyClients {
 			ci := &historyClients[i]
 			// Active data takes precedence — only add if not already present.
-			if ci.UserId != "" {
-				if _, exists := infoByUserID[ci.UserId]; !exists {
-					infoByUserID[ci.UserId] = ci
+			if util.OrZero(ci.UserId) != "" {
+				if _, exists := infoByUserID[util.OrZero(ci.UserId)]; !exists {
+					infoByUserID[util.OrZero(ci.UserId)] = ci
 				}
 			}
 		}
@@ -317,7 +317,7 @@ func clientListEntryValues(c *gounifi.Client, info *gounifi.ClientInfo) map[stri
 	v := map[string]attr.Value{
 		// Client fields
 		"id":           types.StringValue(c.ID),
-		"mac":          types.StringValue(c.MAC),
+		"mac":          types.StringValue(util.OrZero(c.MAC)),
 		"name":         util.StringValueOrNull(c.Name),
 		"display_name": util.StringValueOrNull(c.DisplayName),
 		"group_id":     util.StringValueOrNull(c.UserGroupID),
@@ -359,9 +359,9 @@ func clientListEntryValues(c *gounifi.Client, info *gounifi.ClientInfo) map[stri
 		v["uptime"] = int64PointerValueOrNull(info.Uptime)
 		v["first_seen"] = int64PointerValueOrNull(info.FirstSeen)
 		v["last_seen"] = int64PointerValueOrNull(info.LastSeen)
-		v["is_wired"] = types.BoolValue(info.IsWired)
-		v["is_guest"] = types.BoolValue(info.IsGuest)
-		v["authorized"] = types.BoolValue(info.Authorized)
+		v["is_wired"] = types.BoolValue(util.OrZero(info.IsWired))
+		v["is_guest"] = types.BoolValue(util.OrZero(info.IsGuest))
+		v["authorized"] = types.BoolValue(util.OrZero(info.Authorized))
 		v["oui"] = util.StringValueOrNull(info.Oui)
 		v["ap_mac"] = util.StringValueOrNull(info.ApMac)
 		v["channel"] = int64PointerValueOrNull(info.Channel)
@@ -419,8 +419,8 @@ func clientListEntryValues(c *gounifi.Client, info *gounifi.ClientInfo) map[stri
 }
 
 func networkIDValue(c *gounifi.Client) types.String {
-	if c.VirtualNetworkOverrideID != "" {
-		return types.StringValue(c.VirtualNetworkOverrideID)
+	if util.OrZero(c.VirtualNetworkOverrideID) != "" {
+		return types.StringValue(util.OrZero(c.VirtualNetworkOverrideID))
 	}
 	return util.StringValueOrNull(c.NetworkID)
 }

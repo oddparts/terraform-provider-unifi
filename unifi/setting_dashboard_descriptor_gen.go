@@ -52,7 +52,7 @@ func settingDashboardGenFields() []resourcekit.Field[settingDashboardModel, sett
 			resourcekit.StringField[settingDashboardModel, settings.Dashboard]{
 				Wire:  "layout_preference",
 				Model: func(m *settingDashboardModel) *types.String { return &m.LayoutPreference },
-				SDK:   func(s *settings.Dashboard) *string { return &s.LayoutPreference },
+				SDK:   func(s *settings.Dashboard) **string { return &s.LayoutPreference },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.DashboardPatch) *ui.Opt[string] { return &p.LayoutPreference }),
 	}

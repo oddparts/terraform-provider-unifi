@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_static_route "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_static_route"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -25,7 +26,7 @@ func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 		Patch:    staticRoutePatchBackend(nil),
 		TypeName: "static_route",
 		Subject:  "Static Route",
-		New:      func() *ui.Routing { return &ui.Routing{Type: "static-route"} },
+		New:      func() *ui.Routing { return &ui.Routing{Type: new("static-route")} },
 		ID:       func(m *staticRouteKitModel) *types.String { return &m.ID },
 		Site:     func(m *staticRouteKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *staticRouteKitModel) *timeouts.Value { return &m.Timeouts },
@@ -34,7 +35,7 @@ func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 			resourcekit.Patched(resourcekit.StringLikeField[staticRouteKitModel, ui.Routing, iptypes.IPAddress]{
 				Wire:  "static-route_nexthop",
 				Model: func(m *staticRouteKitModel) *iptypes.IPAddress { return &m.NextHop },
-				SDK:   func(s *ui.Routing) *string { return &s.StaticRouteNexthop },
+				SDK:   func(s *ui.Routing) **string { return &s.StaticRouteNexthop },
 				New: func(v basetypes.StringValue) iptypes.IPAddress {
 					return iptypes.IPAddress{StringValue: v}
 				},
@@ -44,7 +45,7 @@ func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 			resourcekit.Patched(resourcekit.StringField[staticRouteKitModel, ui.Routing]{
 				Wire:      "static-route_interface",
 				Model:     func(m *staticRouteKitModel) *types.String { return &m.Interface },
-				SDK:       func(s *ui.Routing) *string { return &s.StaticRouteInterface },
+				SDK:       func(s *ui.Routing) **string { return &s.StaticRouteInterface },
 				Elide:     resourcekit.NullZero,
 				WriteWhen: isRouteType("interface-route"),
 			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.StaticRouteInterface }),
@@ -54,7 +55,7 @@ func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 			resourcekit.Patched(resourcekit.StringField[staticRouteKitModel, ui.Routing]{
 				Wire:        "gateway_type",
 				Model:       func(m *staticRouteKitModel) *types.String { return &m.GatewayType },
-				SDK:         func(s *ui.Routing) *string { return &s.GatewayType },
+				SDK:         func(s *ui.Routing) **string { return &s.GatewayType },
 				ReadDefault: "default",
 			}, func(p *ui.RoutingPatch) *ui.Opt[string] { return &p.GatewayType }),
 		}),
@@ -79,14 +80,14 @@ func staticRouteKitList() resourcekit.ListSpec[ui.Routing] {
 	return resourcekit.ListSpec[ui.Routing]{
 		ConfigSchema: resourcekit.ListSchema("static routes", []string{"name", "type"}),
 		DisplayName: func(s *ui.Routing) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.Routing) string{
-			"name": func(s *ui.Routing) string { return s.Name },
-			"type": func(s *ui.Routing) string { return s.StaticRouteType },
+			"name": func(s *ui.Routing) string { return util.OrZero(s.Name) },
+			"type": func(s *ui.Routing) string { return util.OrZero(s.StaticRouteType) },
 		},
 	}
 }

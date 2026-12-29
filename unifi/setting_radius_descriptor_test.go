@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -27,8 +28,8 @@ func TestRadiusAfterReceiveKeepsThePlansSecretWhenNamed(t *testing.T) {
 
 	t.Run("nil secret plan produces null secret model", func(t *testing.T) {
 		sdk := &settings.Radius{
-			AccountingEnabled: true,
-			Secret:            "remote-secret",
+			AccountingEnabled: new(true),
+			Secret:            new("remote-secret"),
 		}
 		var model settingRadiusModel
 		if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
@@ -45,7 +46,7 @@ func TestRadiusAfterReceiveKeepsThePlansSecretWhenNamed(t *testing.T) {
 	})
 
 	t.Run("non-null secret plan reflects remote value", func(t *testing.T) {
-		sdk := &settings.Radius{Secret: "the-secret"}
+		sdk := &settings.Radius{Secret: new("the-secret")}
 		var model settingRadiusModel
 		if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
 			t.Fatalf("ToModel: %v", diags)
@@ -90,9 +91,9 @@ func TestRadiusSettingRoundTrip(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if !sdk.AccountingEnabled || !sdk.Enabled {
+	if !util.OrZero(sdk.AccountingEnabled) || !util.OrZero(sdk.Enabled) {
 		t.Errorf("ToSDK: AccountingEnabled/Enabled = %v/%v, want true/true",
-			sdk.AccountingEnabled, sdk.Enabled)
+			util.OrZero(sdk.AccountingEnabled), util.OrZero(sdk.Enabled))
 	}
 	if sdk.AcctPort == nil || *sdk.AcctPort != 1813 {
 		t.Errorf("ToSDK: AcctPort = %v, want 1813", sdk.AcctPort)
@@ -103,8 +104,8 @@ func TestRadiusSettingRoundTrip(t *testing.T) {
 	if sdk.InterimUpdateInterval == nil || *sdk.InterimUpdateInterval != 3600 {
 		t.Errorf("ToSDK: InterimUpdateInterval = %v, want 3600", sdk.InterimUpdateInterval)
 	}
-	if sdk.Secret != "mysecret" {
-		t.Errorf("ToSDK: Secret = %q, want mysecret", sdk.Secret)
+	if util.OrZero(sdk.Secret) != "mysecret" {
+		t.Errorf("ToSDK: Secret = %q, want mysecret", util.OrZero(sdk.Secret))
 	}
 
 	var out settingRadiusModel

@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -115,12 +116,12 @@ func TestDynamicDNSDescriptorRoundTripsEveryField(t *testing.T) {
 		}
 	}
 	want := unifi.DynamicDNS{
-		HostName:  "test.example.com",
-		Interface: "wan",
-		Login:     "user",
-		Password:  "pass",
-		Server:    "dyndns.example.com",
-		Service:   "dyndns",
+		HostName:  new("test.example.com"),
+		Interface: new("wan"),
+		Login:     new("user"),
+		Password:  new("pass"),
+		Server:    new("dyndns.example.com"),
+		Service:   new("dyndns"),
 	}
 	if !reflect.DeepEqual(sdk, want) {
 		t.Errorf("ToSDK produced %+v, want %+v", sdk, want)
@@ -167,7 +168,7 @@ func TestDynamicDNSOptionalFieldsStayAbsent(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
 		}
 	}
-	if sdk.Login != "" || sdk.Password != "" || sdk.Server != "" {
+	if util.OrZero(sdk.Login) != "" || util.OrZero(sdk.Password) != "" || util.OrZero(sdk.Server) != "" {
 		t.Errorf("null optional fields reached the SDK struct: %+v", sdk)
 	}
 

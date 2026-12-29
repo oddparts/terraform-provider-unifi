@@ -40,7 +40,7 @@ func settingMagicSiteToSiteVpnGenFields() []resourcekit.Field[settingMagicSiteTo
 			resourcekit.BoolField[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn]{
 				Wire:  "enabled",
 				Model: func(m *settingMagicSiteToSiteVpnModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.MagicSiteToSiteVpn) *bool { return &s.Enabled },
+				SDK:   func(s *settings.MagicSiteToSiteVpn) **bool { return &s.Enabled },
 			}, func(p *settings.MagicSiteToSiteVpnPatch) *ui.Opt[bool] { return &p.Enabled }),
 	}
 }

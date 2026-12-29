@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_wan "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_wan"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -112,7 +113,7 @@ func wanKitSpec() resourcekit.Spec[wanKitModel, ui.Network] {
 	return resourcekit.Spec[wanKitModel, ui.Network]{
 		TypeName: "wan",
 		Subject:  "WAN Network",
-		New:      func() *ui.Network { return &ui.Network{Purpose: ui.PurposeWAN} },
+		New:      func() *ui.Network { return &ui.Network{Purpose: new(ui.PurposeWAN)} },
 		ID:       func(m *wanKitModel) *types.String { return &m.ID },
 		Site:     func(m *wanKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *wanKitModel) *timeouts.Value { return &m.Timeouts },
@@ -254,7 +255,7 @@ func wanKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
 			}
 			out := make([]ui.Network, 0, len(all))
 			for _, n := range all {
-				if n.Purpose == ui.PurposeWAN && n.WANNetworkGroup != nil {
+				if util.OrZero(n.Purpose) == ui.PurposeWAN && n.WANNetworkGroup != nil {
 					out = append(out, n)
 				}
 			}
@@ -290,7 +291,7 @@ func decodeWANVLAN(
 		id = *sdk.WANVLAN
 	}
 	value := vlanModel{
-		Enabled: types.BoolValue(sdk.WANVLANEnabled),
+		Enabled: types.BoolValue(util.OrZero(sdk.WANVLANEnabled)),
 		ID:      types.Int64Value(id),
 	}
 	object, d := types.ObjectValueFrom(ctx, value.AttributeTypes(), value)
@@ -414,7 +415,7 @@ func decodeWANDHCPv6(
 	if sdk.WANDHCPv6PDSize != nil {
 		current.PDSize = types.Int64Value(*sdk.WANDHCPv6PDSize)
 	}
-	current.PDSizeAuto = types.BoolValue(sdk.WANDHCPv6PDSizeAuto)
+	current.PDSizeAuto = types.BoolValue(util.OrZero(sdk.WANDHCPv6PDSizeAuto))
 	if sdk.IPV6WANDelegationType != nil {
 		current.DelegationType = types.StringValue(*sdk.IPV6WANDelegationType)
 	}
@@ -446,14 +447,14 @@ func decodeWANSmartQ(
 	prior types.Object,
 ) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	hasData := sdk.WANSmartQEnabled || sdk.WANSmartQUpRate != nil || sdk.WANSmartQDownRate != nil
+	hasData := util.OrZero(sdk.WANSmartQEnabled) || sdk.WANSmartQUpRate != nil || sdk.WANSmartQDownRate != nil
 	if !wanPriorKnown(prior) && !hasData {
 		return types.ObjectNull(smartqModel{}.AttributeTypes()), diags
 	}
 	var current smartqModel
 	wanPriorMembers(ctx, &diags, prior, &current)
 	if hasData {
-		current.Enabled = types.BoolValue(sdk.WANSmartQEnabled)
+		current.Enabled = types.BoolValue(util.OrZero(sdk.WANSmartQEnabled))
 		if sdk.WANSmartQUpRate != nil {
 			current.UpRate = types.Int64Value(*sdk.WANSmartQUpRate)
 		}
@@ -529,7 +530,7 @@ func decodeWANIGMPProxy(
 	prior types.Object,
 ) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	hasData := sdk.IGMPProxyFor != nil || sdk.IGMPProxyUpstream
+	hasData := sdk.IGMPProxyFor != nil || util.OrZero(sdk.IGMPProxyUpstream)
 	if !wanPriorKnown(prior) && !hasData {
 		return types.ObjectNull(igmpProxyModel{}.AttributeTypes()), diags
 	}
@@ -538,7 +539,7 @@ func decodeWANIGMPProxy(
 	if sdk.IGMPProxyFor != nil {
 		current.Downstream = types.StringValue(*sdk.IGMPProxyFor)
 	}
-	current.Upstream = types.BoolValue(sdk.IGMPProxyUpstream)
+	current.Upstream = types.BoolValue(util.OrZero(sdk.IGMPProxyUpstream))
 	object, d := types.ObjectValueFrom(ctx, current.AttributeTypes(), current)
 	diags.Append(d...)
 	return object, diags

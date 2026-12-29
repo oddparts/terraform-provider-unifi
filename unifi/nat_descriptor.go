@@ -83,13 +83,13 @@ func natFilterObjectFrom(ctx context.Context, values natFilterValues) (types.Obj
 	diags.Append(d...)
 	object, d := types.ObjectValueFrom(ctx, natFilterModel{}.AttributeTypes(), natFilterModel{
 		Address:             types.StringValue(values.Address),
-		AddressMatchingType: util.StringValueOrNull(values.AddressMatchingType),
+		AddressMatchingType: util.StringValueOrNull(&values.AddressMatchingType),
 		FilterType:          types.StringValue(values.FilterType),
 		FirewallGroupIDs:    groups,
 		InvertAddress:       types.BoolValue(values.InvertAddress),
 		InvertPort:          types.BoolValue(values.InvertPort),
 		NetworkConfID:       types.StringValue(values.NetworkConfID),
-		Port:                util.StringValueOrNull(values.Port),
+		Port:                util.StringValueOrNull(&values.Port),
 	})
 	diags.Append(d...)
 	return object, diags
@@ -113,21 +113,21 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 				resourcekit.BoolField[natKitModel, ui.Nat]{
 					Wire:  "exclude",
 					Model: func(m *natKitModel) *types.Bool { return &m.Exclude },
-					SDK:   func(s *ui.Nat) *bool { return &s.Exclude },
+					SDK:   func(s *ui.Nat) **bool { return &s.Exclude },
 				},
 			),
 			resourcekit.ReadOnly[natKitModel, ui.Nat](
 				resourcekit.BoolField[natKitModel, ui.Nat]{
 					Wire:  "is_predefined",
 					Model: func(m *natKitModel) *types.Bool { return &m.IsPredefined },
-					SDK:   func(s *ui.Nat) *bool { return &s.IsPredefined },
+					SDK:   func(s *ui.Nat) **bool { return &s.IsPredefined },
 				},
 			),
 			resourcekit.ReadOnly[natKitModel, ui.Nat](
 				resourcekit.BoolField[natKitModel, ui.Nat]{
 					Wire:  "pppoe_use_base_interface",
 					Model: func(m *natKitModel) *types.Bool { return &m.PppoeUseBaseInterface },
-					SDK:   func(s *ui.Nat) *bool { return &s.PppoeUseBaseInterface },
+					SDK:   func(s *ui.Nat) **bool { return &s.PppoeUseBaseInterface },
 				},
 			),
 			// The controller never assigns rule_index, yet treats a missing
@@ -145,7 +145,7 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 			resourcekit.Extend(resourcekit.Patched(resourcekit.StringField[natKitModel, ui.Nat]{
 				Wire:      "ip_address",
 				Model:     func(m *natKitModel) *types.String { return &m.IPAddress },
-				SDK:       func(s *ui.Nat) *string { return &s.IPAddress },
+				SDK:       func(s *ui.Nat) **string { return &s.IPAddress },
 				Elide:     resourcekit.KeepZero,
 				WriteWhen: func(m *natKitModel) bool { return m.Type.ValueString() != "MASQUERADE" },
 			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.IPAddress }, resourcekit.ClearDelete),
@@ -161,40 +161,40 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 						return nil, diags
 					}
 					return &ui.NatSourceFilter{
-						Address:             v.Address,
-						AddressMatchingType: v.AddressMatchingType,
-						FilterType:          v.FilterType,
+						Address:             new(v.Address),
+						AddressMatchingType: new(v.AddressMatchingType),
+						FilterType:          new(v.FilterType),
 						FirewallGroupIDs:    v.FirewallGroupIDs,
-						InvertAddress:       v.InvertAddress,
-						InvertPort:          v.InvertPort,
-						NetworkConfID:       v.NetworkConfID,
-						Port:                v.Port,
+						InvertAddress:       new(v.InvertAddress),
+						InvertPort:          new(v.InvertPort),
+						NetworkConfID:       new(v.NetworkConfID),
+						Port:                new(v.Port),
 					}, diags
 				},
 				Decode: func(ctx context.Context, sdk *ui.NatSourceFilter) (types.Object, diag.Diagnostics) {
 					return natFilterObjectFrom(ctx, natFilterValues{
-						Address:             sdk.Address,
-						AddressMatchingType: sdk.AddressMatchingType,
-						FilterType:          sdk.FilterType,
+						Address:             util.OrZero(sdk.Address),
+						AddressMatchingType: util.OrZero(sdk.AddressMatchingType),
+						FilterType:          util.OrZero(sdk.FilterType),
 						FirewallGroupIDs:    sdk.FirewallGroupIDs,
-						InvertAddress:       sdk.InvertAddress,
-						InvertPort:          sdk.InvertPort,
-						NetworkConfID:       sdk.NetworkConfID,
-						Port:                sdk.Port,
+						InvertAddress:       util.OrZero(sdk.InvertAddress),
+						InvertPort:          util.OrZero(sdk.InvertPort),
+						NetworkConfID:       util.OrZero(sdk.NetworkConfID),
+						Port:                util.OrZero(sdk.Port),
 					})
 				},
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.NatPatch) *ui.Opt[ui.NatSourceFilterPatch] { return &p.SourceFilter },
 				func(f ui.NatSourceFilter) ui.NatSourceFilterPatch {
 					return ui.NatSourceFilterPatch{
-						Address:             setOrDelete(f.Address),
-						AddressMatchingType: setOrDelete(f.AddressMatchingType),
-						FilterType:          setOrDelete(f.FilterType),
+						Address:             setOrDelete(util.OrZero(f.Address)),
+						AddressMatchingType: setOrDelete(util.OrZero(f.AddressMatchingType)),
+						FilterType:          setOrDelete(util.OrZero(f.FilterType)),
 						FirewallGroupIDs:    setOrDeleteSlice(f.FirewallGroupIDs),
-						InvertAddress:       ui.Set(f.InvertAddress),
-						InvertPort:          ui.Set(f.InvertPort),
-						NetworkConfID:       setOrDelete(f.NetworkConfID),
-						Port:                setOrDelete(f.Port),
+						InvertAddress:       ui.Set(util.OrZero(f.InvertAddress)),
+						InvertPort:          ui.Set(util.OrZero(f.InvertPort)),
+						NetworkConfID:       setOrDelete(util.OrZero(f.NetworkConfID)),
+						Port:                setOrDelete(util.OrZero(f.Port)),
 					}
 				}),
 			resourcekit.PatchedAs(resourcekit.ObjectField[natKitModel, ui.Nat, ui.NatDestinationFilter]{
@@ -208,40 +208,40 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 						return nil, diags
 					}
 					return &ui.NatDestinationFilter{
-						Address:             v.Address,
-						AddressMatchingType: v.AddressMatchingType,
-						FilterType:          v.FilterType,
+						Address:             new(v.Address),
+						AddressMatchingType: new(v.AddressMatchingType),
+						FilterType:          new(v.FilterType),
 						FirewallGroupIDs:    v.FirewallGroupIDs,
-						InvertAddress:       v.InvertAddress,
-						InvertPort:          v.InvertPort,
-						NetworkConfID:       v.NetworkConfID,
-						Port:                v.Port,
+						InvertAddress:       new(v.InvertAddress),
+						InvertPort:          new(v.InvertPort),
+						NetworkConfID:       new(v.NetworkConfID),
+						Port:                new(v.Port),
 					}, diags
 				},
 				Decode: func(ctx context.Context, sdk *ui.NatDestinationFilter) (types.Object, diag.Diagnostics) {
 					return natFilterObjectFrom(ctx, natFilterValues{
-						Address:             sdk.Address,
-						AddressMatchingType: sdk.AddressMatchingType,
-						FilterType:          sdk.FilterType,
+						Address:             util.OrZero(sdk.Address),
+						AddressMatchingType: util.OrZero(sdk.AddressMatchingType),
+						FilterType:          util.OrZero(sdk.FilterType),
 						FirewallGroupIDs:    sdk.FirewallGroupIDs,
-						InvertAddress:       sdk.InvertAddress,
-						InvertPort:          sdk.InvertPort,
-						NetworkConfID:       sdk.NetworkConfID,
-						Port:                sdk.Port,
+						InvertAddress:       util.OrZero(sdk.InvertAddress),
+						InvertPort:          util.OrZero(sdk.InvertPort),
+						NetworkConfID:       util.OrZero(sdk.NetworkConfID),
+						Port:                util.OrZero(sdk.Port),
 					})
 				},
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.NatPatch) *ui.Opt[ui.NatDestinationFilterPatch] { return &p.DestinationFilter },
 				func(f ui.NatDestinationFilter) ui.NatDestinationFilterPatch {
 					return ui.NatDestinationFilterPatch{
-						Address:             setOrDelete(f.Address),
-						AddressMatchingType: setOrDelete(f.AddressMatchingType),
-						FilterType:          setOrDelete(f.FilterType),
+						Address:             setOrDelete(util.OrZero(f.Address)),
+						AddressMatchingType: setOrDelete(util.OrZero(f.AddressMatchingType)),
+						FilterType:          setOrDelete(util.OrZero(f.FilterType)),
 						FirewallGroupIDs:    setOrDeleteSlice(f.FirewallGroupIDs),
-						InvertAddress:       ui.Set(f.InvertAddress),
-						InvertPort:          ui.Set(f.InvertPort),
-						NetworkConfID:       setOrDelete(f.NetworkConfID),
-						Port:                setOrDelete(f.Port),
+						InvertAddress:       ui.Set(util.OrZero(f.InvertAddress)),
+						InvertPort:          ui.Set(util.OrZero(f.InvertPort)),
+						NetworkConfID:       setOrDelete(util.OrZero(f.NetworkConfID)),
+						Port:                setOrDelete(util.OrZero(f.Port)),
 					}
 				}),
 		}),
@@ -259,7 +259,7 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 func natKeepUnsentAddress(
 	_ context.Context, sdk *ui.Nat, in resourcekit.Received[natKitModel], model *natKitModel,
 ) diag.Diagnostics {
-	if sdk.Type == "MASQUERADE" && in.Known.IPAddress.ValueString() != "" {
+	if util.OrZero(sdk.Type) == "MASQUERADE" && in.Known.IPAddress.ValueString() != "" {
 		model.IPAddress = in.Known.IPAddress
 	}
 	return nil

@@ -95,7 +95,7 @@ func (d *radiusProfileDataSource) Read(
 
 	var radiusProfile *unifi.RADIUSProfile
 	for _, profile := range radiusProfiles {
-		if profile.Name == name {
+		if util.OrZero(profile.Name) == name {
 			radiusProfile = &profile
 			break
 		}
@@ -111,17 +111,17 @@ func (d *radiusProfileDataSource) Read(
 
 	data.ID = types.StringValue(radiusProfile.ID)
 	data.Site = types.StringValue(site)
-	data.Name = types.StringValue(radiusProfile.Name)
-	data.AccountingEnabled = types.BoolValue(radiusProfile.AccountingEnabled)
-	data.InterimUpdateEnabled = types.BoolValue(radiusProfile.InterimUpdateEnabled)
+	data.Name = types.StringValue(util.OrZero(radiusProfile.Name))
+	data.AccountingEnabled = types.BoolValue(util.OrZero(radiusProfile.AccountingEnabled))
+	data.InterimUpdateEnabled = types.BoolValue(util.OrZero(radiusProfile.InterimUpdateEnabled))
 	data.InterimUpdateInterval = util.DurationPtrValue(
 		radiusProfile.InterimUpdateInterval,
 		time.Second,
 	)
-	data.UseUsgAcctServer = types.BoolValue(radiusProfile.UseUsgAcctServer)
-	data.UseUsgAuthServer = types.BoolValue(radiusProfile.UseUsgAuthServer)
-	data.VLANEnabled = types.BoolValue(radiusProfile.VLANEnabled)
-	data.VLANWLANMode = types.StringValue(radiusProfile.VLANWLANMode)
+	data.UseUsgAcctServer = types.BoolValue(util.OrZero(radiusProfile.UseUsgAcctServer))
+	data.UseUsgAuthServer = types.BoolValue(util.OrZero(radiusProfile.UseUsgAuthServer))
+	data.VLANEnabled = types.BoolValue(util.OrZero(radiusProfile.VLANEnabled))
+	data.VLANWLANMode = types.StringValue(util.OrZero(radiusProfile.VLANWLANMode))
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -23,7 +24,7 @@ func wlanPrerequisites(t *testing.T, client *unifi.ApiClient, site string) (netw
 		t.Fatalf("listing networks: %v", err)
 	}
 	for _, n := range networks {
-		if n.Purpose == unifi.PurposeCorporate && n.Name != nil && *n.Name == "Default" {
+		if util.OrZero(n.Purpose) == unifi.PurposeCorporate && n.Name != nil && *n.Name == "Default" {
 			networkID = n.ID
 		}
 	}
@@ -32,7 +33,7 @@ func wlanPrerequisites(t *testing.T, client *unifi.ApiClient, site string) (netw
 		t.Fatalf("listing client groups: %v", err)
 	}
 	for _, g := range groups {
-		if g.Name == "Default" {
+		if util.OrZero(g.Name) == "Default" {
 			groupID = g.ID
 		}
 	}
@@ -68,29 +69,29 @@ func TestAccWLANFramework_adoptPlansNothing(t *testing.T) {
 	client := testAccRawDeviceClient(t)
 	networkID, groupID, apGroupID := wlanPrerequisites(t, client, site)
 	created, err := client.CreateWLAN(context.Background(), site, &unifi.WLAN{
-		Name:        "tfacc-adopt-wlan",
-		Security:    "wpapsk",
-		Passphrase:  "passphrase",
-		NetworkID:   networkID,
-		UserGroupID: groupID,
+		Name:        new("tfacc-adopt-wlan"),
+		Security:    new("wpapsk"),
+		Passphrase:  new("passphrase"),
+		NetworkID:   new(networkID),
+		UserGroupID: new(groupID),
 		ApGroupIDs:  []string{apGroupID},
 		// Each of these is away from the schema's create-time default.
-		Enabled:                 false,
-		EnhancedIot:             true,
-		HideSSID:                true,
-		IsGuest:                 true,
-		L2Isolation:             true,
-		MACFilterEnabled:        true,
-		MACFilterPolicy:         "allow",
+		Enabled:                 new(false),
+		EnhancedIot:             new(true),
+		HideSSID:                new(true),
+		IsGuest:                 new(true),
+		L2Isolation:             new(true),
+		MACFilterEnabled:        new(true),
+		MACFilterPolicy:         new("allow"),
 		MACFilterList:           []string{"00:11:22:33:44:55"},
-		MulticastEnhanceEnabled: true,
-		NasIDentifierType:       "ap_mac",
-		No2GhzOui:               false,
-		UapsdEnabled:            true,
-		WLANBand:                "2g",
+		MulticastEnhanceEnabled: new(true),
+		NasIDentifierType:       new("ap_mac"),
+		No2GhzOui:               new(false),
+		UapsdEnabled:            new(true),
+		WLANBand:                new("2g"),
 		WLANBands:               []string{"2g"},
-		WPAEnc:                  "gcmp",
-		WPAMode:                 "auto",
+		WPAEnc:                  new("gcmp"),
+		WPAMode:                 new("auto"),
 	})
 	if err != nil {
 		t.Fatalf("creating the WLAN outside Terraform: %v", err)
@@ -101,21 +102,21 @@ func TestAccWLANFramework_adoptPlansNothing(t *testing.T) {
 		t.Fatalf("reading the WLAN back: %v", err)
 	}
 	for attribute, held := range map[string]bool{
-		"enabled":             !before.Enabled,
-		"enhanced_iot":        before.EnhancedIot,
-		"hide_ssid":           before.HideSSID,
-		"is_guest":            before.IsGuest,
-		"l2_isolation":        before.L2Isolation,
-		"mac_filter.enabled":  before.MACFilterEnabled,
-		"mac_filter.policy":   before.MACFilterPolicy == "allow",
-		"multicast_enhance":   before.MulticastEnhanceEnabled,
-		"nas_identifier_type": before.NasIDentifierType == "ap_mac",
-		"no2ghz_oui":          !before.No2GhzOui,
-		"uapsd":               before.UapsdEnabled,
-		"wlan_band":           before.WLANBand == "2g",
+		"enabled":             !util.OrZero(before.Enabled),
+		"enhanced_iot":        util.OrZero(before.EnhancedIot),
+		"hide_ssid":           util.OrZero(before.HideSSID),
+		"is_guest":            util.OrZero(before.IsGuest),
+		"l2_isolation":        util.OrZero(before.L2Isolation),
+		"mac_filter.enabled":  util.OrZero(before.MACFilterEnabled),
+		"mac_filter.policy":   util.OrZero(before.MACFilterPolicy) == "allow",
+		"multicast_enhance":   util.OrZero(before.MulticastEnhanceEnabled),
+		"nas_identifier_type": util.OrZero(before.NasIDentifierType) == "ap_mac",
+		"no2ghz_oui":          !util.OrZero(before.No2GhzOui),
+		"uapsd":               util.OrZero(before.UapsdEnabled),
+		"wlan_band":           util.OrZero(before.WLANBand) == "2g",
 		"wlan_bands":          reflect.DeepEqual(before.WLANBands, []string{"2g"}),
-		"wpa_enc":             before.WPAEnc == "gcmp",
-		"wpa_mode":            before.WPAMode == "auto",
+		"wpa_enc":             util.OrZero(before.WPAEnc) == "gcmp",
+		"wpa_mode":            util.OrZero(before.WPAMode) == "auto",
 	} {
 		if !held {
 			t.Errorf("the controller did not keep the non-default %s; the test cannot cover it", attribute)

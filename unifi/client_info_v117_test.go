@@ -21,45 +21,45 @@ import (
 func populatedClientInfo() *gounifi.ClientInfo {
 	n := func(v int64) *int64 { return &v }
 	return &gounifi.ClientInfo{
-		Mac: "00:11:22:33:44:55", Dot1XIdentity: "alice", AverageRssi: n(-50), DeviceTypeID: n(3),
-		EagerlyDiscovered: true, ExternalClientID: "ext", FixedApMAC: "00:11:22:33:44:66",
+		Mac: new("00:11:22:33:44:55"), Dot1XIdentity: new("alice"), AverageRssi: n(-50), DeviceTypeID: n(3),
+		EagerlyDiscovered: new(true), ExternalClientID: new("ext"), FixedApMAC: new("00:11:22:33:44:66"),
 		GracefulShutdownTriggeredAt: n(1), LastRssi: n(-55), LastUplinkRemoteUnitID: n(2),
-		MldMAC: "00:11:22:33:44:77", Note: "note", PeerID: "peer", RemoteIP: "192.0.2.1",
-		RoamCount: n(4), SwPortUnitID: n(5), TokenID: "token", UplinkConfident: true,
-		UplinkID: "uplink", UplinkName: "switch", UplinkTbrMAC: "00:11:22:33:44:88",
-		UplinkTbrName: "tbr", UsageBytes: 1.5, VLAN: n(10), VPNInterface: "wg0", VPNType: "wireguard",
+		MldMAC: new("00:11:22:33:44:77"), Note: new("note"), PeerID: new("peer"), RemoteIP: new("192.0.2.1"),
+		RoamCount: n(4), SwPortUnitID: n(5), TokenID: new("token"), UplinkConfident: new(true),
+		UplinkID: new("uplink"), UplinkName: new("switch"), UplinkTbrMAC: new("00:11:22:33:44:88"),
+		UplinkTbrName: new("tbr"), UsageBytes: new(float64(1.5)), VLAN: n(10), VPNInterface: new("wg0"), VPNType: new("wireguard"),
 		AiIcon: &gounifi.ClientInfoAiIcon{
-			IconID: "icon", Manufacturer: "maker", Model: "model",
-			Assets: []gounifi.ClientInfoAssets{{Height: n(1), Url: "https://example.com", Width: n(2)}},
+			IconID: new("icon"), Manufacturer: new("maker"), Model: new("model"),
+			Assets: []gounifi.ClientInfoAssets{{Height: n(1), Url: new("https://example.com"), Width: n(2)}},
 		},
-		AssignedUser: &gounifi.ClientInfoAssignedUser{AvatarUrl: "https://example.com/a", Name: "alice"},
+		AssignedUser: &gounifi.ClientInfoAssignedUser{AvatarUrl: new("https://example.com/a"), Name: new("alice")},
 		DeviceSupervisor: &gounifi.ClientInfoDeviceSupervisor{
-			ConsecutiveFailures: n(0), ControlMode: "auto", LastActionTimestamp: n(1),
+			ConsecutiveFailures: n(0), ControlMode: new("auto"), LastActionTimestamp: n(1),
 			LastCheckTimestamp: n(2), NextAllowedActionTimestamp: n(3),
 			PowerSources: []gounifi.ClientInfoPowerSources{{
-				ClientPsuIndex: n(0), PowerSourceIndex: n(1), PowerSourceMAC: "00:11:22:33:44:99", PowerSourceType: "poe",
+				ClientPsuIndex: n(0), PowerSourceIndex: n(1), PowerSourceMAC: new("00:11:22:33:44:99"), PowerSourceType: new("poe"),
 			}},
 		},
 		Matter: &gounifi.ClientInfoMatter{
-			Connection: "thread", DeviceName: "lamp", NodeID: n(9), Status: "online",
+			Connection: new("thread"), DeviceName: new("lamp"), NodeID: n(9), Status: new("online"),
 			BasicInfo: &gounifi.ClientInfoBasicInfo{
-				HardwareVersion: n(1), HardwareVersionString: "1", NodeLabel: "lamp", ProductID: n(2),
-				ProductName: "Lamp", SerialNumber: "sn", SoftwareVersion: n(3), SoftwareVersionString: "3",
-				UniqueID: "uid", VendorID: n(4), VendorName: "vendor",
+				HardwareVersion: n(1), HardwareVersionString: new("1"), NodeLabel: new("lamp"), ProductID: n(2),
+				ProductName: new("Lamp"), SerialNumber: new("sn"), SoftwareVersion: n(3), SoftwareVersionString: new("3"),
+				UniqueID: new("uid"), VendorID: n(4), VendorName: new("vendor"),
 			},
 			Endpoints: []gounifi.ClientInfoEndpoints{{
-				Battery:  &gounifi.ClientInfoBattery{ChargeLevel: "ok", PercentRemaining: n(90)},
-				Clusters: []string{"onoff"}, DeviceTypeName: "light", EndpointID: n(1),
+				Battery:  &gounifi.ClientInfoBattery{ChargeLevel: new("ok"), PercentRemaining: n(90)},
+				Clusters: []string{"onoff"}, DeviceTypeName: new("light"), EndpointID: n(1),
 			}},
-			Fabrics: []gounifi.ClientInfoFabrics{{Label: "home", VendorID: n(5), VendorName: "vendor"}},
+			Fabrics: []gounifi.ClientInfoFabrics{{Label: new("home"), VendorID: n(5), VendorName: new("vendor")}},
 		},
 		MloDetails: []gounifi.ClientInfoMloDetails{{
-			Channel: n(36), ChannelWidth: "80", MAC: "00:11:22:33:44:aa", Mimo: "2x2", Noise: n(-90),
-			Radio: "na", RadioName: "wifi1", RadioProto: "be", RateImbalance: n(0), Rssi: n(-40),
+			Channel: n(36), ChannelWidth: new("80"), MAC: new("00:11:22:33:44:aa"), Mimo: new("2x2"), Noise: n(-90),
+			Radio: new("na"), RadioName: new("wifi1"), RadioProto: new("be"), RateImbalance: n(0), Rssi: n(-40),
 			RxBytes: n(1), RxBytesR: n(2), RxPackets: n(3), RxRate: n(4), Signal: n(-41),
 			TxBytes: n(5), TxBytesR: n(6), TxMcsIndex: n(7), TxPackets: n(8), TxRate: n(9),
 		}},
-		UpsDevice: &gounifi.ClientInfoUpsDevice{MAC: "00:11:22:33:44:bb", Name: "ups"},
+		UpsDevice: &gounifi.ClientInfoUpsDevice{MAC: new("00:11:22:33:44:bb"), Name: new("ups")},
 	}
 }
 

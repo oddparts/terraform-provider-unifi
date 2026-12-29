@@ -65,16 +65,16 @@ func TestRadioAiOmitZeroInt64(t *testing.T) {
 func TestRadioAiAfterReceiveNullsEveryUnconfiguredAttribute(t *testing.T) {
 	ctx := context.Background()
 	sdk := &settings.RadioAi{
-		AutoAdjustChannelsToCountry: true,
-		AutoChannelPresetsType:      "maximum_speed",
+		AutoAdjustChannelsToCountry: new(true),
+		AutoChannelPresetsType:      new("maximum_speed"),
 		Channels6E:                  []int64{37, 53},
 		ChannelsBlacklist: []settings.SettingRadioAiChannelsBlacklist{
-			{Channel: intPtr(36), ChannelWidth: intPtr(20), Radio: "na"},
+			{Channel: intPtr(36), ChannelWidth: intPtr(20), Radio: new("na")},
 		},
 		ChannelsNa:          []int64{36, 40},
 		ChannelsNg:          []int64{1, 6, 11},
-		CronExpr:            "0 3 * * *",
-		Enabled:             true,
+		CronExpr:            new("0 3 * * *"),
+		Enabled:             new(true),
 		ExcludeDevices:      []string{"aa:bb:cc:dd:ee:ff"},
 		HighPriorityDevices: []string{"11:22:33:44:55:66"},
 		HtModesNa:           []int64{80},
@@ -82,9 +82,9 @@ func TestRadioAiAfterReceiveNullsEveryUnconfiguredAttribute(t *testing.T) {
 		Optimize:            []string{"channel", "power"},
 		Radios:              []string{"na", "ng"},
 		RadiosConfiguration: []settings.SettingRadioAiRadiosConfiguration{
-			{ChannelWidth: intPtr(80), Dfs: true, Radio: "na"},
+			{ChannelWidth: intPtr(80), Dfs: new(true), Radio: new("na")},
 		},
-		SettingPreference: "auto",
+		SettingPreference: new("auto"),
 	}
 
 	spec := radioAiKitSpec()
@@ -133,7 +133,7 @@ func TestRadioAiAfterReceiveNullsEveryUnconfiguredAttribute(t *testing.T) {
 // records as intended, not a bug this hook should hide.
 func TestRadioAiAfterReceiveLeavesAConfiguredAttributeAlone(t *testing.T) {
 	ctx := context.Background()
-	sdk := &settings.RadioAi{Enabled: true, ChannelsNa: []int64{36, 44}}
+	sdk := &settings.RadioAi{Enabled: new(true), ChannelsNa: []int64{36, 44}}
 
 	spec := radioAiKitSpec()
 	var model settingRadioAiModel

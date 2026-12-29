@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // TestEndpointMappersCarryATrueMatchFlag is the fast-loop half of the
@@ -43,10 +44,10 @@ func TestEndpointMappersCarryATrueMatchFlag(t *testing.T) {
 		t.Fatalf("endpointModelToSource: %v", sourceDiags.Errors())
 	}
 	for name, got := range map[string]bool{
-		"match_mac":               source.MatchMAC,
-		"match_opposite_ips":      source.MatchOppositeIPs,
-		"match_opposite_networks": source.MatchOppositeNetworks,
-		"match_opposite_ports":    source.MatchOppositePorts,
+		"match_mac":               util.OrZero(source.MatchMAC),
+		"match_opposite_ips":      util.OrZero(source.MatchOppositeIPs),
+		"match_opposite_networks": util.OrZero(source.MatchOppositeNetworks),
+		"match_opposite_ports":    util.OrZero(source.MatchOppositePorts),
 	} {
 		if !got {
 			t.Errorf("source.%s: the model carried true and the mapper sent false. "+
@@ -64,9 +65,9 @@ func TestEndpointMappersCarryATrueMatchFlag(t *testing.T) {
 	// guard on one alone would have passed while the other reset three more
 	// flags. A destination has no match_mac.
 	for name, got := range map[string]bool{
-		"match_opposite_ips":      destination.MatchOppositeIPs,
-		"match_opposite_networks": destination.MatchOppositeNetworks,
-		"match_opposite_ports":    destination.MatchOppositePorts,
+		"match_opposite_ips":      util.OrZero(destination.MatchOppositeIPs),
+		"match_opposite_networks": util.OrZero(destination.MatchOppositeNetworks),
+		"match_opposite_ports":    util.OrZero(destination.MatchOppositePorts),
 	} {
 		if !got {
 			t.Errorf("destination.%s: the model carried true and the mapper sent false", name)

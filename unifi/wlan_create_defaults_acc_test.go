@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // A WLAN created from a minimal configuration must store what the schema's
@@ -46,39 +47,39 @@ resource "unifi_wlan" "fresh" {
 				}
 				var mismatched []string
 				for attribute, held := range map[string]bool{
-					"ap_group_mode":        stored.ApGroupMode == "all",
-					"bss_transition":       !stored.BssTransition,
-					"dtim_mode":            stored.DTIMMode == "default",
-					"enabled":              stored.Enabled,
-					"enhanced_iot":         !stored.EnhancedIot,
-					"fast_roaming_enabled": !stored.FastRoamingEnabled,
+					"ap_group_mode":        util.OrZero(stored.ApGroupMode) == "all",
+					"bss_transition":       !util.OrZero(stored.BssTransition),
+					"dtim_mode":            util.OrZero(stored.DTIMMode) == "default",
+					"enabled":              util.OrZero(stored.Enabled),
+					"enhanced_iot":         !util.OrZero(stored.EnhancedIot),
+					"fast_roaming_enabled": !util.OrZero(stored.FastRoamingEnabled),
 					"group_rekey":          stored.GroupRekey != nil && *stored.GroupRekey == 3600,
-					"hide_ssid":            !stored.HideSSID,
-					"hotspot2conf_enabled": !stored.Hotspot2ConfEnabled,
-					"is_guest":             !stored.IsGuest,
-					"l2_isolation":         !stored.L2Isolation,
-					"mac_filter.enabled":   !stored.MACFilterEnabled,
+					"hide_ssid":            !util.OrZero(stored.HideSSID),
+					"hotspot2conf_enabled": !util.OrZero(stored.Hotspot2ConfEnabled),
+					"is_guest":             !util.OrZero(stored.IsGuest),
+					"l2_isolation":         !util.OrZero(stored.L2Isolation),
+					"mac_filter.enabled":   !util.OrZero(stored.MACFilterEnabled),
 					// The nested default applies only inside a configured
 					// mac_filter block; with none, the controller stores "".
-					"mac_filter.policy":              stored.MACFilterPolicy == "",
-					"mlo_enabled":                    !stored.MloEnabled,
-					"multicast_enhance":              !stored.MulticastEnhanceEnabled,
-					"nas_identifier_type":            stored.NasIDentifierType == "bssid",
-					"no2ghz_oui":                     stored.No2GhzOui,
-					"pmf_mode":                       stored.PMFMode == "disabled",
-					"private_preshared_keys_enabled": !stored.PrivatePresharedKeysEnabled,
-					"proxy_arp":                      !stored.ProxyArp,
-					"radius_mac_auth_enabled":        !stored.RADIUSMACAuthEnabled,
-					"uapsd":                          !stored.UapsdEnabled,
-					"vlan_enabled":                   !stored.VLANEnabled,
-					"wlan_band":                      stored.WLANBand == "both",
+					"mac_filter.policy":              util.OrZero(stored.MACFilterPolicy) == "",
+					"mlo_enabled":                    !util.OrZero(stored.MloEnabled),
+					"multicast_enhance":              !util.OrZero(stored.MulticastEnhanceEnabled),
+					"nas_identifier_type":            util.OrZero(stored.NasIDentifierType) == "bssid",
+					"no2ghz_oui":                     util.OrZero(stored.No2GhzOui),
+					"pmf_mode":                       util.OrZero(stored.PMFMode) == "disabled",
+					"private_preshared_keys_enabled": !util.OrZero(stored.PrivatePresharedKeysEnabled),
+					"proxy_arp":                      !util.OrZero(stored.ProxyArp),
+					"radius_mac_auth_enabled":        !util.OrZero(stored.RADIUSMACAuthEnabled),
+					"uapsd":                          !util.OrZero(stored.UapsdEnabled),
+					"vlan_enabled":                   !util.OrZero(stored.VLANEnabled),
+					"wlan_band":                      util.OrZero(stored.WLANBand) == "both",
 					"wlan_bands":                     reflect.DeepEqual(stored.WLANBands, []string{"2g", "5g"}),
-					"wpa3_enhanced_192":              !stored.WPA3Enhanced192,
-					"wpa3_fast_roaming":              !stored.WPA3FastRoaming,
-					"wpa3_support":                   !stored.WPA3Support,
-					"wpa3_transition":                !stored.WPA3Transition,
-					"wpa_enc":                        stored.WPAEnc == "ccmp",
-					"wpa_mode":                       stored.WPAMode == "wpa2",
+					"wpa3_enhanced_192":              !util.OrZero(stored.WPA3Enhanced192),
+					"wpa3_fast_roaming":              !util.OrZero(stored.WPA3FastRoaming),
+					"wpa3_support":                   !util.OrZero(stored.WPA3Support),
+					"wpa3_transition":                !util.OrZero(stored.WPA3Transition),
+					"wpa_enc":                        util.OrZero(stored.WPAEnc) == "ccmp",
+					"wpa_mode":                       util.OrZero(stored.WPAMode) == "wpa2",
 				} {
 					if !held {
 						mismatched = append(mismatched, attribute)
@@ -216,7 +217,7 @@ resource "unifi_wlan" "edited" {
 			if err != nil {
 				return err
 			}
-			return check(wlan.MACFilterPolicy, wlan.HideSSID)
+			return check(util.OrZero(wlan.MACFilterPolicy), util.OrZero(wlan.HideSSID))
 		}
 	}
 	resource.Test(t, resource.TestCase{

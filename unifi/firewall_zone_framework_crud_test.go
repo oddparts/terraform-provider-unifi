@@ -24,6 +24,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -161,8 +162,8 @@ func TestFirewallZoneCreateSendsTheZoneAndKeepsWhatComesBack(t *testing.T) {
 	if server.posted == nil {
 		t.Fatal("no zone reached the controller")
 	}
-	if server.posted.Name != "Trusted" {
-		t.Errorf("the controller was sent name %q, want the planned one", server.posted.Name)
+	if util.OrZero(server.posted.Name) != "Trusted" {
+		t.Errorf("the controller was sent name %q, want the planned one", util.OrZero(server.posted.Name))
 	}
 	if len(server.posted.NetworkIDs) != 2 {
 		t.Errorf("the controller was sent %d network ids, want the two in the plan",
@@ -301,22 +302,22 @@ func TestFirewallZoneReadOnlyFieldsNeverReachTheController(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
 		}
 	}
-	if sdk.ZoneKey != "" {
+	if util.OrZero(sdk.ZoneKey) != "" {
 		t.Errorf("zone_key reached the SDK struct as %q; it is controller-owned "+
-			"and the descriptor must not offer it back", sdk.ZoneKey)
+			"and the descriptor must not offer it back", util.OrZero(sdk.ZoneKey))
 	}
 	if sdk.DefaultZone != nil {
 		t.Errorf("default_zone reached the SDK struct as %v; it is controller-owned", *sdk.DefaultZone)
 	}
-	if sdk.Name != "Trusted" {
+	if util.OrZero(sdk.Name) != "Trusted" {
 		t.Errorf("the writable field did not reach the SDK struct: %q -- if this fails the "+
-			"assertions above prove nothing, because nothing is being written at all", sdk.Name)
+			"assertions above prove nothing, because nothing is being written at all", util.OrZero(sdk.Name))
 	}
 
 	// And the read direction still populates them, which is the half a
 	// send-only check would miss.
 	back := firewallZoneKitModel{}
-	fromAPI := ui.FirewallZone{Name: "Trusted", ZoneKey: "trusted", DefaultZone: boolPtrForTest(true)}
+	fromAPI := ui.FirewallZone{Name: new("Trusted"), ZoneKey: new("trusted"), DefaultZone: boolPtrForTest(true)}
 	for _, field := range spec.Fields {
 		if d := field.ToModel(ctx, &fromAPI, &back); d.HasError() {
 			t.Fatalf("ToModel(%s): %v", field.WireName(), d)

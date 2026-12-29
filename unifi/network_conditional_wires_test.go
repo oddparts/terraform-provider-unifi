@@ -62,32 +62,15 @@ func TestNetworkNarrowingStaysSafeWhileWiresAreUnclassified(t *testing.T) {
 	// Pinned by name, not just a count: a name leaves this list only by being
 	// classified, either as an intentional zero or via a ConditionalWires
 	// declaration.
-	// dhcpd_dns_1..4 are not here: go-unifi v1.109.0 made DHCPDDNS1..4
-	// *string, and the network mapper now clears an unused slot by assigning
-	// a non-nil pointer to "" (matching the v6 slots, which were already
-	// pointers and were never in this list either) rather than leaving the
-	// struct field at its plain-string zero value -- the clear is now an
-	// explicit, non-zero write, not an ambiguous one.
+	// The booleans and strings are not here: the mapper writes them as explicit
+	// pointers, so a zero one is a write and not an unset member.
 	wantAtRisk := []string{
-		"dhcp_relay_enabled",
-		"dhcpd_boot_enabled",
-		"dhcpd_boot_server",
-		"dhcpd_conflict_checking",
-		"dhcpd_dns_enabled",
-		"dhcpd_enabled",
-		"dhcpd_gateway_enabled",
 		"dhcpd_leasetime",
-		"dhcpd_ntp_enabled",
 		"dhcpd_start",
 		"dhcpd_stop",
-		"dhcpd_time_offset_enabled",
-		"dhcpd_wins_enabled",
-		"dhcpdv6_dns_auto",
-		"dhcpdv6_enabled",
 		"dhcpdv6_leasetime",
 		"dhcpdv6_start",
 		"dhcpdv6_stop",
-		"dhcpguard_enabled",
 	}
 	for _, name := range wantAtRisk {
 		if !slices.Contains(atRisk, name) {
@@ -124,7 +107,7 @@ func TestNetworkNarrowingStaysSafeWhileWiresAreUnclassified(t *testing.T) {
 	// A corporate network with nothing set: dhcpd_wpad_url is a name the encoder
 	// WOULD emit when populated, so a would-emit narrowing keeps it and a
 	// did-emit narrowing drops it. Which one comes back says which is in force.
-	sparse := &ui.Network{Purpose: ui.PurposeCorporate}
+	sparse := &ui.Network{Purpose: new(ui.PurposeCorporate)}
 	dropped := map[string]bool{}
 	for _, name := range spec.UnwritableWires(sparse) {
 		dropped[name] = true
@@ -299,7 +282,7 @@ func networkPerMemberProbeObjects(
 // the controller's value belongs in Encode itself.
 func TestNetworkHasNoConditionallyWrittenWires(t *testing.T) {
 	seed := func(n *ui.Network) {
-		n.Purpose = ui.PurposeCorporate
+		n.Purpose = new(ui.PurposeCorporate)
 		subnet := "10.0.0.0/24"
 		n.IPSubnet = &subnet
 	}
@@ -354,7 +337,7 @@ func wiresAtZeroAfterEncode(
 	t.Helper()
 	atZero, err := resourcekit.WiresAtZero(t.Context(), field, object,
 		func(n *ui.Network) {
-			n.Purpose = ui.PurposeCorporate
+			n.Purpose = new(ui.PurposeCorporate)
 			subnet := "10.0.0.0/24"
 			n.IPSubnet = &subnet
 		})

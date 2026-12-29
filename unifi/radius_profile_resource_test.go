@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -575,13 +576,13 @@ func Test_radiusProfileKit_writePath(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if sdk.Name != "profile-1" || !sdk.AccountingEnabled || !sdk.VLANEnabled {
+	if util.OrZero(sdk.Name) != "profile-1" || !util.OrZero(sdk.AccountingEnabled) || !util.OrZero(sdk.VLANEnabled) {
 		t.Errorf("scalars did not reach the SDK: %+v", sdk)
 	}
 	if len(sdk.AuthServers) != 1 {
 		t.Fatalf("auth_servers has %d element(s), want 1", len(sdk.AuthServers))
 	}
-	if sdk.AuthServers[0].IP != "1.2.3.4" || sdk.AuthServers[0].Secret != "s3cret" {
+	if util.OrZero(sdk.AuthServers[0].IP) != "1.2.3.4" || util.OrZero(sdk.AuthServers[0].Secret) != "s3cret" {
 		t.Errorf("auth server = %+v, want the configured IP and secret", sdk.AuthServers[0])
 	}
 	if sdk.AuthServers[0].Port == nil || *sdk.AuthServers[0].Port != 1812 {
@@ -596,8 +597,8 @@ func Test_radiusProfileKit_readPath(t *testing.T) {
 
 	var model radiusProfileKitModel
 	profile := &unifi.RADIUSProfile{
-		ID: "prof-1", Name: "profile-1", AccountingEnabled: true,
-		AcctServers: []unifi.RADIUSProfileAcctServers{{IP: "5.6.7.8", Port: &port, Secret: "a"}},
+		ID: "prof-1", Name: new("profile-1"), AccountingEnabled: new(true),
+		AcctServers: []unifi.RADIUSProfileAcctServers{{IP: new("5.6.7.8"), Port: &port, Secret: new("a")}},
 	}
 	if diags := spec.ToModel(ctx, profile, &model, "default"); diags.HasError() {
 		t.Fatalf("ToModel: %v", diags)

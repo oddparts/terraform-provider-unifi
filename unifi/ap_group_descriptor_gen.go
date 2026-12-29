@@ -27,14 +27,14 @@ func apGroupGenFields() []resourcekit.Field[apGroupKitModel, ui.APGroup] {
 			resourcekit.StringField[apGroupKitModel, ui.APGroup]{
 				Wire:  "external_id",
 				Model: func(m *apGroupKitModel) *types.String { return &m.ExternalID },
-				SDK:   func(s *ui.APGroup) *string { return &s.ExternalID },
+				SDK:   func(s *ui.APGroup) **string { return &s.ExternalID },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.Patched(
 			resourcekit.StringField[apGroupKitModel, ui.APGroup]{
 				Wire:  "name",
 				Model: func(m *apGroupKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.APGroup) *string { return &s.Name },
+				SDK:   func(s *ui.APGroup) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.APGroupPatch) *ui.Opt[string] { return &p.Name }),
 	}

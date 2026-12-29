@@ -59,9 +59,9 @@ func ospfAreaToAPI(ctx context.Context, object types.Object) (ui.OSPFRouterAreas
 		return ui.OSPFRouterAreas{}, diags
 	}
 	out := ui.OSPFRouterAreas{
-		AreaID:   m.AreaID.ValueString(),
-		AreaType: m.AreaType.ValueString(),
-		Name:     m.Name.ValueString(),
+		AreaID:   new(m.AreaID.ValueString()),
+		AreaType: new(m.AreaType.ValueString()),
+		Name:     new(m.Name.ValueString()),
 	}
 	if !m.NetworkIDs.IsNull() && !m.NetworkIDs.IsUnknown() {
 		diags.Append(m.NetworkIDs.ElementsAs(ctx, &out.NetworkIDs, false)...)
@@ -77,9 +77,9 @@ func ospfAreaFromAPI(ctx context.Context, e ui.OSPFRouterAreas) (types.Object, d
 	networkIDs, d := types.ListValueFrom(ctx, types.StringType, e.NetworkIDs)
 	diags.Append(d...)
 	object, d := types.ObjectValue(ospfRouterAreasAttrTypes, map[string]attr.Value{
-		"area_id":     ospfElideEmptyString(e.AreaID),
-		"area_type":   ospfElideEmptyString(e.AreaType),
-		"name":        ospfElideEmptyString(e.Name),
+		"area_id":     ospfElideEmptyString(util.OrZero(e.AreaID)),
+		"area_type":   ospfElideEmptyString(util.OrZero(e.AreaType)),
+		"name":        ospfElideEmptyString(util.OrZero(e.Name)),
 		"network_ids": networkIDs,
 	})
 	diags.Append(d...)
@@ -99,13 +99,13 @@ func ospfInterfaceToAPI(ctx context.Context, object types.Object) (ui.OSPFRouter
 		return ui.OSPFRouterInterfaces{}, diags
 	}
 	out := ui.OSPFRouterInterfaces{
-		AuthenticationType:         m.AuthenticationType.ValueString(),
+		AuthenticationType:         new(m.AuthenticationType.ValueString()),
 		Cost:                       m.Cost.ValueInt64Pointer(),
 		DeadInterval:               m.DeadInterval.ValueInt64Pointer(),
 		HelloInterval:              m.HelloInterval.ValueInt64Pointer(),
-		NetworkID:                  m.NetworkID.ValueString(),
-		PassiveInterface:           m.PassiveInterface.ValueBool(),
-		PlainTextAuthenticationKey: m.PlainTextAuthenticationKey.ValueString(),
+		NetworkID:                  new(m.NetworkID.ValueString()),
+		PassiveInterface:           new(m.PassiveInterface.ValueBool()),
+		PlainTextAuthenticationKey: new(m.PlainTextAuthenticationKey.ValueString()),
 		Priority:                   m.Priority.ValueInt64Pointer(),
 	}
 	if !m.Md5AuthenticationKeys.IsNull() && !m.Md5AuthenticationKeys.IsUnknown() {
@@ -114,7 +114,7 @@ func ospfInterfaceToAPI(ctx context.Context, object types.Object) (ui.OSPFRouter
 		for _, key := range keys {
 			out.Md5AuthenticationKeys = append(out.Md5AuthenticationKeys, ui.OSPFRouterMd5AuthenticationKeys{
 				ID:  key.ID.ValueInt64Pointer(),
-				Key: key.Key.ValueString(),
+				Key: new(key.Key.ValueString()),
 			})
 		}
 	}
@@ -133,7 +133,7 @@ func ospfInterfaceFromAPI(ctx context.Context, e ui.OSPFRouterInterfaces) (types
 		for _, key := range e.Md5AuthenticationKeys {
 			models = append(models, ospfRouterInterfacesMd5AuthenticationKeysModel{
 				ID:  ospfInt64(key.ID),
-				Key: ospfElideEmptyString(key.Key),
+				Key: ospfElideEmptyString(util.OrZero(key.Key)),
 			})
 		}
 		var d diag.Diagnostics
@@ -142,14 +142,14 @@ func ospfInterfaceFromAPI(ctx context.Context, e ui.OSPFRouterInterfaces) (types
 		diags.Append(d...)
 	}
 	object, d := types.ObjectValue(ospfRouterInterfacesAttrTypes, map[string]attr.Value{
-		"authentication_type":           ospfElideEmptyString(e.AuthenticationType),
+		"authentication_type":           ospfElideEmptyString(util.OrZero(e.AuthenticationType)),
 		"cost":                          ospfInt64(e.Cost),
 		"dead_interval":                 ospfInt64(e.DeadInterval),
 		"hello_interval":                ospfInt64(e.HelloInterval),
 		"md5_authentication_keys":       keys,
-		"network_id":                    ospfElideEmptyString(e.NetworkID),
-		"passive_interface":             types.BoolValue(e.PassiveInterface),
-		"plain_text_authentication_key": ospfElideEmptyString(e.PlainTextAuthenticationKey),
+		"network_id":                    ospfElideEmptyString(util.OrZero(e.NetworkID)),
+		"passive_interface":             types.BoolValue(util.OrZero(e.PassiveInterface)),
+		"plain_text_authentication_key": ospfElideEmptyString(util.OrZero(e.PlainTextAuthenticationKey)),
 		"priority":                      ospfInt64(e.Priority),
 	})
 	diags.Append(d...)

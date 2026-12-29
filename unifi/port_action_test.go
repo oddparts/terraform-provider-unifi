@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // TestAccPortAction_persistsPoeOverride exercises the action through Terraform,
@@ -78,7 +79,7 @@ func assertPortPoeMode(t *testing.T, mac string, port int64, wantMode string) {
 		device, getErr := client.GetDeviceByMAC(ctx, "default", mac)
 		if getErr == nil {
 			for _, override := range device.PortOverrides {
-				if override.PortIDX != nil && *override.PortIDX == port && override.PoeMode == wantMode {
+				if override.PortIDX != nil && *override.PortIDX == port && util.OrZero(override.PoeMode) == wantMode {
 					return
 				}
 			}

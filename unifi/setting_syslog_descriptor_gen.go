@@ -67,38 +67,38 @@ func settingSyslogGenFields() []resourcekit.Field[settingSyslogModel, settings.R
 			resourcekit.BoolField[settingSyslogModel, settings.Rsyslogd]{
 				Wire:  "debug",
 				Model: func(m *settingSyslogModel) *types.Bool { return &m.Debug },
-				SDK:   func(s *settings.Rsyslogd) *bool { return &s.Debug },
+				SDK:   func(s *settings.Rsyslogd) **bool { return &s.Debug },
 			}, func(p *settings.RsyslogdPatch) *ui.Opt[bool] { return &p.Debug }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingSyslogModel, settings.Rsyslogd]{
 				Wire:  "enabled",
 				Model: func(m *settingSyslogModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.Rsyslogd) *bool { return &s.Enabled },
+				SDK:   func(s *settings.Rsyslogd) **bool { return &s.Enabled },
 			}, func(p *settings.RsyslogdPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingSyslogModel, settings.Rsyslogd]{
 				Wire:  "ip",
 				Model: func(m *settingSyslogModel) *types.String { return &m.IP },
-				SDK:   func(s *settings.Rsyslogd) *string { return &s.IP },
+				SDK:   func(s *settings.Rsyslogd) **string { return &s.IP },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.RsyslogdPatch) *ui.Opt[string] { return &p.IP }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingSyslogModel, settings.Rsyslogd]{
 				Wire:  "log_all_contents",
 				Model: func(m *settingSyslogModel) *types.Bool { return &m.LogAllContents },
-				SDK:   func(s *settings.Rsyslogd) *bool { return &s.LogAllContents },
+				SDK:   func(s *settings.Rsyslogd) **bool { return &s.LogAllContents },
 			}, func(p *settings.RsyslogdPatch) *ui.Opt[bool] { return &p.LogAllContents }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingSyslogModel, settings.Rsyslogd]{
 				Wire:  "netconsole_enabled",
 				Model: func(m *settingSyslogModel) *types.Bool { return &m.NetconsoleEnabled },
-				SDK:   func(s *settings.Rsyslogd) *bool { return &s.NetconsoleEnabled },
+				SDK:   func(s *settings.Rsyslogd) **bool { return &s.NetconsoleEnabled },
 			}, func(p *settings.RsyslogdPatch) *ui.Opt[bool] { return &p.NetconsoleEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingSyslogModel, settings.Rsyslogd]{
 				Wire:  "netconsole_host",
 				Model: func(m *settingSyslogModel) *types.String { return &m.NetconsoleHost },
-				SDK:   func(s *settings.Rsyslogd) *string { return &s.NetconsoleHost },
+				SDK:   func(s *settings.Rsyslogd) **string { return &s.NetconsoleHost },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.RsyslogdPatch) *ui.Opt[string] { return &p.NetconsoleHost }),
 		resourcekit.Patched(
@@ -121,13 +121,13 @@ func settingSyslogGenFields() []resourcekit.Field[settingSyslogModel, settings.R
 			resourcekit.BoolField[settingSyslogModel, settings.Rsyslogd]{
 				Wire:  "this_controller",
 				Model: func(m *settingSyslogModel) *types.Bool { return &m.ThisController },
-				SDK:   func(s *settings.Rsyslogd) *bool { return &s.ThisController },
+				SDK:   func(s *settings.Rsyslogd) **bool { return &s.ThisController },
 			}, func(p *settings.RsyslogdPatch) *ui.Opt[bool] { return &p.ThisController }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingSyslogModel, settings.Rsyslogd]{
 				Wire:  "this_controller_encrypted_only",
 				Model: func(m *settingSyslogModel) *types.Bool { return &m.ThisControllerEncryptedOnly },
-				SDK:   func(s *settings.Rsyslogd) *bool { return &s.ThisControllerEncryptedOnly },
+				SDK:   func(s *settings.Rsyslogd) **bool { return &s.ThisControllerEncryptedOnly },
 			}, func(p *settings.RsyslogdPatch) *ui.Opt[bool] { return &p.ThisControllerEncryptedOnly }),
 	}
 }

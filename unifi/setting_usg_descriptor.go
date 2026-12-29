@@ -53,6 +53,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -97,84 +98,84 @@ func usgKitSpec() resourcekit.Spec[settingUsgModel, settings.Usg] {
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "icmp_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.ICMPTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.ICMPTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.ICMPTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.ICMPTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "other_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.OtherTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.OtherTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.OtherTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.OtherTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_close_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPCloseTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.TCPCloseTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.TCPCloseTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPCloseTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_close_wait_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPCloseWaitTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.TCPCloseWaitTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.TCPCloseWaitTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPCloseWaitTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_established_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPEstablishedTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.TCPEstablishedTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.TCPEstablishedTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPEstablishedTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_fin_wait_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPFinWaitTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.TCPFinWaitTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.TCPFinWaitTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPFinWaitTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_last_ack_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPLastAckTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.TCPLastAckTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.TCPLastAckTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPLastAckTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_syn_recv_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPSynRecvTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.TCPSynRecvTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.TCPSynRecvTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPSynRecvTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_syn_sent_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPSynSentTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.TCPSynSentTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.TCPSynSentTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPSynSentTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "tcp_time_wait_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.TCPTimeWaitTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.TCPTimeWaitTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.TCPTimeWaitTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.TCPTimeWaitTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "udp_other_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.UDPOtherTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.UDPOtherTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.UDPOtherTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.UDPOtherTimeout }),
 			resourcekit.Patched(resourcekit.DurationField[settingUsgModel, settings.Usg]{
 				Wire:  "udp_stream_timeout",
 				Model: func(m *settingUsgModel) *timetypes.GoDuration { return &m.UDPStreamTimeout },
-				SDK:   func(s *settings.Usg) *int64 { return &s.UDPStreamTimeout },
+				SDK:   func(s *settings.Usg) **int64 { return &s.UDPStreamTimeout },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.UsgPatch) *ui.Opt[int64] { return &p.UDPStreamTimeout }),
@@ -189,10 +190,10 @@ func dnsVerificationEncode(
 	var model usgDnsVerificationModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return &settings.SettingUsgDNSVerification{
-		Domain:             model.Domain.ValueString(),
-		PrimaryDNSServer:   model.PrimaryDNSServer.ValueString(),
-		SecondaryDNSServer: model.SecondaryDNSServer.ValueString(),
-		SettingPreference:  model.SettingPreference.ValueString(),
+		Domain:             new(model.Domain.ValueString()),
+		PrimaryDNSServer:   new(model.PrimaryDNSServer.ValueString()),
+		SecondaryDNSServer: new(model.SecondaryDNSServer.ValueString()),
+		SettingPreference:  new(model.SettingPreference.ValueString()),
 	}, diags
 }
 
@@ -200,10 +201,10 @@ func dnsVerificationDecode(
 	ctx context.Context, sdk *settings.SettingUsgDNSVerification,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, usgDnsVerificationAttrTypes, usgDnsVerificationModel{
-		Domain:             types.StringValue(sdk.Domain),
-		PrimaryDNSServer:   types.StringValue(sdk.PrimaryDNSServer),
-		SecondaryDNSServer: types.StringValue(sdk.SecondaryDNSServer),
-		SettingPreference:  types.StringValue(sdk.SettingPreference),
+		Domain:             types.StringValue(util.OrZero(sdk.Domain)),
+		PrimaryDNSServer:   types.StringValue(util.OrZero(sdk.PrimaryDNSServer)),
+		SecondaryDNSServer: types.StringValue(util.OrZero(sdk.SecondaryDNSServer)),
+		SettingPreference:  types.StringValue(util.OrZero(sdk.SettingPreference)),
 	})
 }
 
@@ -348,24 +349,24 @@ func usgGeoKitSpec() resourcekit.Spec[settingUsgModel, settings.SettingUsgGeoIPF
 			resourcekit.Patched(resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 				Wire:  "action",
 				Model: func(m *settingUsgModel) *types.String { return &m.GeoIPFilteringBlock },
-				SDK:   func(s *settings.SettingUsgGeoIPFiltering) *string { return &s.Action },
+				SDK:   func(s *settings.SettingUsgGeoIPFiltering) **string { return &s.Action },
 				Elide: resourcekit.NullZero,
 			}, func(p *usgGeoPatch) *ui.Opt[string] { return &p.Action }),
 			resourcekit.Patched(resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 				Wire:  "countries",
 				Model: func(m *settingUsgModel) *types.String { return &m.GeoIPFilteringCountries },
-				SDK:   func(s *settings.SettingUsgGeoIPFiltering) *string { return &s.Countries },
+				SDK:   func(s *settings.SettingUsgGeoIPFiltering) **string { return &s.Countries },
 				Elide: resourcekit.KeepZero,
 			}, func(p *usgGeoPatch) *ui.Opt[string] { return &p.Countries }),
 			resourcekit.Patched(resourcekit.BoolField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 				Wire:  "enabled",
 				Model: func(m *settingUsgModel) *types.Bool { return &m.GeoIPFilteringEnabled },
-				SDK:   func(s *settings.SettingUsgGeoIPFiltering) *bool { return &s.Enabled },
+				SDK:   func(s *settings.SettingUsgGeoIPFiltering) **bool { return &s.Enabled },
 			}, func(p *usgGeoPatch) *ui.Opt[bool] { return &p.Enabled }),
 			resourcekit.Patched(resourcekit.StringField[settingUsgModel, settings.SettingUsgGeoIPFiltering]{
 				Wire:  "traffic_direction",
 				Model: func(m *settingUsgModel) *types.String { return &m.GeoIPFilteringTrafficDirection },
-				SDK:   func(s *settings.SettingUsgGeoIPFiltering) *string { return &s.TrafficDirection },
+				SDK:   func(s *settings.SettingUsgGeoIPFiltering) **string { return &s.TrafficDirection },
 				Elide: resourcekit.NullZero,
 			}, func(p *usgGeoPatch) *ui.Opt[string] { return &p.TrafficDirection }),
 		},
@@ -382,16 +383,16 @@ type usgGeoPatch struct {
 
 func (p usgGeoPatch) apply(to *settings.SettingUsgGeoIPFiltering) {
 	if v, ok := p.Action.Get(); ok {
-		to.Action = v
+		to.Action = new(v)
 	}
 	if v, ok := p.Countries.Get(); ok {
-		to.Countries = v
+		to.Countries = new(v)
 	}
 	if v, ok := p.Enabled.Get(); ok {
-		to.Enabled = v
+		to.Enabled = new(v)
 	}
 	if v, ok := p.TrafficDirection.Get(); ok {
-		to.TrafficDirection = v
+		to.TrafficDirection = new(v)
 	}
 }
 

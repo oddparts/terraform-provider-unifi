@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_firewall_zone "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_zone"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -54,7 +55,7 @@ func firewallZoneKitSpec() resourcekit.Spec[firewallZoneKitModel, ui.FirewallZon
 				resourcekit.StringField[firewallZoneKitModel, ui.FirewallZone]{
 					Wire:  "zone_key",
 					Model: func(m *firewallZoneKitModel) *types.String { return &m.ZoneKey },
-					SDK:   func(s *ui.FirewallZone) *string { return &s.ZoneKey },
+					SDK:   func(s *ui.FirewallZone) **string { return &s.ZoneKey },
 					Elide: resourcekit.KeepZero,
 				}),
 			// Pointer bool, and the bootstrap is what says so: default_zone is
@@ -85,13 +86,13 @@ func firewallZoneKitList() resourcekit.ListSpec[ui.FirewallZone] {
 	return resourcekit.ListSpec[ui.FirewallZone]{
 		ConfigSchema: resourcekit.ListSchema("firewall zones", []string{"name"}),
 		DisplayName: func(s *ui.FirewallZone) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.FirewallZone) string{
-			"name": func(s *ui.FirewallZone) string { return s.Name },
+			"name": func(s *ui.FirewallZone) string { return util.OrZero(s.Name) },
 		},
 	}
 }
@@ -116,7 +117,7 @@ func firewallZoneKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewal
 			}
 			var found *ui.FirewallZone
 			for i := range zones {
-				if zones[i].Name != name {
+				if util.OrZero(zones[i].Name) != name {
 					continue
 				}
 				if found != nil {

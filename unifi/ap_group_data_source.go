@@ -88,7 +88,7 @@ func (d *apGroupDataSource) Read(
 
 	var apGroup *unifi.APGroup
 	for _, group := range apGroups {
-		if group.Name == name {
+		if util.OrZero(group.Name) == name {
 			apGroup = &group
 			break
 		}
@@ -104,7 +104,7 @@ func (d *apGroupDataSource) Read(
 
 	data.ID = types.StringValue(apGroup.ID)
 	data.Site = types.StringValue(site)
-	data.Name = types.StringValue(apGroup.Name)
+	data.Name = types.StringValue(util.OrZero(apGroup.Name))
 	deviceMacList := make([]types.String, len(apGroup.DeviceMacs))
 	for i, v := range apGroup.DeviceMacs {
 		deviceMacList[i] = types.StringValue(v)

@@ -3,11 +3,13 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_hotspot_op"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -29,21 +31,21 @@ func hotspotOpGenFields() []resourcekit.Field[hotspotOpKitModel, ui.HotspotOp] {
 			resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
 				Wire:  "name",
 				Model: func(m *hotspotOpKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.HotspotOp) *string { return &s.Name },
+				SDK:   func(s *ui.HotspotOp) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.HotspotOpPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
 			resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
 				Wire:  "note",
 				Model: func(m *hotspotOpKitModel) *types.String { return &m.Note },
-				SDK:   func(s *ui.HotspotOp) *string { return &s.Note },
+				SDK:   func(s *ui.HotspotOp) **string { return &s.Note },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.HotspotOpPatch) *ui.Opt[string] { return &p.Note }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
 				Wire:  "x_password",
 				Model: func(m *hotspotOpKitModel) *types.String { return &m.Password },
-				SDK:   func(s *ui.HotspotOp) *string { return &s.Password },
+				SDK:   func(s *ui.HotspotOp) **string { return &s.Password },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.HotspotOpPatch) *ui.Opt[string] { return &p.Password }),
 	}
@@ -81,13 +83,10 @@ func hotspotOpKitList() resourcekit.ListSpec[ui.HotspotOp] {
 	return resourcekit.ListSpec[ui.HotspotOp]{
 		ConfigSchema: resourcekit.ListSchema("hotspot operators", []string{"name"}),
 		DisplayName: func(s *ui.HotspotOp) string {
-			if s.Name != "" {
-				return s.Name
-			}
-			return s.ID
+			return cmp.Or(util.OrZero(s.Name), s.ID)
 		},
 		Filters: map[string]func(*ui.HotspotOp) string{
-			"name": func(s *ui.HotspotOp) string { return s.Name },
+			"name": func(s *ui.HotspotOp) string { return util.OrZero(s.Name) },
 		},
 	}
 }

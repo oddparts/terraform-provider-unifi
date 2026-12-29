@@ -64,6 +64,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -139,7 +140,7 @@ func radioAiChannelsBlacklistEncode(
 	return settings.SettingRadioAiChannelsBlacklist{
 		Channel:      radioAiOmitZeroInt64(model.Channel),
 		ChannelWidth: radioAiOmitZeroInt64(model.ChannelWidth),
-		Radio:        model.Radio.ValueString(),
+		Radio:        new(model.Radio.ValueString()),
 	}, diags
 }
 
@@ -149,7 +150,7 @@ func radioAiChannelsBlacklistDecode(
 	return types.ObjectValueFrom(ctx, radioAiChannelsBlacklistAttrTypes, radioAiChannelsBlacklistModel{
 		Channel:      types.Int64PointerValue(element.Channel),
 		ChannelWidth: types.Int64PointerValue(element.ChannelWidth),
-		Radio:        types.StringValue(element.Radio),
+		Radio:        types.StringValue(util.OrZero(element.Radio)),
 	})
 }
 
@@ -160,8 +161,8 @@ func radioAiRadiosConfigurationEncode(
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingRadioAiRadiosConfiguration{
 		ChannelWidth: radioAiOmitZeroInt64(model.ChannelWidth),
-		Dfs:          model.Dfs.ValueBool(),
-		Radio:        model.Radio.ValueString(),
+		Dfs:          new(model.Dfs.ValueBool()),
+		Radio:        new(model.Radio.ValueString()),
 	}, diags
 }
 
@@ -170,8 +171,8 @@ func radioAiRadiosConfigurationDecode(
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, radioAiRadiosConfigurationAttrTypes, radioAiRadiosConfigurationModel{
 		ChannelWidth: types.Int64PointerValue(element.ChannelWidth),
-		Dfs:          types.BoolValue(element.Dfs),
-		Radio:        types.StringValue(element.Radio),
+		Dfs:          types.BoolValue(util.OrZero(element.Dfs)),
+		Radio:        types.StringValue(util.OrZero(element.Radio)),
 	})
 }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -242,12 +243,12 @@ func TestUsgGeoRenamesBlockToActionOnTheWire(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if sdk.Action != "block" {
-		t.Errorf("ToSDK: Action = %q, want block", sdk.Action)
+	if util.OrZero(sdk.Action) != "block" {
+		t.Errorf("ToSDK: Action = %q, want block", util.OrZero(sdk.Action))
 	}
 
 	var out settingUsgModel
-	if diags := spec.ToModel(ctx, &settings.SettingUsgGeoIPFiltering{Action: "allow"}, &out, ""); diags.HasError() {
+	if diags := spec.ToModel(ctx, &settings.SettingUsgGeoIPFiltering{Action: new("allow")}, &out, ""); diags.HasError() {
 		t.Fatalf("ToModel: %v", diags)
 	}
 	if out.GeoIPFilteringBlock.ValueString() != "allow" {

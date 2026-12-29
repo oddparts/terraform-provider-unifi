@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -31,7 +32,7 @@ func clientKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Client] {
 			if err != nil {
 				return err
 			}
-			return client.DeleteClientByMAC(ctx, site, existing.MAC)
+			return client.DeleteClientByMAC(ctx, site, util.OrZero(existing.MAC))
 		},
 		List: func(ctx context.Context, site string) ([]ui.Client, error) {
 			return client.ListClient(ctx, site)
@@ -120,7 +121,7 @@ func clientKitPrefetch(client *ui.ApiClient, mu *sync.Mutex) func(context.Contex
 		}
 		for _, g := range userGroups {
 			groups.byID[g.ID] = g
-			groups.byName[g.Name] = g
+			groups.byName[util.OrZero(g.Name)] = g
 		}
 		memberGroups, err := client.ListNetworkMembersGroups(ctx, site)
 		if err != nil {
@@ -128,8 +129,8 @@ func clientKitPrefetch(client *ui.ApiClient, mu *sync.Mutex) func(context.Contex
 			return groups, diags
 		}
 		for _, g := range memberGroups {
-			groups.memberNameByID[g.ID] = g.Name
-			groups.memberIDByName[g.Name] = g.ID
+			groups.memberNameByID[g.ID] = util.OrZero(g.Name)
+			groups.memberIDByName[util.OrZero(g.Name)] = g.ID
 		}
 		return groups, diags
 	}
@@ -239,7 +240,7 @@ func clientResolveMemberGroupsLocked(
 	}
 	fresh := make(map[string]string, len(list))
 	for _, g := range list {
-		fresh[g.Name] = g.ID
+		fresh[util.OrZero(g.Name)] = g.ID
 	}
 
 	resolved := make(map[string]string, len(misses))
@@ -252,7 +253,7 @@ func clientResolveMemberGroupsLocked(
 		// rather than erroring; fresh is updated too so a second colliding
 		// name in this same call reuses it instead of creating a duplicate.
 		created, err := groups.client.CreateNetworkMembersGroup(ctx, groups.site,
-			&ui.NetworkMembersGroup{Name: name, Members: []string{}, Type: "CLIENTS"})
+			&ui.NetworkMembersGroup{Name: new(name), Members: []string{}, Type: new("CLIENTS")})
 		if err != nil {
 			diags.AddError("Error Creating Network Members Group",
 				fmt.Sprintf("Could not create network members group %q: %s", name, resourcekit.DiagErrorText(err)))
@@ -289,13 +290,13 @@ func clientReadQoSRate(
 	if !ok {
 		return diags
 	}
-	group, found := groups.byID[sdk.UserGroupID]
+	group, found := groups.byID[util.OrZero(sdk.UserGroupID)]
 	if !found {
 		return diags
 	}
 	rate := qosRateModel{
 		ID:      types.StringValue(group.ID),
-		Name:    types.StringValue(group.Name),
+		Name:    types.StringValue(util.OrZero(group.Name)),
 		MaxUp:   types.Int64PointerValue(group.QOSRateMaxUp),
 		MaxDown: types.Int64PointerValue(group.QOSRateMaxDown),
 	}
@@ -305,7 +306,7 @@ func clientReadQoSRate(
 	if !in.Known.QoSRate.IsNull() && !in.Known.QoSRate.IsUnknown() {
 		diags.Append(in.Known.QoSRate.As(ctx, &known, basetypes.ObjectAsOptions{})...)
 	}
-	if known.ID.ValueString() == group.ID || clientQoSGroupName(known) == group.Name {
+	if known.ID.ValueString() == group.ID || clientQoSGroupName(known) == util.OrZero(group.Name) {
 		if known.ID.Equal(types.StringValue("")) {
 			rate.ID = known.ID
 		}
@@ -426,12 +427,12 @@ func clientResolveGroupLocked(
 		return "", diags
 	}
 	for _, existing := range list {
-		if existing.Name == name {
+		if util.OrZero(existing.Name) == name {
 			return clientUpdateGroupIfNeeded(ctx, groups, existing, qos)
 		}
 	}
 
-	created := &ui.ClientGroup{Name: name}
+	created := &ui.ClientGroup{Name: new(name)}
 	if !qos.MaxUp.IsNull() && !qos.MaxUp.IsUnknown() {
 		v := qos.MaxUp.ValueInt64()
 		created.QOSRateMaxUp = &v
@@ -480,7 +481,7 @@ func clientUpdateGroupIfNeeded(
 		updated, err := groups.client.UpdateClientGroup(ctx, groups.site, &existing)
 		if err != nil {
 			diags.AddError("Error Updating Client Group",
-				fmt.Sprintf("Could not update client group %q: %s", existing.Name, resourcekit.DiagErrorText(err)))
+				fmt.Sprintf("Could not update client group %q: %s", util.OrZero(existing.Name), resourcekit.DiagErrorText(err)))
 			return "", diags
 		}
 		existing = *updated
@@ -503,7 +504,7 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 			resourcekit.Patched(resourcekit.StringLikeField[clientModel, ui.Client, hwtypes.MACAddress]{
 				Wire:  "mac",
 				Model: func(m *clientModel) *hwtypes.MACAddress { return &m.MAC },
-				SDK:   func(s *ui.Client) *string { return &s.MAC },
+				SDK:   func(s *ui.Client) **string { return &s.MAC },
 				New: func(v basetypes.StringValue) hwtypes.MACAddress {
 					return hwtypes.MACAddress{StringValue: v}
 				},
@@ -513,13 +514,13 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 			resourcekit.ReadOnly[clientModel, ui.Client](resourcekit.StringField[clientModel, ui.Client]{
 				Wire:  "hostname",
 				Model: func(m *clientModel) *types.String { return &m.Hostname },
-				SDK:   func(s *ui.Client) *string { return &s.Hostname },
+				SDK:   func(s *ui.Client) **string { return &s.Hostname },
 				Elide: resourcekit.KeepZero,
 			}),
 			resourcekit.ReadOnly[clientModel, ui.Client](resourcekit.StringField[clientModel, ui.Client]{
 				Wire:  "last_ip",
 				Model: func(m *clientModel) *types.String { return &m.LastIP },
-				SDK:   func(s *ui.Client) *string { return &s.LastIP },
+				SDK:   func(s *ui.Client) **string { return &s.LastIP },
 				Elide: resourcekit.KeepZero,
 			}),
 			resourcekit.Extend(
@@ -534,7 +535,7 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 				resourcekit.Patched(resourcekit.StringLikeField[clientModel, ui.Client, hwtypes.MACAddress]{
 					Wire:  "fixed_ap_mac",
 					Model: func(m *clientModel) *hwtypes.MACAddress { return &m.FixedAPMAC },
-					SDK:   func(s *ui.Client) *string { return &s.FixedApMAC },
+					SDK:   func(s *ui.Client) **string { return &s.FixedApMAC },
 					New: func(v basetypes.StringValue) hwtypes.MACAddress {
 						return hwtypes.MACAddress{StringValue: v}
 					},
@@ -549,13 +550,13 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
 					Wire:  "fixed_ip",
 					Model: func(m *clientModel) *types.String { return &m.FixedIP },
-					SDK:   func(s *ui.Client) *string { return &s.FixedIP },
+					SDK:   func(s *ui.Client) **string { return &s.FixedIP },
 					Elide: resourcekit.KeepZero,
 				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedIP }),
 				clientFlag(func(m *clientModel) string { return m.FixedIP.ValueString() },
 					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.UseFixedIP }),
 				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
-					if !s.UseFixedIP {
+					if !util.OrZero(s.UseFixedIP) {
 						m.FixedIP = types.StringValue("")
 					}
 					return nil
@@ -564,13 +565,13 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
 					Wire:  "local_dns_record",
 					Model: func(m *clientModel) *types.String { return &m.LocalDNSRecord },
-					SDK:   func(s *ui.Client) *string { return &s.LocalDNSRecord },
+					SDK:   func(s *ui.Client) **string { return &s.LocalDNSRecord },
 					Elide: resourcekit.KeepZero,
 				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.LocalDNSRecord }),
 				clientFlag(func(m *clientModel) string { return m.LocalDNSRecord.ValueString() },
 					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.LocalDNSRecordEnabled }),
 				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
-					if !s.LocalDNSRecordEnabled {
+					if !util.OrZero(s.LocalDNSRecordEnabled) {
 						m.LocalDNSRecord = types.StringValue("")
 					}
 					return nil
@@ -579,7 +580,7 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
 					Wire:  "virtual_network_override_id",
 					Model: func(m *clientModel) *types.String { return &m.NetworkID },
-					SDK:   func(s *ui.Client) *string { return &s.VirtualNetworkOverrideID },
+					SDK:   func(s *ui.Client) **string { return &s.VirtualNetworkOverrideID },
 					Elide: resourcekit.KeepZero,
 				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.VirtualNetworkOverrideID }),
 				clientFlag(func(m *clientModel) string { return m.NetworkID.ValueString() },

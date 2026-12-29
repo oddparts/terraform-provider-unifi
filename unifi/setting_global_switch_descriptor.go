@@ -36,6 +36,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -86,7 +87,7 @@ func globalSwitchAclL3IsolationEncode(
 	diags.Append(model.DestinationNetworks.ElementsAs(ctx, &destinationNetworks, false)...)
 	return settings.SettingGlobalSwitchAclL3Isolation{
 		DestinationNetworks: destinationNetworks,
-		SourceNetwork:       model.SourceNetwork.ValueString(),
+		SourceNetwork:       new(model.SourceNetwork.ValueString()),
 	}, diags
 }
 
@@ -100,7 +101,7 @@ func globalSwitchAclL3IsolationDecode(
 	destinationNetworksList, diags := types.ListValueFrom(ctx, types.StringType, destinationNetworks)
 	object, d := types.ObjectValueFrom(ctx, globalSwitchAclL3IsolationAttrTypes, globalSwitchAclL3IsolationModel{
 		DestinationNetworks: destinationNetworksList,
-		SourceNetwork:       types.StringValue(element.SourceNetwork),
+		SourceNetwork:       types.StringValue(util.OrZero(element.SourceNetwork)),
 	})
 	diags.Append(d...)
 	return object, diags

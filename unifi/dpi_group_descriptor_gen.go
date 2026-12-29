@@ -3,11 +3,13 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dpi_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -36,13 +38,13 @@ func dpiGroupGenFields() []resourcekit.Field[dpiGroupKitModel, ui.DpiGroup] {
 			resourcekit.BoolField[dpiGroupKitModel, ui.DpiGroup]{
 				Wire:  "enabled",
 				Model: func(m *dpiGroupKitModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *ui.DpiGroup) *bool { return &s.Enabled },
+				SDK:   func(s *ui.DpiGroup) **bool { return &s.Enabled },
 			}, func(p *ui.DpiGroupPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[dpiGroupKitModel, ui.DpiGroup]{
 				Wire:  "name",
 				Model: func(m *dpiGroupKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.DpiGroup) *string { return &s.Name },
+				SDK:   func(s *ui.DpiGroup) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.DpiGroupPatch) *ui.Opt[string] { return &p.Name }),
 	}
@@ -80,13 +82,10 @@ func dpiGroupKitList() resourcekit.ListSpec[ui.DpiGroup] {
 	return resourcekit.ListSpec[ui.DpiGroup]{
 		ConfigSchema: resourcekit.ListSchema("DPI groups", []string{"name"}),
 		DisplayName: func(s *ui.DpiGroup) string {
-			if s.Name != "" {
-				return s.Name
-			}
-			return s.ID
+			return cmp.Or(util.OrZero(s.Name), s.ID)
 		},
 		Filters: map[string]func(*ui.DpiGroup) string{
-			"name": func(s *ui.DpiGroup) string { return s.Name },
+			"name": func(s *ui.DpiGroup) string { return util.OrZero(s.Name) },
 		},
 	}
 }

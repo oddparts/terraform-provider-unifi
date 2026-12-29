@@ -79,26 +79,26 @@ func portForwardGenFields() []resourcekit.Field[portForwardKitModel, ui.PortForw
 			resourcekit.BoolField[portForwardKitModel, ui.PortForward]{
 				Wire:  "enabled",
 				Model: func(m *portForwardKitModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *ui.PortForward) *bool { return &s.Enabled },
+				SDK:   func(s *ui.PortForward) **bool { return &s.Enabled },
 			}, func(p *ui.PortForwardPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[portForwardKitModel, ui.PortForward]{
 				Wire:  "log",
 				Model: func(m *portForwardKitModel) *types.Bool { return &m.Logging },
-				SDK:   func(s *ui.PortForward) *bool { return &s.Log },
+				SDK:   func(s *ui.PortForward) **bool { return &s.Log },
 			}, func(p *ui.PortForwardPatch) *ui.Opt[bool] { return &p.Log }),
 		resourcekit.Patched(
 			resourcekit.StringField[portForwardKitModel, ui.PortForward]{
 				Wire:  "name",
 				Model: func(m *portForwardKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.PortForward) *string { return &s.Name },
+				SDK:   func(s *ui.PortForward) **string { return &s.Name },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.PortForwardPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
 			resourcekit.StringField[portForwardKitModel, ui.PortForward]{
 				Wire:  "proto",
 				Model: func(m *portForwardKitModel) *types.String { return &m.Protocol },
-				SDK:   func(s *ui.PortForward) *string { return &s.Proto },
+				SDK:   func(s *ui.PortForward) **string { return &s.Proto },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.PortForwardPatch) *ui.Opt[string] { return &p.Proto }),
 	}

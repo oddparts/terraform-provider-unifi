@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // TestLcmSettingRoundTrip exercises the whole lcm struct through the Spec's
@@ -26,8 +27,8 @@ func TestLcmSettingRoundTrip(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if sdk.Brightness == nil || *sdk.Brightness != 50 || !sdk.Enabled ||
-		sdk.IDleTimeout == nil || *sdk.IDleTimeout != 300 || !sdk.Sync || sdk.TouchEvent {
+	if sdk.Brightness == nil || *sdk.Brightness != 50 || !util.OrZero(sdk.Enabled) ||
+		sdk.IDleTimeout == nil || *sdk.IDleTimeout != 300 || !util.OrZero(sdk.Sync) || util.OrZero(sdk.TouchEvent) {
 		t.Fatalf("ToSDK = %+v, want brightness=50 enabled idle=300 sync !touch_event", sdk)
 	}
 

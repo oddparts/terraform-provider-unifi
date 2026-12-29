@@ -40,7 +40,7 @@ func settingNetworkOptimizationGenFields() []resourcekit.Field[settingNetworkOpt
 			resourcekit.BoolField[settingNetworkOptimizationModel, settings.NetworkOptimization]{
 				Wire:  "enabled",
 				Model: func(m *settingNetworkOptimizationModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.NetworkOptimization) *bool { return &s.Enabled },
+				SDK:   func(s *settings.NetworkOptimization) **bool { return &s.Enabled },
 			}, func(p *settings.NetworkOptimizationPatch) *ui.Opt[bool] { return &p.Enabled }),
 	}
 }

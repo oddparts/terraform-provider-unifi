@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // A profile created with only a name must store what the schema's defaults
@@ -32,17 +33,17 @@ resource "unifi_port_profile" "fresh" {
 				}
 				for attribute, held := range map[string]bool{
 					"autoneg":                        stored.Autoneg != nil && *stored.Autoneg,
-					"dot1x_ctrl":                     stored.Dot1XCtrl == "force_authorized",
-					"egress_rate_limit_kbps_enabled": !stored.EgressRateLimitKbpsEnabled,
-					"full_duplex":                    !stored.FullDuplex,
-					"isolation":                      !stored.Isolation,
-					"lldpmed_enabled":                stored.LldpmedEnabled,
-					"op_mode":                        stored.OpMode == "switch",
-					"port_keepalive_enabled":         !stored.PortKeepaliveEnabled,
-					"port_security_enabled":          !stored.PortSecurityEnabled,
-					"stormctrl_bcast_enabled":        !stored.StormctrlBroadcastastEnabled,
-					"stormctrl_mcast_enabled":        !stored.StormctrlMcastEnabled,
-					"stormctrl_ucast_enabled":        !stored.StormctrlUcastEnabled,
+					"dot1x_ctrl":                     util.OrZero(stored.Dot1XCtrl) == "force_authorized",
+					"egress_rate_limit_kbps_enabled": !util.OrZero(stored.EgressRateLimitKbpsEnabled),
+					"full_duplex":                    !util.OrZero(stored.FullDuplex),
+					"isolation":                      !util.OrZero(stored.Isolation),
+					"lldpmed_enabled":                util.OrZero(stored.LldpmedEnabled),
+					"op_mode":                        util.OrZero(stored.OpMode) == "switch",
+					"port_keepalive_enabled":         !util.OrZero(stored.PortKeepaliveEnabled),
+					"port_security_enabled":          !util.OrZero(stored.PortSecurityEnabled),
+					"stormctrl_bcast_enabled":        !util.OrZero(stored.StormctrlBroadcastastEnabled),
+					"stormctrl_mcast_enabled":        !util.OrZero(stored.StormctrlMcastEnabled),
+					"stormctrl_ucast_enabled":        !util.OrZero(stored.StormctrlUcastEnabled),
 				} {
 					if !held {
 						return fmt.Errorf("a new profile stored a non-default %s: %+v", attribute, stored)

@@ -14,10 +14,10 @@ import (
 func TestNothingIsReportedWhenThePurposeCarriesTheFields(t *testing.T) {
 	start := "10.0.0.100"
 	network := &ui.Network{
-		Purpose:      ui.PurposeCorporate,
+		Purpose:      new(ui.PurposeCorporate),
 		DHCPDDNS1:    util.Ptr("10.0.0.1"),
 		DHCPDStart:   &start,
-		DHCPDEnabled: true,
+		DHCPDEnabled: new(true),
 	}
 	if diags := droppedOnWrite("corporate network", network); len(diags) != 0 {
 		t.Fatalf("a corporate network reported %d dropped field(s), so every case below "+
@@ -31,11 +31,11 @@ func TestVLANOnlyReportsTheDHCPFieldsItDiscards(t *testing.T) {
 	start := "10.0.0.100"
 	lease := int64(86400)
 	network := &ui.Network{
-		Purpose:        ui.PurposeVLANOnly,
+		Purpose:        new(ui.PurposeVLANOnly),
 		DHCPDDNS1:      util.Ptr("10.0.0.1"),
 		DHCPDStart:     &start,
 		DHCPDLeaseTime: &lease,
-		DHCPDEnabled:   true,
+		DHCPDEnabled:   new(true),
 	}
 	diags := droppedOnWrite("vlan-only network", network)
 	if len(diags) != 4 {
@@ -70,7 +70,7 @@ func TestVLANOnlyReportsTheDHCPFieldsItDiscards(t *testing.T) {
 // warning about it would put 44 unactionable warnings on every
 // vlan-only plan.
 func TestAnUnsetFieldIsNotReported(t *testing.T) {
-	network := &ui.Network{Purpose: ui.PurposeVLANOnly, DHCPDDNS1: util.Ptr("10.0.0.1")}
+	network := &ui.Network{Purpose: new(ui.PurposeVLANOnly), DHCPDDNS1: util.Ptr("10.0.0.1")}
 	diags := droppedOnWrite("vlan-only network", network)
 	if len(diags) != 1 {
 		t.Fatalf("want exactly the one set field reported, got %d: %v", len(diags), diags)
@@ -88,12 +88,12 @@ func TestAnUnsetFieldIsNotReported(t *testing.T) {
 // why site_to_site_vpn's descriptor suppresses that write directly
 // instead of relying on a warning.
 func TestAZeroFieldIsNotReportedEvenWhereTheEncoderWouldDropIt(t *testing.T) {
-	network := &ui.Network{Purpose: ui.PurposeSiteVPN, IPSecPfs: true}
+	network := &ui.Network{Purpose: new(ui.PurposeSiteVPN), IPSecPfs: new(true)}
 	if diags := droppedOnWrite("site-to-site VPN", network); len(diags) != 0 {
 		t.Fatalf("pfs=true is carried and must not warn: %v", diags)
 	}
 	// pfs=false is a zero field, so it's correctly not reported here.
-	network = &ui.Network{Purpose: ui.PurposeSiteVPN, IPSecPfs: false}
+	network = &ui.Network{Purpose: new(ui.PurposeSiteVPN), IPSecPfs: new(false)}
 	if diags := droppedOnWrite("site-to-site VPN", network); len(diags) != 0 {
 		t.Fatalf("a zero field must not be reported, or every unset attribute warns: %v", diags)
 	}
@@ -114,11 +114,11 @@ func TestAnUnencodableObjectIsSilent(t *testing.T) {
 func TestAnEmptyPointerIsNotReportedAsDropped(t *testing.T) {
 	empty := ""
 	network := &ui.Network{
-		Purpose:           ui.PurposeCorporate,
+		Purpose:           new(ui.PurposeCorporate),
 		DHCPDWPAdUrl:      &empty,
 		DHCPDBootFilename: &empty,
 		DHCPDTFTPServer:   &empty,
-		DHCPDEnabled:      true,
+		DHCPDEnabled:      new(true),
 	}
 	if diags := droppedOnWrite("corporate network", network); len(diags) != 0 {
 		t.Fatalf("empty values were reported as dropped: %v", diags)

@@ -210,18 +210,18 @@ func (d *networkDataSource) setDataSourceData(
 
 	// Shared with resource fields
 	model.Enabled = types.BoolValue(network.Enabled)
-	model.AutoScale = types.BoolValue(network.AutoScaleEnabled)
+	model.AutoScale = types.BoolValue(util.OrZero(network.AutoScaleEnabled))
 	model.Subnet = types.StringPointerValue(network.IPSubnet)
 	model.DomainName = types.StringPointerValue(network.DomainName)
 	model.Vlan = types.Int64PointerValue(network.VLAN)
-	model.NetworkIsolation = types.BoolValue(network.NetworkIsolationEnabled)
+	model.NetworkIsolation = types.BoolValue(util.OrZero(network.NetworkIsolationEnabled))
 	model.SettingPreference = types.StringPointerValue(network.SettingPreference)
-	model.InternetAccess = types.BoolValue(network.InternetAccessEnabled)
-	model.IGMPSnooping = types.BoolValue(network.IGMPSnooping)
-	model.MulticastDNS = types.BoolValue(network.MdnsEnabled) //nolint:staticcheck // the only wire for a released attribute
+	model.InternetAccess = types.BoolValue(network.InternetAccessEnabled == nil || *network.InternetAccessEnabled)
+	model.IGMPSnooping = types.BoolValue(util.OrZero(network.IGMPSnooping))
+	model.MulticastDNS = types.BoolValue(util.OrZero(network.MdnsEnabled)) //nolint:staticcheck // the only wire for a released attribute
 	model.GatewayType = types.StringPointerValue(network.GatewayType)
 	model.IPv6InterfaceType = types.StringPointerValue(network.IPV6InterfaceType)
-	model.LteLAN = types.BoolValue(network.LteLanEnabled)
+	model.LteLAN = types.BoolValue(util.OrZero(network.LteLanEnabled))
 
 	if len(network.IPAliases) > 0 {
 		ipAliasesList, d := types.ListValueFrom(ctx, types.StringType, network.IPAliases)
@@ -241,7 +241,7 @@ func (d *networkDataSource) setDataSourceData(
 
 	{
 		dhcpGuardingValue := dhcpGuardingModel{
-			Enabled: types.BoolValue(network.DHCPguardEnabled),
+			Enabled: types.BoolValue(util.OrZero(network.DHCPguardEnabled)),
 			Servers: networkDHCPGuardingServersFromNetwork(ctx, diags, network),
 		}
 		dhcpGuardingObj, d := types.ObjectValueFrom(
@@ -260,14 +260,14 @@ func (d *networkDataSource) setDataSourceData(
 
 		dhcpServerValue := dhcpServerModel{
 			Boot:              dhcpBootObj,
-			Enabled:           types.BoolValue(network.DHCPDEnabled),
+			Enabled:           types.BoolValue(util.OrZero(network.DHCPDEnabled)),
 			Start:             types.StringPointerValue(network.DHCPDStart),
 			Stop:              types.StringPointerValue(network.DHCPDStop),
-			GatewayEnabled:    types.BoolValue(network.DHCPDGatewayEnabled),
-			ConflictChecking:  types.BoolValue(network.DHCPDConflictChecking),
-			NtpEnabled:        types.BoolValue(network.DHCPDNtpEnabled),
-			TimeOffsetEnabled: types.BoolValue(network.DHCPDTimeOffsetEnabled),
-			DnsEnabled:        types.BoolValue(network.DHCPDDNSEnabled),
+			GatewayEnabled:    types.BoolValue(util.OrZero(network.DHCPDGatewayEnabled)),
+			ConflictChecking:  types.BoolValue(util.OrZero(network.DHCPDConflictChecking)),
+			NtpEnabled:        types.BoolValue(util.OrZero(network.DHCPDNtpEnabled)),
+			TimeOffsetEnabled: types.BoolValue(util.OrZero(network.DHCPDTimeOffsetEnabled)),
+			DnsEnabled:        types.BoolValue(util.OrZero(network.DHCPDDNSEnabled)),
 			Leasetime:         util.DurationPtrValue(network.DHCPDLeaseTime, time.Second),
 			Wins:              winsObj,
 			WpadUrl:           strPtrOrNull(network.DHCPDWPAdUrl),
@@ -295,7 +295,7 @@ func (d *networkDataSource) setDataSourceData(
 			relayServersVal = types.ListNull(types.StringType)
 		}
 		dhcpRelayValue := dhcpRelayModel{
-			Enabled: types.BoolValue(network.DHCPRelayEnabled),
+			Enabled: types.BoolValue(util.OrZero(network.DHCPRelayEnabled)),
 			Servers: relayServersVal,
 		}
 		dhcpRelayObj, d := types.ObjectValueFrom(
@@ -310,14 +310,14 @@ func (d *networkDataSource) setDataSourceData(
 	// DS-only IPv6 fields
 	model.IPv6StaticSubnet = types.StringPointerValue(network.IPV6Subnet)
 	model.IPv6PDInterface = types.StringPointerValue(network.IPV6PDInterface)
-	if network.IPV6PDPrefixid == "" {
+	if util.OrZero(network.IPV6PDPrefixid) == "" {
 		model.IPv6PDPrefixid = types.StringNull()
 	} else {
-		model.IPv6PDPrefixid = types.StringValue(network.IPV6PDPrefixid)
+		model.IPv6PDPrefixid = types.StringValue(util.OrZero(network.IPV6PDPrefixid))
 	}
 	model.IPv6PDStart = types.StringPointerValue(network.IPV6PDStart)
 	model.IPv6PDStop = types.StringPointerValue(network.IPV6PDStop)
-	model.IPv6RA = types.BoolValue(network.IPV6RaEnabled)
+	model.IPv6RA = types.BoolValue(util.OrZero(network.IPV6RaEnabled))
 	model.IPv6RAPreferredLifetime = util.DurationPtrValue(
 		network.IPV6RaPreferredLifetime,
 		time.Second,
@@ -327,8 +327,8 @@ func (d *networkDataSource) setDataSourceData(
 
 	{
 		dhcpV6ServerValue := dhcpV6ServerModel{
-			Enabled:    types.BoolValue(network.DHCPDV6Enabled),
-			DNSAuto:    types.BoolValue(network.DHCPDV6DNSAuto),
+			Enabled:    types.BoolValue(util.OrZero(network.DHCPDV6Enabled)),
+			DNSAuto:    types.BoolValue(util.OrZero(network.DHCPDV6DNSAuto)),
 			DNSServers: networkDHCPV6ServerDNSFromNetwork(ctx, diags, network),
 			Lease:      types.Int64PointerValue(network.DHCPDV6LeaseTime),
 			Start:      types.StringPointerValue(network.DHCPDV6Start),
@@ -347,20 +347,20 @@ func (d *networkDataSource) setDataSourceData(
 
 	model.WanEgressQOS = types.Int64PointerValue(network.WANEgressQOS)
 	model.WanGateway = types.StringPointerValue(network.WANGateway)
-	if network.WANGatewayV6 == "" {
+	if util.OrZero(network.WANGatewayV6) == "" {
 		model.WanGatewayV6 = types.StringNull()
 	} else {
-		model.WanGatewayV6 = types.StringValue(network.WANGatewayV6)
+		model.WanGatewayV6 = types.StringValue(util.OrZero(network.WANGatewayV6))
 	}
 	model.WanIP = types.StringPointerValue(network.WANIP)
 	model.WanNetmask = types.StringPointerValue(network.WANNetmask)
 	model.WanNetworkGroup = types.StringPointerValue(network.WANNetworkGroup)
 	model.WanType = types.StringPointerValue(network.WANType)
 	model.WanTypeV6 = types.StringPointerValue(network.WANTypeV6)
-	if network.WANUsername == "" {
+	if util.OrZero(network.WANUsername) == "" {
 		model.WanUsername = types.StringNull()
 	} else {
-		model.WanUsername = types.StringValue(network.WANUsername)
+		model.WanUsername = types.StringValue(util.OrZero(network.WANUsername))
 	}
 }
 
@@ -407,8 +407,8 @@ func stringListOrNull(
 // networkDataSourcePurposeFromNetwork reads purpose and third_party_gateway from
 // the one observed purpose field: third_party_gateway is whether that value is vlan-only.
 func networkDataSourcePurposeFromNetwork(network *unifi.Network) (types.String, types.Bool) {
-	return types.StringValue(network.Purpose),
-		types.BoolValue(network.Purpose == unifi.PurposeVLANOnly)
+	return types.StringValue(util.OrZero(network.Purpose)),
+		types.BoolValue(util.OrZero(network.Purpose) == unifi.PurposeVLANOnly)
 }
 
 // networkDataSourceBootFromNetwork reads dhcp_server.boot, which groups three
@@ -423,8 +423,8 @@ func networkDataSourceBootFromNetwork(
 		filename = types.StringValue(*network.DHCPDBootFilename)
 	}
 	value := dhcpBootModel{
-		Enabled:  types.BoolValue(network.DHCPDBootEnabled),
-		Server:   types.StringValue(network.DHCPDBootServer),
+		Enabled:  types.BoolValue(util.OrZero(network.DHCPDBootEnabled)),
+		Server:   types.StringValue(util.OrZero(network.DHCPDBootServer)),
 		Filename: filename,
 	}
 	object, d := types.ObjectValueFrom(ctx, value.AttributeTypes(), value)
@@ -440,6 +440,6 @@ func networkDataSourceWANDNSFromNetwork(
 	network *unifi.Network,
 ) types.List {
 	servers := collectNonEmptyStringPointers(network.WANDNS1, network.WANDNS2)
-	servers = append(servers, collectNonEmptyStrings(network.WANDNS3, network.WANDNS4)...)
+	servers = append(servers, collectNonEmptyStrings(util.OrZero(network.WANDNS3), util.OrZero(network.WANDNS4))...)
 	return stringListOrNull(ctx, diags, servers)
 }

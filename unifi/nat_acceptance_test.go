@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -132,10 +133,10 @@ func testAccLogSiteNatRules(t *testing.T) {
 	filterType := func(source *ui.NatSourceFilter, destination *ui.NatDestinationFilter) (string, string) {
 		s, d := "", ""
 		if source != nil {
-			s = source.FilterType
+			s = util.OrZero(source.FilterType)
 		}
 		if destination != nil {
-			d = destination.FilterType
+			d = util.OrZero(destination.FilterType)
 		}
 		return s, d
 	}
@@ -148,8 +149,8 @@ func testAccLogSiteNatRules(t *testing.T) {
 		source, destination := filterType(r.SourceFilter, r.DestinationFilter)
 		t.Logf("site NAT rule %s: type %s, out_interface %q, protocol %s, ip_version %s, "+
 			"source %s, destination %s, rule_index %s, is_predefined %t, enabled %t",
-			r.ID, r.Type, r.OutInterface, r.Protocol, r.Version,
-			source, destination, index, r.IsPredefined, r.Enabled)
+			r.ID, util.OrZero(r.Type), util.OrZero(r.OutInterface), util.OrZero(r.Protocol), util.OrZero(r.Version),
+			source, destination, index, util.OrZero(r.IsPredefined), util.OrZero(r.Enabled))
 	}
 }
 

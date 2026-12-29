@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -103,7 +104,7 @@ func testAccListNetworks(t *testing.T) []unifi.Network {
 
 func wanInGroup(networks []unifi.Network, group string) string {
 	for _, n := range networks {
-		if n.Purpose == unifi.PurposeWAN && n.WANNetworkGroup != nil && *n.WANNetworkGroup == group {
+		if util.OrZero(n.Purpose) == unifi.PurposeWAN && n.WANNetworkGroup != nil && *n.WANNetworkGroup == group {
 			return n.ID
 		}
 	}
@@ -283,7 +284,7 @@ func TestAccWANFramework_destroyReleasesWANWithoutTheFlag(t *testing.T) {
 // create-and-delete tests pick a group by what the site holds.
 func TestFreeWANGroup(t *testing.T) {
 	wan := func(id, group string) unifi.Network {
-		return unifi.Network{ID: id, Purpose: unifi.PurposeWAN, WANNetworkGroup: &group}
+		return unifi.Network{ID: id, Purpose: new(unifi.PurposeWAN), WANNetworkGroup: &group}
 	}
 	notAWAN := "WAN3"
 	for _, tc := range []struct {
@@ -298,7 +299,7 @@ func TestFreeWANGroup(t *testing.T) {
 			"only a WAN holds a group",
 			[]unifi.Network{
 				wan("a", "WAN"), wan("b", "WAN2"),
-				{ID: "c", Purpose: unifi.PurposeCorporate, WANNetworkGroup: &notAWAN},
+				{ID: "c", Purpose: new(unifi.PurposeCorporate), WANNetworkGroup: &notAWAN},
 			},
 			"WAN3",
 		},

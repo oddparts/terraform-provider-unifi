@@ -8,6 +8,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -203,8 +204,8 @@ func TestIpsSuppressionAttributesMapToNamedSDKMembers(t *testing.T) {
 		t.Fatalf("ToSDK: %v", diags)
 	}
 
-	if len(sdk.Whitelist) != 1 || sdk.Whitelist[0].Direction != "src" ||
-		sdk.Whitelist[0].Mode != "subnet" || sdk.Whitelist[0].Value != "10.0.0.0/24" {
+	if len(sdk.Whitelist) != 1 || util.OrZero(sdk.Whitelist[0].Direction) != "src" ||
+		util.OrZero(sdk.Whitelist[0].Mode) != "subnet" || util.OrZero(sdk.Whitelist[0].Value) != "10.0.0.0/24" {
 		t.Fatalf("Whitelist = %+v, want the one configured suppression_whitelist entry, "+
 			"named on the wire as \"whitelist\"", sdk.Whitelist)
 	}
@@ -212,12 +213,12 @@ func TestIpsSuppressionAttributesMapToNamedSDKMembers(t *testing.T) {
 		t.Fatalf("Alerts = %+v, want exactly the one configured suppression_alerts entry", sdk.Alerts)
 	}
 	alert := sdk.Alerts[0]
-	if alert.Category != "malware" || alert.Gid == nil || *alert.Gid != 1 ||
-		alert.ID == nil || *alert.ID != 2001 || alert.Signature != "ET MALWARE" || alert.Type != "track" {
+	if util.OrZero(alert.Category) != "malware" || alert.Gid == nil || *alert.Gid != 1 ||
+		alert.ID == nil || *alert.ID != 2001 || util.OrZero(alert.Signature) != "ET MALWARE" || util.OrZero(alert.Type) != "track" {
 		t.Fatalf("Alerts[0] = %+v, want the configured suppression_alerts entry", alert)
 	}
-	if len(alert.Tracking) != 1 || alert.Tracking[0].Direction != "dest" ||
-		alert.Tracking[0].Mode != "network" || alert.Tracking[0].Value != "net-id-1" {
+	if len(alert.Tracking) != 1 || util.OrZero(alert.Tracking[0].Direction) != "dest" ||
+		util.OrZero(alert.Tracking[0].Mode) != "network" || util.OrZero(alert.Tracking[0].Value) != "net-id-1" {
 		t.Fatalf("Alerts[0].Tracking = %+v, want the alert's own tracking entry -- not "+
 			"the top-level suppression_whitelist entry, whose members share the same shape",
 			alert.Tracking)

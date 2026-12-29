@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -35,7 +36,7 @@ func TestIgmpSnoopingSettingRoundTrip(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if !sdk.Enabled || len(sdk.NetworkIDs) != 2 || sdk.NetworkIDs[0] != "net-1" {
+	if !util.OrZero(sdk.Enabled) || len(sdk.NetworkIDs) != 2 || sdk.NetworkIDs[0] != "net-1" {
 		t.Fatalf("ToSDK = %+v, want enabled network_ids=[net-1 net-2]", sdk)
 	}
 
@@ -63,7 +64,7 @@ func TestIgmpSnoopingSpecReadsEmptyNetworkIDs(t *testing.T) {
 	ctx := context.Background()
 	spec := igmpSnoopingKitSpec()
 
-	sdk := &settings.IgmpSnooping{Enabled: false, NetworkIDs: nil}
+	sdk := &settings.IgmpSnooping{Enabled: new(false), NetworkIDs: nil}
 	var out settingIgmpSnoopingModel
 	if diags := spec.ToModel(ctx, sdk, &out, ""); diags.HasError() {
 		t.Fatalf("ToModel: %v", diags)

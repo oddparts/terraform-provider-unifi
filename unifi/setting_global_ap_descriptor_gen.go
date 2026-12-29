@@ -74,7 +74,7 @@ func settingGlobalApGenFields() []resourcekit.Field[settingGlobalApModel, settin
 			resourcekit.StringField[settingGlobalApModel, settings.GlobalAp]{
 				Wire:  "na_tx_power_mode",
 				Model: func(m *settingGlobalApModel) *types.String { return &m.NaTxPowerMode },
-				SDK:   func(s *settings.GlobalAp) *string { return &s.NaTxPowerMode },
+				SDK:   func(s *settings.GlobalAp) **string { return &s.NaTxPowerMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GlobalApPatch) *ui.Opt[string] { return &p.NaTxPowerMode }),
 		resourcekit.Patched(
@@ -96,7 +96,7 @@ func settingGlobalApGenFields() []resourcekit.Field[settingGlobalApModel, settin
 			resourcekit.StringField[settingGlobalApModel, settings.GlobalAp]{
 				Wire:  "ng_tx_power_mode",
 				Model: func(m *settingGlobalApModel) *types.String { return &m.NgTxPowerMode },
-				SDK:   func(s *settings.GlobalAp) *string { return &s.NgTxPowerMode },
+				SDK:   func(s *settings.GlobalAp) **string { return &s.NgTxPowerMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GlobalApPatch) *ui.Opt[string] { return &p.NgTxPowerMode }),
 	}

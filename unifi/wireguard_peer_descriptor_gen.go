@@ -40,49 +40,49 @@ func wireguardPeerGenFields() []resourcekit.Field[wireguardPeerKitModel, ui.Wire
 			resourcekit.StringField[wireguardPeerKitModel, ui.WireGuardPeer]{
 				Wire:  "interface_ip",
 				Model: func(m *wireguardPeerKitModel) *types.String { return &m.InterfaceIP },
-				SDK:   func(s *ui.WireGuardPeer) *string { return &s.InterfaceIP },
+				SDK:   func(s *ui.WireGuardPeer) **string { return &s.InterfaceIP },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WireGuardPeerPatch) *ui.Opt[string] { return &p.InterfaceIP }),
 		resourcekit.ReadOnly[wireguardPeerKitModel, ui.WireGuardPeer](
 			resourcekit.StringField[wireguardPeerKitModel, ui.WireGuardPeer]{
 				Wire:  "interface_ipv6",
 				Model: func(m *wireguardPeerKitModel) *types.String { return &m.InterfaceIPv6 },
-				SDK:   func(s *ui.WireGuardPeer) *string { return &s.InterfaceIPV6 },
+				SDK:   func(s *ui.WireGuardPeer) **string { return &s.InterfaceIPV6 },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.ReadOnly[wireguardPeerKitModel, ui.WireGuardPeer](
 			resourcekit.StringField[wireguardPeerKitModel, ui.WireGuardPeer]{
 				Wire:  "legacy_id",
 				Model: func(m *wireguardPeerKitModel) *types.String { return &m.LegacyID },
-				SDK:   func(s *ui.WireGuardPeer) *string { return &s.LegacyID },
+				SDK:   func(s *ui.WireGuardPeer) **string { return &s.LegacyID },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.Patched(
 			resourcekit.StringField[wireguardPeerKitModel, ui.WireGuardPeer]{
 				Wire:  "name",
 				Model: func(m *wireguardPeerKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.WireGuardPeer) *string { return &s.Name },
+				SDK:   func(s *ui.WireGuardPeer) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WireGuardPeerPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
 			resourcekit.StringField[wireguardPeerKitModel, ui.WireGuardPeer]{
 				Wire:  "network_id",
 				Model: func(m *wireguardPeerKitModel) *types.String { return &m.NetworkID },
-				SDK:   func(s *ui.WireGuardPeer) *string { return &s.NetworkID },
+				SDK:   func(s *ui.WireGuardPeer) **string { return &s.NetworkID },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WireGuardPeerPatch) *ui.Opt[string] { return &p.NetworkID }),
 		resourcekit.Patched(
 			resourcekit.StringField[wireguardPeerKitModel, ui.WireGuardPeer]{
 				Wire:  "public_key",
 				Model: func(m *wireguardPeerKitModel) *types.String { return &m.PublicKey },
-				SDK:   func(s *ui.WireGuardPeer) *string { return &s.PublicKey },
+				SDK:   func(s *ui.WireGuardPeer) **string { return &s.PublicKey },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.WireGuardPeerPatch) *ui.Opt[string] { return &p.PublicKey }),
 		resourcekit.ReadOnly[wireguardPeerKitModel, ui.WireGuardPeer](
 			resourcekit.StringField[wireguardPeerKitModel, ui.WireGuardPeer]{
 				Wire:  "ulp_user_id",
 				Model: func(m *wireguardPeerKitModel) *types.String { return &m.UlpUserID },
-				SDK:   func(s *ui.WireGuardPeer) *string { return &s.UlpUserID },
+				SDK:   func(s *ui.WireGuardPeer) **string { return &s.UlpUserID },
 				Elide: resourcekit.KeepZero,
 			}),
 	}

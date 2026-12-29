@@ -157,7 +157,7 @@ func bgpKitSpec() resourcekit.Spec[bgpKitModel, ui.BGPConfig] {
 			resourcekit.Extend(resourcekit.Patched(resourcekit.StringField[bgpKitModel, ui.BGPConfig]{
 				Wire:  "frr_bgpd_config",
 				Model: func(m *bgpKitModel) *types.String { return &m.Config },
-				SDK:   func(s *ui.BGPConfig) *string { return &s.Config },
+				SDK:   func(s *ui.BGPConfig) **string { return &s.Config },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.BGPConfigPatch) *ui.Opt[string] { return &p.Config }), bgpWriteRendered, nil),
 		}),

@@ -3,11 +3,13 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dhcp_option"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -31,27 +33,27 @@ func dhcpOptionGenFields() []resourcekit.Field[dhcpOptionKitModel, ui.DHCPOption
 			resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
 				Wire:  "code",
 				Model: func(m *dhcpOptionKitModel) *types.String { return &m.Code },
-				SDK:   func(s *ui.DHCPOption) *string { return &s.Code },
+				SDK:   func(s *ui.DHCPOption) **string { return &s.Code },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Code }),
 		resourcekit.Patched(
 			resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
 				Wire:  "name",
 				Model: func(m *dhcpOptionKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.DHCPOption) *string { return &s.Name },
+				SDK:   func(s *ui.DHCPOption) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
 			resourcekit.BoolField[dhcpOptionKitModel, ui.DHCPOption]{
 				Wire:  "signed",
 				Model: func(m *dhcpOptionKitModel) *types.Bool { return &m.Signed },
-				SDK:   func(s *ui.DHCPOption) *bool { return &s.Signed },
+				SDK:   func(s *ui.DHCPOption) **bool { return &s.Signed },
 			}, func(p *ui.DHCPOptionPatch) *ui.Opt[bool] { return &p.Signed }),
 		resourcekit.Patched(
 			resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
 				Wire:  "type",
 				Model: func(m *dhcpOptionKitModel) *types.String { return &m.Type },
-				SDK:   func(s *ui.DHCPOption) *string { return &s.Type },
+				SDK:   func(s *ui.DHCPOption) **string { return &s.Type },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Type }),
 		resourcekit.Patched(
@@ -97,13 +99,10 @@ func dhcpOptionKitList() resourcekit.ListSpec[ui.DHCPOption] {
 	return resourcekit.ListSpec[ui.DHCPOption]{
 		ConfigSchema: resourcekit.ListSchema("DHCP options", []string{"name"}),
 		DisplayName: func(s *ui.DHCPOption) string {
-			if s.Name != "" {
-				return s.Name
-			}
-			return s.ID
+			return cmp.Or(util.OrZero(s.Name), s.ID)
 		},
 		Filters: map[string]func(*ui.DHCPOption) string{
-			"name": func(s *ui.DHCPOption) string { return s.Name },
+			"name": func(s *ui.DHCPOption) string { return util.OrZero(s.Name) },
 		},
 	}
 }

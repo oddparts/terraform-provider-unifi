@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -52,7 +53,7 @@ resource "unifi_site" "adopted" {
 				if err != nil {
 					return err
 				}
-				if after.Name != created.Name || after.Description != created.Description {
+				if util.OrZero(after.Name) != util.OrZero(created.Name) || util.OrZero(after.Description) != util.OrZero(created.Description) {
 					return fmt.Errorf("adopting the site changed it: before %+v, after %+v", created, after)
 				}
 				return nil
@@ -96,9 +97,9 @@ resource "unifi_vpn_server" "wg" {
 			{
 				PreConfig: func() {
 					peer, err := client.CreateWireGuardPeer(ctx, site, serverID, &unifi.WireGuardPeer{
-						Name:        "tfacc-adopt-peer",
-						InterfaceIP: "10.102.0.10",
-						PublicKey:   "dGZhY2MtYWRvcHQtcGVlci1wdWJsaWMta2V5LTAwMDA=",
+						Name:        new("tfacc-adopt-peer"),
+						InterfaceIP: new("10.102.0.10"),
+						PublicKey:   new("dGZhY2MtYWRvcHQtcGVlci1wdWJsaWMta2V5LTAwMDA="),
 						AllowedIPs:  []string{"192.168.50.0/24"},
 					})
 					if err != nil {

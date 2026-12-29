@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_vpn_server "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_server"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -93,7 +94,7 @@ func vpnServerReadDNS(
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
 	object, d := types.ObjectValue(vpnServerDNSModel{}.AttributeTypes(), map[string]attr.Value{
-		"enabled": types.BoolValue(sdk.DHCPDDNSEnabled),
+		"enabled": types.BoolValue(util.OrZero(sdk.DHCPDDNSEnabled)),
 		"servers": vpnServerDNSServersFromNetwork(ctx, &diags, sdk, vpnServerDNSServersTouched(in.Known.DNS)),
 	})
 	diags.Append(d...)
@@ -213,7 +214,7 @@ func vpnServerReadL2TP(
 		return nil
 	}
 	m.L2TP, diags = types.ObjectValue(vpnServerL2TPModel{}.AttributeTypes(), map[string]attr.Value{
-		"allow_weak_ciphers": types.BoolValue(sdk.L2TpAllowWeakCiphers),
+		"allow_weak_ciphers": types.BoolValue(util.OrZero(sdk.L2TpAllowWeakCiphers)),
 		"pre_shared_key":     types.StringPointerValue(sdk.IPSecPreSharedKey),
 	})
 	return diags
@@ -395,7 +396,7 @@ func vpnServerPatchBackend(client *ui.ApiClient) resourcekit.Patcher[vpnServerKi
 	return resourcekit.PatchBackend[vpnServerKitModel, ui.Network, ui.UserVPNPatch]{
 		Create: resourcekit.CreateFrom[vpnServerKitModel, ui.Network, ui.UserVPNPatch](
 			func(ctx context.Context, site string, in *ui.Network) (*ui.Network, error) {
-				in.Purpose = ui.PurposeUserVPN
+				in.Purpose = new(ui.PurposeUserVPN)
 				return client.CreateNetwork(ctx, site, in)
 			}),
 		Patch: client.PatchNetworkUserVPN,

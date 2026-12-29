@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // TestSyslogSettingRoundTrip ports the deleted TestSettingBlocksRoundTrip's
@@ -31,7 +32,7 @@ func TestSyslogSettingRoundTrip(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("ToSDK: %v", diags)
 	}
-	if !sdk.Enabled || sdk.IP != "10.0.0.9" || sdk.Port == nil ||
+	if !util.OrZero(sdk.Enabled) || util.OrZero(sdk.IP) != "10.0.0.9" || sdk.Port == nil ||
 		*sdk.Port != 514 || len(sdk.Contents) != 2 {
 		t.Fatalf("ToSDK = %+v, want enabled ip=10.0.0.9 port=514 contents len 2", sdk)
 	}

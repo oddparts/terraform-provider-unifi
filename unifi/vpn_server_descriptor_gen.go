@@ -32,7 +32,7 @@ type vpnServerKitModel struct {
 func vpnServerGenFields() []resourcekit.Field[vpnServerKitModel, ui.Network] {
 	return []resourcekit.Field[vpnServerKitModel, ui.Network]{
 		resourcekit.Patched(
-			resourcekit.BoolField[vpnServerKitModel, ui.Network]{
+			resourcekit.BoolValueField[vpnServerKitModel, ui.Network]{
 				Wire:  "enabled",
 				Model: func(m *vpnServerKitModel) *types.Bool { return &m.Enabled },
 				SDK:   func(s *ui.Network) *bool { return &s.Enabled },

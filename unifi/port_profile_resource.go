@@ -109,7 +109,7 @@ func portProfileTaggedNetworkUniverse(networks []ui.Network, nativeNetworkID str
 		if network.ID == "" || network.ID == nativeNetworkID || network.VLAN == nil {
 			continue
 		}
-		switch network.Purpose {
+		switch util.OrZero(network.Purpose) {
 		case ui.PurposeCorporate, ui.PurposeGuest, ui.PurposeVLANOnly:
 			ids = append(ids, network.ID)
 		}
@@ -368,9 +368,9 @@ func setPortProfileTaggedNetworkState(
 	model *portProfileKitModel,
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
-	universe := portProfileTaggedNetworkUniverse(networks, api.NATiveNetworkID)
+	universe := portProfileTaggedNetworkUniverse(networks, util.OrZero(api.NATiveNetworkID))
 	tagged := portProfileActualTaggedNetworkIDs(
-		api.TaggedVLANMgmt,
+		util.OrZero(api.TaggedVLANMgmt),
 		universe,
 		api.ExcludedNetworkIDs,
 	)

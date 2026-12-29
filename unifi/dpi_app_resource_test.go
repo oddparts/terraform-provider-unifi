@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -103,10 +104,10 @@ func TestDpiAppDescriptorRoundTripsEveryField(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
 		}
 	}
-	if sdk.Name != "Streaming" {
-		t.Errorf("name did not reach the SDK struct: %q", sdk.Name)
+	if util.OrZero(sdk.Name) != "Streaming" {
+		t.Errorf("name did not reach the SDK struct: %q", util.OrZero(sdk.Name))
 	}
-	if !sdk.Blocked || !sdk.Enabled || sdk.Log {
+	if !util.OrZero(sdk.Blocked) || !util.OrZero(sdk.Enabled) || util.OrZero(sdk.Log) {
 		t.Errorf("bools did not reach the SDK struct: %+v", sdk)
 	}
 	if len(sdk.Cats) != 1 || sdk.Cats[0] != 4 {

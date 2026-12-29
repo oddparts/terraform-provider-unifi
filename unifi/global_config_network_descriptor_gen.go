@@ -33,7 +33,7 @@ func globalConfigNetworkGenFields() []resourcekit.Field[globalConfigNetworkKitMo
 			resourcekit.StringField[globalConfigNetworkKitModel, ui.GlobalConfigNetwork]{
 				Wire:  "default_security_posture",
 				Model: func(m *globalConfigNetworkKitModel) *types.String { return &m.DefaultSecurityPosture },
-				SDK:   func(s *ui.GlobalConfigNetwork) *string { return &s.DefaultSecurityPosture },
+				SDK:   func(s *ui.GlobalConfigNetwork) **string { return &s.DefaultSecurityPosture },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.ReadOnly[globalConfigNetworkKitModel, ui.GlobalConfigNetwork](
@@ -54,7 +54,7 @@ func globalConfigNetworkGenFields() []resourcekit.Field[globalConfigNetworkKitMo
 			resourcekit.StringField[globalConfigNetworkKitModel, ui.GlobalConfigNetwork]{
 				Wire:  "igmp_snooping_for",
 				Model: func(m *globalConfigNetworkKitModel) *types.String { return &m.IGMPSnoopingFor },
-				SDK:   func(s *ui.GlobalConfigNetwork) *string { return &s.IGMPSnoopingFor },
+				SDK:   func(s *ui.GlobalConfigNetwork) **string { return &s.IGMPSnoopingFor },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.ReadOnly[globalConfigNetworkKitModel, ui.GlobalConfigNetwork](
@@ -68,7 +68,7 @@ func globalConfigNetworkGenFields() []resourcekit.Field[globalConfigNetworkKitMo
 			resourcekit.StringField[globalConfigNetworkKitModel, ui.GlobalConfigNetwork]{
 				Wire:  "mdns_enabled_for",
 				Model: func(m *globalConfigNetworkKitModel) *types.String { return &m.MdnsEnabledFor },
-				SDK:   func(s *ui.GlobalConfigNetwork) *string { return &s.MdnsEnabledFor },
+				SDK:   func(s *ui.GlobalConfigNetwork) **string { return &s.MdnsEnabledFor },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.ReadOnly[globalConfigNetworkKitModel, ui.GlobalConfigNetwork](

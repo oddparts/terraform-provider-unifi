@@ -3,7 +3,6 @@ package unifi
 import (
 	"context"
 	"encoding/json"
-	"reflect"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -14,6 +13,7 @@ import (
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_policy"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_nat"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_ospf_router"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -102,9 +102,9 @@ func TestContentFilteringScheduleUpdateKeepsComputedOnlyMembers(t *testing.T) {
 	ctx := context.Background()
 	timeAllDay := true
 	stored := &ui.ContentFilteringSchedule{
-		Mode: "CUSTOM", Date: "2026-12-24", DateStart: "2026-12-01", DateEnd: "2026-12-31",
-		RepeatOnDays: []string{"mon", "fri"}, TimeAllDay: timeAllDay,
-		TimeRangeStart: "08:00", TimeRangeEnd: "17:00",
+		Mode: new("CUSTOM"), Date: new("2026-12-24"), DateStart: new("2026-12-01"), DateEnd: new("2026-12-31"),
+		RepeatOnDays: []string{"mon", "fri"}, TimeAllDay: new(timeAllDay),
+		TimeRangeStart: new("08:00"), TimeRangeEnd: new("17:00"),
 	}
 	prior, diags := contentFilteringScheduleFromAPI(ctx, stored)
 	if diags.HasError() {
@@ -120,10 +120,10 @@ func TestContentFilteringScheduleUpdateKeepsComputedOnlyMembers(t *testing.T) {
 		t.Fatalf("encode: %v", diags)
 	}
 	want := *stored
-	want.Mode = "EVERY_WEEK"
-	if sent.Date != want.Date || sent.DateStart != want.DateStart || sent.DateEnd != want.DateEnd ||
-		sent.TimeRangeStart != want.TimeRangeStart || sent.TimeRangeEnd != want.TimeRangeEnd ||
-		sent.TimeAllDay != want.TimeAllDay || sent.Mode != want.Mode ||
+	want.Mode = new("EVERY_WEEK")
+	if util.OrZero(sent.Date) != util.OrZero(want.Date) || util.OrZero(sent.DateStart) != util.OrZero(want.DateStart) || util.OrZero(sent.DateEnd) != util.OrZero(want.DateEnd) ||
+		util.OrZero(sent.TimeRangeStart) != util.OrZero(want.TimeRangeStart) || util.OrZero(sent.TimeRangeEnd) != util.OrZero(want.TimeRangeEnd) ||
+		util.OrZero(sent.TimeAllDay) != util.OrZero(want.TimeAllDay) || util.OrZero(sent.Mode) != util.OrZero(want.Mode) ||
 		len(sent.RepeatOnDays) != 2 {
 		t.Errorf("sent %+v, want %+v", *sent, want)
 	}
@@ -156,9 +156,9 @@ func TestNatFilterUpdateKeepsAddressMatchingType(t *testing.T) {
 			if diags.HasError() {
 				t.Fatalf("encode: %v", diags)
 			}
-			got := sdk.SourceFilter.AddressMatchingType
+			got := util.OrZero(sdk.SourceFilter.AddressMatchingType)
 			if side == "destination_filter" {
-				got = sdk.DestinationFilter.AddressMatchingType
+				got = util.OrZero(sdk.DestinationFilter.AddressMatchingType)
 			}
 			if got != "INTERFACE_ADDRESS" {
 				t.Errorf("address_matching_type sent as %q, want the prior INTERFACE_ADDRESS", got)
@@ -182,9 +182,9 @@ func TestOspfInterfaceUpdateKeepsAuthenticationKeys(t *testing.T) {
 	stored := func(network, plain string, keyID int64, key string) types.Object {
 		cost := int64(10)
 		object, diags := ospfInterfaceFromAPI(ctx, ui.OSPFRouterInterfaces{
-			NetworkID: network, AuthenticationType: "md5", Cost: &cost,
-			Md5AuthenticationKeys:      []ui.OSPFRouterMd5AuthenticationKeys{{ID: &keyID, Key: key}},
-			PlainTextAuthenticationKey: plain,
+			NetworkID: new(network), AuthenticationType: new("md5"), Cost: &cost,
+			Md5AuthenticationKeys:      []ui.OSPFRouterMd5AuthenticationKeys{{ID: &keyID, Key: new(key)}},
+			PlainTextAuthenticationKey: new(plain),
 		})
 		if diags.HasError() {
 			t.Fatalf("decode: %v", diags)
@@ -220,18 +220,18 @@ func TestOspfInterfaceUpdateKeepsAuthenticationKeys(t *testing.T) {
 	for name, elements := range tests {
 		t.Run(name, func(t *testing.T) {
 			for _, sent := range sentInterfaces(t, &prior, elements) {
-				w := want[sent.NetworkID]
-				if sent.PlainTextAuthenticationKey != w.plain {
+				w := want[util.OrZero(sent.NetworkID)]
+				if util.OrZero(sent.PlainTextAuthenticationKey) != w.plain {
 					t.Errorf("%s: plain_text_authentication_key sent as %q, want %q",
-						sent.NetworkID, sent.PlainTextAuthenticationKey, w.plain)
+						util.OrZero(sent.NetworkID), util.OrZero(sent.PlainTextAuthenticationKey), w.plain)
 				}
-				if len(sent.Md5AuthenticationKeys) != 1 || sent.Md5AuthenticationKeys[0].Key != w.key ||
+				if len(sent.Md5AuthenticationKeys) != 1 || util.OrZero(sent.Md5AuthenticationKeys[0].Key) != w.key ||
 					sent.Md5AuthenticationKeys[0].ID == nil || *sent.Md5AuthenticationKeys[0].ID != w.id {
 					t.Errorf("%s: md5_authentication_keys sent as %+v, want key %d %q",
-						sent.NetworkID, sent.Md5AuthenticationKeys, w.id, w.key)
+						util.OrZero(sent.NetworkID), sent.Md5AuthenticationKeys, w.id, w.key)
 				}
 				if sent.Cost == nil || *sent.Cost != 20 {
-					t.Errorf("%s: cost sent as %v, want the configured 20", sent.NetworkID, sent.Cost)
+					t.Errorf("%s: cost sent as %v, want the configured 20", util.OrZero(sent.NetworkID), sent.Cost)
 				}
 			}
 		})
@@ -240,8 +240,8 @@ func TestOspfInterfaceUpdateKeepsAuthenticationKeys(t *testing.T) {
 	// An interface whose network had no stored interface carries nothing.
 	t.Run("new network", func(t *testing.T) {
 		sent := sentInterfaces(t, &prior, []attr.Value{planned(stored("net-c", "", 3, ""), priorA)})[0]
-		if sent.PlainTextAuthenticationKey != "" || len(sent.Md5AuthenticationKeys) != 0 {
-			t.Errorf("net-c carried %q and %+v, want nothing", sent.PlainTextAuthenticationKey, sent.Md5AuthenticationKeys)
+		if util.OrZero(sent.PlainTextAuthenticationKey) != "" || len(sent.Md5AuthenticationKeys) != 0 {
+			t.Errorf("net-c carried %q and %+v, want nothing", util.OrZero(sent.PlainTextAuthenticationKey), sent.Md5AuthenticationKeys)
 		}
 	})
 }
@@ -272,16 +272,16 @@ func TestFirewallPolicyEndpointUpdateKeepsComputedOnlyMembers(t *testing.T) {
 	attributes := resource_firewall_policy.FirewallPolicyResourceSchema(ctx).Attributes
 
 	source := &ui.FirewallPolicySource{
-		ZoneID: "z1", MatchingTarget: "IP", MatchingTargetType: "SPECIFIC", PortMatchingType: "SPECIFIC", Port: "80",
-		MAC: "00:11:22:33:44:55", MACs: []string{"00:11:22:33:44:66"}, MACGroupID: "macgroup",
+		ZoneID: new("z1"), MatchingTarget: new("IP"), MatchingTargetType: new("SPECIFIC"), PortMatchingType: new("SPECIFIC"), Port: new("80"),
+		MAC: new("00:11:22:33:44:55"), MACs: []string{"00:11:22:33:44:66"}, MACGroupID: new("macgroup"),
 		Regions: []string{"NZ"}, RADIUSUserIDs: []string{"radius"}, UlpUserIDs: []string{"ulp"},
 		UlpUserGroupIDs: []string{"ulpgroup"}, WireguardUserIDs: []string{"wg"},
-		Iid: "iid-1", MatchOppositeIid: true,
+		Iid: new("iid-1"), MatchOppositeIid: new(true),
 	}
 	destination := &ui.FirewallPolicyDestination{
-		ZoneID: "z2", MatchingTarget: "WEB", MatchingTargetType: "SPECIFIC", PortMatchingType: "SPECIFIC", Port: "80",
-		Regions: []string{"AU"}, WebGroupID: "webgroup", WebMatchingType: "CUSTOM",
-		Iid: "iid-2", MatchOppositeIid: true,
+		ZoneID: new("z2"), MatchingTarget: new("WEB"), MatchingTargetType: new("SPECIFIC"), PortMatchingType: new("SPECIFIC"), Port: new("80"),
+		Regions: []string{"AU"}, WebGroupID: new("webgroup"), WebMatchingType: new("CUSTOM"),
+		Iid: new("iid-2"), MatchOppositeIid: new(true),
 	}
 	configured := map[string]bool{
 		"zone_id": true, "matching_target": true, "port_matching_type": true, "port": true,
@@ -316,9 +316,9 @@ func TestFirewallPolicyEndpointUpdateKeepsComputedOnlyMembers(t *testing.T) {
 			t.Fatalf("encode: %v", diags)
 		}
 		want := *source
-		want.Port = "8080"
-		if !reflect.DeepEqual(*sent, want) {
-			t.Errorf("sent\n%+v\nwant\n%+v", *sent, want)
+		want.Port = new("8080")
+		if sent, want := encoded(t, sent), encoded(t, want); sent != want {
+			t.Errorf("sent\n%s\nwant\n%s", sent, want)
 		}
 	})
 	t.Run("destination", func(t *testing.T) {
@@ -331,11 +331,22 @@ func TestFirewallPolicyEndpointUpdateKeepsComputedOnlyMembers(t *testing.T) {
 			t.Fatalf("encode: %v", diags)
 		}
 		want := *destination
-		want.Port = "8080"
-		if !reflect.DeepEqual(*sent, want) {
-			t.Errorf("sent\n%+v\nwant\n%+v", *sent, want)
+		want.Port = new("8080")
+		if sent, want := encoded(t, sent), encoded(t, want); sent != want {
+			t.Errorf("sent\n%s\nwant\n%s", sent, want)
 		}
 	})
+}
+
+// encoded is what a request carries of an SDK value, for a comparison in which
+// an unset member and a zero one are the same.
+func encoded(t *testing.T, value any) string {
+	t.Helper()
+	body, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(body)
 }
 
 // checkedAs asserts value's type, failing the test rather than panicking.

@@ -51,19 +51,19 @@ func settingRadiusGenFields() []resourcekit.Field[settingRadiusModel, settings.R
 			resourcekit.BoolField[settingRadiusModel, settings.Radius]{
 				Wire:  "accounting_enabled",
 				Model: func(m *settingRadiusModel) *types.Bool { return &m.AccountingEnabled },
-				SDK:   func(s *settings.Radius) *bool { return &s.AccountingEnabled },
+				SDK:   func(s *settings.Radius) **bool { return &s.AccountingEnabled },
 			}, func(p *settings.RadiusPatch) *ui.Opt[bool] { return &p.AccountingEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingRadiusModel, settings.Radius]{
 				Wire:  "enabled",
 				Model: func(m *settingRadiusModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.Radius) *bool { return &s.Enabled },
+				SDK:   func(s *settings.Radius) **bool { return &s.Enabled },
 			}, func(p *settings.RadiusPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingRadiusModel, settings.Radius]{
 				Wire:  "x_secret",
 				Model: func(m *settingRadiusModel) *types.String { return &m.Secret },
-				SDK:   func(s *settings.Radius) *string { return &s.Secret },
+				SDK:   func(s *settings.Radius) **string { return &s.Secret },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.RadiusPatch) *ui.Opt[string] { return &p.Secret }),
 	}

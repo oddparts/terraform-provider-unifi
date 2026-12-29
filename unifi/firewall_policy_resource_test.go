@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -73,11 +74,11 @@ func TestFirewallPolicyEndpointSpecificPort(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("source conversion errored: %v", diags)
 	}
-	if src.Port != "443" {
-		t.Errorf("source Port = %q, want 443", src.Port)
+	if util.OrZero(src.Port) != "443" {
+		t.Errorf("source Port = %q, want 443", util.OrZero(src.Port))
 	}
-	if src.PortMatchingType != "SPECIFIC" {
-		t.Errorf("source PortMatchingType = %q, want SPECIFIC", src.PortMatchingType)
+	if util.OrZero(src.PortMatchingType) != "SPECIFIC" {
+		t.Errorf("source PortMatchingType = %q, want SPECIFIC", util.OrZero(src.PortMatchingType))
 	}
 
 	m.Port = types.StringValue("8080")
@@ -85,11 +86,11 @@ func TestFirewallPolicyEndpointSpecificPort(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("destination conversion errored: %v", diags)
 	}
-	if dst.Port != "8080" {
-		t.Errorf("destination Port = %q, want 8080", dst.Port)
+	if util.OrZero(dst.Port) != "8080" {
+		t.Errorf("destination Port = %q, want 8080", util.OrZero(dst.Port))
 	}
-	if dst.PortMatchingType != "SPECIFIC" {
-		t.Errorf("destination PortMatchingType = %q, want SPECIFIC", dst.PortMatchingType)
+	if util.OrZero(dst.PortMatchingType) != "SPECIFIC" {
+		t.Errorf("destination PortMatchingType = %q, want SPECIFIC", util.OrZero(dst.PortMatchingType))
 	}
 }
 
@@ -117,7 +118,7 @@ func TestFirewallPolicyPortStringHandling(t *testing.T) {
 	for _, port := range []types.String{types.StringNull(), types.StringValue("")} {
 		m := base
 		m.Port = port
-		if got := endpointModelToSource(ctx, m, &diags).Port; got != "" {
+		if got := util.OrZero(endpointModelToSource(ctx, m, &diags).Port); got != "" {
 			t.Errorf("portless source Port = %q, want empty", got)
 		}
 	}
@@ -126,7 +127,7 @@ func TestFirewallPolicyPortStringHandling(t *testing.T) {
 	m := base
 	m.Port = types.StringValue("80,443")
 	m.PortMatchingType = types.StringValue("SPECIFIC")
-	if got := endpointModelToDestination(ctx, m, &diags).Port; got != "80,443" {
+	if got := util.OrZero(endpointModelToDestination(ctx, m, &diags).Port); got != "80,443" {
 		t.Errorf("multi-port destination Port = %q, want 80,443", got)
 	}
 	if diags.HasError() {
@@ -138,7 +139,7 @@ func TestFirewallPolicyPortStringHandling(t *testing.T) {
 	for apiPort, wantNull := range cases {
 		got := apiSourceToEndpointModel(
 			ctx,
-			&unifi.FirewallPolicySource{ZoneID: "z1", MatchingTarget: "IP", Port: apiPort},
+			&unifi.FirewallPolicySource{ZoneID: new("z1"), MatchingTarget: new("IP"), Port: new(apiPort)},
 			&diags,
 		)
 		if got.Port.IsNull() != wantNull {
@@ -162,25 +163,25 @@ func TestFirewallPolicyPreservesFirmwareFields(t *testing.T) {
 	// A policy as the controller returns it, with all firmware-managed fields set.
 	api := &unifi.FirewallPolicy{
 		ID:                  "pol-1",
-		Name:                "allow-vpn-to-nas-snmp",
-		Action:              "ALLOW",
-		Enabled:             true,
-		Protocol:            "all",
-		Version:             "BOTH",
-		ConnectionStateType: "ALL",
-		ICMPTypename:        "ANY",
-		ICMPV6Typename:      "ANY",
+		Name:                new("allow-vpn-to-nas-snmp"),
+		Action:              new("ALLOW"),
+		Enabled:             new(true),
+		Protocol:            new("all"),
+		Version:             new("BOTH"),
+		ConnectionStateType: new("ALL"),
+		ICMPTypename:        new("ANY"),
+		ICMPV6Typename:      new("ANY"),
 		Source: &unifi.FirewallPolicySource{
-			ZoneID:             "zone-vpn",
-			MatchingTarget:     "IP",
-			MatchingTargetType: "OBJECT",
+			ZoneID:             new("zone-vpn"),
+			MatchingTarget:     new("IP"),
+			MatchingTargetType: new("OBJECT"),
 		},
 		Destination: &unifi.FirewallPolicyDestination{
-			ZoneID:             "zone-internal",
-			MatchingTarget:     "IP",
-			MatchingTargetType: "OBJECT",
-			PortMatchingType:   "SPECIFIC",
-			Port:               "161",
+			ZoneID:             new("zone-internal"),
+			MatchingTarget:     new("IP"),
+			MatchingTargetType: new("OBJECT"),
+			PortMatchingType:   new("SPECIFIC"),
+			Port:               new("161"),
 		},
 	}
 
@@ -204,16 +205,16 @@ func TestFirewallPolicyPreservesFirmwareFields(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("modelToFirewallPolicy errored: %v", diags)
 	}
-	if out.ConnectionStateType != "ALL" {
-		t.Errorf("PUT ConnectionStateType = %q, want ALL", out.ConnectionStateType)
+	if util.OrZero(out.ConnectionStateType) != "ALL" {
+		t.Errorf("PUT ConnectionStateType = %q, want ALL", util.OrZero(out.ConnectionStateType))
 	}
-	if out.Source == nil || out.Source.MatchingTargetType != "OBJECT" {
+	if out.Source == nil || util.OrZero(out.Source.MatchingTargetType) != "OBJECT" {
 		t.Errorf("PUT source MatchingTargetType not preserved: %+v", out.Source)
 	}
-	if out.Destination == nil || out.Destination.MatchingTargetType != "OBJECT" {
+	if out.Destination == nil || util.OrZero(out.Destination.MatchingTargetType) != "OBJECT" {
 		t.Errorf("PUT destination MatchingTargetType not preserved: %+v", out.Destination)
 	}
-	if out.Destination == nil || out.Destination.Port != "161" {
+	if out.Destination == nil || util.OrZero(out.Destination.Port) != "161" {
 		t.Errorf("PUT destination Port not preserved: %+v", out.Destination)
 	}
 }
@@ -227,20 +228,20 @@ func TestFirewallPolicyConnectionStatesRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	fp := &unifi.FirewallPolicy{
 		ID:                  "p1",
-		Name:                "deny-vpn-to-lan",
-		Action:              "BLOCK",
-		Protocol:            "all",
-		ConnectionStateType: "CUSTOM",
+		Name:                new("deny-vpn-to-lan"),
+		Action:              new("BLOCK"),
+		Protocol:            new("all"),
+		ConnectionStateType: new("CUSTOM"),
 		ConnectionStates:    []string{"NEW", "ESTABLISHED"},
 		Source: &unifi.FirewallPolicySource{
-			ZoneID:           "z1",
-			MatchingTarget:   "ANY",
-			PortMatchingType: "ANY",
+			ZoneID:           new("z1"),
+			MatchingTarget:   new("ANY"),
+			PortMatchingType: new("ANY"),
 		},
 		Destination: &unifi.FirewallPolicyDestination{
-			ZoneID:           "z2",
-			MatchingTarget:   "ANY",
-			PortMatchingType: "ANY",
+			ZoneID:           new("z2"),
+			MatchingTarget:   new("ANY"),
+			PortMatchingType: new("ANY"),
 		},
 	}
 
@@ -319,8 +320,8 @@ func TestFirewallPolicyEndpointListFieldsRoundTrip(t *testing.T) {
 
 	// API -> model (read path)
 	apiSrc := &unifi.FirewallPolicySource{
-		ZoneID:         "zone-1",
-		MatchingTarget: "CLIENT",
+		ZoneID:         new("zone-1"),
+		MatchingTarget: new("CLIENT"),
 		NetworkIDs:     []string{"net-9"},
 		ClientMACs:     []string{"aa:bb:cc:dd:ee:ff"},
 	}
@@ -332,8 +333,8 @@ func TestFirewallPolicyEndpointListFieldsRoundTrip(t *testing.T) {
 	got.NetworkIDs.ElementsAs(ctx, &nids, false)
 	got.ClientMACs.ElementsAs(ctx, &macs, false)
 	apiDst := &unifi.FirewallPolicyDestination{
-		ZoneID:         "zone-2",
-		MatchingTarget: "WEB",
+		ZoneID:         new("zone-2"),
+		MatchingTarget: new("WEB"),
 		WebDomains:     []string{"example.com"},
 	}
 	gotDst := apiDestinationToEndpointModel(ctx, apiDst, &diags)
@@ -362,18 +363,18 @@ func TestFirewallPolicyICMPProtocolRoundTrip(t *testing.T) {
 	for _, proto := range []string{"icmp", "icmpv6"} {
 		fp := &unifi.FirewallPolicy{
 			ID:       "p-icmp",
-			Name:     "allow-internal-ping",
-			Action:   "ALLOW",
-			Protocol: proto,
+			Name:     new("allow-internal-ping"),
+			Action:   new("ALLOW"),
+			Protocol: new(proto),
 			Source: &unifi.FirewallPolicySource{
-				ZoneID:           "z1",
-				MatchingTarget:   "IP",
-				PortMatchingType: "ANY",
+				ZoneID:           new("z1"),
+				MatchingTarget:   new("IP"),
+				PortMatchingType: new("ANY"),
 			},
 			Destination: &unifi.FirewallPolicyDestination{
-				ZoneID:           "z2",
-				MatchingTarget:   "IP",
-				PortMatchingType: "ANY",
+				ZoneID:           new("z2"),
+				MatchingTarget:   new("IP"),
+				PortMatchingType: new("ANY"),
 			},
 		}
 
@@ -389,8 +390,8 @@ func TestFirewallPolicyICMPProtocolRoundTrip(t *testing.T) {
 		if d.HasError() {
 			t.Fatalf("[%s] modelToFirewallPolicy: %v", proto, d)
 		}
-		if out.Protocol != proto {
-			t.Errorf("[%s] PUT dropped Protocol = %q, want %q", proto, out.Protocol, proto)
+		if util.OrZero(out.Protocol) != proto {
+			t.Errorf("[%s] PUT dropped Protocol = %q, want %q", proto, util.OrZero(out.Protocol), proto)
 		}
 	}
 }
@@ -722,21 +723,21 @@ func Test_modelToFirewallPolicy(t *testing.T) {
 				}(),
 			},
 			want: &unifi.FirewallPolicy{
-				Name:             "allow-lan",
-				Action:           "ALLOW",
-				Enabled:          true,
-				Protocol:         "all",
+				Name:             new("allow-lan"),
+				Action:           new("ALLOW"),
+				Enabled:          new(true),
+				Protocol:         new("all"),
 				ConnectionStates: []string{},
-				Schedule:         &unifi.FirewallPolicySchedule{Mode: "ALWAYS"},
+				Schedule:         &unifi.FirewallPolicySchedule{Mode: new("ALWAYS")},
 				Source: &unifi.FirewallPolicySource{
-					ZoneID:           "z1",
-					MatchingTarget:   "ANY",
-					PortMatchingType: "ANY",
+					ZoneID:           new("z1"),
+					MatchingTarget:   new("ANY"),
+					PortMatchingType: new("ANY"),
 				},
 				Destination: &unifi.FirewallPolicyDestination{
-					ZoneID:           "z2",
-					MatchingTarget:   "ANY",
-					PortMatchingType: "ANY",
+					ZoneID:           new("z2"),
+					MatchingTarget:   new("ANY"),
+					PortMatchingType: new("ANY"),
 				},
 			},
 			want1: nil,
@@ -745,8 +746,8 @@ func Test_modelToFirewallPolicy(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, got1 := modelToFirewallPolicy(tt.args.ctx, tt.args.model)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("modelToFirewallPolicy() got = %+v, want %+v", got, tt.want)
+			if got, want := encoded(t, got), encoded(t, tt.want); got != want {
+				t.Errorf("modelToFirewallPolicy() got = %s, want %s", got, want)
 			}
 			if !reflect.DeepEqual(got1, tt.want1) {
 				t.Errorf("modelToFirewallPolicy() got1 = %v, want %v", got1, tt.want1)
@@ -842,10 +843,10 @@ func Test_endpointModelToSource(t *testing.T) {
 				}(),
 			},
 			want: &unifi.FirewallPolicySource{
-				ZoneID:             "z1",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "OBJECT",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z1"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("OBJECT"),
+				PortMatchingType:   new("ANY"),
 				IPs:                []string{"10.0.0.1"},
 			},
 		},
@@ -869,11 +870,11 @@ func Test_endpointModelToSource(t *testing.T) {
 				},
 			},
 			want: &unifi.FirewallPolicySource{
-				ZoneID:             "z1",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "OBJECT",
-				IPGroupID:          "689ff798c4b72577507ae001",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z1"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("OBJECT"),
+				IPGroupID:          new("689ff798c4b72577507ae001"),
+				PortMatchingType:   new("ANY"),
 			},
 		},
 		{
@@ -899,10 +900,10 @@ func Test_endpointModelToSource(t *testing.T) {
 				}(),
 			},
 			want: &unifi.FirewallPolicySource{
-				ZoneID:             "z1",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "SPECIFIC",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z1"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("SPECIFIC"),
+				PortMatchingType:   new("ANY"),
 				IPs:                []string{"10.0.0.1"},
 			},
 		},
@@ -926,11 +927,11 @@ func Test_endpointModelToSource(t *testing.T) {
 				},
 			},
 			want: &unifi.FirewallPolicySource{
-				ZoneID:             "z1",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "OBJECT",
-				IPGroupID:          "689ff798c4b72577507ae001",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z1"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("OBJECT"),
+				IPGroupID:          new("689ff798c4b72577507ae001"),
+				PortMatchingType:   new("ANY"),
 			},
 		},
 		{
@@ -953,25 +954,19 @@ func Test_endpointModelToSource(t *testing.T) {
 				},
 			},
 			want: &unifi.FirewallPolicySource{
-				ZoneID:             "z1",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "LIST",
-				IPGroupID:          "689ff798c4b72577507ae001",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z1"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("LIST"),
+				IPGroupID:          new("689ff798c4b72577507ae001"),
+				PortMatchingType:   new("ANY"),
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := endpointModelToSource(
-				tt.args.ctx,
-				tt.args.m,
-				tt.args.diags,
-			); !reflect.DeepEqual(
-				got,
-				tt.want,
-			) {
-				t.Errorf("endpointModelToSource() = %+v, want %+v", got, tt.want)
+			got := encoded(t, endpointModelToSource(tt.args.ctx, tt.args.m, tt.args.diags))
+			if want := encoded(t, tt.want); got != want {
+				t.Errorf("endpointModelToSource() = %s, want %s", got, want)
 			}
 		})
 	}
@@ -1011,11 +1006,11 @@ func Test_endpointModelToDestination(t *testing.T) {
 				}(),
 			},
 			want: &unifi.FirewallPolicyDestination{
-				ZoneID:             "z2",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "OBJECT",
-				Port:               "80",
-				PortMatchingType:   "SPECIFIC",
+				ZoneID:             new("z2"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("OBJECT"),
+				Port:               new("80"),
+				PortMatchingType:   new("SPECIFIC"),
 				IPs:                []string{"192.168.1.1"},
 			},
 		},
@@ -1039,11 +1034,11 @@ func Test_endpointModelToDestination(t *testing.T) {
 				},
 			},
 			want: &unifi.FirewallPolicyDestination{
-				ZoneID:             "z2",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "OBJECT",
-				IPGroupID:          "689ff798c4b72577507ae001",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z2"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("OBJECT"),
+				IPGroupID:          new("689ff798c4b72577507ae001"),
+				PortMatchingType:   new("ANY"),
 			},
 		},
 		{
@@ -1069,10 +1064,10 @@ func Test_endpointModelToDestination(t *testing.T) {
 				}(),
 			},
 			want: &unifi.FirewallPolicyDestination{
-				ZoneID:             "z2",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "SPECIFIC",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z2"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("SPECIFIC"),
+				PortMatchingType:   new("ANY"),
 				IPs:                []string{"192.168.1.1"},
 			},
 		},
@@ -1096,11 +1091,11 @@ func Test_endpointModelToDestination(t *testing.T) {
 				},
 			},
 			want: &unifi.FirewallPolicyDestination{
-				ZoneID:             "z2",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "OBJECT",
-				IPGroupID:          "689ff798c4b72577507ae001",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z2"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("OBJECT"),
+				IPGroupID:          new("689ff798c4b72577507ae001"),
+				PortMatchingType:   new("ANY"),
 			},
 		},
 		{
@@ -1123,25 +1118,19 @@ func Test_endpointModelToDestination(t *testing.T) {
 				},
 			},
 			want: &unifi.FirewallPolicyDestination{
-				ZoneID:             "z2",
-				MatchingTarget:     "IP",
-				MatchingTargetType: "LIST",
-				IPGroupID:          "689ff798c4b72577507ae001",
-				PortMatchingType:   "ANY",
+				ZoneID:             new("z2"),
+				MatchingTarget:     new("IP"),
+				MatchingTargetType: new("LIST"),
+				IPGroupID:          new("689ff798c4b72577507ae001"),
+				PortMatchingType:   new("ANY"),
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := endpointModelToDestination(
-				tt.args.ctx,
-				tt.args.m,
-				tt.args.diags,
-			); !reflect.DeepEqual(
-				got,
-				tt.want,
-			) {
-				t.Errorf("endpointModelToDestination() = %+v, want %+v", got, tt.want)
+			got := encoded(t, endpointModelToDestination(tt.args.ctx, tt.args.m, tt.args.diags))
+			if want := encoded(t, tt.want); got != want {
+				t.Errorf("endpointModelToDestination() = %s, want %s", got, want)
 			}
 		})
 	}
@@ -1164,19 +1153,19 @@ func Test_firewallPolicyToModel(t *testing.T) {
 				ctx: context.Background(),
 				fp: &unifi.FirewallPolicy{
 					ID:       "pol-1",
-					Name:     "test-policy",
-					Action:   "ALLOW",
-					Enabled:  true,
-					Protocol: "all",
+					Name:     new("test-policy"),
+					Action:   new("ALLOW"),
+					Enabled:  new(true),
+					Protocol: new("all"),
 					Source: &unifi.FirewallPolicySource{
-						ZoneID:           "z1",
-						MatchingTarget:   "ANY",
-						PortMatchingType: "ANY",
+						ZoneID:           new("z1"),
+						MatchingTarget:   new("ANY"),
+						PortMatchingType: new("ANY"),
 					},
 					Destination: &unifi.FirewallPolicyDestination{
-						ZoneID:           "z2",
-						MatchingTarget:   "ANY",
-						PortMatchingType: "ANY",
+						ZoneID:           new("z2"),
+						MatchingTarget:   new("ANY"),
+						PortMatchingType: new("ANY"),
 					},
 				},
 				model: &firewallPolicyModel{},
@@ -1196,11 +1185,11 @@ func Test_firewallPolicyToModel(t *testing.T) {
 			) {
 				t.Errorf("firewallPolicyToModel() = %v, want %v", got, tt.want)
 			}
-			if tt.args.model.Name.ValueString() != tt.args.fp.Name {
+			if tt.args.model.Name.ValueString() != util.OrZero(tt.args.fp.Name) {
 				t.Errorf(
 					"model.Name = %q, want %q",
 					tt.args.model.Name.ValueString(),
-					tt.args.fp.Name,
+					util.OrZero(tt.args.fp.Name),
 				)
 			}
 			if tt.args.model.ID.ValueString() != tt.args.fp.ID {
@@ -1227,12 +1216,12 @@ func Test_apiSourceToEndpointModel(t *testing.T) {
 				ctx:   context.Background(),
 				diags: &diag.Diagnostics{},
 				src: &unifi.FirewallPolicySource{
-					ZoneID:             "z1",
-					MatchingTarget:     "IP",
-					MatchingTargetType: "OBJECT",
+					ZoneID:             new("z1"),
+					MatchingTarget:     new("IP"),
+					MatchingTargetType: new("OBJECT"),
 					IPs:                []string{"10.0.0.1"},
-					PortMatchingType:   "SPECIFIC",
-					Port:               "443",
+					PortMatchingType:   new("SPECIFIC"),
+					Port:               new("443"),
 				},
 			},
 			want: func() firewallPolicyEndpointModel {
@@ -1309,11 +1298,11 @@ func Test_apiDestinationToEndpointModel(t *testing.T) {
 				ctx:   context.Background(),
 				diags: &diag.Diagnostics{},
 				dst: &unifi.FirewallPolicyDestination{
-					ZoneID:             "z2",
-					MatchingTarget:     "ANY",
-					MatchingTargetType: "OBJECT",
-					PortMatchingType:   "SPECIFIC",
-					Port:               "8080",
+					ZoneID:             new("z2"),
+					MatchingTarget:     new("ANY"),
+					MatchingTargetType: new("OBJECT"),
+					PortMatchingType:   new("SPECIFIC"),
+					Port:               new("8080"),
 				},
 			},
 			want: func() firewallPolicyEndpointModel {
@@ -1393,18 +1382,18 @@ func Test_firewallPolicyResource_firewallPolicyListToModel(t *testing.T) {
 				ctx: context.Background(),
 				api: &unifi.FirewallPolicy{
 					ID:       "pol-1",
-					Name:     "list-test",
-					Action:   "BLOCK",
-					Protocol: "all",
+					Name:     new("list-test"),
+					Action:   new("BLOCK"),
+					Protocol: new("all"),
 					Source: &unifi.FirewallPolicySource{
-						ZoneID:           "z1",
-						MatchingTarget:   "ANY",
-						PortMatchingType: "ANY",
+						ZoneID:           new("z1"),
+						MatchingTarget:   new("ANY"),
+						PortMatchingType: new("ANY"),
 					},
 					Destination: &unifi.FirewallPolicyDestination{
-						ZoneID:           "z2",
-						MatchingTarget:   "ANY",
-						PortMatchingType: "ANY",
+						ZoneID:           new("z2"),
+						MatchingTarget:   new("ANY"),
+						PortMatchingType: new("ANY"),
 					},
 				},
 				model: &firewallPolicyModel{},
@@ -1527,7 +1516,7 @@ func TestFirewallPolicyMatchingTargetType(t *testing.T) {
 		PortMatchingType:   types.StringValue("ANY"),
 		MatchingTargetType: types.StringValue("ANY"),
 	}
-	if got := endpointModelToSource(ctx, m, &diags).MatchingTargetType; got != "SPECIFIC" {
+	if got := util.OrZero(endpointModelToSource(ctx, m, &diags).MatchingTargetType); got != "SPECIFIC" {
 		t.Errorf("source MatchingTargetType = %q, want SPECIFIC", got)
 	}
 }
@@ -1623,21 +1612,21 @@ func TestFirewallPolicyIPGroupIDRoundTrip(t *testing.T) {
 	if diags.HasError() {
 		t.Fatalf("source conversion errored: %v", diags)
 	}
-	if src.IPGroupID != "68945578bfcb5d2e51dd0f10" {
-		t.Errorf("source IPGroupID = %q, want 68945578bfcb5d2e51dd0f10", src.IPGroupID)
+	if util.OrZero(src.IPGroupID) != "68945578bfcb5d2e51dd0f10" {
+		t.Errorf("source IPGroupID = %q, want 68945578bfcb5d2e51dd0f10", util.OrZero(src.IPGroupID))
 	}
 	dst := endpointModelToDestination(ctx, m, &diags)
-	if dst.IPGroupID != "68945578bfcb5d2e51dd0f10" {
-		t.Errorf("destination IPGroupID = %q, want 68945578bfcb5d2e51dd0f10", dst.IPGroupID)
+	if util.OrZero(dst.IPGroupID) != "68945578bfcb5d2e51dd0f10" {
+		t.Errorf("destination IPGroupID = %q, want 68945578bfcb5d2e51dd0f10", util.OrZero(dst.IPGroupID))
 	}
 
 	// API -> model (read path)
 	got := apiSourceToEndpointModel(
 		ctx,
 		&unifi.FirewallPolicySource{
-			ZoneID:         "zone-1",
-			MatchingTarget: "IP",
-			IPGroupID:      "abc123",
+			ZoneID:         new("zone-1"),
+			MatchingTarget: new("IP"),
+			IPGroupID:      new("abc123"),
 		},
 		&diags,
 	)

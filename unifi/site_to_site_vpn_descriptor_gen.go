@@ -15,7 +15,7 @@ import (
 func siteToSiteVpnGenFields() []resourcekit.Field[siteToSiteVpnKitModel, ui.Network] {
 	return []resourcekit.Field[siteToSiteVpnKitModel, ui.Network]{
 		resourcekit.Patched(
-			resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
+			resourcekit.BoolValueField[siteToSiteVpnKitModel, ui.Network]{
 				Wire:  "enabled",
 				Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.Enabled },
 				SDK:   func(s *ui.Network) *bool { return &s.Enabled },
@@ -32,7 +32,7 @@ func siteToSiteVpnGenFields() []resourcekit.Field[siteToSiteVpnKitModel, ui.Netw
 			resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
 				Wire:  "ipsec_dynamic_routing",
 				Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.DynamicRouting },
-				SDK:   func(s *ui.Network) *bool { return &s.IPSecDynamicRouting },
+				SDK:   func(s *ui.Network) **bool { return &s.IPSecDynamicRouting },
 			}, func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.IPSecDynamicRouting }),
 		resourcekit.Patched(
 			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
@@ -88,7 +88,7 @@ func siteToSiteVpnGenFields() []resourcekit.Field[siteToSiteVpnKitModel, ui.Netw
 			resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
 				Wire:  "ipsec_pfs",
 				Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.PFS },
-				SDK:   func(s *ui.Network) *bool { return &s.IPSecPfs },
+				SDK:   func(s *ui.Network) **bool { return &s.IPSecPfs },
 			}, func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.IPSecPfs }),
 		resourcekit.Patched(
 			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{

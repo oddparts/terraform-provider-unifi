@@ -49,7 +49,7 @@ func settingGlobalNatGenFields() []resourcekit.Field[settingGlobalNatModel, sett
 			resourcekit.StringField[settingGlobalNatModel, settings.GlobalNat]{
 				Wire:  "mode",
 				Model: func(m *settingGlobalNatModel) *types.String { return &m.Mode },
-				SDK:   func(s *settings.GlobalNat) *string { return &s.Mode },
+				SDK:   func(s *settings.GlobalNat) **string { return &s.Mode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.GlobalNatPatch) *ui.Opt[string] { return &p.Mode }),
 	}

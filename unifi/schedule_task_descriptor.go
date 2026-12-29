@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_schedule_task "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_schedule_task"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -57,13 +58,13 @@ func scheduleTaskTargetToAPI(ctx context.Context, object types.Object) (ui.Sched
 	if diags.HasError() {
 		return ui.ScheduleTaskUpgradeTargets{}, diags
 	}
-	return ui.ScheduleTaskUpgradeTargets{MAC: m.MAC.ValueString()}, diags
+	return ui.ScheduleTaskUpgradeTargets{MAC: new(m.MAC.ValueString())}, diags
 }
 
 // scheduleTaskTargetFromAPI decodes one upgrade_targets element.
 func scheduleTaskTargetFromAPI(_ context.Context, e ui.ScheduleTaskUpgradeTargets) (types.Object, diag.Diagnostics) {
 	return types.ObjectValue(scheduleTaskUpgradeTargetsAttrTypes, map[string]attr.Value{
-		"mac": types.StringValue(e.MAC),
+		"mac": types.StringValue(util.OrZero(e.MAC)),
 	})
 }
 
@@ -78,13 +79,13 @@ func scheduleTaskKitList() resourcekit.ListSpec[ui.ScheduleTask] {
 	return resourcekit.ListSpec[ui.ScheduleTask]{
 		ConfigSchema: resourcekit.ListSchema("scheduled tasks", []string{"name"}),
 		DisplayName: func(s *ui.ScheduleTask) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.ScheduleTask) string{
-			"name": func(s *ui.ScheduleTask) string { return s.Name },
+			"name": func(s *ui.ScheduleTask) string { return util.OrZero(s.Name) },
 		},
 	}
 }

@@ -42,7 +42,7 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 			resourcekit.Patched(resourcekit.StringLikeField[powerSupervisorKitModel, ui.PowerSupervisor, hwtypes.MACAddress]{
 				Wire:  "client_mac",
 				Model: func(m *powerSupervisorKitModel) *hwtypes.MACAddress { return &m.DeviceMAC },
-				SDK:   func(s *ui.PowerSupervisor) *string { return &s.ClientMAC },
+				SDK:   func(s *ui.PowerSupervisor) **string { return &s.ClientMAC },
 				New: func(v basetypes.StringValue) hwtypes.MACAddress {
 					return hwtypes.MACAddress{StringValue: v}
 				},
@@ -57,10 +57,10 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 					_ context.Context, sdk *ui.PowerSupervisor,
 					_ resourcekit.Received[powerSupervisorKitModel], model *powerSupervisorKitModel,
 				) diag.Diagnostics {
-					model.HeartbeatInterval = util.DurationValue(int64(sdk.Settings.HeartbeatInterval), time.Second)
-					model.SilenceThreshold = util.DurationValue(int64(sdk.Settings.SilenceThreshold), time.Second)
-					model.PowerOffDuration = util.DurationValue(int64(sdk.Settings.PowerOffDuration), time.Second)
-					model.ConsecutiveFailures = types.Int64Value(int64(sdk.ConsecutiveFailures))
+					model.HeartbeatInterval = util.DurationValue(int64(util.OrZero(sdk.Settings.HeartbeatInterval)), time.Second)
+					model.SilenceThreshold = util.DurationValue(int64(util.OrZero(sdk.Settings.SilenceThreshold)), time.Second)
+					model.PowerOffDuration = util.DurationValue(int64(util.OrZero(sdk.Settings.PowerOffDuration)), time.Second)
+					model.ConsecutiveFailures = types.Int64Value(int64(util.OrZero(sdk.ConsecutiveFailures)))
 					return nil
 				},
 			},
@@ -74,10 +74,10 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 					AttrTypes: powerSourceAttrTypes(),
 					Decode: func(_ context.Context, src ui.PowerSupervisorSource) (types.Object, diag.Diagnostics) {
 						return types.ObjectValue(powerSourceAttrTypes(), map[string]attr.Value{
-							"client_psu_index":   types.Int64Value(int64(src.ClientPsuIndex)),
-							"power_source_index": types.Int64Value(int64(src.PowerSourceIndex)),
-							"power_source_mac":   types.StringValue(src.PowerSourceMAC),
-							"power_source_type":  types.StringValue(src.PowerSourceType),
+							"client_psu_index":   types.Int64Value(int64(util.OrZero(src.ClientPsuIndex))),
+							"power_source_index": types.Int64Value(int64(util.OrZero(src.PowerSourceIndex))),
+							"power_source_mac":   types.StringValue(util.OrZero(src.PowerSourceMAC)),
+							"power_source_type":  types.StringValue(util.OrZero(src.PowerSourceType)),
 						})
 					},
 					Elide: resourcekit.KeepZero,
@@ -154,13 +154,13 @@ func powerSupervisorKitList() resourcekit.ListSpec[ui.PowerSupervisor] {
 	return resourcekit.ListSpec[ui.PowerSupervisor]{
 		ConfigSchema: resourcekit.ListSchema("power supervisors", []string{"device_mac"}),
 		DisplayName: func(s *ui.PowerSupervisor) string {
-			if s.ClientMAC != "" {
-				return s.ClientMAC
+			if util.OrZero(s.ClientMAC) != "" {
+				return util.OrZero(s.ClientMAC)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.PowerSupervisor) string{
-			"device_mac": func(s *ui.PowerSupervisor) string { return s.ClientMAC },
+			"device_mac": func(s *ui.PowerSupervisor) string { return util.OrZero(s.ClientMAC) },
 		},
 	}
 }

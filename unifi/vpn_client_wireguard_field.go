@@ -32,7 +32,7 @@ func vpnClientWriteWireguard(
 	if diags.HasError() {
 		return diags
 	}
-	p.WireguardClientPresharedKeyEnabled = ui.Set(network.WireguardClientPresharedKeyEnabled)
+	p.WireguardClientPresharedKeyEnabled = ui.Set(util.OrZero(network.WireguardClientPresharedKeyEnabled))
 	setPresent(&p.WireguardPrivateKey, network.WireguardPrivateKey)
 	setPresent(&p.WireguardInterface, network.WireguardInterface)
 	setPresent(&p.WireguardClientPresharedKey, network.WireguardClientPresharedKey)
@@ -95,7 +95,7 @@ func encodeVPNClientWireguard(
 	}
 
 	network.WireguardPrivateKey = wireguard.PrivateKey.ValueStringPointer()
-	network.WireguardClientPresharedKeyEnabled = wireguard.PresharedKeyEnabled.ValueBool()
+	network.WireguardClientPresharedKeyEnabled = new(wireguard.PresharedKeyEnabled.ValueBool())
 	network.WireguardInterface = wireguard.Interface.ValueStringPointer()
 
 	if !wireguard.DnsServers.IsNull() && !wireguard.DnsServers.IsUnknown() {
@@ -129,7 +129,7 @@ func encodeVPNClientWireguard(
 			network.WireguardPrivateKey = util.Ptr(parsed.PrivateKey)
 		}
 		if parsed.PresharedKey != "" {
-			network.WireguardClientPresharedKeyEnabled = true
+			network.WireguardClientPresharedKeyEnabled = new(true)
 			network.WireguardClientPresharedKey = util.Ptr(parsed.PresharedKey)
 		}
 		if len(parsed.DNS) > 0 && wireguard.DnsServers.IsNull() {
@@ -204,7 +204,7 @@ func decodeVPNClientWireguard(
 		if key := network.WireguardPrivateKey; key != nil && *key != "" {
 			privateKey = types.StringValue(*key)
 		}
-		if key := network.WireguardClientPresharedKey; network.WireguardClientPresharedKeyEnabled && key != nil && *key != "" {
+		if key := network.WireguardClientPresharedKey; util.OrZero(network.WireguardClientPresharedKeyEnabled) && key != nil && *key != "" {
 			presharedKey = types.StringValue(*key)
 		}
 	}
@@ -217,7 +217,7 @@ func decodeVPNClientWireguard(
 		PrivateKeyWOVersion: version,
 		Configuration:       types.ObjectNull(wireguardConfigurationModel{}.AttributeTypes()),
 		Peer:                decodeVPNClientPeer(ctx, &diags, network),
-		PresharedKeyEnabled: types.BoolValue(network.WireguardClientPresharedKeyEnabled),
+		PresharedKeyEnabled: types.BoolValue(util.OrZero(network.WireguardClientPresharedKeyEnabled)),
 		PresharedKey:        presharedKey,
 		Interface:           types.StringPointerValue(network.WireguardInterface),
 		DnsServers:          wireguardDNSServersFromNetwork(ctx, &diags, network),

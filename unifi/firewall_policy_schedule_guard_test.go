@@ -12,7 +12,7 @@ import (
 // apply changed something else, and the controller refuses a policy without a
 // schedule.
 func TestFirewallPolicyFillSchedule(t *testing.T) {
-	hours := &ui.FirewallPolicySchedule{Mode: "EVERY_DAY"}
+	hours := &ui.FirewallPolicySchedule{Mode: new("EVERY_DAY")}
 	declared := ui.Set(ui.FirewallPolicySchedulePatch{Mode: ui.Set("EVERY_WEEK")})
 	for name, tc := range map[string]struct {
 		id       string

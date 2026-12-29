@@ -87,14 +87,14 @@ func TestSiteToSiteVPNModelRoundTrip(t *testing.T) {
 	apiNetwork := &unifi.Network{
 		ID:                "net-1",
 		Name:              unifi.Ptr("HQ-to-Branch"),
-		Purpose:           unifi.PurposeSiteVPN,
+		Purpose:           new(unifi.PurposeSiteVPN),
 		Enabled:           true,
 		VPNType:           unifi.Ptr("ipsec-vpn"),
 		IPSecInterface:    unifi.Ptr("wan"),
 		IPSecPeerIP:       unifi.Ptr("203.0.113.9"),
 		IPSecKeyExchange:  unifi.Ptr("ikev2"),
 		IPSecPreSharedKey: unifi.Ptr("echoed-by-controller"),
-		IPSecPfs:          true,
+		IPSecPfs:          new(true),
 		RemoteVPNSubnets:  []string{"192.0.2.0/24", "198.51.100.0/24"},
 	}
 	out := &siteToSiteVpnKitModel{}
@@ -216,7 +216,7 @@ func Test_siteToSiteVPNResource_networkToModel(t *testing.T) {
 		network := &unifi.Network{
 			ID:             "net-42",
 			Name:           &name,
-			Purpose:        unifi.PurposeSiteVPN,
+			Purpose:        new(unifi.PurposeSiteVPN),
 			Enabled:        true,
 			IPSecInterface: &iface,
 			RemoteVPNSubnets: []string{

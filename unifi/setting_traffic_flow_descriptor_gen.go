@@ -46,25 +46,25 @@ func settingTrafficFlowGenFields() []resourcekit.Field[settingTrafficFlowModel, 
 			resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
 				Wire:  "enabled_allowed_traffic",
 				Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.EnabledAllowedTraffic },
-				SDK:   func(s *settings.TrafficFlow) *bool { return &s.EnabledAllowedTraffic },
+				SDK:   func(s *settings.TrafficFlow) **bool { return &s.EnabledAllowedTraffic },
 			}, func(p *settings.TrafficFlowPatch) *ui.Opt[bool] { return &p.EnabledAllowedTraffic }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
 				Wire:  "gateway_dns_enabled",
 				Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.GatewayDNSEnabled },
-				SDK:   func(s *settings.TrafficFlow) *bool { return &s.GatewayDNSEnabled },
+				SDK:   func(s *settings.TrafficFlow) **bool { return &s.GatewayDNSEnabled },
 			}, func(p *settings.TrafficFlowPatch) *ui.Opt[bool] { return &p.GatewayDNSEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
 				Wire:  "unifi_device_management_enabled",
 				Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.UnifiDeviceManagementEnabled },
-				SDK:   func(s *settings.TrafficFlow) *bool { return &s.UnifiDeviceManagementEnabled },
+				SDK:   func(s *settings.TrafficFlow) **bool { return &s.UnifiDeviceManagementEnabled },
 			}, func(p *settings.TrafficFlowPatch) *ui.Opt[bool] { return &p.UnifiDeviceManagementEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
 				Wire:  "unifi_services_enabled",
 				Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.UnifiServicesEnabled },
-				SDK:   func(s *settings.TrafficFlow) *bool { return &s.UnifiServicesEnabled },
+				SDK:   func(s *settings.TrafficFlow) **bool { return &s.UnifiServicesEnabled },
 			}, func(p *settings.TrafficFlowPatch) *ui.Opt[bool] { return &p.UnifiServicesEnabled }),
 	}
 }

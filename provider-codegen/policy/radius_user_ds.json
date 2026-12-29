@@ -88,6 +88,6 @@
     }
   ],
   "resource": "unifi_radius_user",
-  "source_specification_sha256": "d0608e879b9d9c5b69c563b26da0d7704fe997ddff47ed63dae711b09c67bbee",
+  "source_specification_sha256": "d377f25ef3636d3212cbb66a491d55c1a18ae37ef28de83e053bc423676b8b60",
   "surface_kind": "data_source"
 }

@@ -34,6 +34,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -184,8 +185,8 @@ func TestAccDeviceFramework_portOverrideLeavesOtherPortsAlone(t *testing.T) {
 		t.Fatalf("reading the device to seed it: %v", err)
 	}
 	if _, err := client.UpdateDevicePortOverrides(ctx, site, seedDevice, []unifi.DevicePortOverrides{
-		{PortIDX: ptrInt64(port1IDX), Name: "seed-one", PoeMode: "auto"},
-		{PortIDX: ptrInt64(port2IDX), Name: "seed-two", PoeMode: "auto"},
+		{PortIDX: ptrInt64(port1IDX), Name: new("seed-one"), PoeMode: new("auto")},
+		{PortIDX: ptrInt64(port2IDX), Name: new("seed-two"), PoeMode: new("auto")},
 	}, "name", "poe_mode"); err != nil {
 		t.Fatalf("seeding both ports: %v", err)
 	}
@@ -210,28 +211,28 @@ func TestAccDeviceFramework_portOverrideLeavesOtherPortsAlone(t *testing.T) {
 						if !ok {
 							return fmt.Errorf("port %d is missing after apply", port1IDX)
 						}
-						if port1.Name != "renamed-one" {
+						if util.OrZero(port1.Name) != "renamed-one" {
 							return fmt.Errorf("port %d name = %q, want renamed-one "+
-								"(its own declared write did not take effect)", port1IDX, port1.Name)
+								"(its own declared write did not take effect)", port1IDX, util.OrZero(port1.Name))
 						}
-						if port1.PoeMode != "auto" {
+						if util.OrZero(port1.PoeMode) != "auto" {
 							return fmt.Errorf("port %d poe_mode = %q, want auto unchanged -- "+
 								"the member it did not declare must survive port 2's write",
-								port1IDX, port1.PoeMode)
+								port1IDX, util.OrZero(port1.PoeMode))
 						}
 
 						port2, ok := byIdx[port2IDX]
 						if !ok {
 							return fmt.Errorf("port %d is missing after apply", port2IDX)
 						}
-						if port2.PoeMode != "off" {
+						if util.OrZero(port2.PoeMode) != "off" {
 							return fmt.Errorf("port %d poe_mode = %q, want off "+
-								"(its own declared write did not take effect)", port2IDX, port2.PoeMode)
+								"(its own declared write did not take effect)", port2IDX, util.OrZero(port2.PoeMode))
 						}
-						if port2.Name != "seed-two" {
+						if util.OrZero(port2.Name) != "seed-two" {
 							return fmt.Errorf("port %d name = %q, want seed-two unchanged -- "+
 								"the member it did not declare must survive port 1's write",
-								port2IDX, port2.Name)
+								port2IDX, util.OrZero(port2.Name))
 						}
 						return nil
 					},
@@ -291,7 +292,7 @@ func TestAccDeviceFramework_portOverrideNoClobberOnApply(t *testing.T) {
 		t.Fatalf("reading the device to seed it: %v", err)
 	}
 	if _, err := client.UpdateDevicePortOverrides(ctx, site, seed, []unifi.DevicePortOverrides{
-		{PortIDX: ptrInt64(portIDX), Name: "seed", PoeMode: "auto"},
+		{PortIDX: ptrInt64(portIDX), Name: new("seed"), PoeMode: new("auto")},
 	}, "name", "poe_mode"); err != nil {
 		t.Fatalf("seeding the port: %v", err)
 	}
@@ -357,7 +358,7 @@ func TestAccDeviceFramework_portOverrideDriftSeenOnRefresh(t *testing.T) {
 						t.Fatalf("reading the device before out-of-band mutation: %v", err)
 					}
 					if _, err := client.UpdateDevicePortOverrides(ctx, site, d, []unifi.DevicePortOverrides{
-						{PortIDX: ptrInt64(portIDX), PoeMode: "off", FullDuplex: true, Speed: ptrInt64(1000)},
+						{PortIDX: ptrInt64(portIDX), PoeMode: new("off"), FullDuplex: new(true), Speed: ptrInt64(1000)},
 					}, "poe_mode", "full_duplex", "speed"); err != nil {
 						t.Fatalf("mutating the port out of band: %v", err)
 					}
@@ -947,24 +948,24 @@ func Test_deviceResource_UpgradeState_dropsAssistedRoaming(t *testing.T) {
 // otherwise record the device as unadopted immediately after the apply
 // that adopted it -- and the next plan would proceed to adopt it again.
 func Test_deviceRestoreCreateValues_preservesSuccessfulAdoption(t *testing.T) {
-	created := &unifi.Device{Adopted: false, Name: ""}
+	created := &unifi.Device{Adopted: new(false), Name: new("")}
 	deviceRestoreCreateValues(created, "planned-name")
 
-	if !created.Adopted {
+	if !util.OrZero(created.Adopted) {
 		t.Error("Adopted = false, want true after a successful create")
 	}
-	if created.Name != "planned-name" {
-		t.Errorf("Name = %q, want the name that was just written", created.Name)
+	if util.OrZero(created.Name) != "planned-name" {
+		t.Errorf("Name = %q, want the name that was just written", util.OrZero(created.Name))
 	}
 }
 
 // A controller-chosen name is kept when the request did not carry one.
 func Test_deviceRestoreCreateValues_keepsControllerNameWhenUnset(t *testing.T) {
-	created := &unifi.Device{Name: "from-controller"}
+	created := &unifi.Device{Name: new("from-controller")}
 	deviceRestoreCreateValues(created, "")
 
-	if created.Name != "from-controller" {
-		t.Errorf("Name = %q, want the controller's own", created.Name)
+	if util.OrZero(created.Name) != "from-controller" {
+		t.Errorf("Name = %q, want the controller's own", util.OrZero(created.Name))
 	}
 }
 
@@ -1178,50 +1179,50 @@ func Test_deviceReconcilePortOverrides_reconcilesEveryDeclaredMember(t *testing.
 	// reconcile skipped.
 	api := []unifi.DevicePortOverrides{{
 		PortIDX:                      p(1),
-		Name:                         "api",
-		PortProfileID:                "api",
-		OpMode:                       "aggregate",
-		PoeMode:                      "api",
+		Name:                         new("api"),
+		PortProfileID:                new("api"),
+		OpMode:                       new("aggregate"),
+		PoeMode:                      new("api"),
 		AggregateMembers:             []int64{2},
-		Autoneg:                      false,
-		Dot1XCtrl:                    "api",
+		Autoneg:                      new(false),
+		Dot1XCtrl:                    new("api"),
 		Dot1XIDleTimeout:             p(60),
 		EgressRateLimitKbps:          p(2),
-		EgressRateLimitKbpsEnabled:   false,
+		EgressRateLimitKbpsEnabled:   new(false),
 		ExcludedNetworkIDs:           []string{"api-net"},
-		FecMode:                      "api",
-		FlowControlEnabled:           false,
-		Forward:                      "api",
-		FullDuplex:                   false,
-		Isolation:                    false,
-		LldpmedEnabled:               false,
-		LldpmedNotifyEnabled:         false,
+		FecMode:                      new("api"),
+		FlowControlEnabled:           new(false),
+		Forward:                      new("api"),
+		FullDuplex:                   new(false),
+		Isolation:                    new(false),
+		LldpmedEnabled:               new(false),
+		LldpmedNotifyEnabled:         new(false),
 		MirrorPortIDX:                p(2),
 		MulticastRouterNetworkIDs:    []string{"api-mnet"},
-		NATiveNetworkID:              "api",
-		PortKeepaliveEnabled:         false,
-		PortSecurityEnabled:          false,
+		NATiveNetworkID:              new("api"),
+		PortKeepaliveEnabled:         new(false),
+		PortSecurityEnabled:          new(false),
 		PortSecurityMACAddress:       []string{"bb:bb:bb:bb:bb:bb"},
 		PriorityQueue1Level:          p(2),
 		PriorityQueue2Level:          p(2),
 		PriorityQueue3Level:          p(2),
 		PriorityQueue4Level:          p(2),
-		SettingPreference:            "api",
+		SettingPreference:            new("api"),
 		Speed:                        p(2),
-		StormctrlBroadcastastEnabled: false,
+		StormctrlBroadcastastEnabled: new(false),
 		StormctrlBroadcastastLevel:   p(2),
 		StormctrlBroadcastastRate:    p(2),
-		StormctrlMcastEnabled:        false,
+		StormctrlMcastEnabled:        new(false),
 		StormctrlMcastLevel:          p(2),
 		StormctrlMcastRate:           p(2),
-		StormctrlType:                "api",
-		StormctrlUcastEnabled:        false,
+		StormctrlType:                new("api"),
+		StormctrlUcastEnabled:        new(false),
 		StormctrlUcastLevel:          p(2),
 		StormctrlUcastRate:           p(2),
-		StpPortMode:                  false,
+		StpPortMode:                  new(false),
 		TaggedNetworkIDs:             []string{"api-tag"},
-		TaggedVLANMgmt:               "api",
-		VoiceNetworkID:               "api",
+		TaggedVLANMgmt:               new("api"),
+		VoiceNetworkID:               new("api"),
 	}}
 
 	got, diags := deviceReconcilePortOverrides(ctx, priorSet, api)
@@ -1292,7 +1293,7 @@ func Test_deviceReconcilePortOverrides_opModeReadBackUnconditionally(t *testing.
 		idx := int64(1)
 		got, diags := deviceReconcilePortOverrides(ctx, priorSet, []unifi.DevicePortOverrides{{
 			PortIDX: &idx,
-			OpMode:  apiOpMode,
+			OpMode:  new(apiOpMode),
 		}})
 		if diags.HasError() {
 			t.Fatalf("reconcile: %v", diags)
@@ -2076,8 +2077,8 @@ func TestAccDeviceFramework_radioTableMergePreservesUndeclared(t *testing.T) {
 	}
 	var radioName string
 	for _, r := range device.RadioTable {
-		if r.Name != "" {
-			radioName = r.Name
+		if util.OrZero(r.Name) != "" {
+			radioName = util.OrZero(r.Name)
 			break
 		}
 	}
@@ -2096,7 +2097,7 @@ func TestAccDeviceFramework_radioTableMergePreservesUndeclared(t *testing.T) {
 				t.Fatalf("reading the AP while waiting for %s: %v", what, err)
 			}
 			for _, r := range d.RadioTable {
-				if r.Name == radioName && want(r) {
+				if util.OrZero(r.Name) == radioName && want(r) {
 					return r
 				}
 			}
@@ -2109,7 +2110,7 @@ func TestAccDeviceFramework_radioTableMergePreservesUndeclared(t *testing.T) {
 
 	// Seed maxsta -- a member the config below never names -- and wait for it.
 	if _, err := client.UpdateDeviceRadioTable(ctx, site, device,
-		[]unifi.DeviceRadioTable{{Name: radioName, Maxsta: ptrInt64(seededMaxsta)}}, "maxsta"); err != nil {
+		[]unifi.DeviceRadioTable{{Name: new(radioName), Maxsta: ptrInt64(seededMaxsta)}}, "maxsta"); err != nil {
 		t.Fatalf("seeding maxsta on %q: %v", radioName, err)
 	}
 	settled(func(r unifi.DeviceRadioTable) bool { return r.Maxsta != nil && *r.Maxsta == seededMaxsta },
@@ -2126,7 +2127,9 @@ func TestAccDeviceFramework_radioTableMergePreservesUndeclared(t *testing.T) {
 					resource.TestCheckResourceAttr("unifi_device.test", "radio_table.#", "1"),
 					func(*terraform.State) error {
 						after := settled(
-							func(r unifi.DeviceRadioTable) bool { return r.MinRssiEnabled && r.MinRssi != nil && *r.MinRssi == -78 },
+							func(r unifi.DeviceRadioTable) bool {
+								return util.OrZero(r.MinRssiEnabled) && r.MinRssi != nil && *r.MinRssi == -78
+							},
 							"min_rssi=-78",
 						)
 						if after.Maxsta == nil || *after.Maxsta != seededMaxsta {

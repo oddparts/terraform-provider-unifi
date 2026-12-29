@@ -63,7 +63,7 @@ func settingDohGenFields() []resourcekit.Field[settingDohModel, settings.Doh] {
 			resourcekit.StringField[settingDohModel, settings.Doh]{
 				Wire:  "state",
 				Model: func(m *settingDohModel) *types.String { return &m.State },
-				SDK:   func(s *settings.Doh) *string { return &s.State },
+				SDK:   func(s *settings.Doh) **string { return &s.State },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.DohPatch) *ui.Opt[string] { return &p.State }),
 	}

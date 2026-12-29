@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -71,8 +72,8 @@ func etherLightingNetworkOverrideEncode(
 	var model etherLightingNetworkOverridesModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingEtherLightingNetworkOverrides{
-		Key:         model.Key.ValueString(),
-		RawColorHex: model.RawColorHex.ValueString(),
+		Key:         new(model.Key.ValueString()),
+		RawColorHex: new(model.RawColorHex.ValueString()),
 	}, diags
 }
 
@@ -80,8 +81,8 @@ func etherLightingNetworkOverrideDecode(
 	ctx context.Context, element settings.SettingEtherLightingNetworkOverrides,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, etherLightingNetworkOverridesAttrTypes, etherLightingNetworkOverridesModel{
-		Key:         types.StringValue(element.Key),
-		RawColorHex: types.StringValue(element.RawColorHex),
+		Key:         types.StringValue(util.OrZero(element.Key)),
+		RawColorHex: types.StringValue(util.OrZero(element.RawColorHex)),
 	})
 }
 
@@ -91,8 +92,8 @@ func etherLightingSpeedOverrideEncode(
 	var model etherLightingSpeedOverridesModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingEtherLightingSpeedOverrides{
-		Key:         model.Key.ValueString(),
-		RawColorHex: model.RawColorHex.ValueString(),
+		Key:         new(model.Key.ValueString()),
+		RawColorHex: new(model.RawColorHex.ValueString()),
 	}, diags
 }
 
@@ -100,8 +101,8 @@ func etherLightingSpeedOverrideDecode(
 	ctx context.Context, element settings.SettingEtherLightingSpeedOverrides,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, etherLightingSpeedOverridesAttrTypes, etherLightingSpeedOverridesModel{
-		Key:         types.StringValue(element.Key),
-		RawColorHex: types.StringValue(element.RawColorHex),
+		Key:         types.StringValue(util.OrZero(element.Key)),
+		RawColorHex: types.StringValue(util.OrZero(element.RawColorHex)),
 	})
 }
 

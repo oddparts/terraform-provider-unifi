@@ -82,19 +82,19 @@ func settingIgmpSnoopingGenFields() []resourcekit.Field[settingIgmpSnoopingModel
 			resourcekit.BoolField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "auto_unknown_traffic_handling",
 				Model: func(m *settingIgmpSnoopingModel) *types.Bool { return &m.AutoUnknownTrafficHandling },
-				SDK:   func(s *settings.IgmpSnooping) *bool { return &s.AutoUnknownTrafficHandling },
+				SDK:   func(s *settings.IgmpSnooping) **bool { return &s.AutoUnknownTrafficHandling },
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[bool] { return &p.AutoUnknownTrafficHandling }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "enabled",
 				Model: func(m *settingIgmpSnoopingModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.IgmpSnooping) *bool { return &s.Enabled },
+				SDK:   func(s *settings.IgmpSnooping) **bool { return &s.Enabled },
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "failover_querier",
 				Model: func(m *settingIgmpSnoopingModel) *types.String { return &m.FailoverQuerier },
-				SDK:   func(s *settings.IgmpSnooping) *string { return &s.FailoverQuerier },
+				SDK:   func(s *settings.IgmpSnooping) **string { return &s.FailoverQuerier },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[string] { return &p.FailoverQuerier }),
 		resourcekit.PatchedSlice(
@@ -108,7 +108,7 @@ func settingIgmpSnoopingGenFields() []resourcekit.Field[settingIgmpSnoopingModel
 			resourcekit.BoolField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "flood_known_protocols",
 				Model: func(m *settingIgmpSnoopingModel) *types.Bool { return &m.FloodKnownProtocols },
-				SDK:   func(s *settings.IgmpSnooping) *bool { return &s.FloodKnownProtocols },
+				SDK:   func(s *settings.IgmpSnooping) **bool { return &s.FloodKnownProtocols },
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[bool] { return &p.FloodKnownProtocols }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringListField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
@@ -121,7 +121,7 @@ func settingIgmpSnoopingGenFields() []resourcekit.Field[settingIgmpSnoopingModel
 			resourcekit.BoolField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "forward_unknown_mcast_router_ports",
 				Model: func(m *settingIgmpSnoopingModel) *types.Bool { return &m.ForwardUnknownMcastRouterPorts },
-				SDK:   func(s *settings.IgmpSnooping) *bool { return &s.ForwardUnknownMcastRouterPorts },
+				SDK:   func(s *settings.IgmpSnooping) **bool { return &s.ForwardUnknownMcastRouterPorts },
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[bool] { return &p.ForwardUnknownMcastRouterPorts }),
 		resourcekit.PatchedSlice(
 			resourcekit.StringListField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
@@ -134,21 +134,21 @@ func settingIgmpSnoopingGenFields() []resourcekit.Field[settingIgmpSnoopingModel
 			resourcekit.StringField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "primary_querier",
 				Model: func(m *settingIgmpSnoopingModel) *types.String { return &m.PrimaryQuerier },
-				SDK:   func(s *settings.IgmpSnooping) *string { return &s.PrimaryQuerier },
+				SDK:   func(s *settings.IgmpSnooping) **string { return &s.PrimaryQuerier },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[string] { return &p.PrimaryQuerier }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "querier_mode",
 				Model: func(m *settingIgmpSnoopingModel) *types.String { return &m.QuerierMode },
-				SDK:   func(s *settings.IgmpSnooping) *string { return &s.QuerierMode },
+				SDK:   func(s *settings.IgmpSnooping) **string { return &s.QuerierMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[string] { return &p.QuerierMode }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "querier_subscription_mode",
 				Model: func(m *settingIgmpSnoopingModel) *types.String { return &m.QuerierSubscriptionMode },
-				SDK:   func(s *settings.IgmpSnooping) *string { return &s.QuerierSubscriptionMode },
+				SDK:   func(s *settings.IgmpSnooping) **string { return &s.QuerierSubscriptionMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[string] { return &p.QuerierSubscriptionMode }),
 		resourcekit.PatchedSlice(
@@ -162,7 +162,7 @@ func settingIgmpSnoopingGenFields() []resourcekit.Field[settingIgmpSnoopingModel
 			resourcekit.StringField[settingIgmpSnoopingModel, settings.IgmpSnooping]{
 				Wire:  "subscription_mode",
 				Model: func(m *settingIgmpSnoopingModel) *types.String { return &m.SubscriptionMode },
-				SDK:   func(s *settings.IgmpSnooping) *string { return &s.SubscriptionMode },
+				SDK:   func(s *settings.IgmpSnooping) **string { return &s.SubscriptionMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.IgmpSnoopingPatch) *ui.Opt[string] { return &p.SubscriptionMode }),
 		resourcekit.PatchedSlice(

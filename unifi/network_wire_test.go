@@ -457,6 +457,15 @@ func TestNetworkForcedMulticastDNSIsQuiet(t *testing.T) {
 	r.requireAttr(t, "multicast_dns", true)
 }
 
+// A network that says nothing about internet access has it.
+func TestNetworkUnreportedInternetAccessIsOn(t *testing.T) {
+	network := networkFixture(networkWith(map[string]any{"internet_access": true}))
+	col, _, r := network.apply(t)
+	delete(col.docs[0], "internet_access_enabled")
+	r.requireNoChanges(t, network.config)
+	r.requireAttr(t, "internet_access", true)
+}
+
 func TestNetworkDroppedValueIsSeen(t *testing.T) {
 	network := networkFixture(networkWith(map[string]any{
 		"igmp_snooping": true, "domain_name": "lab.example",

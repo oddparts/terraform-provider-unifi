@@ -2,9 +2,8 @@
   "format_version": 1,
   "source": {
     "repository": "oddparts.dev/go-unifi",
-    "version": "v1.118.2-0.20261228195902-f42d296c5a6e",
-    "commit": "f42d296c5a6e6e3b2b37af4f5e38876d536d4455",
-    "specification_sha256": "eaa52b6aabd096e9f76c3243197129c2befaefe909e1d80113a3fc7151a36ef0"
+    "version": "directory replace",
+    "specification_sha256": "3495c04f070fbd11b0389169ecb9c51430094d101dafe573b3c5f43e33c0d704"
   },
   "resource": {
     "name": "unifi_setting",
@@ -34,6 +33,7 @@
         "name": "arp_cache_timeout",
         "type": "string",
         "go_name": "ArpCacheTimeout",
+        "pointer": true,
         "constraint": {
           "values": [
             "normal",
@@ -70,12 +70,14 @@
       {
         "name": "broadcast_ping",
         "type": "bool",
-        "go_name": "BroadcastPing"
+        "go_name": "BroadcastPing",
+        "pointer": true
       },
       {
         "name": "dhcp_relay_agents_packets",
         "type": "string",
         "go_name": "DHCPRelayAgentsPackets",
+        "pointer": true,
         "constraint": {
           "pattern": "append|discard|forward|replace|^$"
         }
@@ -119,12 +121,14 @@
       {
         "name": "dhcpd_hostfile_update",
         "type": "bool",
-        "go_name": "DHCPDHostfileUpdate"
+        "go_name": "DHCPDHostfileUpdate",
+        "pointer": true
       },
       {
         "name": "dhcpd_use_dnsmasq",
         "type": "bool",
-        "go_name": "DHCPDUseDNSmasq"
+        "go_name": "DHCPDUseDNSmasq",
+        "pointer": true
       },
       {
         "name": "dns_verification",
@@ -133,22 +137,26 @@
           {
             "name": "domain",
             "type": "string",
-            "go_name": "Domain"
+            "go_name": "Domain",
+            "pointer": true
           },
           {
             "name": "primary_dns_server",
             "type": "string",
-            "go_name": "PrimaryDNSServer"
+            "go_name": "PrimaryDNSServer",
+            "pointer": true
           },
           {
             "name": "secondary_dns_server",
             "type": "string",
-            "go_name": "SecondaryDNSServer"
+            "go_name": "SecondaryDNSServer",
+            "pointer": true
           },
           {
             "name": "setting_preference",
             "type": "string",
             "go_name": "SettingPreference",
+            "pointer": true,
             "constraint": {
               "values": [
                 "auto",
@@ -164,12 +172,14 @@
       {
         "name": "dnsmasq_all_servers",
         "type": "bool",
-        "go_name": "DNSmasqAllServers"
+        "go_name": "DNSmasqAllServers",
+        "pointer": true
       },
       {
         "name": "echo_server",
         "type": "string",
         "go_name": "EchoServer",
+        "pointer": true,
         "constraint": {
           "pattern": "[^\\\"\\' ]{1,255}"
         }
@@ -177,22 +187,26 @@
       {
         "name": "ftp_module",
         "type": "bool",
-        "go_name": "FtpModule"
+        "go_name": "FtpModule",
+        "pointer": true
       },
       {
         "name": "gre_module",
         "type": "bool",
-        "go_name": "GreModule"
+        "go_name": "GreModule",
+        "pointer": true
       },
       {
         "name": "h323_module",
         "type": "bool",
-        "go_name": "H323Module"
+        "go_name": "H323Module",
+        "pointer": true
       },
       {
         "name": "icmp_timeout",
         "type": "int64",
-        "go_name": "ICMPTimeout"
+        "go_name": "ICMPTimeout",
+        "pointer": true
       },
       {
         "name": "key",
@@ -203,12 +217,14 @@
       {
         "name": "lldp_enable_all",
         "type": "bool",
-        "go_name": "LldpEnableAll"
+        "go_name": "LldpEnableAll",
+        "pointer": true
       },
       {
         "name": "mss_clamp",
         "type": "string",
         "go_name": "MssClamp",
+        "pointer": true,
         "constraint": {
           "values": [
             "auto",
@@ -233,42 +249,50 @@
       {
         "name": "offload_accounting",
         "type": "bool",
-        "go_name": "OffloadAccounting"
+        "go_name": "OffloadAccounting",
+        "pointer": true
       },
       {
         "name": "offload_l2_blocking",
         "type": "bool",
-        "go_name": "OffloadL2Blocking"
+        "go_name": "OffloadL2Blocking",
+        "pointer": true
       },
       {
         "name": "offload_sch",
         "type": "bool",
-        "go_name": "OffloadSch"
+        "go_name": "OffloadSch",
+        "pointer": true
       },
       {
         "name": "other_timeout",
         "type": "int64",
-        "go_name": "OtherTimeout"
+        "go_name": "OtherTimeout",
+        "pointer": true
       },
       {
         "name": "pptp_module",
         "type": "bool",
-        "go_name": "PptpModule"
+        "go_name": "PptpModule",
+        "pointer": true
       },
       {
         "name": "receive_redirects",
         "type": "bool",
-        "go_name": "ReceiveRedirects"
+        "go_name": "ReceiveRedirects",
+        "pointer": true
       },
       {
         "name": "send_redirects",
         "type": "bool",
-        "go_name": "SendRedirects"
+        "go_name": "SendRedirects",
+        "pointer": true
       },
       {
         "name": "sip_module",
         "type": "bool",
-        "go_name": "SipModule"
+        "go_name": "SipModule",
+        "pointer": true
       },
       {
         "name": "site_id",
@@ -279,57 +303,68 @@
       {
         "name": "syn_cookies",
         "type": "bool",
-        "go_name": "SynCookies"
+        "go_name": "SynCookies",
+        "pointer": true
       },
       {
         "name": "tcp_close_timeout",
         "type": "int64",
-        "go_name": "TCPCloseTimeout"
+        "go_name": "TCPCloseTimeout",
+        "pointer": true
       },
       {
         "name": "tcp_close_wait_timeout",
         "type": "int64",
-        "go_name": "TCPCloseWaitTimeout"
+        "go_name": "TCPCloseWaitTimeout",
+        "pointer": true
       },
       {
         "name": "tcp_established_timeout",
         "type": "int64",
-        "go_name": "TCPEstablishedTimeout"
+        "go_name": "TCPEstablishedTimeout",
+        "pointer": true
       },
       {
         "name": "tcp_fin_wait_timeout",
         "type": "int64",
-        "go_name": "TCPFinWaitTimeout"
+        "go_name": "TCPFinWaitTimeout",
+        "pointer": true
       },
       {
         "name": "tcp_last_ack_timeout",
         "type": "int64",
-        "go_name": "TCPLastAckTimeout"
+        "go_name": "TCPLastAckTimeout",
+        "pointer": true
       },
       {
         "name": "tcp_syn_recv_timeout",
         "type": "int64",
-        "go_name": "TCPSynRecvTimeout"
+        "go_name": "TCPSynRecvTimeout",
+        "pointer": true
       },
       {
         "name": "tcp_syn_sent_timeout",
         "type": "int64",
-        "go_name": "TCPSynSentTimeout"
+        "go_name": "TCPSynSentTimeout",
+        "pointer": true
       },
       {
         "name": "tcp_time_wait_timeout",
         "type": "int64",
-        "go_name": "TCPTimeWaitTimeout"
+        "go_name": "TCPTimeWaitTimeout",
+        "pointer": true
       },
       {
         "name": "tftp_module",
         "type": "bool",
-        "go_name": "TFTPModule"
+        "go_name": "TFTPModule",
+        "pointer": true
       },
       {
         "name": "timeout_setting_preference",
         "type": "string",
         "go_name": "TimeoutSettingPreference",
+        "pointer": true,
         "constraint": {
           "values": [
             "auto",
@@ -342,37 +377,44 @@
       {
         "name": "udp_other_timeout",
         "type": "int64",
-        "go_name": "UDPOtherTimeout"
+        "go_name": "UDPOtherTimeout",
+        "pointer": true
       },
       {
         "name": "udp_stream_timeout",
         "type": "int64",
-        "go_name": "UDPStreamTimeout"
+        "go_name": "UDPStreamTimeout",
+        "pointer": true
       },
       {
         "name": "unbind_wan_monitors",
         "type": "bool",
-        "go_name": "UnbindWANMonitors"
+        "go_name": "UnbindWANMonitors",
+        "pointer": true
       },
       {
         "name": "upnp_enabled",
         "type": "bool",
-        "go_name": "UPnPEnabled"
+        "go_name": "UPnPEnabled",
+        "pointer": true
       },
       {
         "name": "upnp_nat_pmp_enabled",
         "type": "bool",
-        "go_name": "UPnPNATPmpEnabled"
+        "go_name": "UPnPNATPmpEnabled",
+        "pointer": true
       },
       {
         "name": "upnp_secure_mode",
         "type": "bool",
-        "go_name": "UPnPSecureMode"
+        "go_name": "UPnPSecureMode",
+        "pointer": true
       },
       {
         "name": "upnp_wan_interface",
         "type": "string",
         "go_name": "UPnPWANInterface",
+        "pointer": true,
         "constraint": {
           "pattern": "WAN[2-9]?"
         }
@@ -440,17 +482,20 @@
         {
           "name": "debug",
           "type": "bool",
-          "go_name": "Debug"
+          "go_name": "Debug",
+          "pointer": true
         },
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "ip",
           "type": "string",
-          "go_name": "IP"
+          "go_name": "IP",
+          "pointer": true
         },
         {
           "name": "key",
@@ -461,17 +506,20 @@
         {
           "name": "log_all_contents",
           "type": "bool",
-          "go_name": "LogAllContents"
+          "go_name": "LogAllContents",
+          "pointer": true
         },
         {
           "name": "netconsole_enabled",
           "type": "bool",
-          "go_name": "NetconsoleEnabled"
+          "go_name": "NetconsoleEnabled",
+          "pointer": true
         },
         {
           "name": "netconsole_host",
           "type": "string",
-          "go_name": "NetconsoleHost"
+          "go_name": "NetconsoleHost",
+          "pointer": true
         },
         {
           "name": "netconsole_port",
@@ -506,12 +554,14 @@
         {
           "name": "this_controller",
           "type": "bool",
-          "go_name": "ThisController"
+          "go_name": "ThisController",
+          "pointer": true
         },
         {
           "name": "this_controller_encrypted_only",
           "type": "bool",
-          "go_name": "ThisControllerEncryptedOnly"
+          "go_name": "ThisControllerEncryptedOnly",
+          "pointer": true
         }
       ]
     },
@@ -530,6 +580,7 @@
           "name": "advanced_filtering_preference",
           "type": "string",
           "go_name": "AdvancedFilteringPreference",
+          "pointer": true,
           "constraint": {
             "pattern": "|manual|disabled"
           }
@@ -561,7 +612,8 @@
         {
           "name": "content_filtering_blocking_page_enabled",
           "type": "bool",
-          "go_name": "ContentFilteringBlockingPageEnabled"
+          "go_name": "ContentFilteringBlockingPageEnabled",
+          "pointer": true
         },
         {
           "name": "enabled_categories",
@@ -648,17 +700,20 @@
             {
               "name": "ip_address",
               "type": "string",
-              "go_name": "IPAddress"
+              "go_name": "IPAddress",
+              "pointer": true
             },
             {
               "name": "network_id",
               "type": "string",
-              "go_name": "NetworkID"
+              "go_name": "NetworkID",
+              "pointer": true
             },
             {
               "name": "version",
               "type": "string",
               "go_name": "Version",
+              "pointer": true,
               "constraint": {
                 "values": [
                   "v4",
@@ -673,12 +728,14 @@
         {
           "name": "honeypot_enabled",
           "type": "bool",
-          "go_name": "HoneypotEnabled"
+          "go_name": "HoneypotEnabled",
+          "pointer": true
         },
         {
           "name": "ips_mode",
           "type": "string",
           "go_name": "IPsMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "ids",
@@ -698,12 +755,14 @@
         {
           "name": "memory_optimized",
           "type": "bool",
-          "go_name": "MemoryOptimized"
+          "go_name": "MemoryOptimized",
+          "pointer": true
         },
         {
           "name": "restrict_torrents",
           "type": "bool",
-          "go_name": "RestrictTorrents"
+          "go_name": "RestrictTorrents",
+          "pointer": true
         },
         {
           "name": "site_id",
@@ -763,7 +822,8 @@
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "idle_timeout",
@@ -792,12 +852,14 @@
         {
           "name": "sync",
           "type": "bool",
-          "go_name": "Sync"
+          "go_name": "Sync",
+          "pointer": true
         },
         {
           "name": "touch_event",
           "type": "bool",
-          "go_name": "TouchEvent"
+          "go_name": "TouchEvent",
+          "pointer": true
         }
       ]
     },
@@ -815,7 +877,8 @@
         {
           "name": "accounting_enabled",
           "type": "bool",
-          "go_name": "AccountingEnabled"
+          "go_name": "AccountingEnabled",
+          "pointer": true
         },
         {
           "name": "acct_port",
@@ -868,12 +931,14 @@
         {
           "name": "configure_whole_network",
           "type": "bool",
-          "go_name": "ConfigureWholeNetwork"
+          "go_name": "ConfigureWholeNetwork",
+          "pointer": true
         },
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "interim_update_interval",
@@ -902,13 +967,15 @@
         {
           "name": "tunneled_reply",
           "type": "bool",
-          "go_name": "TunneledReply"
+          "go_name": "TunneledReply",
+          "pointer": true
         },
         {
           "name": "x_secret",
           "type": "string",
           "secret_candidate": true,
           "go_name": "Secret",
+          "pointer": true,
           "constraint": {
             "pattern": "^[^\\\\\"' ]{1,48}$"
           }
@@ -957,17 +1024,20 @@
             {
               "name": "enabled",
               "type": "bool",
-              "go_name": "Enabled"
+              "go_name": "Enabled",
+              "pointer": true
             },
             {
               "name": "sdns_stamp",
               "type": "string",
-              "go_name": "SdnsStamp"
+              "go_name": "SdnsStamp",
+              "pointer": true
             },
             {
               "name": "server_name",
               "type": "string",
-              "go_name": "ServerName"
+              "go_name": "ServerName",
+              "pointer": true
             }
           ],
           "go_name": "CustomServers"
@@ -993,6 +1063,7 @@
           "name": "state",
           "type": "string",
           "go_name": "State",
+          "pointer": true,
           "constraint": {
             "values": [
               "off",
@@ -1043,12 +1114,14 @@
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "fingerprintingEnabled",
           "type": "bool",
-          "go_name": "FingerprintingEnabled"
+          "go_name": "FingerprintingEnabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -1078,12 +1151,14 @@
         {
           "name": "advanced_feature_enabled",
           "type": "bool",
-          "go_name": "AdvancedFeatureEnabled"
+          "go_name": "AdvancedFeatureEnabled",
+          "pointer": true
         },
         {
           "name": "alert_enabled",
           "type": "bool",
-          "go_name": "AlertEnabled"
+          "go_name": "AlertEnabled",
+          "pointer": true
         },
         {
           "name": "attr_hidden",
@@ -1112,7 +1187,8 @@
         {
           "name": "auto_upgrade",
           "type": "bool",
-          "go_name": "AutoUpgrade"
+          "go_name": "AutoUpgrade",
+          "pointer": true
         },
         {
           "name": "auto_upgrade_hour",
@@ -1128,17 +1204,20 @@
         {
           "name": "boot_sound",
           "type": "bool",
-          "go_name": "BootSound"
+          "go_name": "BootSound",
+          "pointer": true
         },
         {
           "name": "debug_tools_enabled",
           "type": "bool",
-          "go_name": "DebugToolsEnabled"
+          "go_name": "DebugToolsEnabled",
+          "pointer": true
         },
         {
           "name": "direct_connect_enabled",
           "type": "bool",
-          "go_name": "DirectConnectEnabled"
+          "go_name": "DirectConnectEnabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -1149,12 +1228,14 @@
         {
           "name": "led_enabled",
           "type": "bool",
-          "go_name": "LedEnabled"
+          "go_name": "LedEnabled",
+          "pointer": true
         },
         {
           "name": "outdoor_mode_enabled",
           "type": "bool",
-          "go_name": "OutdoorModeEnabled"
+          "go_name": "OutdoorModeEnabled",
+          "pointer": true
         },
         {
           "name": "site_id",
@@ -1165,12 +1246,14 @@
         {
           "name": "unifi_idp_enabled",
           "type": "bool",
-          "go_name": "UniFiIdentityProviderEnabled"
+          "go_name": "UniFiIdentityProviderEnabled",
+          "pointer": true
         },
         {
           "name": "wifiman_enabled",
           "type": "bool",
-          "go_name": "WifimanEnabled"
+          "go_name": "WifimanEnabled",
+          "pointer": true
         },
         {
           "name": "x_mgmt_key",
@@ -1178,6 +1261,7 @@
           "secret_candidate": true,
           "sensitive": true,
           "go_name": "MgmtKey",
+          "pointer": true,
           "constraint": {
             "pattern": "[0-9a-f]{32}"
           }
@@ -1186,19 +1270,22 @@
           "name": "x_ssh_auth_password_enabled",
           "type": "bool",
           "secret_candidate": true,
-          "go_name": "SSHAuthPasswordEnabled"
+          "go_name": "SSHAuthPasswordEnabled",
+          "pointer": true
         },
         {
           "name": "x_ssh_bind_wildcard",
           "type": "bool",
           "secret_candidate": true,
-          "go_name": "SSHBindWildcard"
+          "go_name": "SSHBindWildcard",
+          "pointer": true
         },
         {
           "name": "x_ssh_enabled",
           "type": "bool",
           "secret_candidate": true,
-          "go_name": "SSHEnabled"
+          "go_name": "SSHEnabled",
+          "pointer": true
         },
         {
           "name": "x_ssh_keys",
@@ -1207,32 +1294,38 @@
             {
               "name": "comment",
               "type": "string",
-              "go_name": "Comment"
+              "go_name": "Comment",
+              "pointer": true
             },
             {
               "name": "date",
               "type": "string",
-              "go_name": "Date"
+              "go_name": "Date",
+              "pointer": true
             },
             {
               "name": "fingerprint",
               "type": "string",
-              "go_name": "Fingerprint"
+              "go_name": "Fingerprint",
+              "pointer": true
             },
             {
               "name": "key",
               "type": "string",
-              "go_name": "Key"
+              "go_name": "Key",
+              "pointer": true
             },
             {
               "name": "name",
               "type": "string",
-              "go_name": "Name"
+              "go_name": "Name",
+              "pointer": true
             },
             {
               "name": "type",
               "type": "string",
-              "go_name": "KeyType"
+              "go_name": "KeyType",
+              "pointer": true
             }
           ],
           "secret_candidate": true,
@@ -1243,7 +1336,8 @@
           "type": "string",
           "secret_candidate": true,
           "sensitive": true,
-          "go_name": "SSHMd5Passwd"
+          "go_name": "SSHMd5Passwd",
+          "pointer": true
         },
         {
           "name": "x_ssh_password",
@@ -1251,6 +1345,7 @@
           "secret_candidate": true,
           "sensitive": true,
           "go_name": "SSHPassword",
+          "pointer": true,
           "constraint": {
             "pattern": ".{1,128}",
             "min_length": 1,
@@ -1263,13 +1358,15 @@
           "type": "string",
           "secret_candidate": true,
           "sensitive": true,
-          "go_name": "SSHSha512Passwd"
+          "go_name": "SSHSha512Passwd",
+          "pointer": true
         },
         {
           "name": "x_ssh_username",
           "type": "string",
           "secret_candidate": true,
           "go_name": "SSHUsername",
+          "pointer": true,
           "constraint": {
             "pattern": "^[_A-Za-z0-9][-_.A-Za-z0-9]{0,29}$"
           }
@@ -1320,27 +1417,32 @@
         {
           "name": "ntp_server_1",
           "type": "string",
-          "go_name": "NtpServer1"
+          "go_name": "NtpServer1",
+          "pointer": true
         },
         {
           "name": "ntp_server_2",
           "type": "string",
-          "go_name": "NtpServer2"
+          "go_name": "NtpServer2",
+          "pointer": true
         },
         {
           "name": "ntp_server_3",
           "type": "string",
-          "go_name": "NtpServer3"
+          "go_name": "NtpServer3",
+          "pointer": true
         },
         {
           "name": "ntp_server_4",
           "type": "string",
-          "go_name": "NtpServer4"
+          "go_name": "NtpServer4",
+          "pointer": true
         },
         {
           "name": "setting_preference",
           "type": "string",
           "go_name": "SettingPreference",
+          "pointer": true,
           "constraint": {
             "values": [
               "auto",
@@ -1450,12 +1552,14 @@
         {
           "name": "cron_expr",
           "type": "string",
-          "go_name": "CronExpr"
+          "go_name": "CronExpr",
+          "pointer": true
         },
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -1473,6 +1577,7 @@
           "name": "speed_test_mode",
           "type": "string",
           "go_name": "SpeedTestMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "ALL",
@@ -1529,17 +1634,20 @@
         {
           "name": "auto_unknown_traffic_handling",
           "type": "bool",
-          "go_name": "AutoUnknownTrafficHandling"
+          "go_name": "AutoUnknownTrafficHandling",
+          "pointer": true
         },
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "failover_querier",
           "type": "string",
-          "go_name": "FailoverQuerier"
+          "go_name": "FailoverQuerier",
+          "pointer": true
         },
         {
           "name": "fastleave_for_network_ids",
@@ -1549,7 +1657,8 @@
         {
           "name": "flood_known_protocols",
           "type": "bool",
-          "go_name": "FloodKnownProtocols"
+          "go_name": "FloodKnownProtocols",
+          "pointer": true
         },
         {
           "name": "flood_unknown_multicast_for_network_ids",
@@ -1559,7 +1668,8 @@
         {
           "name": "forward_unknown_mcast_router_ports",
           "type": "bool",
-          "go_name": "ForwardUnknownMcastRouterPorts"
+          "go_name": "ForwardUnknownMcastRouterPorts",
+          "pointer": true
         },
         {
           "name": "key",
@@ -1575,7 +1685,8 @@
         {
           "name": "primary_querier",
           "type": "string",
-          "go_name": "PrimaryQuerier"
+          "go_name": "PrimaryQuerier",
+          "pointer": true
         },
         {
           "name": "querier_addresses",
@@ -1584,17 +1695,20 @@
             {
               "name": "mac",
               "type": "string",
-              "go_name": "MAC"
+              "go_name": "MAC",
+              "pointer": true
             },
             {
               "name": "network_id",
               "type": "string",
-              "go_name": "NetworkID"
+              "go_name": "NetworkID",
+              "pointer": true
             },
             {
               "name": "querier_address",
               "type": "string",
-              "go_name": "QuerierAddress"
+              "go_name": "QuerierAddress",
+              "pointer": true
             },
             {
               "name": "query_interval",
@@ -1615,6 +1729,7 @@
           "name": "querier_mode",
           "type": "string",
           "go_name": "QuerierMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "PRIMARY_AND_FAILOVER",
@@ -1628,6 +1743,7 @@
           "name": "querier_subscription_mode",
           "type": "string",
           "go_name": "QuerierSubscriptionMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "ALL",
@@ -1651,6 +1767,7 @@
           "name": "subscription_mode",
           "type": "string",
           "go_name": "SubscriptionMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "ALL",
@@ -1704,7 +1821,8 @@
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -1738,7 +1856,8 @@
             {
               "name": "category",
               "type": "string",
-              "go_name": "Category"
+              "go_name": "Category",
+              "pointer": true
             },
             {
               "name": "gid",
@@ -1755,7 +1874,8 @@
             {
               "name": "signature",
               "type": "string",
-              "go_name": "Signature"
+              "go_name": "Signature",
+              "pointer": true
             },
             {
               "name": "tracking",
@@ -1765,6 +1885,7 @@
                   "name": "direction",
                   "type": "string",
                   "go_name": "Direction",
+                  "pointer": true,
                   "constraint": {
                     "values": [
                       "both",
@@ -1778,6 +1899,7 @@
                   "name": "mode",
                   "type": "string",
                   "go_name": "Mode",
+                  "pointer": true,
                   "constraint": {
                     "values": [
                       "ip",
@@ -1790,7 +1912,8 @@
                 {
                   "name": "value",
                   "type": "string",
-                  "go_name": "Value"
+                  "go_name": "Value",
+                  "pointer": true
                 }
               ],
               "go_name": "Tracking"
@@ -1799,6 +1922,7 @@
               "name": "type",
               "type": "string",
               "go_name": "Type",
+              "pointer": true,
               "constraint": {
                 "values": [
                   "all",
@@ -1854,6 +1978,7 @@
               "name": "direction",
               "type": "string",
               "go_name": "Direction",
+              "pointer": true,
               "constraint": {
                 "values": [
                   "both",
@@ -1867,6 +1992,7 @@
               "name": "mode",
               "type": "string",
               "go_name": "Mode",
+              "pointer": true,
               "constraint": {
                 "values": [
                   "ip",
@@ -1879,7 +2005,8 @@
             {
               "name": "value",
               "type": "string",
-              "go_name": "Value"
+              "go_name": "Value",
+              "pointer": true
             }
           ],
           "go_name": "Whitelist"
@@ -1895,6 +2022,7 @@
           "name": "action",
           "type": "string",
           "go_name": "Action",
+          "pointer": true,
           "constraint": {
             "values": [
               "block",
@@ -1907,6 +2035,7 @@
           "name": "countries",
           "type": "string",
           "go_name": "Countries",
+          "pointer": true,
           "constraint": {
             "pattern": "^([A-Z]{2})?(,[A-Z]{2}){0,149}$"
           }
@@ -1914,12 +2043,14 @@
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "traffic_direction",
           "type": "string",
           "go_name": "TrafficDirection",
+          "pointer": true,
           "constraint": {
             "values": [
               "both",
@@ -1981,7 +2112,8 @@
         {
           "name": "timezone",
           "type": "string",
-          "go_name": "Timezone"
+          "go_name": "Timezone",
+          "pointer": true
         }
       ]
     },
@@ -2035,6 +2167,7 @@
           "name": "mode",
           "type": "string",
           "go_name": "Mode",
+          "pointer": true,
           "constraint": {
             "values": [
               "auto",
@@ -2103,6 +2236,7 @@
           "name": "state",
           "type": "string",
           "go_name": "State",
+          "pointer": true,
           "constraint": {
             "values": [
               "off",
@@ -2152,7 +2286,8 @@
         {
           "name": "ikev2_reauthentication_method",
           "type": "string",
-          "go_name": "Ikev2ReauthenticationMethod"
+          "go_name": "Ikev2ReauthenticationMethod",
+          "pointer": true
         },
         {
           "name": "key",
@@ -2213,6 +2348,7 @@
           "name": "layout_preference",
           "type": "string",
           "go_name": "LayoutPreference",
+          "pointer": true,
           "constraint": {
             "values": [
               "auto",
@@ -2234,12 +2370,14 @@
             {
               "name": "enabled",
               "type": "bool",
-              "go_name": "Enabled"
+              "go_name": "Enabled",
+              "pointer": true
             },
             {
               "name": "name",
               "type": "string",
               "go_name": "Name",
+              "pointer": true,
               "constraint": {
                 "values": [
                   "critical_traffic_prioritization",
@@ -2318,12 +2456,14 @@
             {
               "name": "key",
               "type": "string",
-              "go_name": "Key"
+              "go_name": "Key",
+              "pointer": true
             },
             {
               "name": "raw_color_hex",
               "type": "string",
               "go_name": "RawColorHex",
+              "pointer": true,
               "constraint": {
                 "pattern": "[0-9A-Fa-f]{6}"
               }
@@ -2345,6 +2485,7 @@
               "name": "key",
               "type": "string",
               "go_name": "Key",
+              "pointer": true,
               "constraint": {
                 "pattern": "FE|GbE|2.5GbE|5GbE|10GbE|25GbE|40GbE|100GbE"
               }
@@ -2353,6 +2494,7 @@
               "name": "raw_color_hex",
               "type": "string",
               "go_name": "RawColorHex",
+              "pointer": true,
               "constraint": {
                 "pattern": "[0-9A-Fa-f]{6}"
               }
@@ -2400,7 +2542,8 @@
         {
           "name": "default_security_posture",
           "type": "string",
-          "go_name": "DefaultSecurityPosture"
+          "go_name": "DefaultSecurityPosture",
+          "pointer": true
         },
         {
           "name": "key",
@@ -2454,12 +2597,14 @@
         {
           "name": "enabled_allowed_traffic",
           "type": "bool",
-          "go_name": "EnabledAllowedTraffic"
+          "go_name": "EnabledAllowedTraffic",
+          "pointer": true
         },
         {
           "name": "gateway_dns_enabled",
           "type": "bool",
-          "go_name": "GatewayDNSEnabled"
+          "go_name": "GatewayDNSEnabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -2476,12 +2621,14 @@
         {
           "name": "unifi_device_management_enabled",
           "type": "bool",
-          "go_name": "UnifiDeviceManagementEnabled"
+          "go_name": "UnifiDeviceManagementEnabled",
+          "pointer": true
         },
         {
           "name": "unifi_services_enabled",
           "type": "bool",
-          "go_name": "UnifiServicesEnabled"
+          "go_name": "UnifiServicesEnabled",
+          "pointer": true
         }
       ]
     },
@@ -2528,6 +2675,7 @@
               "name": "address",
               "type": "string",
               "go_name": "Address",
+              "pointer": true,
               "constraint": {
                 "pattern": "^_[a-zA-Z0-9._-]+\\._(tcp|udp)(\\.local)?$"
               }
@@ -2535,7 +2683,8 @@
             {
               "name": "name",
               "type": "string",
-              "go_name": "Name"
+              "go_name": "Name",
+              "pointer": true
             }
           ],
           "go_name": "CustomServices"
@@ -2550,6 +2699,7 @@
           "name": "mode",
           "type": "string",
           "go_name": "Mode",
+          "pointer": true,
           "constraint": {
             "values": [
               "all",
@@ -2567,6 +2717,7 @@
               "name": "code",
               "type": "string",
               "go_name": "Code",
+              "pointer": true,
               "constraint": {
                 "values": [
                   "amazon_devices",
@@ -2647,7 +2798,8 @@
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -2665,6 +2817,7 @@
           "name": "subnet_cidr",
           "type": "string",
           "go_name": "SubnetCidr",
+          "pointer": true,
           "constraint": {
             "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\/([8-9]|[1-2][0-9]|3[0-2])$|^$"
           }
@@ -2709,7 +2862,8 @@
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -2753,7 +2907,8 @@
             {
               "name": "source_network",
               "type": "string",
-              "go_name": "SourceNetwork"
+              "go_name": "SourceNetwork",
+              "pointer": true
             }
           ],
           "go_name": "AclL3Isolation"
@@ -2785,17 +2940,20 @@
         {
           "name": "auto_stp_edge_detection_enabled",
           "type": "bool",
-          "go_name": "AutoStpEdgeDetectionEnabled"
+          "go_name": "AutoStpEdgeDetectionEnabled",
+          "pointer": true
         },
         {
           "name": "dhcp_snoop",
           "type": "bool",
-          "go_name": "DHCPSnoop"
+          "go_name": "DHCPSnoop",
+          "pointer": true
         },
         {
           "name": "dot1x_fallback_networkconf_id",
           "type": "string",
           "go_name": "Dot1XFallbackNetworkID",
+          "pointer": true,
           "constraint": {
             "pattern": "[\\d\\w-]+|"
           }
@@ -2803,27 +2961,32 @@
         {
           "name": "dot1x_portctrl_enabled",
           "type": "bool",
-          "go_name": "Dot1XPortctrlEnabled"
+          "go_name": "Dot1XPortctrlEnabled",
+          "pointer": true
         },
         {
           "name": "flood_known_protocols",
           "type": "bool",
-          "go_name": "FloodKnownProtocols"
+          "go_name": "FloodKnownProtocols",
+          "pointer": true
         },
         {
           "name": "flowctrl_enabled",
           "type": "bool",
-          "go_name": "FlowctrlEnabled"
+          "go_name": "FlowctrlEnabled",
+          "pointer": true
         },
         {
           "name": "forward_unknown_mcast_router_ports",
           "type": "bool",
-          "go_name": "ForwardUnknownMcastRouterPorts"
+          "go_name": "ForwardUnknownMcastRouterPorts",
+          "pointer": true
         },
         {
           "name": "jumboframe_enabled",
           "type": "bool",
-          "go_name": "JumboframeEnabled"
+          "go_name": "JumboframeEnabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -2880,7 +3043,8 @@
         {
           "name": "radiusprofile_id",
           "type": "string",
-          "go_name": "RADIUSProfileID"
+          "go_name": "RADIUSProfileID",
+          "pointer": true
         },
         {
           "name": "site_id",
@@ -2892,6 +3056,7 @@
           "name": "stp_version",
           "type": "string",
           "go_name": "StpVersion",
+          "pointer": true,
           "constraint": {
             "values": [
               "stp",
@@ -2949,12 +3114,14 @@
         {
           "name": "auto_engine_id_enabled",
           "type": "bool",
-          "go_name": "AutoEngineIDEnabled"
+          "go_name": "AutoEngineIDEnabled",
+          "pointer": true
         },
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "engine_id",
@@ -3004,6 +3171,7 @@
           "name": "sampling_mode",
           "type": "string",
           "go_name": "SamplingMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "off",
@@ -3030,6 +3198,7 @@
           "name": "server",
           "type": "string",
           "go_name": "Server",
+          "pointer": true,
           "constraint": {
             "pattern": ".{0,252}[^\\.]$"
           }
@@ -3094,12 +3263,14 @@
         {
           "name": "auto_adjust_channels_to_country",
           "type": "bool",
-          "go_name": "AutoAdjustChannelsToCountry"
+          "go_name": "AutoAdjustChannelsToCountry",
+          "pointer": true
         },
         {
           "name": "auto_channel_presets_type",
           "type": "string",
           "go_name": "AutoChannelPresetsType",
+          "pointer": true,
           "constraint": {
             "values": [
               "maximum_speed",
@@ -3151,6 +3322,7 @@
               "name": "radio",
               "type": "string",
               "go_name": "Radio",
+              "pointer": true,
               "constraint": {
                 "values": [
                   "na",
@@ -3230,17 +3402,20 @@
         {
           "name": "cron_expr",
           "type": "string",
-          "go_name": "CronExpr"
+          "go_name": "CronExpr",
+          "pointer": true
         },
         {
           "name": "default",
           "type": "bool",
-          "go_name": "Default"
+          "go_name": "Default",
+          "pointer": true
         },
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "exclude_devices",
@@ -3338,12 +3513,14 @@
             {
               "name": "dfs",
               "type": "bool",
-              "go_name": "Dfs"
+              "go_name": "Dfs",
+              "pointer": true
             },
             {
               "name": "radio",
               "type": "string",
               "go_name": "Radio",
+              "pointer": true,
               "constraint": {
                 "values": [
                   "na",
@@ -3360,6 +3537,7 @@
           "name": "setting_preference",
           "type": "string",
           "go_name": "SettingPreference",
+          "pointer": true,
           "constraint": {
             "values": [
               "auto",
@@ -3377,7 +3555,8 @@
         {
           "name": "useXY",
           "type": "bool",
-          "go_name": "UseXy"
+          "go_name": "UseXy",
+          "pointer": true
         }
       ]
     },
@@ -3420,6 +3599,7 @@
           "name": "community",
           "type": "string",
           "go_name": "Community",
+          "pointer": true,
           "constraint": {
             "pattern": ".{1,256}",
             "min_length": 1,
@@ -3430,12 +3610,14 @@
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "enabledV3",
           "type": "bool",
-          "go_name": "EnabledV3"
+          "go_name": "EnabledV3",
+          "pointer": true
         },
         {
           "name": "key",
@@ -3453,6 +3635,7 @@
           "name": "username",
           "type": "string",
           "go_name": "Username",
+          "pointer": true,
           "constraint": {
             "pattern": "[a-zA-Z0-9_-]{1,30}"
           }
@@ -3462,6 +3645,7 @@
           "type": "string",
           "secret_candidate": true,
           "go_name": "Password",
+          "pointer": true,
           "constraint": {
             "pattern": "[^'\"]{8,32}"
           }
@@ -3482,7 +3666,8 @@
         {
           "name": "allowed_subnet_",
           "type": "string",
-          "go_name": "AllowedSubnet"
+          "go_name": "AllowedSubnet",
+          "pointer": true
         },
         {
           "name": "attr_hidden",
@@ -3512,6 +3697,7 @@
           "name": "auth",
           "type": "string",
           "go_name": "Auth",
+          "pointer": true,
           "constraint": {
             "values": [
               "none",
@@ -3525,6 +3711,7 @@
           "name": "auth_url",
           "type": "string",
           "go_name": "AuthUrl",
+          "pointer": true,
           "constraint": {
             "pattern": "^[^\\x00-\\x1F\\x7F]*$"
           }
@@ -3532,12 +3719,14 @@
         {
           "name": "authorize_use_sandbox",
           "type": "bool",
-          "go_name": "AuthorizeUseSandbox"
+          "go_name": "AuthorizeUseSandbox",
+          "pointer": true
         },
         {
           "name": "custom_ip",
           "type": "string",
           "go_name": "CustomIP",
+          "pointer": true,
           "constraint": {
             "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$"
           }
@@ -3546,6 +3735,7 @@
           "name": "data_limit_slowdown_enabled",
           "type": "bool",
           "go_name": "DataLimitSlowdownEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3553,12 +3743,14 @@
         {
           "name": "ec_enabled",
           "type": "bool",
-          "go_name": "EcEnabled"
+          "go_name": "EcEnabled",
+          "pointer": true
         },
         {
           "name": "expire",
           "type": "string",
           "go_name": "Expire",
+          "pointer": true,
           "constraint": {
             "pattern": "[\\d]+|custom"
           }
@@ -3593,17 +3785,20 @@
             {
               "name": "id",
               "type": "string",
-              "go_name": "ID"
+              "go_name": "ID",
+              "pointer": true
             },
             {
               "name": "label",
               "type": "string",
-              "go_name": "Label"
+              "go_name": "Label",
+              "pointer": true
             },
             {
               "name": "required",
               "type": "bool",
-              "go_name": "Required"
+              "go_name": "Required",
+              "pointer": true
             }
           ],
           "go_name": "ExternalAuthorizationCustomFields",
@@ -3615,6 +3810,7 @@
           "name": "external_authorization_enabled",
           "type": "bool",
           "go_name": "ExternalAuthorizationEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3623,6 +3819,7 @@
           "name": "external_authorization_first_name_enabled",
           "type": "bool",
           "go_name": "ExternalAuthorizationFirstNameEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3631,6 +3828,7 @@
           "name": "external_authorization_last_name_enabled",
           "type": "bool",
           "go_name": "ExternalAuthorizationLastNameEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3639,6 +3837,7 @@
           "name": "external_authorization_room_number_enabled",
           "type": "bool",
           "go_name": "ExternalAuthorizationRoomNumberEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3647,6 +3846,7 @@
           "name": "external_authorization_timeout_message",
           "type": "string",
           "go_name": "ExternalAuthorizationTimeoutMessage",
+          "pointer": true,
           "constraint": {
             "pattern": "^[^\\x00-\\x1F\\x7F]{0,500}$"
           },
@@ -3672,22 +3872,26 @@
         {
           "name": "facebook_app_id",
           "type": "string",
-          "go_name": "FacebookAppID"
+          "go_name": "FacebookAppID",
+          "pointer": true
         },
         {
           "name": "facebook_enabled",
           "type": "bool",
-          "go_name": "FacebookEnabled"
+          "go_name": "FacebookEnabled",
+          "pointer": true
         },
         {
           "name": "facebook_scope_email",
           "type": "bool",
-          "go_name": "FacebookScopeEmail"
+          "go_name": "FacebookScopeEmail",
+          "pointer": true
         },
         {
           "name": "gateway",
           "type": "string",
           "go_name": "Gateway",
+          "pointer": true,
           "constraint": {
             "values": [
               "paypal",
@@ -3703,27 +3907,32 @@
         {
           "name": "google_client_id",
           "type": "string",
-          "go_name": "GoogleClientID"
+          "go_name": "GoogleClientID",
+          "pointer": true
         },
         {
           "name": "google_domain",
           "type": "string",
-          "go_name": "GoogleDomain"
+          "go_name": "GoogleDomain",
+          "pointer": true
         },
         {
           "name": "google_enabled",
           "type": "bool",
-          "go_name": "GoogleEnabled"
+          "go_name": "GoogleEnabled",
+          "pointer": true
         },
         {
           "name": "google_scope_email",
           "type": "bool",
-          "go_name": "GoogleScopeEmail"
+          "go_name": "GoogleScopeEmail",
+          "pointer": true
         },
         {
           "name": "guest_data_webhook_consent_required",
           "type": "bool",
           "go_name": "GuestDataWebhookConsentRequired",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3732,6 +3941,7 @@
           "name": "guest_data_webhook_enabled",
           "type": "bool",
           "go_name": "GuestDataWebhookEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3740,6 +3950,7 @@
           "name": "guest_data_webhook_signing_enabled",
           "type": "bool",
           "go_name": "GuestDataWebhookSigningEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3747,7 +3958,8 @@
         {
           "name": "ippay_use_sandbox",
           "type": "bool",
-          "go_name": "IPpayUseSandbox"
+          "go_name": "IPpayUseSandbox",
+          "pointer": true
         },
         {
           "name": "key",
@@ -3758,27 +3970,32 @@
         {
           "name": "merchantwarrior_use_sandbox",
           "type": "bool",
-          "go_name": "MerchantwarriorUseSandbox"
+          "go_name": "MerchantwarriorUseSandbox",
+          "pointer": true
         },
         {
           "name": "password_enabled",
           "type": "bool",
-          "go_name": "PasswordEnabled"
+          "go_name": "PasswordEnabled",
+          "pointer": true
         },
         {
           "name": "payment_enabled",
           "type": "bool",
-          "go_name": "PaymentEnabled"
+          "go_name": "PaymentEnabled",
+          "pointer": true
         },
         {
           "name": "paypal_use_sandbox",
           "type": "bool",
-          "go_name": "PaypalUseSandbox"
+          "go_name": "PaypalUseSandbox",
+          "pointer": true
         },
         {
           "name": "personal_wifi_password_change_enabled",
           "type": "bool",
           "go_name": "PersonalWifiPasswordChangeEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3787,6 +4004,7 @@
           "name": "personal_wifi_password_enabled",
           "type": "bool",
           "go_name": "PersonalWifiPasswordEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3795,6 +4013,7 @@
           "name": "personal_wifi_password_isolate_guests",
           "type": "bool",
           "go_name": "PersonalWifiPasswordIsolateGuests",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3803,6 +4022,7 @@
           "name": "personal_wifi_password_network_id",
           "type": "string",
           "go_name": "PersonalWifiPasswordNetworkID",
+          "pointer": true,
           "constraint": {
             "pattern": "^[0-9a-fA-F-]{24,36}$|^$"
           },
@@ -3814,6 +4034,7 @@
           "name": "personal_wifi_password_webhook_enabled",
           "type": "bool",
           "go_name": "PersonalWifiPasswordWebhookEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3822,6 +4043,7 @@
           "name": "personal_wifi_password_wlan_id",
           "type": "string",
           "go_name": "PersonalWifiPasswordWLANID",
+          "pointer": true,
           "constraint": {
             "pattern": "^[0-9a-fA-F-]{24,36}$|^$"
           },
@@ -3832,17 +4054,20 @@
         {
           "name": "portal_customized",
           "type": "bool",
-          "go_name": "PortalCustomized"
+          "go_name": "PortalCustomized",
+          "pointer": true
         },
         {
           "name": "portal_customized_authentication_text",
           "type": "string",
-          "go_name": "PortalCustomizedAuthenticationText"
+          "go_name": "PortalCustomizedAuthenticationText",
+          "pointer": true
         },
         {
           "name": "portal_customized_bg_color",
           "type": "string",
           "go_name": "PortalCustomizedBgColor",
+          "pointer": true,
           "constraint": {
             "pattern": "^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$"
           }
@@ -3850,22 +4075,26 @@
         {
           "name": "portal_customized_bg_image_enabled",
           "type": "bool",
-          "go_name": "PortalCustomizedBgImageEnabled"
+          "go_name": "PortalCustomizedBgImageEnabled",
+          "pointer": true
         },
         {
           "name": "portal_customized_bg_image_filename",
           "type": "string",
-          "go_name": "PortalCustomizedBgImageFilename"
+          "go_name": "PortalCustomizedBgImageFilename",
+          "pointer": true
         },
         {
           "name": "portal_customized_bg_image_tile",
           "type": "bool",
-          "go_name": "PortalCustomizedBgImageTile"
+          "go_name": "PortalCustomizedBgImageTile",
+          "pointer": true
         },
         {
           "name": "portal_customized_bg_type",
           "type": "string",
           "go_name": "PortalCustomizedBgType",
+          "pointer": true,
           "constraint": {
             "values": [
               "color",
@@ -3879,6 +4108,7 @@
           "name": "portal_customized_box_color",
           "type": "string",
           "go_name": "PortalCustomizedBoxColor",
+          "pointer": true,
           "constraint": {
             "pattern": "^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$"
           }
@@ -3887,6 +4117,7 @@
           "name": "portal_customized_box_link_color",
           "type": "string",
           "go_name": "PortalCustomizedBoxLinkColor",
+          "pointer": true,
           "constraint": {
             "pattern": "^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$"
           }
@@ -3918,6 +4149,7 @@
           "name": "portal_customized_box_text_color",
           "type": "string",
           "go_name": "PortalCustomizedBoxTextColor",
+          "pointer": true,
           "constraint": {
             "pattern": "^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$"
           }
@@ -3926,6 +4158,7 @@
           "name": "portal_customized_button_color",
           "type": "string",
           "go_name": "PortalCustomizedButtonColor",
+          "pointer": true,
           "constraint": {
             "pattern": "^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$"
           }
@@ -3933,12 +4166,14 @@
         {
           "name": "portal_customized_button_text",
           "type": "string",
-          "go_name": "PortalCustomizedButtonText"
+          "go_name": "PortalCustomizedButtonText",
+          "pointer": true
         },
         {
           "name": "portal_customized_button_text_color",
           "type": "string",
           "go_name": "PortalCustomizedButtonTextColor",
+          "pointer": true,
           "constraint": {
             "pattern": "^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$"
           }
@@ -3947,6 +4182,7 @@
           "name": "portal_customized_collect_email_enabled",
           "type": "bool",
           "go_name": "PortalCustomizedCollectEmailEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -3963,6 +4199,7 @@
           "name": "portal_customized_link_color",
           "type": "string",
           "go_name": "PortalCustomizedLinkColor",
+          "pointer": true,
           "constraint": {
             "pattern": "^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$"
           }
@@ -3970,17 +4207,20 @@
         {
           "name": "portal_customized_logo_enabled",
           "type": "bool",
-          "go_name": "PortalCustomizedLogoEnabled"
+          "go_name": "PortalCustomizedLogoEnabled",
+          "pointer": true
         },
         {
           "name": "portal_customized_logo_filename",
           "type": "string",
-          "go_name": "PortalCustomizedLogoFilename"
+          "go_name": "PortalCustomizedLogoFilename",
+          "pointer": true
         },
         {
           "name": "portal_customized_logo_position",
           "type": "string",
           "go_name": "PortalCustomizedLogoPosition",
+          "pointer": true,
           "constraint": {
             "values": [
               "left",
@@ -4006,6 +4246,7 @@
           "name": "portal_customized_marketing_opt_in_enabled",
           "type": "bool",
           "go_name": "PortalCustomizedMarketingOptInEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -4014,6 +4255,7 @@
           "name": "portal_customized_powered_by_enabled",
           "type": "bool",
           "go_name": "PortalCustomizedPoweredByEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -4021,12 +4263,14 @@
         {
           "name": "portal_customized_success_text",
           "type": "string",
-          "go_name": "PortalCustomizedSuccessText"
+          "go_name": "PortalCustomizedSuccessText",
+          "pointer": true
         },
         {
           "name": "portal_customized_text_color",
           "type": "string",
           "go_name": "PortalCustomizedTextColor",
+          "pointer": true,
           "constraint": {
             "pattern": "^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$"
           }
@@ -4034,42 +4278,50 @@
         {
           "name": "portal_customized_title",
           "type": "string",
-          "go_name": "PortalCustomizedTitle"
+          "go_name": "PortalCustomizedTitle",
+          "pointer": true
         },
         {
           "name": "portal_customized_tos",
           "type": "string",
-          "go_name": "PortalCustomizedTos"
+          "go_name": "PortalCustomizedTos",
+          "pointer": true
         },
         {
           "name": "portal_customized_tos_enabled",
           "type": "bool",
-          "go_name": "PortalCustomizedTosEnabled"
+          "go_name": "PortalCustomizedTosEnabled",
+          "pointer": true
         },
         {
           "name": "portal_customized_unsplash_author_name",
           "type": "string",
-          "go_name": "PortalCustomizedUnsplashAuthorName"
+          "go_name": "PortalCustomizedUnsplashAuthorName",
+          "pointer": true
         },
         {
           "name": "portal_customized_unsplash_author_username",
           "type": "string",
-          "go_name": "PortalCustomizedUnsplashAuthorUsername"
+          "go_name": "PortalCustomizedUnsplashAuthorUsername",
+          "pointer": true
         },
         {
           "name": "portal_customized_welcome_text",
           "type": "string",
-          "go_name": "PortalCustomizedWelcomeText"
+          "go_name": "PortalCustomizedWelcomeText",
+          "pointer": true
         },
         {
           "name": "portal_customized_welcome_text_enabled",
           "type": "bool",
-          "go_name": "PortalCustomizedWelcomeTextEnabled"
+          "go_name": "PortalCustomizedWelcomeTextEnabled",
+          "pointer": true
         },
         {
           "name": "portal_customized_welcome_text_position",
           "type": "string",
           "go_name": "PortalCustomizedWelcomeTextPosition",
+          "pointer": true,
           "constraint": {
             "values": [
               "under_logo",
@@ -4081,12 +4333,14 @@
         {
           "name": "portal_enabled",
           "type": "bool",
-          "go_name": "PortalEnabled"
+          "go_name": "PortalEnabled",
+          "pointer": true
         },
         {
           "name": "portal_hostname",
           "type": "string",
           "go_name": "PortalHostname",
+          "pointer": true,
           "constraint": {
             "pattern": "^[a-zA-Z0-9.-]+$|^$"
           }
@@ -4094,17 +4348,20 @@
         {
           "name": "portal_use_hostname",
           "type": "bool",
-          "go_name": "PortalUseHostname"
+          "go_name": "PortalUseHostname",
+          "pointer": true
         },
         {
           "name": "quickpay_testmode",
           "type": "bool",
-          "go_name": "QuickpayTestmode"
+          "go_name": "QuickpayTestmode",
+          "pointer": true
         },
         {
           "name": "radius_auth_type",
           "type": "string",
           "go_name": "RADIUSAuthType",
+          "pointer": true,
           "constraint": {
             "values": [
               "chap",
@@ -4116,7 +4373,8 @@
         {
           "name": "radius_disconnect_enabled",
           "type": "bool",
-          "go_name": "RADIUSDisconnectEnabled"
+          "go_name": "RADIUSDisconnectEnabled",
+          "pointer": true
         },
         {
           "name": "radius_disconnect_port",
@@ -4133,37 +4391,44 @@
         {
           "name": "radius_enabled",
           "type": "bool",
-          "go_name": "RADIUSEnabled"
+          "go_name": "RADIUSEnabled",
+          "pointer": true
         },
         {
           "name": "radiusprofile_id",
           "type": "string",
-          "go_name": "RADIUSProfileID"
+          "go_name": "RADIUSProfileID",
+          "pointer": true
         },
         {
           "name": "redirect_enabled",
           "type": "bool",
-          "go_name": "RedirectEnabled"
+          "go_name": "RedirectEnabled",
+          "pointer": true
         },
         {
           "name": "redirect_https",
           "type": "bool",
-          "go_name": "RedirectHttps"
+          "go_name": "RedirectHttps",
+          "pointer": true
         },
         {
           "name": "redirect_to_https",
           "type": "bool",
-          "go_name": "RedirectToHttps"
+          "go_name": "RedirectToHttps",
+          "pointer": true
         },
         {
           "name": "redirect_url",
           "type": "string",
-          "go_name": "RedirectUrl"
+          "go_name": "RedirectUrl",
+          "pointer": true
         },
         {
           "name": "restricted_dns_enabled",
           "type": "bool",
-          "go_name": "RestrictedDNSEnabled"
+          "go_name": "RestrictedDNSEnabled",
+          "pointer": true
         },
         {
           "name": "restricted_dns_servers",
@@ -4176,7 +4441,8 @@
         {
           "name": "restricted_subnet_",
           "type": "string",
-          "go_name": "RestrictedSubnet"
+          "go_name": "RestrictedSubnet",
+          "pointer": true
         },
         {
           "name": "site_id",
@@ -4187,17 +4453,20 @@
         {
           "name": "voucher_customized",
           "type": "bool",
-          "go_name": "VoucherCustomized"
+          "go_name": "VoucherCustomized",
+          "pointer": true
         },
         {
           "name": "voucher_enabled",
           "type": "bool",
-          "go_name": "VoucherEnabled"
+          "go_name": "VoucherEnabled",
+          "pointer": true
         },
         {
           "name": "walled_garden_link_enabled",
           "type": "bool",
           "go_name": "WalledGardenLinkEnabled",
+          "pointer": true,
           "lifecycle": {
             "since": "11.1.61"
           }
@@ -4206,6 +4475,7 @@
           "name": "walled_garden_link_text",
           "type": "string",
           "go_name": "WalledGardenLinkText",
+          "pointer": true,
           "constraint": {
             "pattern": "^[^\\x00-\\x1F\\x7F]{0,100}$"
           },
@@ -4217,6 +4487,7 @@
           "name": "walled_garden_link_url",
           "type": "string",
           "go_name": "WalledGardenLinkUrl",
+          "pointer": true,
           "constraint": {
             "pattern": "^[^\\x00-\\x1F\\x7F]{0,2048}$"
           },
@@ -4227,35 +4498,41 @@
         {
           "name": "wechat_app_id",
           "type": "string",
-          "go_name": "WechatAppID"
+          "go_name": "WechatAppID",
+          "pointer": true
         },
         {
           "name": "wechat_enabled",
           "type": "bool",
-          "go_name": "WechatEnabled"
+          "go_name": "WechatEnabled",
+          "pointer": true
         },
         {
           "name": "wechat_shop_id",
           "type": "string",
-          "go_name": "WechatShopID"
+          "go_name": "WechatShopID",
+          "pointer": true
         },
         {
           "name": "x_authorize_loginid",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "AuthorizeLoginid"
+          "go_name": "AuthorizeLoginid",
+          "pointer": true
         },
         {
           "name": "x_authorize_transactionkey",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "AuthorizeTransactionkey"
+          "go_name": "AuthorizeTransactionkey",
+          "pointer": true
         },
         {
           "name": "x_external_authorization_secret",
           "type": "string",
           "secret_candidate": true,
           "go_name": "ExternalAuthorizationSecret",
+          "pointer": true,
           "constraint": {
             "pattern": "^whsec_[A-Za-z0-9_-]{32,64}$|^$"
           },
@@ -4268,6 +4545,7 @@
           "type": "string",
           "secret_candidate": true,
           "go_name": "ExternalAuthorizationUrl",
+          "pointer": true,
           "constraint": {
             "pattern": "^https://[^\\x00-\\x20\\x7F]{1,2000}$|^$"
           },
@@ -4279,19 +4557,22 @@
           "name": "x_facebook_app_secret",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "FacebookAppSecret"
+          "go_name": "FacebookAppSecret",
+          "pointer": true
         },
         {
           "name": "x_google_client_secret",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "GoogleClientSecret"
+          "go_name": "GoogleClientSecret",
+          "pointer": true
         },
         {
           "name": "x_guest_data_webhook_secret",
           "type": "string",
           "secret_candidate": true,
           "go_name": "GuestDataWebhookSecret",
+          "pointer": true,
           "constraint": {
             "pattern": "^whsec_[A-Za-z0-9_-]{32,64}$|^$"
           },
@@ -4304,6 +4585,7 @@
           "type": "string",
           "secret_candidate": true,
           "go_name": "GuestDataWebhookUrl",
+          "pointer": true,
           "constraint": {
             "pattern": "^https://[^\\x00-\\x20\\x7F]{1,2000}$|^$"
           },
@@ -4315,85 +4597,99 @@
           "name": "x_ippay_terminalid",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "IPpayTerminalid"
+          "go_name": "IPpayTerminalid",
+          "pointer": true
         },
         {
           "name": "x_merchantwarrior_apikey",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "MerchantwarriorApikey"
+          "go_name": "MerchantwarriorApikey",
+          "pointer": true
         },
         {
           "name": "x_merchantwarrior_apipassphrase",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "MerchantwarriorApipassphrase"
+          "go_name": "MerchantwarriorApipassphrase",
+          "pointer": true
         },
         {
           "name": "x_merchantwarrior_merchantuuid",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "MerchantwarriorMerchantuuid"
+          "go_name": "MerchantwarriorMerchantuuid",
+          "pointer": true
         },
         {
           "name": "x_password",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "Password"
+          "go_name": "Password",
+          "pointer": true
         },
         {
           "name": "x_paypal_password",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "PaypalPassword"
+          "go_name": "PaypalPassword",
+          "pointer": true
         },
         {
           "name": "x_paypal_signature",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "PaypalSignature"
+          "go_name": "PaypalSignature",
+          "pointer": true
         },
         {
           "name": "x_paypal_username",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "PaypalUsername"
+          "go_name": "PaypalUsername",
+          "pointer": true
         },
         {
           "name": "x_quickpay_agreementid",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "QuickpayAgreementid"
+          "go_name": "QuickpayAgreementid",
+          "pointer": true
         },
         {
           "name": "x_quickpay_apikey",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "QuickpayApikey"
+          "go_name": "QuickpayApikey",
+          "pointer": true
         },
         {
           "name": "x_quickpay_merchantid",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "QuickpayMerchantid"
+          "go_name": "QuickpayMerchantid",
+          "pointer": true
         },
         {
           "name": "x_stripe_api_key",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "StripeApiKey"
+          "go_name": "StripeApiKey",
+          "pointer": true
         },
         {
           "name": "x_wechat_app_secret",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "WechatAppSecret"
+          "go_name": "WechatAppSecret",
+          "pointer": true
         },
         {
           "name": "x_wechat_secret_key",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "WechatSecretKey"
+          "go_name": "WechatSecretKey",
+          "pointer": true
         }
       ]
     },
@@ -4435,7 +4731,8 @@
         {
           "name": "dhcp_snoop",
           "type": "bool",
-          "go_name": "DHCPSnoop"
+          "go_name": "DHCPSnoop",
+          "pointer": true
         },
         {
           "name": "key",
@@ -4486,6 +4783,7 @@
           "name": "6e_tx_power_mode",
           "type": "string",
           "go_name": "SixETxPowerMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "auto",
@@ -4571,6 +4869,7 @@
           "name": "na_tx_power_mode",
           "type": "string",
           "go_name": "NaTxPowerMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "auto",
@@ -4610,6 +4909,7 @@
           "name": "ng_tx_power_mode",
           "type": "string",
           "go_name": "NgTxPowerMode",
+          "pointer": true,
           "constraint": {
             "values": [
               "auto",
@@ -4667,12 +4967,14 @@
         {
           "name": "enable_isolated_wlan",
           "type": "bool",
-          "go_name": "EnableIsolatedWLAN"
+          "go_name": "EnableIsolatedWLAN",
+          "pointer": true
         },
         {
           "name": "enabled",
           "type": "bool",
-          "go_name": "Enabled"
+          "go_name": "Enabled",
+          "pointer": true
         },
         {
           "name": "key",
@@ -4683,7 +4985,8 @@
         {
           "name": "mlo_mesh_enabled",
           "type": "bool",
-          "go_name": "MloMeshEnabled"
+          "go_name": "MloMeshEnabled",
+          "pointer": true
         },
         {
           "name": "site_id",
@@ -4694,25 +4997,29 @@
         {
           "name": "uplink_host",
           "type": "string",
-          "go_name": "UplinkHost"
+          "go_name": "UplinkHost",
+          "pointer": true
         },
         {
           "name": "uplink_type",
           "type": "string",
-          "go_name": "UplinkType"
+          "go_name": "UplinkType",
+          "pointer": true
         },
         {
           "name": "x_mesh_essid",
           "type": "string",
           "secret_candidate": true,
-          "go_name": "MeshEssid"
+          "go_name": "MeshEssid",
+          "pointer": true
         },
         {
           "name": "x_mesh_psk",
           "type": "string",
           "secret_candidate": true,
           "sensitive": true,
-          "go_name": "MeshPsk"
+          "go_name": "MeshPsk",
+          "pointer": true
         }
       ]
     },
@@ -4754,7 +5061,8 @@
         {
           "name": "global_supervision_enabled",
           "type": "bool",
-          "go_name": "GlobalSupervisionEnabled"
+          "go_name": "GlobalSupervisionEnabled",
+          "pointer": true
         },
         {
           "name": "heartbeat_interval_seconds",

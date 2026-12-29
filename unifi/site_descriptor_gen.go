@@ -16,7 +16,7 @@ func siteGenFields() []resourcekit.Field[siteKitModel, ui.Site] {
 		resourcekit.StringField[siteKitModel, ui.Site]{
 			Wire:  "desc",
 			Model: func(m *siteKitModel) *types.String { return &m.Description },
-			SDK:   func(s *ui.Site) *string { return &s.Description },
+			SDK:   func(s *ui.Site) **string { return &s.Description },
 			Elide: resourcekit.KeepZero,
 		},
 	}

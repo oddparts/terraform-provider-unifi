@@ -40,7 +40,7 @@ func settingUswGenFields() []resourcekit.Field[settingUswModel, settings.Usw] {
 			resourcekit.BoolField[settingUswModel, settings.Usw]{
 				Wire:  "dhcp_snoop",
 				Model: func(m *settingUswModel) *types.Bool { return &m.DHCPSnoop },
-				SDK:   func(s *settings.Usw) *bool { return &s.DHCPSnoop },
+				SDK:   func(s *settings.Usw) **bool { return &s.DHCPSnoop },
 			}, func(p *settings.UswPatch) *ui.Opt[bool] { return &p.DHCPSnoop }),
 	}
 }

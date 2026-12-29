@@ -86,7 +86,7 @@ func modelToFirewallPolicy(
 	sdk.ID = model.ID.ValueString()
 	// The patch backend sets this on a create that carries no schedule.
 	if sdk.Schedule == nil {
-		sdk.Schedule = &ui.FirewallPolicySchedule{Mode: firewallPolicyScheduleAlways}
+		sdk.Schedule = &ui.FirewallPolicySchedule{Mode: new(firewallPolicyScheduleAlways)}
 	}
 	return sdk, diags
 }

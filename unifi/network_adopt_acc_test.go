@@ -31,11 +31,11 @@ func TestAccNetworkFramework_adoptPlansNothing(t *testing.T) {
 	client := testAccRawDeviceClient(t)
 	created, err := client.CreateNetwork(context.Background(), site, &unifi.Network{
 		Name:         util.Ptr("tfacc-adopt-network"),
-		Purpose:      unifi.PurposeCorporate,
+		Purpose:      new(unifi.PurposeCorporate),
 		NetworkGroup: util.Ptr("LAN"),
 		IPSubnet:     util.Ptr("10.99.0.1/24"),
 		VLAN:         util.Ptr(int64(99)),
-		VLANEnabled:  true,
+		VLANEnabled:  new(true),
 		// The controller refuses the enabled DHCP options below without their
 		// addresses (api.err.MissingIPAddress).
 		DHCPDStart:      util.Ptr("10.99.0.100"),
@@ -44,23 +44,23 @@ func TestAccNetworkFramework_adoptPlansNothing(t *testing.T) {
 		DHCPDDNS1:       util.Ptr("10.99.0.1"),
 		DHCPDNtp1:       util.Ptr("10.99.0.1"),
 		DHCPDWins1:      util.Ptr("10.99.0.1"),
-		DHCPDIP1:        "10.99.0.1",
-		DHCPDBootServer: "10.99.0.1",
+		DHCPDIP1:        new("10.99.0.1"),
+		DHCPDBootServer: new("10.99.0.1"),
 		// Each of these is the opposite of the schema's create-time default.
-		AutoScaleEnabled:        false,
-		DHCPguardEnabled:        true,
-		DHCPDEnabled:            false,
-		DHCPDBootEnabled:        true,
-		DHCPDConflictChecking:   false,
-		DHCPDDNSEnabled:         true,
-		DHCPDGatewayEnabled:     true,
-		DHCPDNtpEnabled:         true,
-		DHCPDTimeOffsetEnabled:  true,
-		DHCPDWinsEnabled:        true,
+		AutoScaleEnabled:        new(false),
+		DHCPguardEnabled:        new(true),
+		DHCPDEnabled:            new(false),
+		DHCPDBootEnabled:        new(true),
+		DHCPDConflictChecking:   new(false),
+		DHCPDDNSEnabled:         new(true),
+		DHCPDGatewayEnabled:     new(true),
+		DHCPDNtpEnabled:         new(true),
+		DHCPDTimeOffsetEnabled:  new(true),
+		DHCPDWinsEnabled:        new(true),
 		Enabled:                 false,
-		IGMPSnooping:            true,
-		InternetAccessEnabled:   false,
-		NetworkIsolationEnabled: true,
+		IGMPSnooping:            new(true),
+		InternetAccessEnabled:   new(false),
+		NetworkIsolationEnabled: new(true),
 	})
 	if err != nil {
 		t.Fatalf("creating the network outside Terraform: %v", err)
@@ -73,20 +73,20 @@ func TestAccNetworkFramework_adoptPlansNothing(t *testing.T) {
 	// A value the controller replaced with the default would make the no-op
 	// plan below trivially true for that attribute, so each must have held.
 	for attribute, held := range map[string]bool{
-		"auto_scale":                      !before.AutoScaleEnabled,
-		"dhcp_guarding.enabled":           before.DHCPguardEnabled,
-		"dhcp_server.enabled":             !before.DHCPDEnabled,
-		"dhcp_server.boot.enabled":        before.DHCPDBootEnabled,
-		"dhcp_server.conflict_checking":   !before.DHCPDConflictChecking,
-		"dhcp_server.dns_enabled":         before.DHCPDDNSEnabled,
-		"dhcp_server.gateway_enabled":     before.DHCPDGatewayEnabled,
-		"dhcp_server.ntp_enabled":         before.DHCPDNtpEnabled,
-		"dhcp_server.time_offset_enabled": before.DHCPDTimeOffsetEnabled,
-		"dhcp_server.wins.enabled":        before.DHCPDWinsEnabled,
+		"auto_scale":                      !util.OrZero(before.AutoScaleEnabled),
+		"dhcp_guarding.enabled":           util.OrZero(before.DHCPguardEnabled),
+		"dhcp_server.enabled":             !util.OrZero(before.DHCPDEnabled),
+		"dhcp_server.boot.enabled":        util.OrZero(before.DHCPDBootEnabled),
+		"dhcp_server.conflict_checking":   !util.OrZero(before.DHCPDConflictChecking),
+		"dhcp_server.dns_enabled":         util.OrZero(before.DHCPDDNSEnabled),
+		"dhcp_server.gateway_enabled":     util.OrZero(before.DHCPDGatewayEnabled),
+		"dhcp_server.ntp_enabled":         util.OrZero(before.DHCPDNtpEnabled),
+		"dhcp_server.time_offset_enabled": util.OrZero(before.DHCPDTimeOffsetEnabled),
+		"dhcp_server.wins.enabled":        util.OrZero(before.DHCPDWinsEnabled),
 		"enabled":                         !before.Enabled,
-		"igmp_snooping":                   before.IGMPSnooping,
-		"internet_access":                 !before.InternetAccessEnabled,
-		"network_isolation":               before.NetworkIsolationEnabled,
+		"igmp_snooping":                   util.OrZero(before.IGMPSnooping),
+		"internet_access":                 before.InternetAccessEnabled != nil && !*before.InternetAccessEnabled,
+		"network_isolation":               util.OrZero(before.NetworkIsolationEnabled),
 	} {
 		if !held {
 			t.Errorf("the controller did not keep the non-default %s; the test cannot cover it", attribute)

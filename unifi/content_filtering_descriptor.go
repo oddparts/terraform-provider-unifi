@@ -44,13 +44,13 @@ func contentFilteringScheduleToAPI(
 		return nil, diags
 	}
 	out := &ui.ContentFilteringSchedule{
-		Date:           m.Date.ValueString(),
-		DateEnd:        m.DateEnd.ValueString(),
-		DateStart:      m.DateStart.ValueString(),
-		Mode:           m.Mode.ValueString(),
-		TimeAllDay:     m.TimeAllDay.ValueBool(),
-		TimeRangeEnd:   m.TimeRangeEnd.ValueString(),
-		TimeRangeStart: m.TimeRangeStart.ValueString(),
+		Date:           new(m.Date.ValueString()),
+		DateEnd:        new(m.DateEnd.ValueString()),
+		DateStart:      new(m.DateStart.ValueString()),
+		Mode:           new(m.Mode.ValueString()),
+		TimeAllDay:     new(m.TimeAllDay.ValueBool()),
+		TimeRangeEnd:   new(m.TimeRangeEnd.ValueString()),
+		TimeRangeStart: new(m.TimeRangeStart.ValueString()),
 	}
 	if !m.RepeatOnDays.IsNull() && !m.RepeatOnDays.IsUnknown() {
 		diags.Append(m.RepeatOnDays.ElementsAs(ctx, &out.RepeatOnDays, false)...)
@@ -60,14 +60,14 @@ func contentFilteringScheduleToAPI(
 
 func contentFilteringSchedulePatch(s ui.ContentFilteringSchedule) ui.ContentFilteringSchedulePatch {
 	return ui.ContentFilteringSchedulePatch{
-		Date:           setOrDelete(s.Date),
-		DateEnd:        setOrDelete(s.DateEnd),
-		DateStart:      setOrDelete(s.DateStart),
-		Mode:           setOrDelete(s.Mode),
+		Date:           setOrDelete(util.OrZero(s.Date)),
+		DateEnd:        setOrDelete(util.OrZero(s.DateEnd)),
+		DateStart:      setOrDelete(util.OrZero(s.DateStart)),
+		Mode:           setOrDelete(util.OrZero(s.Mode)),
 		RepeatOnDays:   setOrDeleteSlice(s.RepeatOnDays),
-		TimeAllDay:     ui.Set(s.TimeAllDay),
-		TimeRangeEnd:   setOrDelete(s.TimeRangeEnd),
-		TimeRangeStart: setOrDelete(s.TimeRangeStart),
+		TimeAllDay:     ui.Set(util.OrZero(s.TimeAllDay)),
+		TimeRangeEnd:   setOrDelete(util.OrZero(s.TimeRangeEnd)),
+		TimeRangeStart: setOrDelete(util.OrZero(s.TimeRangeStart)),
 	}
 }
 
@@ -91,7 +91,7 @@ func contentFilteringScheduleFromAPI(
 		DateStart:      util.StringValueOrNull(sdk.DateStart),
 		Mode:           util.StringValueOrNull(sdk.Mode),
 		RepeatOnDays:   days,
-		TimeAllDay:     types.BoolValue(sdk.TimeAllDay),
+		TimeAllDay:     types.BoolValue(util.OrZero(sdk.TimeAllDay)),
 		TimeRangeEnd:   util.StringValueOrNull(sdk.TimeRangeEnd),
 		TimeRangeStart: util.StringValueOrNull(sdk.TimeRangeStart),
 	})

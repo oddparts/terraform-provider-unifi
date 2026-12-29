@@ -2,9 +2,8 @@
   "format_version": 1,
   "source": {
     "repository": "oddparts.dev/go-unifi",
-    "version": "v1.118.2-0.20261228195902-f42d296c5a6e",
-    "commit": "f42d296c5a6e6e3b2b37af4f5e38876d536d4455",
-    "specification_sha256": "5ef37ee1c2ad92e09b5c79f766601d026e4d86a0f1671085896ac8cfa715e8e6"
+    "version": "directory replace",
+    "specification_sha256": "c2688d0259f8222ac043eaa8b73f15666c332903fd3fb2c95c9b5091f60a7b09"
   },
   "resource": {
     "name": "unifi_vpn_server",
@@ -45,12 +44,14 @@
       {
         "name": "auto_scale_enabled",
         "type": "bool",
-        "go_name": "AutoScaleEnabled"
+        "go_name": "AutoScaleEnabled",
+        "pointer": true
       },
       {
         "name": "dhcp_relay_enabled",
         "type": "bool",
-        "go_name": "DHCPRelayEnabled"
+        "go_name": "DHCPRelayEnabled",
+        "pointer": true
       },
       {
         "name": "dhcp_relay_servers",
@@ -63,7 +64,8 @@
       {
         "name": "dhcpd_boot_enabled",
         "type": "bool",
-        "go_name": "DHCPDBootEnabled"
+        "go_name": "DHCPDBootEnabled",
+        "pointer": true
       },
       {
         "name": "dhcpd_boot_filename",
@@ -81,6 +83,7 @@
         "name": "dhcpd_boot_server",
         "type": "string",
         "go_name": "DHCPDBootServer",
+        "pointer": true,
         "constraint": {
           "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$|(?=^.{3,253}$)(^((?!-)[a-zA-Z0-9-]{1,63}(?<!-)\\.)+[a-zA-Z]{2,63}$)|[a-zA-Z0-9-]{1,63}|^$"
         }
@@ -88,7 +91,8 @@
       {
         "name": "dhcpd_conflict_checking",
         "type": "bool",
-        "go_name": "DHCPDConflictChecking"
+        "go_name": "DHCPDConflictChecking",
+        "pointer": true
       },
       {
         "name": "dhcpd_dns_1",
@@ -123,12 +127,14 @@
       {
         "name": "dhcpd_dns_enabled",
         "type": "bool",
-        "go_name": "DHCPDDNSEnabled"
+        "go_name": "DHCPDDNSEnabled",
+        "pointer": true
       },
       {
         "name": "dhcpd_enabled",
         "type": "bool",
-        "go_name": "DHCPDEnabled"
+        "go_name": "DHCPDEnabled",
+        "pointer": true
       },
       {
         "name": "dhcpd_gateway",
@@ -142,12 +148,14 @@
       {
         "name": "dhcpd_gateway_enabled",
         "type": "bool",
-        "go_name": "DHCPDGatewayEnabled"
+        "go_name": "DHCPDGatewayEnabled",
+        "pointer": true
       },
       {
         "name": "dhcpd_ip_1",
         "type": "string",
         "go_name": "DHCPDIP1",
+        "pointer": true,
         "constraint": {
           "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$"
         }
@@ -156,6 +164,7 @@
         "name": "dhcpd_ip_2",
         "type": "string",
         "go_name": "DHCPDIP2",
+        "pointer": true,
         "constraint": {
           "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$"
         }
@@ -164,6 +173,7 @@
         "name": "dhcpd_ip_3",
         "type": "string",
         "go_name": "DHCPDIP3",
+        "pointer": true,
         "constraint": {
           "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$"
         }
@@ -178,6 +188,7 @@
         "name": "dhcpd_mac_1",
         "type": "string",
         "go_name": "DHCPDMAC1",
+        "pointer": true,
         "constraint": {
           "pattern": "(^$|^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$)"
         }
@@ -186,6 +197,7 @@
         "name": "dhcpd_mac_2",
         "type": "string",
         "go_name": "DHCPDMAC2",
+        "pointer": true,
         "constraint": {
           "pattern": "(^$|^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$)"
         }
@@ -194,6 +206,7 @@
         "name": "dhcpd_mac_3",
         "type": "string",
         "go_name": "DHCPDMAC3",
+        "pointer": true,
         "constraint": {
           "pattern": "(^$|^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$)"
         }
@@ -219,7 +232,8 @@
       {
         "name": "dhcpd_ntp_enabled",
         "type": "bool",
-        "go_name": "DHCPDNtpEnabled"
+        "go_name": "DHCPDNtpEnabled",
+        "pointer": true
       },
       {
         "name": "dhcpd_start",
@@ -260,7 +274,8 @@
       {
         "name": "dhcpd_time_offset_enabled",
         "type": "bool",
-        "go_name": "DHCPDTimeOffsetEnabled"
+        "go_name": "DHCPDTimeOffsetEnabled",
+        "pointer": true
       },
       {
         "name": "dhcpd_unifi_controller",
@@ -292,7 +307,8 @@
       {
         "name": "dhcpd_wins_enabled",
         "type": "bool",
-        "go_name": "DHCPDWinsEnabled"
+        "go_name": "DHCPDWinsEnabled",
+        "pointer": true
       },
       {
         "name": "dhcpd_wpad_url",
@@ -303,7 +319,8 @@
       {
         "name": "dhcpdv6_allow_slaac",
         "type": "bool",
-        "go_name": "DHCPDV6AllowSlaac"
+        "go_name": "DHCPDV6AllowSlaac",
+        "pointer": true
       },
       {
         "name": "dhcpdv6_dns_1",
@@ -332,12 +349,14 @@
       {
         "name": "dhcpdv6_dns_auto",
         "type": "bool",
-        "go_name": "DHCPDV6DNSAuto"
+        "go_name": "DHCPDV6DNSAuto",
+        "pointer": true
       },
       {
         "name": "dhcpdv6_enabled",
         "type": "bool",
-        "go_name": "DHCPDV6Enabled"
+        "go_name": "DHCPDV6Enabled",
+        "pointer": true
       },
       {
         "name": "dhcpdv6_leasetime",
@@ -360,7 +379,8 @@
       {
         "name": "dhcpguard_enabled",
         "type": "bool",
-        "go_name": "DHCPguardEnabled"
+        "go_name": "DHCPguardEnabled",
+        "pointer": true
       },
       {
         "name": "domain_name",
@@ -374,12 +394,14 @@
       {
         "name": "dpi_enabled",
         "type": "bool",
-        "go_name": "DPIEnabled"
+        "go_name": "DPIEnabled",
+        "pointer": true
       },
       {
         "name": "dpigroup_id",
         "type": "string",
         "go_name": "DPIgroupID",
+        "pointer": true,
         "constraint": {
           "pattern": "[\\d\\w-]+|^$"
         }
@@ -392,7 +414,8 @@
       {
         "name": "exposed_to_site_vpn",
         "type": "bool",
-        "go_name": "ExposedToSiteVPN"
+        "go_name": "ExposedToSiteVPN",
+        "pointer": true
       },
       {
         "name": "firewall_zone_id",
@@ -404,6 +427,7 @@
         "name": "gateway_device",
         "type": "string",
         "go_name": "GatewayDevice",
+        "pointer": true,
         "constraint": {
           "pattern": "(^$|^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$)"
         }
@@ -424,12 +448,14 @@
       {
         "name": "igmp_fastleave",
         "type": "bool",
-        "go_name": "IGMPFastleave"
+        "go_name": "IGMPFastleave",
+        "pointer": true
       },
       {
         "name": "igmp_flood_unknown_multicast",
         "type": "bool",
-        "go_name": "IGMPFloodUnknownMulticast"
+        "go_name": "IGMPFloodUnknownMulticast",
+        "pointer": true
       },
       {
         "name": "igmp_groupmembership",
@@ -488,7 +514,8 @@
       {
         "name": "igmp_proxy_upstream",
         "type": "bool",
-        "go_name": "IGMPProxyUpstream"
+        "go_name": "IGMPProxyUpstream",
+        "pointer": true
       },
       {
         "name": "igmp_querier_switches",
@@ -498,6 +525,7 @@
             "name": "querier_address",
             "type": "string",
             "go_name": "QuerierAddress",
+            "pointer": true,
             "constraint": {
               "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$"
             }
@@ -517,12 +545,14 @@
       {
         "name": "igmp_snooping",
         "type": "bool",
-        "go_name": "IGMPSnooping"
+        "go_name": "IGMPSnooping",
+        "pointer": true
       },
       {
         "name": "igmp_supression",
         "type": "bool",
-        "go_name": "IGMPSuppression"
+        "go_name": "IGMPSuppression",
+        "pointer": true
       },
       {
         "name": "interface_mtu",
@@ -539,12 +569,14 @@
       {
         "name": "interface_mtu_enabled",
         "type": "bool",
-        "go_name": "InterfaceMtuEnabled"
+        "go_name": "InterfaceMtuEnabled",
+        "pointer": true
       },
       {
         "name": "internet_access_enabled",
         "type": "bool",
-        "go_name": "InternetAccessEnabled"
+        "go_name": "InternetAccessEnabled",
+        "pointer": true
       },
       {
         "name": "ip_aliases",
@@ -587,7 +619,8 @@
       {
         "name": "ipsec_dynamic_routing",
         "type": "bool",
-        "go_name": "IPSecDynamicRouting"
+        "go_name": "IPSecDynamicRouting",
+        "pointer": true
       },
       {
         "name": "ipsec_encryption",
@@ -803,7 +836,8 @@
       {
         "name": "ipsec_local_identifier_enabled",
         "type": "bool",
-        "go_name": "IPSecLocalIDentifierEnabled"
+        "go_name": "IPSecLocalIDentifierEnabled",
+        "pointer": true
       },
       {
         "name": "ipsec_local_ip",
@@ -823,7 +857,8 @@
       {
         "name": "ipsec_pfs",
         "type": "bool",
-        "go_name": "IPSecPfs"
+        "go_name": "IPSecPfs",
+        "pointer": true
       },
       {
         "name": "ipsec_profile",
@@ -848,12 +883,14 @@
       {
         "name": "ipsec_remote_identifier_enabled",
         "type": "bool",
-        "go_name": "IPSecRemoteIDentifierEnabled"
+        "go_name": "IPSecRemoteIDentifierEnabled",
+        "pointer": true
       },
       {
         "name": "ipsec_separate_ikev2_networks",
         "type": "bool",
-        "go_name": "IPSecSeparateIkev2Networks"
+        "go_name": "IPSecSeparateIkev2Networks",
+        "pointer": true
       },
       {
         "name": "ipsec_tunnel_ip",
@@ -867,7 +904,8 @@
       {
         "name": "ipsec_tunnel_ip_enabled",
         "type": "bool",
-        "go_name": "IPSecTunnelIPEnabled"
+        "go_name": "IPSecTunnelIPEnabled",
+        "pointer": true
       },
       {
         "name": "ipv6_aliases",
@@ -905,7 +943,8 @@
       {
         "name": "ipv6_pd_auto_prefixid_enabled",
         "type": "bool",
-        "go_name": "IPV6PDAutoPrefixidEnabled"
+        "go_name": "IPV6PDAutoPrefixidEnabled",
+        "pointer": true
       },
       {
         "name": "ipv6_pd_interface",
@@ -920,6 +959,7 @@
         "name": "ipv6_pd_prefixid",
         "type": "string",
         "go_name": "IPV6PDPrefixid",
+        "pointer": true,
         "constraint": {
           "pattern": "^$|[a-fA-F0-9]{1,4}"
         }
@@ -939,7 +979,8 @@
       {
         "name": "ipv6_ra_enabled",
         "type": "bool",
-        "go_name": "IPV6RaEnabled"
+        "go_name": "IPV6RaEnabled",
+        "pointer": true
       },
       {
         "name": "ipv6_ra_preferred_lifetime",
@@ -1015,17 +1056,20 @@
       {
         "name": "is_nat",
         "type": "bool",
-        "go_name": "IsNAT"
+        "go_name": "IsNAT",
+        "pointer": true
       },
       {
         "name": "is_wifi_tethering",
         "type": "bool",
-        "go_name": "IsWifiTethering"
+        "go_name": "IsWifiTethering",
+        "pointer": true
       },
       {
         "name": "l2tp_allow_weak_ciphers",
         "type": "bool",
-        "go_name": "L2TpAllowWeakCiphers"
+        "go_name": "L2TpAllowWeakCiphers",
+        "pointer": true
       },
       {
         "name": "l2tp_interface",
@@ -1104,7 +1148,8 @@
       {
         "name": "lte_lan_enabled",
         "type": "bool",
-        "go_name": "LteLanEnabled"
+        "go_name": "LteLanEnabled",
+        "pointer": true
       },
       {
         "name": "lte_lan_enabled_devices",
@@ -1121,6 +1166,7 @@
         "name": "mac_override",
         "type": "string",
         "go_name": "MACOverride",
+        "pointer": true,
         "constraint": {
           "pattern": "(^$|^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$)"
         }
@@ -1128,12 +1174,14 @@
       {
         "name": "mac_override_enabled",
         "type": "bool",
-        "go_name": "MACOverrideEnabled"
+        "go_name": "MACOverrideEnabled",
+        "pointer": true
       },
       {
         "name": "mdns_enabled",
         "type": "bool",
-        "go_name": "MdnsEnabled"
+        "go_name": "MdnsEnabled",
+        "pointer": true
       },
       {
         "name": "mss_clamp",
@@ -1207,6 +1255,7 @@
             "name": "ip_address",
             "type": "string",
             "go_name": "IPAddress",
+            "pointer": true,
             "constraint": {
               "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$"
             }
@@ -1248,7 +1297,8 @@
       {
         "name": "network_isolation_enabled",
         "type": "bool",
-        "go_name": "NetworkIsolationEnabled"
+        "go_name": "NetworkIsolationEnabled",
+        "pointer": true
       },
       {
         "name": "networkgroup",
@@ -1262,7 +1312,8 @@
       {
         "name": "openvpn_compression_disabled",
         "type": "bool",
-        "go_name": "OpenVPNCompressionDisabled"
+        "go_name": "OpenVPNCompressionDisabled",
+        "pointer": true
       },
       {
         "name": "openvpn_configuration",
@@ -1383,7 +1434,8 @@
       {
         "name": "pptpc_require_mppe",
         "type": "bool",
-        "go_name": "PptpcRequireMppe"
+        "go_name": "PptpcRequireMppe",
+        "pointer": true
       },
       {
         "name": "pptpc_route_distance",
@@ -1431,6 +1483,7 @@
         "name": "purpose",
         "type": "string",
         "go_name": "Purpose",
+        "pointer": true,
         "constraint": {
           "values": [
             "corporate",
@@ -1467,7 +1520,8 @@
       {
         "name": "remote_vpn_dynamic_subnets_enabled",
         "type": "bool",
-        "go_name": "RemoteVPNDynamicSubnetsEnabled"
+        "go_name": "RemoteVPNDynamicSubnetsEnabled",
+        "pointer": true
       },
       {
         "name": "remote_vpn_subnets",
@@ -1480,12 +1534,14 @@
       {
         "name": "report_wan_event",
         "type": "bool",
-        "go_name": "ReportWANEvent"
+        "go_name": "ReportWANEvent",
+        "pointer": true
       },
       {
         "name": "require_mschapv2",
         "type": "bool",
-        "go_name": "RequireMschapv2"
+        "go_name": "RequireMschapv2",
+        "pointer": true
       },
       {
         "name": "route_distance",
@@ -1530,7 +1586,8 @@
       {
         "name": "sdwan_underlay",
         "type": "bool",
-        "go_name": "SdwanUnderlay"
+        "go_name": "SdwanUnderlay",
+        "pointer": true
       },
       {
         "name": "setting_preference",
@@ -1571,7 +1628,8 @@
       {
         "name": "uid_policy_enabled",
         "type": "bool",
-        "go_name": "UidPolicyEnabled"
+        "go_name": "UidPolicyEnabled",
+        "pointer": true
       },
       {
         "name": "uid_policy_name",
@@ -1599,7 +1657,8 @@
       {
         "name": "uid_traffic_rules_enabled",
         "type": "bool",
-        "go_name": "UidTrafficRulesEnabled"
+        "go_name": "UidTrafficRulesEnabled",
+        "pointer": true
       },
       {
         "name": "uid_vpn_custom_routing",
@@ -1618,7 +1677,8 @@
       {
         "name": "uid_vpn_masquerade_enabled",
         "type": "bool",
-        "go_name": "UidVPNMasqueradeEnabled"
+        "go_name": "UidVPNMasqueradeEnabled",
+        "pointer": true
       },
       {
         "name": "uid_vpn_max_connection_time_seconds",
@@ -1632,7 +1692,8 @@
       {
         "name": "uid_vpn_sync_public_ip",
         "type": "bool",
-        "go_name": "UidVPNSyncPublicIP"
+        "go_name": "UidVPNSyncPublicIP",
+        "pointer": true
       },
       {
         "name": "uid_vpn_type",
@@ -1716,7 +1777,8 @@
       {
         "name": "upnp_lan_enabled",
         "type": "bool",
-        "go_name": "UPnPLanEnabled"
+        "go_name": "UPnPLanEnabled",
+        "pointer": true
       },
       {
         "name": "upnp_nat_pmp_enabled",
@@ -1757,7 +1819,8 @@
       {
         "name": "vlan_enabled",
         "type": "bool",
-        "go_name": "VLANEnabled"
+        "go_name": "VLANEnabled",
+        "pointer": true
       },
       {
         "name": "vpn_binding_mode",
@@ -1782,17 +1845,20 @@
       {
         "name": "vpn_client_configuration_remote_ip_override_enabled",
         "type": "bool",
-        "go_name": "VPNClientConfigurationRemoteIPOverrideEnabled"
+        "go_name": "VPNClientConfigurationRemoteIPOverrideEnabled",
+        "pointer": true
       },
       {
         "name": "vpn_client_default_route",
         "type": "bool",
-        "go_name": "VPNClientDefaultRoute"
+        "go_name": "VPNClientDefaultRoute",
+        "pointer": true
       },
       {
         "name": "vpn_client_pull_dns",
         "type": "bool",
-        "go_name": "VPNClientPullDNS"
+        "go_name": "VPNClientPullDNS",
+        "pointer": true
       },
       {
         "name": "vpn_protocol",
@@ -1945,7 +2011,8 @@
       {
         "name": "wan_dhcpv6_pd_size_auto",
         "type": "bool",
-        "go_name": "WANDHCPv6PDSizeAuto"
+        "go_name": "WANDHCPv6PDSizeAuto",
+        "pointer": true
       },
       {
         "name": "wan_dns1",
@@ -1969,6 +2036,7 @@
         "name": "wan_dns3",
         "type": "string",
         "go_name": "WANDNS3",
+        "pointer": true,
         "constraint": {
           "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$"
         }
@@ -1977,6 +2045,7 @@
         "name": "wan_dns4",
         "type": "string",
         "go_name": "WANDNS4",
+        "pointer": true,
         "constraint": {
           "pattern": "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$"
         }
@@ -2003,7 +2072,8 @@
       {
         "name": "wan_dslite_remote_host_auto",
         "type": "bool",
-        "go_name": "WANDsliteRemoteHostAuto"
+        "go_name": "WANDsliteRemoteHostAuto",
+        "pointer": true
       },
       {
         "name": "wan_egress_qos",
@@ -2048,6 +2118,7 @@
         "name": "wan_gateway_v6",
         "type": "string",
         "go_name": "WANGatewayV6",
+        "pointer": true,
         "constraint": {
           "pattern": "^(([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(ffff(:0{1,4}){0,1}:){0,1}((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9]))$|^$"
         }
@@ -2109,6 +2180,7 @@
         "name": "wan_ipv6",
         "type": "string",
         "go_name": "WANIPV6",
+        "pointer": true,
         "constraint": {
           "pattern": "^(([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(ffff(:0{1,4}){0,1}:){0,1}((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9]))$|^$"
         }
@@ -2190,17 +2262,20 @@
       {
         "name": "wan_pppoe_password_enabled",
         "type": "bool",
-        "go_name": "WANPppoePasswordEnabled"
+        "go_name": "WANPppoePasswordEnabled",
+        "pointer": true
       },
       {
         "name": "wan_pppoe_rfc4638_enabled",
         "type": "bool",
-        "go_name": "WANPppoeRfc4638Enabled"
+        "go_name": "WANPppoeRfc4638Enabled",
+        "pointer": true
       },
       {
         "name": "wan_pppoe_username_enabled",
         "type": "bool",
-        "go_name": "WANPppoeUsernameEnabled"
+        "go_name": "WANPppoeUsernameEnabled",
+        "pointer": true
       },
       {
         "name": "wan_prefixlen",
@@ -2258,7 +2333,8 @@
       {
         "name": "wan_smartq_enabled",
         "type": "bool",
-        "go_name": "WANSmartQEnabled"
+        "go_name": "WANSmartQEnabled",
+        "pointer": true
       },
       {
         "name": "wan_smartq_up_rate",
@@ -2312,6 +2388,7 @@
         "name": "wan_username",
         "type": "string",
         "go_name": "WANUsername",
+        "pointer": true,
         "constraint": {
           "pattern": "[^\"' ]+|^$"
         }
@@ -2330,12 +2407,14 @@
       {
         "name": "wan_vlan_enabled",
         "type": "bool",
-        "go_name": "WANVLANEnabled"
+        "go_name": "WANVLANEnabled",
+        "pointer": true
       },
       {
         "name": "wan_vlan_networkconf_id",
         "type": "string",
         "go_name": "WANVLANNetworkID",
+        "pointer": true,
         "constraint": {
           "pattern": "[\\d\\w-]+|^$"
         },
@@ -2402,7 +2481,8 @@
       {
         "name": "wireguard_client_preshared_key_enabled",
         "type": "bool",
-        "go_name": "WireguardClientPresharedKeyEnabled"
+        "go_name": "WireguardClientPresharedKeyEnabled",
+        "pointer": true
       },
       {
         "name": "wireguard_interface",
@@ -2572,6 +2652,7 @@
         "secret_candidate": true,
         "sensitive": true,
         "go_name": "WANPassword",
+        "pointer": true,
         "constraint": {
           "pattern": "[^\"' ]+|^$"
         }

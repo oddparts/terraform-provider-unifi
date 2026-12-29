@@ -43,12 +43,12 @@ func TestClientToModel_DefaultsWhenAPIOmitsFields(t *testing.T) {
 
 	client := &unifi.Client{
 		ID:                     "61d1...",
-		MAC:                    "02:00:00:de:ad:01",
-		Name:                   "tf-test",
-		FixedIP:                "192.168.40.251",
-		Blocked:                nil, // controller omitted "blocked"
-		UserGroupID:            "",  // no qos_rate / usergroup
-		NetworkMembersGroupIDs: nil, // no groups
+		MAC:                    new("02:00:00:de:ad:01"),
+		Name:                   new("tf-test"),
+		FixedIP:                new("192.168.40.251"),
+		Blocked:                nil,     // controller omitted "blocked"
+		UserGroupID:            new(""), // no qos_rate / usergroup
+		NetworkMembersGroupIDs: nil,     // no groups
 	}
 
 	var model clientModel
@@ -85,7 +85,7 @@ func TestClientToModel_DefaultsWhenAPIOmitsFields(t *testing.T) {
 // hook, run on Read as well as Create.
 func TestClientToModel_DefaultsImportOnlyAttributes(t *testing.T) {
 	r := newClientKitResource()
-	client := &unifi.Client{ID: "61d1...", MAC: "02:00:00:de:ad:04", Name: "tf-test"}
+	client := &unifi.Client{ID: "61d1...", MAC: new("02:00:00:de:ad:04"), Name: new("tf-test")}
 
 	model := clientModel{
 		AllowExisting:       types.BoolNull(),
@@ -115,7 +115,7 @@ func TestClientToModel_DefaultsImportOnlyAttributes(t *testing.T) {
 func TestClientToModel_PreservesBlockedTrue(t *testing.T) {
 	r := newClientKitResource()
 	blocked := true
-	client := &unifi.Client{MAC: "02:00:00:de:ad:02", Blocked: &blocked}
+	client := &unifi.Client{MAC: new("02:00:00:de:ad:02"), Blocked: &blocked}
 
 	var model clientModel
 	if diags := r.clientToModel(context.Background(), client, &model); diags.HasError() {
@@ -133,9 +133,9 @@ func TestClientToModel_PreservesBlockedTrue(t *testing.T) {
 func TestClientToModel_FixedIPDisabledIgnoresEcho(t *testing.T) {
 	r := newClientKitResource()
 	client := &unifi.Client{
-		MAC:        "02:00:00:de:ad:06",
-		FixedIP:    "192.168.1.50", // stale: what a formerly-fixed client still echoes
-		UseFixedIP: false,
+		MAC:        new("02:00:00:de:ad:06"),
+		FixedIP:    new("192.168.1.50"), // stale: what a formerly-fixed client still echoes
+		UseFixedIP: new(false),
 	}
 
 	var model clientModel
@@ -155,9 +155,9 @@ func TestClientToModel_FixedIPDisabledIgnoresEcho(t *testing.T) {
 func TestClientToModel_FixedIPEnabledKeepsValue(t *testing.T) {
 	r := newClientKitResource()
 	client := &unifi.Client{
-		MAC:        "02:00:00:de:ad:07",
-		FixedIP:    "192.168.1.50",
-		UseFixedIP: true,
+		MAC:        new("02:00:00:de:ad:07"),
+		FixedIP:    new("192.168.1.50"),
+		UseFixedIP: new(true),
 	}
 
 	var model clientModel
@@ -174,9 +174,9 @@ func TestClientToModel_FixedIPEnabledKeepsValue(t *testing.T) {
 func TestClientToModel_LocalDNSRecordDisabledIgnoresEcho(t *testing.T) {
 	r := newClientKitResource()
 	client := &unifi.Client{
-		MAC:                   "02:00:00:de:ad:08",
-		LocalDNSRecord:        "mqtt.home.arpa",
-		LocalDNSRecordEnabled: false,
+		MAC:                   new("02:00:00:de:ad:08"),
+		LocalDNSRecord:        new("mqtt.home.arpa"),
+		LocalDNSRecordEnabled: new(false),
 	}
 
 	var model clientModel
@@ -195,9 +195,9 @@ func TestClientToModel_LocalDNSRecordDisabledIgnoresEcho(t *testing.T) {
 func TestClientToModel_LocalDNSRecordEnabledKeepsValue(t *testing.T) {
 	r := newClientKitResource()
 	client := &unifi.Client{
-		MAC:                   "02:00:00:de:ad:09",
-		LocalDNSRecord:        "mqtt.home.arpa",
-		LocalDNSRecordEnabled: true,
+		MAC:                   new("02:00:00:de:ad:09"),
+		LocalDNSRecord:        new("mqtt.home.arpa"),
+		LocalDNSRecordEnabled: new(true),
 	}
 
 	var model clientModel
@@ -1455,7 +1455,7 @@ func TestDeviceDropSwitchMode(t *testing.T) {
 		"a switch port with a new name": {unifi.DevicePortOverridesPatch{PortIDX: one, OpMode: mode, Name: unifi.Set("a")}, "switch", []unifi.DevicePortOverridesPatch{{PortIDX: one, Name: unifi.Set("a")}}},
 	} {
 		got := deviceDropSwitchMode([]unifi.DevicePortOverridesPatch{tc.port},
-			[]unifi.DevicePortOverrides{{PortIDX: ptrInt64(1), OpMode: tc.stored}})
+			[]unifi.DevicePortOverrides{{PortIDX: ptrInt64(1), OpMode: new(tc.stored)}})
 		if !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%s: writes %+v, want %+v", name, got, tc.want)
 		}

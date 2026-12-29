@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_dynamic_dns "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dynamic_dns"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -42,14 +43,14 @@ func dynamicDNSKitList() resourcekit.ListSpec[ui.DynamicDNS] {
 	return resourcekit.ListSpec[ui.DynamicDNS]{
 		ConfigSchema: resourcekit.ListSchema("dynamic DNS configurations", []string{"host_name", "service"}),
 		DisplayName: func(s *ui.DynamicDNS) string {
-			if s.HostName != "" {
-				return s.HostName
+			if util.OrZero(s.HostName) != "" {
+				return util.OrZero(s.HostName)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.DynamicDNS) string{
-			"host_name": func(s *ui.DynamicDNS) string { return s.HostName },
-			"service":   func(s *ui.DynamicDNS) string { return s.Service },
+			"host_name": func(s *ui.DynamicDNS) string { return util.OrZero(s.HostName) },
+			"service":   func(s *ui.DynamicDNS) string { return util.OrZero(s.Service) },
 		},
 	}
 }

@@ -62,32 +62,32 @@ func deviceGenFields() []resourcekit.Field[deviceKitModel, ui.Device] {
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "adopted",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.Adopted },
-				SDK:   func(s *ui.Device) *bool { return &s.Adopted },
+				SDK:   func(s *ui.Device) **bool { return &s.Adopted },
 			}),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "bandsteering_mode",
 				Model: func(m *deviceKitModel) *types.String { return &m.BandsteeringMode },
-				SDK:   func(s *ui.Device) *string { return &s.BandsteeringMode },
+				SDK:   func(s *ui.Device) **string { return &s.BandsteeringMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.BandsteeringMode }),
 		resourcekit.Patched(
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "disabled",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.Disabled },
-				SDK:   func(s *ui.Device) *bool { return &s.Disabled },
+				SDK:   func(s *ui.Device) **bool { return &s.Disabled },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.Disabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "flowctrl_enabled",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.FlowctrlEnabled },
-				SDK:   func(s *ui.Device) *bool { return &s.FlowctrlEnabled },
+				SDK:   func(s *ui.Device) **bool { return &s.FlowctrlEnabled },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.FlowctrlEnabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "jumboframe_enabled",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.JumboframeEnabled },
-				SDK:   func(s *ui.Device) *bool { return &s.JumboframeEnabled },
+				SDK:   func(s *ui.Device) **bool { return &s.JumboframeEnabled },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.JumboframeEnabled }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[deviceKitModel, ui.Device]{
@@ -101,40 +101,40 @@ func deviceGenFields() []resourcekit.Field[deviceKitModel, ui.Device] {
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "lcm_brightness_override",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.LcmBrightnessOverride },
-				SDK:   func(s *ui.Device) *bool { return &s.LcmBrightnessOverride },
+				SDK:   func(s *ui.Device) **bool { return &s.LcmBrightnessOverride },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.LcmBrightnessOverride }),
 		resourcekit.Patched(
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "lcm_idle_timeout_override",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.LcmIdleTimeoutOverride },
-				SDK:   func(s *ui.Device) *bool { return &s.LcmIDleTimeoutOverride },
+				SDK:   func(s *ui.Device) **bool { return &s.LcmIDleTimeoutOverride },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.LcmIDleTimeoutOverride }),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "lcm_night_mode_begins",
 				Model: func(m *deviceKitModel) *types.String { return &m.LcmNightModeBegins },
-				SDK:   func(s *ui.Device) *string { return &s.LcmNightModeBegins },
+				SDK:   func(s *ui.Device) **string { return &s.LcmNightModeBegins },
 				Elide: resourcekit.KeepZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.LcmNightModeBegins }),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "lcm_night_mode_ends",
 				Model: func(m *deviceKitModel) *types.String { return &m.LcmNightModeEnds },
-				SDK:   func(s *ui.Device) *string { return &s.LcmNightModeEnds },
+				SDK:   func(s *ui.Device) **string { return &s.LcmNightModeEnds },
 				Elide: resourcekit.KeepZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.LcmNightModeEnds }),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "led_override",
 				Model: func(m *deviceKitModel) *types.String { return &m.LedOverride },
-				SDK:   func(s *ui.Device) *string { return &s.LedOverride },
+				SDK:   func(s *ui.Device) **string { return &s.LedOverride },
 				Elide: resourcekit.NullZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.LedOverride }),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "led_override_color",
 				Model: func(m *deviceKitModel) *types.String { return &m.LedOverrideColor },
-				SDK:   func(s *ui.Device) *string { return &s.LedOverrideColor },
+				SDK:   func(s *ui.Device) **string { return &s.LedOverrideColor },
 				Elide: resourcekit.NullZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.LedOverrideColor }),
 		resourcekit.Patched(
@@ -148,53 +148,53 @@ func deviceGenFields() []resourcekit.Field[deviceKitModel, ui.Device] {
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "locked",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.Locked },
-				SDK:   func(s *ui.Device) *bool { return &s.Locked },
+				SDK:   func(s *ui.Device) **bool { return &s.Locked },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.Locked }),
 		resourcekit.Patched(
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "mesh_sta_vap_enabled",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.MeshStaVapEnabled },
-				SDK:   func(s *ui.Device) *bool { return &s.MeshStaVapEnabled },
+				SDK:   func(s *ui.Device) **bool { return &s.MeshStaVapEnabled },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.MeshStaVapEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "mgmt_network_id",
 				Model: func(m *deviceKitModel) *types.String { return &m.MgmtNetworkID },
-				SDK:   func(s *ui.Device) *string { return &s.MgmtNetworkID },
+				SDK:   func(s *ui.Device) **string { return &s.MgmtNetworkID },
 				Elide: resourcekit.NullZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.MgmtNetworkID }),
 		resourcekit.ReadOnly[deviceKitModel, ui.Device](
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "model",
 				Model: func(m *deviceKitModel) *types.String { return &m.Model },
-				SDK:   func(s *ui.Device) *string { return &s.Model },
+				SDK:   func(s *ui.Device) **string { return &s.Model },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "name",
 				Model: func(m *deviceKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.Device) *string { return &s.Name },
+				SDK:   func(s *ui.Device) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "outdoor_mode_override",
 				Model: func(m *deviceKitModel) *types.String { return &m.OutdoorModeOverride },
-				SDK:   func(s *ui.Device) *string { return &s.OutdoorModeOverride },
+				SDK:   func(s *ui.Device) **string { return &s.OutdoorModeOverride },
 				Elide: resourcekit.NullZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.OutdoorModeOverride }),
 		resourcekit.Patched(
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "outlet_enabled",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.OutletEnabled },
-				SDK:   func(s *ui.Device) *bool { return &s.OutletEnabled },
+				SDK:   func(s *ui.Device) **bool { return &s.OutletEnabled },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.OutletEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "poe_mode",
 				Model: func(m *deviceKitModel) *types.String { return &m.PoeMode },
-				SDK:   func(s *ui.Device) *string { return &s.PoeMode },
+				SDK:   func(s *ui.Device) **string { return &s.PoeMode },
 				Elide: resourcekit.NullZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.PoeMode }),
 		resourcekit.Patched(
@@ -208,20 +208,20 @@ func deviceGenFields() []resourcekit.Field[deviceKitModel, ui.Device] {
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "stp_version",
 				Model: func(m *deviceKitModel) *types.String { return &m.STPVersion },
-				SDK:   func(s *ui.Device) *string { return &s.StpVersion },
+				SDK:   func(s *ui.Device) **string { return &s.StpVersion },
 				Elide: resourcekit.NullZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.StpVersion }),
 		resourcekit.Patched(
 			resourcekit.BoolField[deviceKitModel, ui.Device]{
 				Wire:  "switch_vlan_enabled",
 				Model: func(m *deviceKitModel) *types.Bool { return &m.SwitchVLANEnabled },
-				SDK:   func(s *ui.Device) *bool { return &s.SwitchVLANEnabled },
+				SDK:   func(s *ui.Device) **bool { return &s.SwitchVLANEnabled },
 			}, func(p *devicePatch) *ui.Opt[bool] { return &p.SwitchVLANEnabled }),
 		resourcekit.ReadOnly[deviceKitModel, ui.Device](
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "type",
 				Model: func(m *deviceKitModel) *types.String { return &m.Type },
-				SDK:   func(s *ui.Device) *string { return &s.Type },
+				SDK:   func(s *ui.Device) **string { return &s.Type },
 				Elide: resourcekit.KeepZero,
 			}),
 		resourcekit.Patched(
@@ -235,7 +235,7 @@ func deviceGenFields() []resourcekit.Field[deviceKitModel, ui.Device] {
 			resourcekit.StringField[deviceKitModel, ui.Device]{
 				Wire:  "x_baresip_password",
 				Model: func(m *deviceKitModel) *types.String { return &m.XBaresipPassword },
-				SDK:   func(s *ui.Device) *string { return &s.BaresipPassword },
+				SDK:   func(s *ui.Device) **string { return &s.BaresipPassword },
 				Elide: resourcekit.KeepZero,
 			}, func(p *devicePatch) *ui.Opt[string] { return &p.BaresipPassword }),
 	}

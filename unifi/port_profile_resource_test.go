@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -123,7 +124,7 @@ func TestAccPortProfileFramework_exactTaggedNetworks(t *testing.T) {
 						name = *n.Name
 					}
 					t.Logf("site network %s %q: purpose %s, vlan %d, vlan_enabled %t",
-						n.ID, name, n.Purpose, *n.VLAN, n.VLANEnabled)
+						n.ID, name, util.OrZero(n.Purpose), *n.VLAN, util.OrZero(n.VLANEnabled))
 				}
 			}
 		},
@@ -739,8 +740,8 @@ func Test_portProfileResource_modelToAPIPortProfile(t *testing.T) {
 				},
 			},
 			want: &unifi.PortProfile{
-				Name:    "test",
-				OpMode:  "switch",
+				Name:    new("test"),
+				OpMode:  new("switch"),
 				Autoneg: new(true),
 			},
 			want1: nil,
@@ -791,8 +792,8 @@ func Test_portProfileResource_portProfileToModel(t *testing.T) {
 				ctx: context.Background(),
 				api: &unifi.PortProfile{
 					ID:     "abc123",
-					Name:   "test-profile",
-					OpMode: "switch",
+					Name:   new("test-profile"),
+					OpMode: new("switch"),
 				},
 				model: &portProfileKitModel{},
 				site:  "default",
@@ -823,9 +824,9 @@ func Test_portProfileResource_portProfileToModel(t *testing.T) {
 				ctx: context.Background(),
 				api: &unifi.PortProfile{
 					ID:             "custom-empty",
-					Name:           "custom-empty",
-					OpMode:         "switch",
-					TaggedVLANMgmt: "custom",
+					Name:           new("custom-empty"),
+					OpMode:         new("switch"),
+					TaggedVLANMgmt: new("custom"),
 				},
 				model: &portProfileKitModel{},
 				site:  "default",
@@ -870,14 +871,14 @@ func TestPortProfileTaggedNetworkUniverse(t *testing.T) {
 	vlan50 := int64(50)
 
 	networks := []unifi.Network{
-		{ID: "native", Purpose: unifi.PurposeCorporate, VLAN: &vlan10, VLANEnabled: true},
-		{ID: "corporate", Purpose: unifi.PurposeCorporate, VLAN: &vlan20, VLANEnabled: true},
-		{ID: "guest", Purpose: unifi.PurposeGuest, VLAN: &vlan30, VLANEnabled: true},
-		{ID: "disabled-vlan", Purpose: unifi.PurposeVLANOnly, VLAN: &vlan40},
-		{ID: "wan", Purpose: unifi.PurposeWAN, VLAN: &vlan50, VLANEnabled: true},
-		{ID: "vpn", Purpose: unifi.PurposeUserVPN, VLAN: &vlan50, VLANEnabled: true},
-		{ID: "untagged", Purpose: unifi.PurposeCorporate},
-		{Purpose: unifi.PurposeVLANOnly, VLAN: &vlan50, VLANEnabled: true},
+		{ID: "native", Purpose: new(unifi.PurposeCorporate), VLAN: &vlan10, VLANEnabled: new(true)},
+		{ID: "corporate", Purpose: new(unifi.PurposeCorporate), VLAN: &vlan20, VLANEnabled: new(true)},
+		{ID: "guest", Purpose: new(unifi.PurposeGuest), VLAN: &vlan30, VLANEnabled: new(true)},
+		{ID: "disabled-vlan", Purpose: new(unifi.PurposeVLANOnly), VLAN: &vlan40},
+		{ID: "wan", Purpose: new(unifi.PurposeWAN), VLAN: &vlan50, VLANEnabled: new(true)},
+		{ID: "vpn", Purpose: new(unifi.PurposeUserVPN), VLAN: &vlan50, VLANEnabled: new(true)},
+		{ID: "untagged", Purpose: new(unifi.PurposeCorporate)},
+		{Purpose: new(unifi.PurposeVLANOnly), VLAN: &vlan50, VLANEnabled: new(true)},
 	}
 
 	got := portProfileTaggedNetworkUniverse(networks, "native")
@@ -1198,9 +1199,9 @@ func TestSetPortProfileTaggedNetworkState(t *testing.T) {
 	vlan20 := int64(20)
 	vlan30 := int64(30)
 	networks := []unifi.Network{
-		{ID: "native", Purpose: unifi.PurposeCorporate, VLAN: &vlan10},
-		{ID: "guest", Purpose: unifi.PurposeGuest, VLAN: &vlan20},
-		{ID: "iot", Purpose: unifi.PurposeVLANOnly, VLAN: &vlan30},
+		{ID: "native", Purpose: new(unifi.PurposeCorporate), VLAN: &vlan10},
+		{ID: "guest", Purpose: new(unifi.PurposeGuest), VLAN: &vlan20},
+		{ID: "iot", Purpose: new(unifi.PurposeVLANOnly), VLAN: &vlan30},
 	}
 
 	tests := []struct {
@@ -1211,24 +1212,24 @@ func TestSetPortProfileTaggedNetworkState(t *testing.T) {
 		{
 			name: "allow all returns every eligible network",
 			api: unifi.PortProfile{
-				NATiveNetworkID: "native",
-				TaggedVLANMgmt:  "auto",
+				NATiveNetworkID: new("native"),
+				TaggedVLANMgmt:  new("auto"),
 			},
 			want: []string{"guest", "iot"},
 		},
 		{
 			name: "block all returns an empty set",
 			api: unifi.PortProfile{
-				NATiveNetworkID: "native",
-				TaggedVLANMgmt:  "block_all",
+				NATiveNetworkID: new("native"),
+				TaggedVLANMgmt:  new("block_all"),
 			},
 			want: []string{},
 		},
 		{
 			name: "custom returns the inverse of exclusions",
 			api: unifi.PortProfile{
-				NATiveNetworkID:    "native",
-				TaggedVLANMgmt:     "custom",
+				NATiveNetworkID:    new("native"),
+				TaggedVLANMgmt:     new("custom"),
 				ExcludedNetworkIDs: []string{"iot"},
 			},
 			want: []string{"guest"},
@@ -1361,7 +1362,7 @@ func TestPortProfileReadDefaults(t *testing.T) {
 	// default, or the cases above would hold for a descriptor that ignored the
 	// controller entirely.
 	var model portProfileKitModel
-	api := &unifi.PortProfile{Dot1XCtrl: "auto", Forward: "customize", OpMode: "aggregate"}
+	api := &unifi.PortProfile{Dot1XCtrl: new("auto"), Forward: new("customize"), OpMode: new("aggregate")}
 	if d := portProfileKitSpec().ToModel(ctx, api, &model, "default"); d.HasError() {
 		t.Fatalf("ToModel: %v", d)
 	}
@@ -1394,7 +1395,7 @@ func TestPortProfileLLDPMedNotifyEnabledPreservesNull(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			known := resourcekit.Received[portProfileKitModel]{Known: portProfileKitModel{LldpmedNotifyEnabled: tt.prior}}
 			model := portProfileKitModel{LldpmedNotifyEnabled: types.BoolValue(tt.reported)}
-			portProfileReadNotify(context.Background(), &unifi.PortProfile{LldpmedNotifyEnabled: tt.reported}, known, &model)
+			portProfileReadNotify(context.Background(), &unifi.PortProfile{LldpmedNotifyEnabled: new(tt.reported)}, known, &model)
 			if !model.LldpmedNotifyEnabled.Equal(tt.want) {
 				t.Errorf("LldpmedNotifyEnabled = %#v, want %#v", model.LldpmedNotifyEnabled, tt.want)
 			}
@@ -1407,7 +1408,7 @@ func TestPortProfileLLDPMedNotifyEnabledPreservesNull(t *testing.T) {
 func TestPortProfileToModel_NativeNetworkClearedRoundTrips(t *testing.T) {
 	ctx := context.Background()
 	var model portProfileKitModel
-	api := &unifi.PortProfile{NATiveNetworkID: ""}
+	api := &unifi.PortProfile{NATiveNetworkID: new("")}
 	if d := portProfileKitSpec().ToModel(ctx, api, &model, "default"); d.HasError() {
 		t.Fatalf("ToModel: %v", d)
 	}
@@ -1423,7 +1424,7 @@ func TestPortProfileToModel_NativeNetworkClearedRoundTrips(t *testing.T) {
 func TestPortProfileToModel_NativeNetworkAssignedKept(t *testing.T) {
 	ctx := context.Background()
 	var model portProfileKitModel
-	api := &unifi.PortProfile{NATiveNetworkID: "net-123"}
+	api := &unifi.PortProfile{NATiveNetworkID: new("net-123")}
 	if d := portProfileKitSpec().ToModel(ctx, api, &model, "default"); d.HasError() {
 		t.Fatalf("ToModel: %v", d)
 	}

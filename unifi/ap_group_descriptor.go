@@ -10,6 +10,7 @@ import (
 	resource_ap_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_ap_group"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/planmodifiers"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -82,13 +83,13 @@ func apGroupKitList() resourcekit.ListSpec[ui.APGroup] {
 	return resourcekit.ListSpec[ui.APGroup]{
 		ConfigSchema: resourcekit.ListSchema("AP groups", []string{"name"}),
 		DisplayName: func(s *ui.APGroup) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.APGroup) string{
-			"name": func(s *ui.APGroup) string { return s.Name },
+			"name": func(s *ui.APGroup) string { return util.OrZero(s.Name) },
 		},
 	}
 }

@@ -30,6 +30,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -72,9 +73,9 @@ func igmpSnoopingQuerierAddressesEncode(
 	var model igmpSnoopingQuerierAddressesModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingIgmpSnoopingQuerierAddresses{
-		MAC:            model.MAC.ValueString(),
-		NetworkID:      model.NetworkID.ValueString(),
-		QuerierAddress: model.QuerierAddress.ValueString(),
+		MAC:            new(model.MAC.ValueString()),
+		NetworkID:      new(model.NetworkID.ValueString()),
+		QuerierAddress: new(model.QuerierAddress.ValueString()),
 		QueryInterval:  model.QueryInterval.ValueInt64Pointer(),
 	}, diags
 }
@@ -83,9 +84,9 @@ func igmpSnoopingQuerierAddressesDecode(
 	ctx context.Context, element settings.SettingIgmpSnoopingQuerierAddresses,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, igmpSnoopingQuerierAddressesAttrTypes, igmpSnoopingQuerierAddressesModel{
-		MAC:            types.StringValue(element.MAC),
-		NetworkID:      types.StringValue(element.NetworkID),
-		QuerierAddress: types.StringValue(element.QuerierAddress),
+		MAC:            types.StringValue(util.OrZero(element.MAC)),
+		NetworkID:      types.StringValue(util.OrZero(element.NetworkID)),
+		QuerierAddress: types.StringValue(util.OrZero(element.QuerierAddress)),
 		QueryInterval:  types.Int64PointerValue(element.QueryInterval),
 	})
 }

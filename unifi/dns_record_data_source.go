@@ -94,7 +94,7 @@ func (d *dnsRecordDataSource) Read(
 
 	var dnsRecord *unifi.DNSRecord
 	for _, record := range dnsRecords {
-		if (name == "" && record.HiddenID == "default") || record.Key == name {
+		if (name == "" && record.HiddenID == "default") || util.OrZero(record.Key) == name {
 			dnsRecord = &record
 			break
 		}
@@ -110,15 +110,15 @@ func (d *dnsRecordDataSource) Read(
 
 	data.ID = types.StringValue(dnsRecord.ID)
 	data.Site = types.StringValue(site)
-	data.Name = types.StringValue(dnsRecord.Key)
-	data.Type = types.StringValue(dnsRecord.RecordType)
-	data.Value = types.StringValue(dnsRecord.Value)
+	data.Name = types.StringValue(util.OrZero(dnsRecord.Key))
+	data.Type = types.StringValue(util.OrZero(dnsRecord.RecordType))
+	data.Value = types.StringValue(util.OrZero(dnsRecord.Value))
 	if dnsRecord.Ttl != nil && *dnsRecord.Ttl != 0 {
 		data.TTL = util.DurationValue(*dnsRecord.Ttl, time.Second)
 	} else {
 		data.TTL = timetypes.NewGoDurationNull()
 	}
-	data.Enabled = types.BoolValue(dnsRecord.Enabled)
+	data.Enabled = types.BoolValue(util.OrZero(dnsRecord.Enabled))
 	var tmpl *cloudTemplateValues
 	if dnsRecord.CloudTemplate != nil {
 		v := cloudTemplateValues(*dnsRecord.CloudTemplate)

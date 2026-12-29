@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -33,7 +34,7 @@ func TestIpsecUsesTheV2Endpoint(t *testing.T) {
 	backend := ipsecKitBackend(api)
 
 	written, err := backend.UpdateFields(context.Background(), "default",
-		&settings.Ipsec{Ikev2ReauthenticationMethod: "break-before-make"}, "ikev2_reauthentication_method")
+		&settings.Ipsec{Ikev2ReauthenticationMethod: new("break-before-make")}, "ikev2_reauthentication_method")
 	if err != nil {
 		t.Fatalf("UpdateFields: %v", err)
 	}
@@ -42,8 +43,8 @@ func TestIpsecUsesTheV2Endpoint(t *testing.T) {
 		t.Fatalf("Read: %v", err)
 	}
 	for _, got := range []*settings.Ipsec{written, read} {
-		if got.Ikev2ReauthenticationMethod != "break-before-make" {
-			t.Errorf("method = %q, want the controller's answer", got.Ikev2ReauthenticationMethod)
+		if util.OrZero(got.Ikev2ReauthenticationMethod) != "break-before-make" {
+			t.Errorf("method = %q, want the controller's answer", util.OrZero(got.Ikev2ReauthenticationMethod))
 		}
 	}
 	const path = "/proxy/network/v2/api/site/default/settings/ipsec"

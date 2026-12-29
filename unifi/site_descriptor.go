@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_site "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_site"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -45,7 +46,7 @@ func siteKitSpec() resourcekit.Spec[siteKitModel, ui.Site] {
 				resourcekit.StringField[siteKitModel, ui.Site]{
 					Wire:  "name",
 					Model: func(m *siteKitModel) *types.String { return &m.Name },
-					SDK:   func(s *ui.Site) *string { return &s.Name },
+					SDK:   func(s *ui.Site) **string { return &s.Name },
 					Elide: resourcekit.KeepZero,
 				}),
 		}),
@@ -60,7 +61,7 @@ func siteKitSpec() resourcekit.Spec[siteKitModel, ui.Site] {
 			_ any,
 		) diag.Diagnostics {
 			if !effective.Name.IsNull() && !effective.Name.IsUnknown() {
-				sdk.Name = effective.Name.ValueString()
+				sdk.Name = new(effective.Name.ValueString())
 			}
 			return nil
 		},
@@ -90,7 +91,7 @@ func siteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Site] {
 		// hand-written resource trusted its first element to be the created
 		// site, and this keeps that reading.
 		Create: func(ctx context.Context, _ string, in *ui.Site) (*ui.Site, error) {
-			sites, err := client.CreateSite(ctx, in.Description)
+			sites, err := client.CreateSite(ctx, util.OrZero(in.Description))
 			if err != nil {
 				return nil, err
 			}
@@ -99,7 +100,7 @@ func siteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Site] {
 			}
 			// The hand resource's guard, kept where it can still fire: an
 			// element with neither id nor name is not a site to record.
-			if sites[0].ID == "" && sites[0].Name == "" {
+			if sites[0].ID == "" && util.OrZero(sites[0].Name) == "" {
 				return nil, fmt.Errorf("CreateSite returned a site with no ID or name")
 			}
 			return &sites[0], nil

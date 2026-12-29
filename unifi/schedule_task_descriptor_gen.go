@@ -38,27 +38,27 @@ func scheduleTaskGenFields() []resourcekit.Field[scheduleTaskKitModel, ui.Schedu
 			resourcekit.StringField[scheduleTaskKitModel, ui.ScheduleTask]{
 				Wire:  "action",
 				Model: func(m *scheduleTaskKitModel) *types.String { return &m.Action },
-				SDK:   func(s *ui.ScheduleTask) *string { return &s.Action },
+				SDK:   func(s *ui.ScheduleTask) **string { return &s.Action },
 				Elide: resourcekit.NullZero,
 			}, func(p *ui.ScheduleTaskPatch) *ui.Opt[string] { return &p.Action }),
 		resourcekit.Patched(
 			resourcekit.StringField[scheduleTaskKitModel, ui.ScheduleTask]{
 				Wire:  "cron_expr",
 				Model: func(m *scheduleTaskKitModel) *types.String { return &m.CronExpr },
-				SDK:   func(s *ui.ScheduleTask) *string { return &s.CronExpr },
+				SDK:   func(s *ui.ScheduleTask) **string { return &s.CronExpr },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.ScheduleTaskPatch) *ui.Opt[string] { return &p.CronExpr }),
 		resourcekit.Patched(
 			resourcekit.BoolField[scheduleTaskKitModel, ui.ScheduleTask]{
 				Wire:  "execute_only_once",
 				Model: func(m *scheduleTaskKitModel) *types.Bool { return &m.ExecuteOnlyOnce },
-				SDK:   func(s *ui.ScheduleTask) *bool { return &s.ExecuteOnlyOnce },
+				SDK:   func(s *ui.ScheduleTask) **bool { return &s.ExecuteOnlyOnce },
 			}, func(p *ui.ScheduleTaskPatch) *ui.Opt[bool] { return &p.ExecuteOnlyOnce }),
 		resourcekit.Patched(
 			resourcekit.StringField[scheduleTaskKitModel, ui.ScheduleTask]{
 				Wire:  "name",
 				Model: func(m *scheduleTaskKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.ScheduleTask) *string { return &s.Name },
+				SDK:   func(s *ui.ScheduleTask) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.ScheduleTaskPatch) *ui.Opt[string] { return &p.Name }),
 	}

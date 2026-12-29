@@ -74,7 +74,7 @@ func testAccRestoreDefaultWAN(t *testing.T) {
 			return
 		}
 		for _, n := range networks {
-			if n.Purpose == unifi.PurposeWAN && n.WANNetworkGroup != nil &&
+			if util.OrZero(n.Purpose) == unifi.PurposeWAN && n.WANNetworkGroup != nil &&
 				*n.WANNetworkGroup == "WAN" {
 				return
 			}
@@ -82,7 +82,7 @@ func testAccRestoreDefaultWAN(t *testing.T) {
 		// The network internal/livetest seeds at startup.
 		if _, err := client.CreateNetwork(ctx, "default", &unifi.Network{
 			Name:            util.Ptr("Internet 1"),
-			Purpose:         unifi.PurposeWAN,
+			Purpose:         new(unifi.PurposeWAN),
 			WANNetworkGroup: util.Ptr("WAN"),
 			WANType:         util.Ptr("dhcp"),
 			// Network 11 refuses a WAN without one.
@@ -759,7 +759,7 @@ func Test_wanToModel(t *testing.T) {
 		network := &unifi.Network{
 			ID:      "abc123",
 			Name:    &name,
-			Purpose: "wan",
+			Purpose: new("wan"),
 			WANType: &wanType,
 			Enabled: true,
 		}
@@ -795,7 +795,7 @@ func Test_wanDecodeAbsence(t *testing.T) {
 	spec := wanKitSpec()
 	ctx := context.Background()
 	model := nullWANKitModel()
-	diags := spec.ToModel(ctx, &unifi.Network{Purpose: "wan"}, model, "default")
+	diags := spec.ToModel(ctx, &unifi.Network{Purpose: new("wan")}, model, "default")
 	if diags.HasError() {
 		t.Fatalf("ToModel() returned errors: %v", diags)
 	}
@@ -872,7 +872,7 @@ func Test_wanDecodeResolvesUnknownPriorMembers(t *testing.T) {
 		if !ok {
 			continue
 		}
-		diags := custom.Read(t.Context(), &unifi.Network{Purpose: unifi.PurposeWAN},
+		diags := custom.Read(t.Context(), &unifi.Network{Purpose: new(unifi.PurposeWAN)},
 			resourcekit.Received[wanKitModel]{Known: *planned, Written: true}, model)
 		if diags.HasError() {
 			t.Fatalf("%s: %v", custom.WireName(), diags)

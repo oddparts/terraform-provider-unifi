@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -164,10 +165,10 @@ func TestScheduleTaskDescriptorRoundTripsEveryField(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
 		}
 	}
-	if sdk.Action != "upgrade" || sdk.CronExpr != "0 4 * * 0" || !sdk.ExecuteOnlyOnce || sdk.Name != "weekly" {
+	if util.OrZero(sdk.Action) != "upgrade" || util.OrZero(sdk.CronExpr) != "0 4 * * 0" || !util.OrZero(sdk.ExecuteOnlyOnce) || util.OrZero(sdk.Name) != "weekly" {
 		t.Errorf("scalars did not reach the SDK struct: %+v", sdk)
 	}
-	if len(sdk.UpgradeTargets) != 1 || sdk.UpgradeTargets[0].MAC != "00:11:22:33:44:55" {
+	if len(sdk.UpgradeTargets) != 1 || util.OrZero(sdk.UpgradeTargets[0].MAC) != "00:11:22:33:44:55" {
 		t.Errorf("upgrade targets did not reach the SDK struct: %+v", sdk.UpgradeTargets)
 	}
 

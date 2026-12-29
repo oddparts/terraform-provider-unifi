@@ -104,8 +104,8 @@ func wireguardPeerModelFor(id string) wireguardPeerKitModel {
 func TestWireguardPeerReadBindsTheNetworkInState(t *testing.T) {
 	ctx := context.Background()
 	fake := &fakeWireguardPeerScopedBackend{result: &ui.WireGuardPeer{
-		ID: "peer-1", NetworkID: "net-1", Name: "peer",
-		InterfaceIP: "192.0.2.10", PublicKey: "k==", AllowedIPs: []string{},
+		ID: "peer-1", NetworkID: new("net-1"), Name: new("peer"),
+		InterfaceIP: new("192.0.2.10"), PublicKey: new("k=="), AllowedIPs: []string{},
 	}}
 	r, state, identity := wireguardPeerHarness(t, fake)
 	if diags := state.Set(ctx, wireguardPeerModelFor("peer-1")); diags.HasError() {
@@ -158,15 +158,15 @@ func TestWireguardPeerReadRemovesAnAbsentPeer(t *testing.T) {
 func TestWireguardPeerUpdateChecksThePeerInItsNetwork(t *testing.T) {
 	ctx := context.Background()
 	stored := ui.WireGuardPeer{
-		ID: "peer-1", NetworkID: "net-1", Name: "peer",
-		InterfaceIP: "192.0.2.10", PublicKey: "k==", AllowedIPs: []string{},
+		ID: "peer-1", NetworkID: new("net-1"), Name: new("peer"),
+		InterfaceIP: new("192.0.2.10"), PublicKey: new("k=="), AllowedIPs: []string{},
 	}
 	fake := &fakeWireguardPeerScopedBackend{result: &stored}
 	r, state, identity := wireguardPeerHarness(t, fake)
 	r.Spec.Patch = resourcekit.PatchBackend[wireguardPeerKitModel, ui.WireGuardPeer, ui.WireGuardPeerPatch]{
 		Patch: func(context.Context, string, string, *ui.WireGuardPeerPatch) (*ui.WireGuardPeer, error) {
 			partial := stored
-			partial.Name = ""
+			partial.Name = new("")
 			return &partial, nil
 		},
 	}
@@ -257,8 +257,8 @@ func wireguardPeerListRequest(t *testing.T, r *wireguardPeerKitResource, filterN
 func TestWireguardPeerListBindsTheNetworkInConfig(t *testing.T) {
 	ctx := context.Background()
 	fake := &fakeWireguardPeerScopedBackend{result: &ui.WireGuardPeer{
-		ID: "peer-3", NetworkID: "net-1", Name: "peer",
-		InterfaceIP: "192.0.2.10", PublicKey: "k==", AllowedIPs: []string{},
+		ID: "peer-3", NetworkID: new("net-1"), Name: new("peer"),
+		InterfaceIP: new("192.0.2.10"), PublicKey: new("k=="), AllowedIPs: []string{},
 	}}
 	r, _, _ := wireguardPeerHarness(t, fake)
 

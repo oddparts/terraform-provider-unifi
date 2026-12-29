@@ -265,7 +265,7 @@ func Test_apGroupKit_readPath(t *testing.T) {
 
 	t.Run("basic API to model", func(t *testing.T) {
 		var model apGroupKitModel
-		api := &unifi.APGroup{ID: "ap1", Name: "Test", DeviceMacs: []string{"00:11:22:33:44:55"}}
+		api := &unifi.APGroup{ID: "ap1", Name: new("Test"), DeviceMacs: []string{"00:11:22:33:44:55"}}
 		if diags := spec.ToModel(ctx, api, &model, "default"); diags.HasError() {
 			t.Fatalf("ToModel: %v", diags)
 		}
@@ -283,7 +283,7 @@ func Test_apGroupKit_readPath(t *testing.T) {
 	// disagree with a config that says `device_macs = []`.
 	for _, name := range []string{"empty macs", "nil macs"} {
 		t.Run(name+" produce an empty, non-null set", func(t *testing.T) {
-			api := &unifi.APGroup{ID: "ap2", Name: "Empty", DeviceMacs: []string{}}
+			api := &unifi.APGroup{ID: "ap2", Name: new("Empty"), DeviceMacs: []string{}}
 			if name == "nil macs" {
 				api.DeviceMacs = nil
 			}
@@ -308,7 +308,7 @@ func Test_apGroupKit_readPath(t *testing.T) {
 	// means KeepZero.
 	t.Run("empty name stays an empty string, not null", func(t *testing.T) {
 		var model apGroupKitModel
-		api := &unifi.APGroup{ID: "ap3", Name: "", DeviceMacs: []string{}}
+		api := &unifi.APGroup{ID: "ap3", Name: new(""), DeviceMacs: []string{}}
 		if diags := spec.ToModel(ctx, api, &model, "default"); diags.HasError() {
 			t.Fatalf("ToModel: %v", diags)
 		}
@@ -333,7 +333,7 @@ func Test_apGroupKit_keepsThePractitionersMACSpelling(t *testing.T) {
 	spec := apGroupKitSpec()
 
 	model := apGroupKitModel{DeviceMacs: macSet(t, "AA-BB-CC-DD-EE-FF")}
-	api := &unifi.APGroup{ID: "ap1", Name: "Test", DeviceMacs: []string{"aa:bb:cc:dd:ee:ff"}}
+	api := &unifi.APGroup{ID: "ap1", Name: new("Test"), DeviceMacs: []string{"aa:bb:cc:dd:ee:ff"}}
 
 	if diags := spec.ToModel(ctx, api, &model, "default"); diags.HasError() {
 		t.Fatalf("ToModel: %v", diags)

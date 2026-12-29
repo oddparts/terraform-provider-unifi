@@ -52,7 +52,7 @@ func firewallZoneGenFields() []resourcekit.Field[firewallZoneKitModel, ui.Firewa
 			resourcekit.StringField[firewallZoneKitModel, ui.FirewallZone]{
 				Wire:  "name",
 				Model: func(m *firewallZoneKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.FirewallZone) *string { return &s.Name },
+				SDK:   func(s *ui.FirewallZone) **string { return &s.Name },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.FirewallZonePatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.PatchedSlice(

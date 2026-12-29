@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_port_forward "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_forward"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -46,13 +47,13 @@ func portForwardWanField() portForwardCustomField {
 
 func decodePortForwardWan(ctx context.Context, sdk *ui.PortForward) (types.Object, diag.Diagnostics) {
 	attrTypes := portForwardWanAttrTypes
-	if sdk.PfwdInterface == "" && sdk.DestinationIP == "" && sdk.DstPort == "" {
+	if util.OrZero(sdk.PfwdInterface) == "" && util.OrZero(sdk.DestinationIP) == "" && util.OrZero(sdk.DstPort) == "" {
 		return types.ObjectNull(attrTypes), nil
 	}
 	value := portForwardWanModel{
-		Interface: portForwardStringOrNullValue(sdk.PfwdInterface),
-		IPAddress: portForwardStringOrNullValue(sdk.DestinationIP),
-		Port:      portForwardStringOrNullValue(sdk.DstPort),
+		Interface: portForwardStringOrNullValue(util.OrZero(sdk.PfwdInterface)),
+		IPAddress: portForwardStringOrNullValue(util.OrZero(sdk.DestinationIP)),
+		Port:      portForwardStringOrNullValue(util.OrZero(sdk.DstPort)),
 	}
 	return types.ObjectValueFrom(ctx, attrTypes, value)
 }
@@ -80,12 +81,12 @@ func portForwardForwardField() portForwardCustomField {
 
 func decodePortForwardForward(ctx context.Context, sdk *ui.PortForward) (types.Object, diag.Diagnostics) {
 	attrTypes := portForwardForwardAttrTypes
-	if sdk.Fwd == "" && sdk.FwdPort == "" {
+	if util.OrZero(sdk.Fwd) == "" && util.OrZero(sdk.FwdPort) == "" {
 		return types.ObjectNull(attrTypes), nil
 	}
 	value := portForwardForwardModel{
-		IP:   portForwardStringOrNullValue(sdk.Fwd),
-		Port: portForwardStringOrNullValue(sdk.FwdPort),
+		IP:   portForwardStringOrNullValue(util.OrZero(sdk.Fwd)),
+		Port: portForwardStringOrNullValue(util.OrZero(sdk.FwdPort)),
 	}
 	return types.ObjectValueFrom(ctx, attrTypes, value)
 }
@@ -98,9 +99,9 @@ func decodePortForwardForward(ctx context.Context, sdk *ui.PortForward) (types.O
 // would make an omitted block plan as null and apply as an object -- "provider
 // produced inconsistent result after apply".
 func portForwardSourceLimitingConfigured(sdk *ui.PortForward) bool {
-	return sdk.SrcLimitingEnabled ||
-		sdk.SrcFirewallGroupID != "" ||
-		(sdk.Src != "" && sdk.Src != "any")
+	return util.OrZero(sdk.SrcLimitingEnabled) ||
+		util.OrZero(sdk.SrcFirewallGroupID) != "" ||
+		(util.OrZero(sdk.Src) != "" && util.OrZero(sdk.Src) != "any")
 }
 
 func portForwardSourceLimitingField() portForwardCustomField {
@@ -133,9 +134,9 @@ func portForwardSourceLimitingField() portForwardCustomField {
 			// A rule moved from a firewall group to an address still stores the
 			// group, which it no longer uses.
 			known, isKnown := in.Known.SourceLimiting.Attributes()["firewall_group_id"]
-			if isKnown && known.IsNull() && sdk.SrcLimitingType == "ip" {
+			if isKnown && known.IsNull() && util.OrZero(sdk.SrcLimitingType) == "ip" {
 				unused := *sdk
-				unused.SrcFirewallGroupID = ""
+				unused.SrcFirewallGroupID = new("")
 				sdk = &unused
 			}
 			object, diags := decodePortForwardSourceLimiting(ctx, sdk)
@@ -151,10 +152,10 @@ func decodePortForwardSourceLimiting(ctx context.Context, sdk *ui.PortForward) (
 		return types.ObjectNull(attrTypes), nil
 	}
 	value := portForwardSourceLimitingModel{
-		IP:              portForwardStringOrNullValue(sdk.Src),
-		FirewallGroupID: portForwardStringOrNullValue(sdk.SrcFirewallGroupID),
-		Enabled:         types.BoolValue(sdk.SrcLimitingEnabled),
-		Type:            portForwardStringOrNullValue(sdk.SrcLimitingType),
+		IP:              portForwardStringOrNullValue(util.OrZero(sdk.Src)),
+		FirewallGroupID: portForwardStringOrNullValue(util.OrZero(sdk.SrcFirewallGroupID)),
+		Enabled:         types.BoolValue(util.OrZero(sdk.SrcLimitingEnabled)),
+		Type:            portForwardStringOrNullValue(util.OrZero(sdk.SrcLimitingType)),
 	}
 	return types.ObjectValueFrom(ctx, attrTypes, value)
 }
@@ -191,14 +192,14 @@ func portForwardKitSpec() resourcekit.Spec[portForwardKitModel, ui.PortForward] 
 					var element portForwardDestinationIpsModel
 					diags.Append(object.As(ctx, &element, basetypes.ObjectAsOptions{})...)
 					return ui.PortForwardDestinationIPs{
-						DestinationIP: element.DestinationIP.ValueString(),
-						Interface:     element.Interface.ValueString(),
+						DestinationIP: new(element.DestinationIP.ValueString()),
+						Interface:     new(element.Interface.ValueString()),
 					}, diags
 				},
 				Decode: func(ctx context.Context, element ui.PortForwardDestinationIPs) (types.Object, diag.Diagnostics) {
 					value := portForwardDestinationIpsModel{
-						DestinationIP: portForwardStringOrNullValue(element.DestinationIP),
-						Interface:     portForwardStringOrNullValue(element.Interface),
+						DestinationIP: portForwardStringOrNullValue(util.OrZero(element.DestinationIP)),
+						Interface:     portForwardStringOrNullValue(util.OrZero(element.Interface)),
 					}
 					return types.ObjectValueFrom(ctx, portForwardDestinationIpsAttrTypes, value)
 				},
@@ -219,15 +220,15 @@ func portForwardKitList() resourcekit.ListSpec[ui.PortForward] {
 	return resourcekit.ListSpec[ui.PortForward]{
 		ConfigSchema: resourcekit.ListSchema("port forwarding rules", []string{"name", "enabled"}),
 		DisplayName: func(s *ui.PortForward) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.PortForward) string{
-			"name": func(s *ui.PortForward) string { return s.Name },
+			"name": func(s *ui.PortForward) string { return util.OrZero(s.Name) },
 			"enabled": func(s *ui.PortForward) string {
-				if s.Enabled {
+				if util.OrZero(s.Enabled) {
 					return "true"
 				}
 				return "false"

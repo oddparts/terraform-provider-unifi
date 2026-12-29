@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -22,8 +23,8 @@ func zonesByKey(t *testing.T, client *unifi.ApiClient, site string) map[string]s
 	}
 	keys := map[string]string{}
 	for _, zone := range zones {
-		if zone.ZoneKey != "" {
-			keys[zone.ZoneKey] = zone.ID
+		if util.OrZero(zone.ZoneKey) != "" {
+			keys[util.OrZero(zone.ZoneKey)] = zone.ID
 		}
 	}
 	return keys
@@ -51,14 +52,14 @@ func TestAccFirewallPolicyFramework_adoptPlansNothing(t *testing.T) {
 		t.Fatalf("missing built-in zones: %v", zones)
 	}
 	addresses, err := client.CreateFirewallGroup(ctx, site, &unifi.FirewallGroup{
-		Name: "tfacc-adopt-addresses", GroupType: "address-group", GroupMembers: []string{"192.0.2.10"},
+		Name: new("tfacc-adopt-addresses"), GroupType: new("address-group"), GroupMembers: []string{"192.0.2.10"},
 	})
 	if err != nil {
 		t.Fatalf("creating the address group: %v", err)
 	}
 	t.Cleanup(func() { _ = client.DeleteFirewallGroup(ctx, site, addresses.ID) })
 	ports, err := client.CreateFirewallGroup(ctx, site, &unifi.FirewallGroup{
-		Name: "tfacc-adopt-ports", GroupType: "port-group", GroupMembers: []string{"443"},
+		Name: new("tfacc-adopt-ports"), GroupType: new("port-group"), GroupMembers: []string{"443"},
 	})
 	if err != nil {
 		t.Fatalf("creating the port group: %v", err)
@@ -66,26 +67,26 @@ func TestAccFirewallPolicyFramework_adoptPlansNothing(t *testing.T) {
 	t.Cleanup(func() { _ = client.DeleteFirewallGroup(ctx, site, ports.ID) })
 
 	created, err := client.CreateFirewallPolicy(ctx, site, &unifi.FirewallPolicy{
-		Name:   "tfacc-adopt-policy",
-		Action: "ALLOW",
+		Name:   new("tfacc-adopt-policy"),
+		Action: new("ALLOW"),
 		// The controller fails on a null connection_states.
-		ConnectionStateType: "ALL",
+		ConnectionStateType: new("ALL"),
 		ConnectionStates:    []string{},
 		// and on a null schedule.
-		Schedule: &unifi.FirewallPolicySchedule{Mode: "ALWAYS"},
+		Schedule: &unifi.FirewallPolicySchedule{Mode: new("ALWAYS")},
 		// Each of these is away from the schema's create-time default.
-		Description: "adopted",
-		Enabled:     false,
-		Logging:     true,
-		Version:     "BOTH",
-		Protocol:    "tcp",
+		Description: new("adopted"),
+		Enabled:     new(false),
+		Logging:     new(true),
+		Version:     new("BOTH"),
+		Protocol:    new("tcp"),
 		Source: &unifi.FirewallPolicySource{
-			ZoneID: internal, MatchingTarget: "IP", MatchingTargetType: "OBJECT",
-			IPGroupID: addresses.ID, PortMatchingType: "OBJECT", PortGroupID: ports.ID,
+			ZoneID: new(internal), MatchingTarget: new("IP"), MatchingTargetType: new("OBJECT"),
+			IPGroupID: new(addresses.ID), PortMatchingType: new("OBJECT"), PortGroupID: new(ports.ID),
 		},
 		Destination: &unifi.FirewallPolicyDestination{
-			ZoneID: external, MatchingTarget: "IP", MatchingTargetType: "OBJECT",
-			IPGroupID: addresses.ID, PortMatchingType: "OBJECT", PortGroupID: ports.ID,
+			ZoneID: new(external), MatchingTarget: new("IP"), MatchingTargetType: new("OBJECT"),
+			IPGroupID: new(addresses.ID), PortMatchingType: new("OBJECT"), PortGroupID: new(ports.ID),
 		},
 	})
 	if err != nil {
@@ -97,21 +98,21 @@ func TestAccFirewallPolicyFramework_adoptPlansNothing(t *testing.T) {
 		t.Fatalf("reading the policy back: %v", err)
 	}
 	held := map[string]bool{
-		"description": before.Description == "adopted",
-		"enabled":     !before.Enabled,
-		"ip_version":  before.Version == "BOTH",
-		"logging":     before.Logging,
-		"protocol":    before.Protocol == "tcp",
+		"description": util.OrZero(before.Description) == "adopted",
+		"enabled":     !util.OrZero(before.Enabled),
+		"ip_version":  util.OrZero(before.Version) == "BOTH",
+		"logging":     util.OrZero(before.Logging),
+		"protocol":    util.OrZero(before.Protocol) == "tcp",
 	}
 	if before.Source != nil {
-		held["source.ip_group_id"] = before.Source.IPGroupID == addresses.ID
-		held["source.port_group_id"] = before.Source.PortGroupID == ports.ID
-		held["source.port_matching_type"] = before.Source.PortMatchingType == "OBJECT"
+		held["source.ip_group_id"] = util.OrZero(before.Source.IPGroupID) == addresses.ID
+		held["source.port_group_id"] = util.OrZero(before.Source.PortGroupID) == ports.ID
+		held["source.port_matching_type"] = util.OrZero(before.Source.PortMatchingType) == "OBJECT"
 	}
 	if before.Destination != nil {
-		held["destination.ip_group_id"] = before.Destination.IPGroupID == addresses.ID
-		held["destination.port_group_id"] = before.Destination.PortGroupID == ports.ID
-		held["destination.port_matching_type"] = before.Destination.PortMatchingType == "OBJECT"
+		held["destination.ip_group_id"] = util.OrZero(before.Destination.IPGroupID) == addresses.ID
+		held["destination.port_group_id"] = util.OrZero(before.Destination.PortGroupID) == ports.ID
+		held["destination.port_matching_type"] = util.OrZero(before.Destination.PortMatchingType) == "OBJECT"
 	}
 	if len(held) != 11 {
 		t.Errorf("the controller returned no source or destination: %+v", before)

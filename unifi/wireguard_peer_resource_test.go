@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -269,14 +270,14 @@ func Test_wireguardPeer_ToSDK(t *testing.T) {
 		if got == nil {
 			t.Fatal("ToSDK() returned nil")
 		}
-		if got.Name != "my-peer" {
-			t.Errorf("Name = %q, want my-peer", got.Name)
+		if util.OrZero(got.Name) != "my-peer" {
+			t.Errorf("Name = %q, want my-peer", util.OrZero(got.Name))
 		}
-		if got.InterfaceIP != "10.0.0.2" {
-			t.Errorf("InterfaceIP = %q, want 10.0.0.2", got.InterfaceIP)
+		if util.OrZero(got.InterfaceIP) != "10.0.0.2" {
+			t.Errorf("InterfaceIP = %q, want 10.0.0.2", util.OrZero(got.InterfaceIP))
 		}
-		if got.PublicKey != "abc123==" {
-			t.Errorf("PublicKey = %q, want abc123==", got.PublicKey)
+		if util.OrZero(got.PublicKey) != "abc123==" {
+			t.Errorf("PublicKey = %q, want abc123==", util.OrZero(got.PublicKey))
 		}
 		if len(got.AllowedIPs) != 2 {
 			t.Errorf("AllowedIPs len = %d, want 2", len(got.AllowedIPs))
@@ -310,10 +311,10 @@ func Test_wireguardPeer_ToModel(t *testing.T) {
 	t.Run("populates all model fields", func(t *testing.T) {
 		peer := &unifi.WireGuardPeer{
 			ID:          "peer-abc",
-			NetworkID:   "net-xyz",
-			Name:        "my-peer",
-			InterfaceIP: "10.0.0.5",
-			PublicKey:   "pubkey==",
+			NetworkID:   new("net-xyz"),
+			Name:        new("my-peer"),
+			InterfaceIP: new("10.0.0.5"),
+			PublicKey:   new("pubkey=="),
 			AllowedIPs:  []string{"172.16.0.0/12"},
 		}
 		var model wireguardPeerKitModel
@@ -347,10 +348,10 @@ func Test_wireguardPeer_ToModel(t *testing.T) {
 	t.Run("empty allowed_ips becomes empty list", func(t *testing.T) {
 		peer := &unifi.WireGuardPeer{
 			ID:          "peer-empty",
-			NetworkID:   "net-1",
-			Name:        "p",
-			InterfaceIP: "10.0.0.1",
-			PublicKey:   "k==",
+			NetworkID:   new("net-1"),
+			Name:        new("p"),
+			InterfaceIP: new("10.0.0.1"),
+			PublicKey:   new("k=="),
 			AllowedIPs:  []string{},
 		}
 		var model wireguardPeerKitModel

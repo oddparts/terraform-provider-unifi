@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -166,8 +167,8 @@ func TestClientQosRateDescriptorRoundTripsEveryField(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), diags)
 		}
 	}
-	if sdk.Name != "test-group" {
-		t.Errorf("name did not reach the SDK struct: %q", sdk.Name)
+	if util.OrZero(sdk.Name) != "test-group" {
+		t.Errorf("name did not reach the SDK struct: %q", util.OrZero(sdk.Name))
 	}
 	if sdk.QOSRateMaxDown == nil || *sdk.QOSRateMaxDown != 1000 {
 		t.Errorf("qos_rate_max_down did not reach the SDK struct: %v", sdk.QOSRateMaxDown)

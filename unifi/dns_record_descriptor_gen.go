@@ -57,13 +57,13 @@ func dnsRecordGenFields() []resourcekit.Field[dnsRecordKitModel, ui.DNSRecord] {
 			resourcekit.BoolField[dnsRecordKitModel, ui.DNSRecord]{
 				Wire:  "enabled",
 				Model: func(m *dnsRecordKitModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *ui.DNSRecord) *bool { return &s.Enabled },
+				SDK:   func(s *ui.DNSRecord) **bool { return &s.Enabled },
 			}, func(p *ui.DNSRecordPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
 				Wire:  "key",
 				Model: func(m *dnsRecordKitModel) *types.String { return &m.Name },
-				SDK:   func(s *ui.DNSRecord) *string { return &s.Key },
+				SDK:   func(s *ui.DNSRecord) **string { return &s.Key },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.DNSRecordPatch) *ui.Opt[string] { return &p.Key }),
 		resourcekit.Patched(
@@ -84,14 +84,14 @@ func dnsRecordGenFields() []resourcekit.Field[dnsRecordKitModel, ui.DNSRecord] {
 			resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
 				Wire:  "record_type",
 				Model: func(m *dnsRecordKitModel) *types.String { return &m.RecordType },
-				SDK:   func(s *ui.DNSRecord) *string { return &s.RecordType },
+				SDK:   func(s *ui.DNSRecord) **string { return &s.RecordType },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.DNSRecordPatch) *ui.Opt[string] { return &p.RecordType }),
 		resourcekit.Patched(
 			resourcekit.StringField[dnsRecordKitModel, ui.DNSRecord]{
 				Wire:  "value",
 				Model: func(m *dnsRecordKitModel) *types.String { return &m.Value },
-				SDK:   func(s *ui.DNSRecord) *string { return &s.Value },
+				SDK:   func(s *ui.DNSRecord) **string { return &s.Value },
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.DNSRecordPatch) *ui.Opt[string] { return &p.Value }),
 		resourcekit.Patched(

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -63,23 +64,23 @@ func TestDoesTheControllerHoldEachSourceMatchFlag(t *testing.T) {
 			flag: "match_opposite_ips",
 			source: func() *ui.FirewallPolicySource {
 				return &ui.FirewallPolicySource{
-					ZoneID: zone, MatchingTarget: "IP", MatchingTargetType: "SPECIFIC",
-					IPs: []string{"10.70.70.0/24"}, PortMatchingType: "ANY",
-					MatchOppositeIPs: true,
+					ZoneID: new(zone), MatchingTarget: new("IP"), MatchingTargetType: new("SPECIFIC"),
+					IPs: []string{"10.70.70.0/24"}, PortMatchingType: new("ANY"),
+					MatchOppositeIPs: new(true),
 				}
 			},
-			read: func(s *ui.FirewallPolicySource) bool { return s.MatchOppositeIPs },
+			read: func(s *ui.FirewallPolicySource) bool { return util.OrZero(s.MatchOppositeIPs) },
 		},
 		{
 			flag: "match_opposite_networks",
 			source: func() *ui.FirewallPolicySource {
 				return &ui.FirewallPolicySource{
-					ZoneID: zone, MatchingTarget: "NETWORK", MatchingTargetType: "SPECIFIC",
-					NetworkIDs: []string{network}, PortMatchingType: "ANY",
-					MatchOppositeNetworks: true,
+					ZoneID: new(zone), MatchingTarget: new("NETWORK"), MatchingTargetType: new("SPECIFIC"),
+					NetworkIDs: []string{network}, PortMatchingType: new("ANY"),
+					MatchOppositeNetworks: new(true),
 				}
 			},
-			read: func(s *ui.FirewallPolicySource) bool { return s.MatchOppositeNetworks },
+			read: func(s *ui.FirewallPolicySource) bool { return util.OrZero(s.MatchOppositeNetworks) },
 		},
 		// Two shapes for match_mac: the operand rule doesn't say which target
 		// it operates on, and the SDK lists both CLIENT and MAC. A single
@@ -89,52 +90,52 @@ func TestDoesTheControllerHoldEachSourceMatchFlag(t *testing.T) {
 			flag: "match_mac (CLIENT target)",
 			source: func() *ui.FirewallPolicySource {
 				return &ui.FirewallPolicySource{
-					ZoneID: zone, MatchingTarget: "CLIENT", MatchingTargetType: "SPECIFIC",
-					ClientMACs: []string{"00:11:22:33:44:55"}, PortMatchingType: "ANY",
-					MatchMAC: true,
+					ZoneID: new(zone), MatchingTarget: new("CLIENT"), MatchingTargetType: new("SPECIFIC"),
+					ClientMACs: []string{"00:11:22:33:44:55"}, PortMatchingType: new("ANY"),
+					MatchMAC: new(true),
 				}
 			},
-			read: func(s *ui.FirewallPolicySource) bool { return s.MatchMAC },
+			read: func(s *ui.FirewallPolicySource) bool { return util.OrZero(s.MatchMAC) },
 		},
 		{
 			flag: "match_mac (MAC target)",
 			source: func() *ui.FirewallPolicySource {
 				return &ui.FirewallPolicySource{
-					ZoneID: zone, MatchingTarget: "MAC", MatchingTargetType: "SPECIFIC",
-					ClientMACs: []string{"00:11:22:33:44:55"}, PortMatchingType: "ANY",
-					MatchMAC: true,
+					ZoneID: new(zone), MatchingTarget: new("MAC"), MatchingTargetType: new("SPECIFIC"),
+					ClientMACs: []string{"00:11:22:33:44:55"}, PortMatchingType: new("ANY"),
+					MatchMAC: new(true),
 				}
 			},
-			read: func(s *ui.FirewallPolicySource) bool { return s.MatchMAC },
+			read: func(s *ui.FirewallPolicySource) bool { return util.OrZero(s.MatchMAC) },
 		},
 		{
 			flag: "match_opposite_ports",
 			source: func() *ui.FirewallPolicySource {
 				return &ui.FirewallPolicySource{
-					ZoneID: zone, MatchingTarget: "ANY",
-					PortMatchingType: "SPECIFIC", Port: "8080",
-					MatchOppositePorts: true,
+					ZoneID: new(zone), MatchingTarget: new("ANY"),
+					PortMatchingType: new("SPECIFIC"), Port: new("8080"),
+					MatchOppositePorts: new(true),
 				}
 			},
-			read: func(s *ui.FirewallPolicySource) bool { return s.MatchOppositePorts },
+			read: func(s *ui.FirewallPolicySource) bool { return util.OrZero(s.MatchOppositePorts) },
 		},
 	}
 
 	held, refused, dropped := []string{}, []string{}, []string{}
 	for index, testCase := range cases {
 		policy := &ui.FirewallPolicy{
-			Name:             fmt.Sprintf("tfacc-match-operand-%d", index),
-			Action:           "ALLOW",
-			Enabled:          true,
-			Protocol:         "all",
-			Version:          "IPV4",
+			Name:             new(fmt.Sprintf("tfacc-match-operand-%d", index)),
+			Action:           new("ALLOW"),
+			Enabled:          new(true),
+			Protocol:         new("all"),
+			Version:          new("IPV4"),
 			ConnectionStates: []string{},
 			Source:           testCase.source(),
 			Destination: &ui.FirewallPolicyDestination{
-				ZoneID: zone, MatchingTarget: "ANY", PortMatchingType: "ANY",
+				ZoneID: new(zone), MatchingTarget: new("ANY"), PortMatchingType: new("ANY"),
 			},
 			// Required on every write; see firewall_policy_wire_fields.go.
-			Schedule: &ui.FirewallPolicySchedule{Mode: "ALWAYS"},
+			Schedule: &ui.FirewallPolicySchedule{Mode: new("ALWAYS")},
 		}
 		created, err := client.CreateFirewallPolicy(ctx, site, policy)
 		if err != nil {
@@ -158,12 +159,12 @@ func TestDoesTheControllerHoldEachSourceMatchFlag(t *testing.T) {
 		}
 		if testCase.read(back.Source) {
 			held = append(held, testCase.flag)
-			t.Logf("  HELD     %s (matching_target=%q)", testCase.flag, back.Source.MatchingTarget)
+			t.Logf("  HELD     %s (matching_target=%q)", testCase.flag, util.OrZero(back.Source.MatchingTarget))
 			continue
 		}
 		dropped = append(dropped, testCase.flag)
 		t.Logf("  STORED FALSE  %s: the controller accepted the write and did not keep the flag "+
-			"(matching_target=%q)", testCase.flag, back.Source.MatchingTarget)
+			"(matching_target=%q)", testCase.flag, util.OrZero(back.Source.MatchingTarget))
 	}
 
 	// Without this the test reports "nothing held" when nothing ran.

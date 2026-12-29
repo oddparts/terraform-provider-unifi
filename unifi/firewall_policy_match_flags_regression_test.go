@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 )
 
 // The regression test for the match-flags fix, which landed without one:
@@ -50,7 +51,7 @@ func TestAnUnrelatedApplyInvertsAFirewallRule(t *testing.T) {
 			t.Fatal(err)
 		}
 		for i := range policies {
-			if policies[i].Name == "tfacc-nested-flag-victim" {
+			if util.OrZero(policies[i].Name) == "tfacc-nested-flag-victim" {
 				policyID = policies[i].ID
 				break
 			}
@@ -62,7 +63,7 @@ func TestAnUnrelatedApplyInvertsAFirewallRule(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		target.Source.MatchOppositeIPs = true
+		target.Source.MatchOppositeIPs = new(true)
 		if _, err := client.UpdateFirewallPolicy(ctx, site, target); err != nil {
 			t.Skipf("the controller refused the flag (%v)", err)
 		}
@@ -70,7 +71,7 @@ func TestAnUnrelatedApplyInvertsAFirewallRule(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !back.Source.MatchOppositeIPs {
+		if !util.OrZero(back.Source.MatchOppositeIPs) {
 			t.Skip("the controller did not store source.match_opposite_ips, so there is " +
 				"nothing for the apply to destroy")
 		}
@@ -84,8 +85,8 @@ func TestAnUnrelatedApplyInvertsAFirewallRule(t *testing.T) {
 			return err
 		}
 		t.Logf("after the apply: source.match_opposite_ips=%v (matching_target=%q ips=%v)",
-			back.Source.MatchOppositeIPs, back.Source.MatchingTarget, back.Source.IPs)
-		if !back.Source.MatchOppositeIPs {
+			util.OrZero(back.Source.MatchOppositeIPs), util.OrZero(back.Source.MatchingTarget), back.Source.IPs)
+		if !util.OrZero(back.Source.MatchOppositeIPs) {
 			return fmt.Errorf(
 				"THIS FIREWALL RULE NOW MATCHES THE OPPOSITE TRAFFIC.\n"+
 					"    Before the apply it matched everything EXCEPT %v.\n"+

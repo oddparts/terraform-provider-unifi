@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -234,13 +235,13 @@ func (r *wireguardPeerKitResource) List(
 	stream.Results = func(push func(list.ListResult) bool) {
 		for i := range peers {
 			peer := &peers[i]
-			if value, ok := wanted["name"]; ok && peer.Name != value {
+			if value, ok := wanted["name"]; ok && util.OrZero(peer.Name) != value {
 				continue
 			}
 
 			result := req.NewListResult(ctx)
-			if peer.Name != "" {
-				result.DisplayName = peer.Name
+			if util.OrZero(peer.Name) != "" {
+				result.DisplayName = util.OrZero(peer.Name)
 			} else {
 				result.DisplayName = peer.ID
 			}

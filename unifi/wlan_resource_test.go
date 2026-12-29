@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -434,8 +435,8 @@ func Test_wlanFrameworkResource_wlanToModel(t *testing.T) {
 
 	wlan := &unifi.WLAN{
 		ID:       "wlan-123",
-		Name:     "test-wlan",
-		Security: "wpapsk",
+		Name:     new("test-wlan"),
+		Security: new("wpapsk"),
 	}
 	var model wlanKitModel
 	diags := spec.ToModel(ctx, wlan, &model, "default")
@@ -505,18 +506,18 @@ func TestWLANPrivatePresharedKeys_roundTrip(t *testing.T) {
 	if err := json.Unmarshal(raw, wlan); err != nil {
 		t.Fatal(err)
 	}
-	if !wlan.PrivatePresharedKeysEnabled {
+	if !util.OrZero(wlan.PrivatePresharedKeysEnabled) {
 		t.Errorf("PrivatePresharedKeysEnabled = false, want true")
 	}
 	if got := len(wlan.PrivatePresharedKeys); got != 2 {
 		t.Fatalf("PrivatePresharedKeys len = %d, want 2", got)
 	}
-	if wlan.PrivatePresharedKeys[0].NetworkID != "net-a" ||
-		wlan.PrivatePresharedKeys[0].Password != "secretpass1" {
+	if util.OrZero(wlan.PrivatePresharedKeys[0].NetworkID) != "net-a" ||
+		util.OrZero(wlan.PrivatePresharedKeys[0].Password) != "secretpass1" {
 		t.Errorf("PPSK[0] = %+v, want {net-a secretpass1}", wlan.PrivatePresharedKeys[0])
 	}
-	if wlan.PrivatePresharedKeys[1].NetworkID != "" ||
-		wlan.PrivatePresharedKeys[1].Password != "secretpass2" {
+	if util.OrZero(wlan.PrivatePresharedKeys[1].NetworkID) != "" ||
+		util.OrZero(wlan.PrivatePresharedKeys[1].Password) != "secretpass2" {
 		t.Errorf("PPSK[1] = %+v, want { secretpass2}", wlan.PrivatePresharedKeys[1])
 	}
 
@@ -582,13 +583,13 @@ func TestWLANPrivatePresharedKeys_preservesStateForPartialResponse(t *testing.T)
 
 	for name, keys := range map[string][]unifi.WLANPrivatePresharedKeys{
 		"passwords omitted and list reordered": {
-			{NetworkID: "net-b"},
-			{NetworkID: "net-a"},
+			{NetworkID: new("net-b")},
+			{NetworkID: new("net-a")},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			wlan := &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys:        keys,
 			}
 			got, diags := wlanPrivatePresharedKeysState(ctx, wlan, prior)
@@ -643,14 +644,14 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 		},
 		{
 			name:  "list omitted",
-			wlan:  &unifi.WLAN{PrivatePresharedKeysEnabled: true},
+			wlan:  &unifi.WLAN{PrivatePresharedKeysEnabled: new(true)},
 			prior: prior,
 			want:  types.ListNull(ppskType),
 		},
 		{
 			name: "explicit deletion",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys:        []unifi.WLANPrivatePresharedKeys{},
 			},
 			prior: prior,
@@ -662,9 +663,9 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 			// fixture above, which is what "want" is compared against.
 			name: "import",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-					{NetworkID: "net-a", Password: "secretpass1"},
+					{NetworkID: new("net-a"), Password: new("secretpass1")},
 				},
 			},
 			prior: types.ListNull(ppskType),
@@ -673,10 +674,10 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 		{
 			name: "key added",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-					{NetworkID: "net-a", Password: "secretpass1"},
-					{NetworkID: "net-b", Password: "secretpass2"},
+					{NetworkID: new("net-a"), Password: new("secretpass1")},
+					{NetworkID: new("net-b"), Password: new("secretpass2")},
 				},
 			},
 			prior: prior,
@@ -694,9 +695,9 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 		{
 			name: "binding changed",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-					{NetworkID: "net-b", Password: "secretpass1"},
+					{NetworkID: new("net-b"), Password: new("secretpass1")},
 				},
 			},
 			prior: prior,
@@ -708,9 +709,9 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 		{
 			name: "binding changed without password",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-					{NetworkID: "net-b"},
+					{NetworkID: new("net-b")},
 				},
 			},
 			prior: prior,
@@ -722,9 +723,9 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 		{
 			name: "password changed",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-					{NetworkID: "net-a", Password: "changedpass1"},
+					{NetworkID: new("net-a"), Password: new("changedpass1")},
 				},
 			},
 			prior: prior,
@@ -736,9 +737,9 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 		{
 			name: "matching response",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-					{NetworkID: "net-a", Password: "secretpass1"},
+					{NetworkID: new("net-a"), Password: new("secretpass1")},
 				},
 			},
 			prior: prior,
@@ -747,10 +748,10 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 		{
 			name: "duplicate bindings match once",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-					{NetworkID: "net-a"},
-					{NetworkID: "net-a", Password: "secretpass1"},
+					{NetworkID: new("net-a")},
+					{NetworkID: new("net-a"), Password: new("secretpass1")},
 				},
 			},
 			prior: duplicateBindings,
@@ -759,10 +760,10 @@ func TestWLANPrivatePresharedKeys_usesControllerChanges(t *testing.T) {
 		{
 			name: "duplicate binding replaced",
 			wlan: &unifi.WLAN{
-				PrivatePresharedKeysEnabled: true,
+				PrivatePresharedKeysEnabled: new(true),
 				PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-					{NetworkID: "net-a"},
-					{NetworkID: "net-a", Password: "changedpass1"},
+					{NetworkID: new("net-a")},
+					{NetworkID: new("net-a"), Password: new("changedpass1")},
 				},
 			},
 			prior: duplicateBindings,
@@ -796,9 +797,9 @@ func TestWLANPrivatePresharedKeys_rejectsInvalidPriorState(t *testing.T) {
 	_, diags := wlanPrivatePresharedKeysState(
 		context.Background(),
 		&unifi.WLAN{
-			PrivatePresharedKeysEnabled: true,
+			PrivatePresharedKeysEnabled: new(true),
 			PrivatePresharedKeys: []unifi.WLANPrivatePresharedKeys{
-				{NetworkID: "net-a", Password: "secretpass1"},
+				{NetworkID: new("net-a"), Password: new("secretpass1")},
 			},
 		},
 		types.ListValueMust(types.StringType, []attr.Value{types.StringValue("invalid")}),

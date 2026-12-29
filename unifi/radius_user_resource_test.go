@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -355,11 +356,11 @@ func Test_radiusUserResource_modelToRadiusUser(t *testing.T) {
 		if got == nil {
 			t.Fatal("modelToRadiusUser() returned nil")
 		}
-		if got.Name != "alice" {
-			t.Errorf("Name = %q, want alice", got.Name)
+		if util.OrZero(got.Name) != "alice" {
+			t.Errorf("Name = %q, want alice", util.OrZero(got.Name))
 		}
-		if got.Password != "secret" {
-			t.Errorf("Password = %q, want secret", got.Password)
+		if util.OrZero(got.Password) != "secret" {
+			t.Errorf("Password = %q, want secret", util.OrZero(got.Password))
 		}
 		if got.TunnelType == nil || *got.TunnelType != 3 {
 			t.Errorf("TunnelType = %v, want 3", got.TunnelType)
@@ -367,8 +368,8 @@ func Test_radiusUserResource_modelToRadiusUser(t *testing.T) {
 		if got.TunnelMediumType == nil || *got.TunnelMediumType != 6 {
 			t.Errorf("TunnelMediumType = %v, want 6", got.TunnelMediumType)
 		}
-		if got.NetworkID != "" {
-			t.Errorf("NetworkID = %q, want empty", got.NetworkID)
+		if util.OrZero(got.NetworkID) != "" {
+			t.Errorf("NetworkID = %q, want empty", util.OrZero(got.NetworkID))
 		}
 	})
 
@@ -386,14 +387,14 @@ func Test_radiusUserResource_modelToRadiusUser(t *testing.T) {
 		if sdkDiags.HasError() {
 			t.Fatalf("ToSDK: %v", sdkDiags)
 		}
-		if got.NetworkID != "net-abc" {
-			t.Errorf("NetworkID = %q, want net-abc", got.NetworkID)
+		if util.OrZero(got.NetworkID) != "net-abc" {
+			t.Errorf("NetworkID = %q, want net-abc", util.OrZero(got.NetworkID))
 		}
 		if got.VLAN == nil || *got.VLAN != 100 {
 			t.Errorf("VLAN = %v, want 100", got.VLAN)
 		}
-		if got.TunnelConfigType != "802.1x" {
-			t.Errorf("TunnelConfigType = %q, want 802.1x", got.TunnelConfigType)
+		if util.OrZero(got.TunnelConfigType) != "802.1x" {
+			t.Errorf("TunnelConfigType = %q, want 802.1x", util.OrZero(got.TunnelConfigType))
 		}
 	})
 }
@@ -414,13 +415,13 @@ func Test_radiusUserResource_radiusUserToModel(t *testing.T) {
 		vlan := int64(100)
 		account := &unifi.Account{
 			ID:               "acc-1",
-			Name:             "alice",
-			Password:         "secret",
+			Name:             new("alice"),
+			Password:         new("secret"),
 			TunnelType:       &tt,
 			TunnelMediumType: &mt,
-			NetworkID:        "net-abc",
+			NetworkID:        new("net-abc"),
 			VLAN:             &vlan,
-			TunnelConfigType: "802.1x",
+			TunnelConfigType: new("802.1x"),
 		}
 		model := &radiusUserKitModel{}
 		radiusUserKitSpec().ToModel(ctx, account, model, "default")
@@ -451,8 +452,8 @@ func Test_radiusUserResource_radiusUserToModel(t *testing.T) {
 	t.Run("empty strings become null", func(t *testing.T) {
 		account := &unifi.Account{
 			ID:               "acc-2",
-			NetworkID:        "",
-			TunnelConfigType: "",
+			NetworkID:        new(""),
+			TunnelConfigType: new(""),
 		}
 		model := &radiusUserKitModel{}
 		radiusUserKitSpec().ToModel(ctx, account, model, "site1")

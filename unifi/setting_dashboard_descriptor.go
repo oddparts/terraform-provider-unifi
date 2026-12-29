@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -68,8 +69,8 @@ func dashboardWidgetEncode(
 	var model dashboardWidgetsModel
 	diags := object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	return settings.SettingDashboardWidgets{
-		Enabled: model.Enabled.ValueBool(),
-		Name:    model.Name.ValueString(),
+		Enabled: new(model.Enabled.ValueBool()),
+		Name:    new(model.Name.ValueString()),
 	}, diags
 }
 
@@ -77,8 +78,8 @@ func dashboardWidgetDecode(
 	ctx context.Context, element settings.SettingDashboardWidgets,
 ) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, dashboardWidgetsAttrTypes, dashboardWidgetsModel{
-		Enabled: types.BoolValue(element.Enabled),
-		Name:    types.StringValue(element.Name),
+		Enabled: types.BoolValue(util.OrZero(element.Enabled)),
+		Name:    types.StringValue(util.OrZero(element.Name)),
 	})
 }
 

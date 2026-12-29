@@ -8,6 +8,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -45,39 +46,39 @@ func TestEachDHCPFlagWithItsOperand(t *testing.T) {
 		operand string
 	}{
 		{"dhcpd_dns_enabled", func(n *ui.Network) {
-			n.DHCPDDNSEnabled = true
+			n.DHCPDDNSEnabled = new(true)
 			n.DHCPDDNS1 = &dns1
-		}, func(n *ui.Network) bool { return n.DHCPDDNSEnabled }, "dhcpd_dns_1"},
+		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDDNSEnabled) }, "dhcpd_dns_1"},
 
 		{"dhcpd_conflict_checking", func(n *ui.Network) {
-			n.DHCPDConflictChecking = true
-		}, func(n *ui.Network) bool { return n.DHCPDConflictChecking }, "none"},
+			n.DHCPDConflictChecking = new(true)
+		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDConflictChecking) }, "none"},
 
 		{"dhcpd_boot_enabled", func(n *ui.Network) {
-			n.DHCPDBootEnabled = true
+			n.DHCPDBootEnabled = new(true)
 			n.DHCPDBootFilename = &bootFile
-			n.DHCPDBootServer = bootServer
-		}, func(n *ui.Network) bool { return n.DHCPDBootEnabled }, "dhcpd_boot_filename + dhcpd_boot_server"},
+			n.DHCPDBootServer = new(bootServer)
+		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDBootEnabled) }, "dhcpd_boot_filename + dhcpd_boot_server"},
 
 		{"dhcpd_ntp_enabled", func(n *ui.Network) {
-			n.DHCPDNtpEnabled = true
+			n.DHCPDNtpEnabled = new(true)
 			n.DHCPDNtp1 = &ntp1
-		}, func(n *ui.Network) bool { return n.DHCPDNtpEnabled }, "dhcpd_ntp_1"},
+		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDNtpEnabled) }, "dhcpd_ntp_1"},
 
 		{"dhcpd_gateway_enabled", func(n *ui.Network) {
-			n.DHCPDGatewayEnabled = true
+			n.DHCPDGatewayEnabled = new(true)
 			n.DHCPDGateway = &gateway
-		}, func(n *ui.Network) bool { return n.DHCPDGatewayEnabled }, "dhcpd_gateway"},
+		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDGatewayEnabled) }, "dhcpd_gateway"},
 
 		{"dhcpd_time_offset_enabled", func(n *ui.Network) {
-			n.DHCPDTimeOffsetEnabled = true
+			n.DHCPDTimeOffsetEnabled = new(true)
 			n.DHCPDTimeOffset = &offset
-		}, func(n *ui.Network) bool { return n.DHCPDTimeOffsetEnabled }, "dhcpd_time_offset"},
+		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDTimeOffsetEnabled) }, "dhcpd_time_offset"},
 
 		{"dhcpd_wins_enabled", func(n *ui.Network) {
-			n.DHCPDWinsEnabled = true
+			n.DHCPDWinsEnabled = new(true)
 			n.DHCPDWins1 = &wins1
-		}, func(n *ui.Network) bool { return n.DHCPDWinsEnabled }, "dhcpd_wins_1"},
+		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDWinsEnabled) }, "dhcpd_wins_1"},
 	}
 
 	setDHCPOutOfBand := func() {
@@ -101,7 +102,7 @@ func TestEachDHCPFlagWithItsOperand(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		base.DHCPDEnabled = true
+		base.DHCPDEnabled = new(true)
 		base.DHCPDDNS1 = &dns1
 		if _, err := client.UpdateNetwork(ctx, site, base); err != nil {
 			t.Fatalf("the controller refused dhcpd_enabled with a DNS server: %v", err)
@@ -124,7 +125,7 @@ func TestEachDHCPFlagWithItsOperand(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !back.DHCPDEnabled {
+		if !util.OrZero(back.DHCPDEnabled) {
 			t.Fatal("the controller did not store dhcpd_enabled, so there is nothing for " +
 				"the apply to destroy and this would pass vacuously")
 		}
@@ -173,7 +174,7 @@ func TestEachDHCPFlagWithItsOperand(t *testing.T) {
 		t.Logf("  kept %d %v", len(kept), kept)
 		t.Logf("  lost %d %v", len(lost), lost)
 		t.Logf("  operands: boot_filename=%v boot_server=%q ntp_1=%v gateway=%v wins_1=%v time_offset=%v",
-			back.DHCPDBootFilename, back.DHCPDBootServer, back.DHCPDNtp1,
+			back.DHCPDBootFilename, util.OrZero(back.DHCPDBootServer), back.DHCPDNtp1,
 			back.DHCPDGateway, back.DHCPDWins1, back.DHCPDTimeOffset)
 
 		if len(kept)+len(lost) == 0 {

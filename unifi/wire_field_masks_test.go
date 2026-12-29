@@ -51,7 +51,7 @@ func TestNetworkMaskNamesOnlyWhatThePurposeEncodes(t *testing.T) {
 		ui.PurposeCorporate, ui.PurposeGuest, ui.PurposeVLANOnly,
 	} {
 		t.Run(purpose, func(t *testing.T) {
-			network := &ui.Network{Purpose: purpose, Name: &name, Enabled: true}
+			network := &ui.Network{Purpose: new(purpose), Name: &name, Enabled: true}
 			raw, err := json.Marshal(network)
 			if err != nil {
 				t.Fatalf("encoding a %s network: %v", purpose, err)
@@ -90,7 +90,7 @@ func TestNetworkMaskExcludesTheFieldsItDoesNotManage(t *testing.T) {
 		ui.PurposeCorporate, ui.PurposeGuest, ui.PurposeVLANOnly,
 	} {
 		t.Run(purpose, func(t *testing.T) {
-			network := &ui.Network{Purpose: purpose, Name: &name, Enabled: true}
+			network := &ui.Network{Purpose: new(purpose), Name: &name, Enabled: true}
 			mask := networkWireFields(network)
 			for _, field := range unmanaged {
 				if slices.Contains(mask, field) {
@@ -153,7 +153,7 @@ func TestUnconditionalEmptySlicesAreMaskedOnlyWhereManaged(t *testing.T) {
 		},
 	} {
 		t.Run(testCase.purpose, func(t *testing.T) {
-			network := &ui.Network{Purpose: testCase.purpose, Name: &name}
+			network := &ui.Network{Purpose: new(testCase.purpose), Name: &name}
 			raw, err := json.Marshal(network)
 			if err != nil {
 				t.Fatalf("encoding: %v", err)

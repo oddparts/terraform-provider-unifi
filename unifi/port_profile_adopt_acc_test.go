@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -30,19 +31,19 @@ func TestAccPortProfileFramework_adoptPlansNothing(t *testing.T) {
 	site := testAccDeviceSite()
 	client := testAccRawDeviceClient(t)
 	created, err := client.CreatePortProfile(context.Background(), site, &unifi.PortProfile{
-		Name:                         "tfacc-adopt-profile",
+		Name:                         new("tfacc-adopt-profile"),
 		Autoneg:                      new(false), // default true
-		Dot1XCtrl:                    "auto",
-		EgressRateLimitKbpsEnabled:   true,
-		FullDuplex:                   true,
-		Isolation:                    true,
-		LldpmedEnabled:               false, // default true
-		OpMode:                       "switch",
-		PortKeepaliveEnabled:         true,
-		PortSecurityEnabled:          true,
-		StormctrlBroadcastastEnabled: true,
-		StormctrlMcastEnabled:        true,
-		StormctrlUcastEnabled:        true,
+		Dot1XCtrl:                    new("auto"),
+		EgressRateLimitKbpsEnabled:   new(true),
+		FullDuplex:                   new(true),
+		Isolation:                    new(true),
+		LldpmedEnabled:               new(false), // default true
+		OpMode:                       new("switch"),
+		PortKeepaliveEnabled:         new(true),
+		PortSecurityEnabled:          new(true),
+		StormctrlBroadcastastEnabled: new(true),
+		StormctrlMcastEnabled:        new(true),
+		StormctrlUcastEnabled:        new(true),
 	})
 	if err != nil {
 		t.Fatalf("creating the profile outside Terraform: %v", err)
@@ -61,12 +62,12 @@ func TestAccPortProfileFramework_adoptPlansNothing(t *testing.T) {
 	// A controller that ignored these and stored the defaults would make the
 	// no-op plan below trivially true.
 	stored := map[string]bool{
-		"autoneg": before.Autoneg != nil && !*before.Autoneg, "dot1x_ctrl": before.Dot1XCtrl == "auto",
-		"egress_rate_limit_kbps_enabled": before.EgressRateLimitKbpsEnabled,
-		"full_duplex":                    before.FullDuplex, "isolation": before.Isolation,
-		"lldpmed_enabled": !before.LldpmedEnabled, "port_keepalive_enabled": before.PortKeepaliveEnabled,
-		"port_security_enabled": before.PortSecurityEnabled, "stormctrl_bcast_enabled": before.StormctrlBroadcastastEnabled,
-		"stormctrl_mcast_enabled": before.StormctrlMcastEnabled, "stormctrl_ucast_enabled": before.StormctrlUcastEnabled,
+		"autoneg": before.Autoneg != nil && !*before.Autoneg, "dot1x_ctrl": util.OrZero(before.Dot1XCtrl) == "auto",
+		"egress_rate_limit_kbps_enabled": util.OrZero(before.EgressRateLimitKbpsEnabled),
+		"full_duplex":                    util.OrZero(before.FullDuplex), "isolation": util.OrZero(before.Isolation),
+		"lldpmed_enabled": !util.OrZero(before.LldpmedEnabled), "port_keepalive_enabled": util.OrZero(before.PortKeepaliveEnabled),
+		"port_security_enabled": util.OrZero(before.PortSecurityEnabled), "stormctrl_bcast_enabled": util.OrZero(before.StormctrlBroadcastastEnabled),
+		"stormctrl_mcast_enabled": util.OrZero(before.StormctrlMcastEnabled), "stormctrl_ucast_enabled": util.OrZero(before.StormctrlUcastEnabled),
 	}
 	for attribute, held := range stored {
 		if !held {

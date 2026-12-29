@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/datasource_radius_user"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -90,7 +91,7 @@ func (d *radiusUserDataSource) Read(
 
 	var account *unifi.Account
 	for _, a := range accounts {
-		if a.Name == name {
+		if util.OrZero(a.Name) == name {
 			account = &a
 			break
 		}
@@ -106,11 +107,11 @@ func (d *radiusUserDataSource) Read(
 
 	data.ID = types.StringValue(account.ID)
 	data.Site = types.StringValue(site)
-	data.Name = types.StringValue(account.Name)
-	data.Password = types.StringValue(account.Password)
+	data.Name = types.StringValue(util.OrZero(account.Name))
+	data.Password = types.StringValue(util.OrZero(account.Password))
 	data.TunnelType = types.Int64PointerValue(account.TunnelType)
 	data.TunnelMediumType = types.Int64PointerValue(account.TunnelMediumType)
-	data.NetworkID = types.StringValue(account.NetworkID)
+	data.NetworkID = types.StringValue(util.OrZero(account.NetworkID))
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

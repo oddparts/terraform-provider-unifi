@@ -40,7 +40,7 @@ func settingSslInspectionGenFields() []resourcekit.Field[settingSslInspectionMod
 			resourcekit.StringField[settingSslInspectionModel, settings.SslInspection]{
 				Wire:  "state",
 				Model: func(m *settingSslInspectionModel) *types.String { return &m.State },
-				SDK:   func(s *settings.SslInspection) *string { return &s.State },
+				SDK:   func(s *settings.SslInspection) **string { return &s.State },
 				Elide: resourcekit.NullZero,
 			}, func(p *settings.SslInspectionPatch) *ui.Opt[string] { return &p.State }),
 	}

@@ -110,6 +110,6 @@
     }
   ],
   "resource": "unifi_firewall_group",
-  "source_specification_sha256": "3afaadb479bc84a56e9bf803f5c66f44ab5868e9196354a8f0d3a84ab274096e",
+  "source_specification_sha256": "d77c4e2207a20071e03b7c6856d8e73a9191c9dab416d4f69fc2f2516b1fba71",
   "surface_kind": "managed_resource"
 }

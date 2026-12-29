@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_port_profile "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_profile"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -26,7 +27,7 @@ type ppPatch = ui.PortProfilePatch
 func ppString(
 	wire string,
 	model func(*ppModel) *types.String,
-	sdk func(*ppSDK) *string,
+	sdk func(*ppSDK) **string,
 	elide resourcekit.ElideZero,
 ) resourcekit.StringField[ppModel, ppSDK] {
 	return resourcekit.StringField[ppModel, ppSDK]{Wire: wire, Model: model, SDK: sdk, Elide: elide}
@@ -48,9 +49,16 @@ func portProfileKitSpec() resourcekit.Spec[ppModel, ppSDK] {
 			resourcekit.Patched(resourcekit.StringField[ppModel, ppSDK]{
 				Wire:        "dot1x_ctrl",
 				Model:       func(m *ppModel) *types.String { return &m.Dot1xCtrl },
-				SDK:         func(s *ppSDK) *string { return &s.Dot1XCtrl },
+				SDK:         func(s *ppSDK) **string { return &s.Dot1XCtrl },
 				ReadDefault: "force_authorized",
 			}, func(p *ppPatch) *ui.Opt[string] { return &p.Dot1XCtrl }),
+			// The controller takes a profile that leaves autoneg out as undecided,
+			// so an absent one is not read as false.
+			resourcekit.Patched(resourcekit.BoolPtrField[ppModel, ppSDK]{
+				Wire:  "autoneg",
+				Model: func(m *ppModel) *types.Bool { return &m.Autoneg },
+				SDK:   func(s *ppSDK) **bool { return &s.Autoneg },
+			}, func(p *ppPatch) *ui.Opt[bool] { return &p.Autoneg }),
 			resourcekit.Patched(resourcekit.DurationPtrField[ppModel, ppSDK]{
 				Wire:  "dot1x_idle_timeout",
 				Model: func(m *ppModel) *timetypes.GoDuration { return &m.Dot1xIdleTimeout },
@@ -63,27 +71,27 @@ func portProfileKitSpec() resourcekit.Spec[ppModel, ppSDK] {
 			resourcekit.Patched(resourcekit.StringField[ppModel, ppSDK]{
 				Wire:        "forward",
 				Model:       func(m *ppModel) *types.String { return &m.Forward },
-				SDK:         func(s *ppSDK) *string { return &s.Forward },
+				SDK:         func(s *ppSDK) **string { return &s.Forward },
 				ReadDefault: "native",
 			}, func(p *ppPatch) *ui.Opt[string] { return &p.Forward }),
 			// "switch" on an empty read.
 			resourcekit.Patched(resourcekit.StringField[ppModel, ppSDK]{
 				Wire:        "op_mode",
 				Model:       func(m *ppModel) *types.String { return &m.OpMode },
-				SDK:         func(s *ppSDK) *string { return &s.OpMode },
+				SDK:         func(s *ppSDK) **string { return &s.OpMode },
 				ReadDefault: "switch",
 			}, func(p *ppPatch) *ui.Opt[string] { return &p.OpMode }),
 			resourcekit.Patched(ppString(
 				"tagged_vlan_mgmt",
 				func(m *ppModel) *types.String { return &m.TaggedVLANMgmt },
-				func(s *ppSDK) *string { return &s.TaggedVLANMgmt },
+				func(s *ppSDK) **string { return &s.TaggedVLANMgmt },
 				resourcekit.NullZero,
 			), func(p *ppPatch) *ui.Opt[string] { return &p.TaggedVLANMgmt }),
 			portProfileVLANField(),
 			resourcekit.Extend(resourcekit.Patched(resourcekit.BoolField[ppModel, ppSDK]{
 				Wire:  "lldpmed_notify_enabled",
 				Model: func(m *ppModel) *types.Bool { return &m.LldpmedNotifyEnabled },
-				SDK:   func(s *ppSDK) *bool { return &s.LldpmedNotifyEnabled },
+				SDK:   func(s *ppSDK) **bool { return &s.LldpmedNotifyEnabled },
 			}, func(p *ppPatch) *ui.Opt[bool] { return &p.LldpmedNotifyEnabled }, resourcekit.ClearZero),
 				nil, portProfileReadNotify),
 			portProfileStormField("stormctrl_bcast_level", "rate",
@@ -139,13 +147,13 @@ func portProfileKitList() resourcekit.ListSpec[ppSDK] {
 	return resourcekit.ListSpec[ppSDK]{
 		ConfigSchema: resourcekit.ListSchema("port profiles", []string{"name"}),
 		DisplayName: func(s *ppSDK) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ppSDK) string{
-			"name": func(s *ppSDK) string { return s.Name },
+			"name": func(s *ppSDK) string { return util.OrZero(s.Name) },
 		},
 	}
 }
@@ -198,7 +206,7 @@ func portProfileVLANField() resourcekit.CustomField[ppModel, ppSDK, ppPatch] {
 			diags := setPortProfileTaggedNetworkState(ctx, sdk, networks, model)
 			// The exclusions mean something only under the custom mode.
 			model.ExcludedNetworkconfIDs = types.SetNull(types.StringType)
-			if sdk.TaggedVLANMgmt == "custom" {
+			if util.OrZero(sdk.TaggedVLANMgmt) == "custom" {
 				excluded, d := types.SetValueFrom(ctx, types.StringType, append([]string{}, sdk.ExcludedNetworkIDs...))
 				diags.Append(d...)
 				model.ExcludedNetworkconfIDs = excluded
@@ -213,7 +221,7 @@ func portProfileVLANField() resourcekit.CustomField[ppModel, ppSDK, ppPatch] {
 func portProfileReadNotify(
 	_ context.Context, sdk *ppSDK, in resourcekit.Received[ppModel], model *ppModel,
 ) diag.Diagnostics {
-	if in.Known.LldpmedNotifyEnabled.IsNull() && !sdk.LldpmedNotifyEnabled {
+	if in.Known.LldpmedNotifyEnabled.IsNull() && !util.OrZero(sdk.LldpmedNotifyEnabled) {
 		model.LldpmedNotifyEnabled = types.BoolNull()
 	}
 	return nil
@@ -239,7 +247,7 @@ func portProfileStormField(
 			return nil
 		},
 		func(_ context.Context, sdk *ppSDK, in resourcekit.Received[ppModel], m *ppModel) diag.Diagnostics {
-			if model(&in.Known).IsNull() && (!other(&in.Known).IsNull() || sdk.StormctrlType == otherType) {
+			if model(&in.Known).IsNull() && (!other(&in.Known).IsNull() || util.OrZero(sdk.StormctrlType) == otherType) {
 				*model(m) = types.Int64Null()
 			}
 			return nil

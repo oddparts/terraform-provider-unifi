@@ -48,32 +48,32 @@ func settingConnectivityGenFields() []resourcekit.Field[settingConnectivityModel
 			resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
 				Wire:  "enable_isolated_wlan",
 				Model: func(m *settingConnectivityModel) *types.Bool { return &m.EnableIsolatedWLAN },
-				SDK:   func(s *settings.Connectivity) *bool { return &s.EnableIsolatedWLAN },
+				SDK:   func(s *settings.Connectivity) **bool { return &s.EnableIsolatedWLAN },
 			}, func(p *settings.ConnectivityPatch) *ui.Opt[bool] { return &p.EnableIsolatedWLAN }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
 				Wire:  "enabled",
 				Model: func(m *settingConnectivityModel) *types.Bool { return &m.Enabled },
-				SDK:   func(s *settings.Connectivity) *bool { return &s.Enabled },
+				SDK:   func(s *settings.Connectivity) **bool { return &s.Enabled },
 			}, func(p *settings.ConnectivityPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
 			resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
 				Wire:  "mlo_mesh_enabled",
 				Model: func(m *settingConnectivityModel) *types.Bool { return &m.MloMeshEnabled },
-				SDK:   func(s *settings.Connectivity) *bool { return &s.MloMeshEnabled },
+				SDK:   func(s *settings.Connectivity) **bool { return &s.MloMeshEnabled },
 			}, func(p *settings.ConnectivityPatch) *ui.Opt[bool] { return &p.MloMeshEnabled }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingConnectivityModel, settings.Connectivity]{
 				Wire:  "uplink_host",
 				Model: func(m *settingConnectivityModel) *types.String { return &m.UplinkHost },
-				SDK:   func(s *settings.Connectivity) *string { return &s.UplinkHost },
+				SDK:   func(s *settings.Connectivity) **string { return &s.UplinkHost },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.ConnectivityPatch) *ui.Opt[string] { return &p.UplinkHost }),
 		resourcekit.Patched(
 			resourcekit.StringField[settingConnectivityModel, settings.Connectivity]{
 				Wire:  "uplink_type",
 				Model: func(m *settingConnectivityModel) *types.String { return &m.UplinkType },
-				SDK:   func(s *settings.Connectivity) *string { return &s.UplinkType },
+				SDK:   func(s *settings.Connectivity) **string { return &s.UplinkType },
 				Elide: resourcekit.KeepZero,
 			}, func(p *settings.ConnectivityPatch) *ui.Opt[string] { return &p.UplinkType }),
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -57,40 +58,40 @@ func TestGuestAccessSettingRoundTrip(t *testing.T) {
 	}
 
 	want := &settings.GuestAccess{
-		Auth:                    "hotspot",
-		EcEnabled:               true,
-		Expire:                  "custom",
+		Auth:                    new("hotspot"),
+		EcEnabled:               new(true),
+		Expire:                  new("custom"),
 		ExpireNumber:            int64Ptr(30),
 		ExpireUnit:              int64Ptr(60),
-		Gateway:                 "stripe",
-		PasswordEnabled:         true,
-		PaymentEnabled:          true,
-		PortalEnabled:           true,
-		PortalHostname:          "guest.example.com",
-		PortalUseHostname:       true,
-		RADIUSAuthType:          "mschapv2",
-		RADIUSDisconnectEnabled: true,
+		Gateway:                 new("stripe"),
+		PasswordEnabled:         new(true),
+		PaymentEnabled:          new(true),
+		PortalEnabled:           new(true),
+		PortalHostname:          new("guest.example.com"),
+		PortalUseHostname:       new(true),
+		RADIUSAuthType:          new("mschapv2"),
+		RADIUSDisconnectEnabled: new(true),
 		RADIUSDisconnectPort:    int64Ptr(3799),
-		RADIUSEnabled:           true,
-		RADIUSProfileID:         "radius-profile-id",
-		RedirectEnabled:         true,
-		RedirectHttps:           true,
-		RedirectToHttps:         false,
-		RedirectUrl:             "https://example.com/welcome",
-		VoucherEnabled:          true,
+		RADIUSEnabled:           new(true),
+		RADIUSProfileID:         new("radius-profile-id"),
+		RedirectEnabled:         new(true),
+		RedirectHttps:           new(true),
+		RedirectToHttps:         new(false),
+		RedirectUrl:             new("https://example.com/welcome"),
+		VoucherEnabled:          new(true),
 	}
-	if sdk.Auth != want.Auth || sdk.EcEnabled != want.EcEnabled || sdk.Expire != want.Expire ||
+	if util.OrZero(sdk.Auth) != util.OrZero(want.Auth) || util.OrZero(sdk.EcEnabled) != util.OrZero(want.EcEnabled) || util.OrZero(sdk.Expire) != util.OrZero(want.Expire) ||
 		sdk.ExpireNumber == nil || *sdk.ExpireNumber != *want.ExpireNumber ||
 		sdk.ExpireUnit == nil || *sdk.ExpireUnit != *want.ExpireUnit ||
-		sdk.Gateway != want.Gateway || sdk.PasswordEnabled != want.PasswordEnabled ||
-		sdk.PaymentEnabled != want.PaymentEnabled || sdk.PortalEnabled != want.PortalEnabled ||
-		sdk.PortalHostname != want.PortalHostname || sdk.PortalUseHostname != want.PortalUseHostname ||
-		sdk.RADIUSAuthType != want.RADIUSAuthType || sdk.RADIUSDisconnectEnabled != want.RADIUSDisconnectEnabled ||
+		util.OrZero(sdk.Gateway) != util.OrZero(want.Gateway) || util.OrZero(sdk.PasswordEnabled) != util.OrZero(want.PasswordEnabled) ||
+		util.OrZero(sdk.PaymentEnabled) != util.OrZero(want.PaymentEnabled) || util.OrZero(sdk.PortalEnabled) != util.OrZero(want.PortalEnabled) ||
+		util.OrZero(sdk.PortalHostname) != util.OrZero(want.PortalHostname) || util.OrZero(sdk.PortalUseHostname) != util.OrZero(want.PortalUseHostname) ||
+		util.OrZero(sdk.RADIUSAuthType) != util.OrZero(want.RADIUSAuthType) || util.OrZero(sdk.RADIUSDisconnectEnabled) != util.OrZero(want.RADIUSDisconnectEnabled) ||
 		sdk.RADIUSDisconnectPort == nil || *sdk.RADIUSDisconnectPort != *want.RADIUSDisconnectPort ||
-		sdk.RADIUSEnabled != want.RADIUSEnabled || sdk.RADIUSProfileID != want.RADIUSProfileID ||
-		sdk.RedirectEnabled != want.RedirectEnabled || sdk.RedirectHttps != want.RedirectHttps ||
-		sdk.RedirectToHttps != want.RedirectToHttps || sdk.RedirectUrl != want.RedirectUrl ||
-		sdk.VoucherEnabled != want.VoucherEnabled {
+		util.OrZero(sdk.RADIUSEnabled) != util.OrZero(want.RADIUSEnabled) || util.OrZero(sdk.RADIUSProfileID) != util.OrZero(want.RADIUSProfileID) ||
+		util.OrZero(sdk.RedirectEnabled) != util.OrZero(want.RedirectEnabled) || util.OrZero(sdk.RedirectHttps) != util.OrZero(want.RedirectHttps) ||
+		util.OrZero(sdk.RedirectToHttps) != util.OrZero(want.RedirectToHttps) || util.OrZero(sdk.RedirectUrl) != util.OrZero(want.RedirectUrl) ||
+		util.OrZero(sdk.VoucherEnabled) != util.OrZero(want.VoucherEnabled) {
 		t.Fatalf("ToSDK = %+v, want %+v", sdk, want)
 	}
 
@@ -372,40 +373,40 @@ func TestGuestAccessNetworkScopingSocialLoginPaymentAndStragglersRoundTrip(t *te
 	}
 
 	want := &settings.GuestAccess{
-		AuthUrl:                   "https://auth.example.com/login",
-		AuthorizeUseSandbox:       true,
-		CustomIP:                  "203.0.113.5",
-		FacebookAppID:             "fb-app-id",
-		FacebookEnabled:           true,
-		FacebookScopeEmail:        true,
-		GoogleClientID:            "google-client-id",
-		GoogleDomain:              "example.com",
-		GoogleEnabled:             true,
-		GoogleScopeEmail:          true,
-		IPpayUseSandbox:           true,
-		MerchantwarriorUseSandbox: true,
-		PaypalUseSandbox:          true,
-		QuickpayTestmode:          true,
-		RestrictedDNSEnabled:      true,
+		AuthUrl:                   new("https://auth.example.com/login"),
+		AuthorizeUseSandbox:       new(true),
+		CustomIP:                  new("203.0.113.5"),
+		FacebookAppID:             new("fb-app-id"),
+		FacebookEnabled:           new(true),
+		FacebookScopeEmail:        new(true),
+		GoogleClientID:            new("google-client-id"),
+		GoogleDomain:              new("example.com"),
+		GoogleEnabled:             new(true),
+		GoogleScopeEmail:          new(true),
+		IPpayUseSandbox:           new(true),
+		MerchantwarriorUseSandbox: new(true),
+		PaypalUseSandbox:          new(true),
+		QuickpayTestmode:          new(true),
+		RestrictedDNSEnabled:      new(true),
 		RestrictedDNSServers:      []string{"1.1.1.1", "8.8.8.8"},
-		VoucherCustomized:         true,
-		WechatAppID:               "wechat-app-id",
-		WechatEnabled:             true,
-		WechatShopID:              "wechat-shop-id",
+		VoucherCustomized:         new(true),
+		WechatAppID:               new("wechat-app-id"),
+		WechatEnabled:             new(true),
+		WechatShopID:              new("wechat-shop-id"),
 	}
-	if sdk.AuthUrl != want.AuthUrl ||
-		sdk.AuthorizeUseSandbox != want.AuthorizeUseSandbox || sdk.CustomIP != want.CustomIP ||
-		sdk.FacebookAppID != want.FacebookAppID || sdk.FacebookEnabled != want.FacebookEnabled ||
-		sdk.FacebookScopeEmail != want.FacebookScopeEmail || sdk.GoogleClientID != want.GoogleClientID ||
-		sdk.GoogleDomain != want.GoogleDomain || sdk.GoogleEnabled != want.GoogleEnabled ||
-		sdk.GoogleScopeEmail != want.GoogleScopeEmail || sdk.IPpayUseSandbox != want.IPpayUseSandbox ||
-		sdk.MerchantwarriorUseSandbox != want.MerchantwarriorUseSandbox ||
-		sdk.PaypalUseSandbox != want.PaypalUseSandbox || sdk.QuickpayTestmode != want.QuickpayTestmode ||
-		sdk.RestrictedDNSEnabled != want.RestrictedDNSEnabled ||
+	if util.OrZero(sdk.AuthUrl) != util.OrZero(want.AuthUrl) ||
+		util.OrZero(sdk.AuthorizeUseSandbox) != util.OrZero(want.AuthorizeUseSandbox) || util.OrZero(sdk.CustomIP) != util.OrZero(want.CustomIP) ||
+		util.OrZero(sdk.FacebookAppID) != util.OrZero(want.FacebookAppID) || util.OrZero(sdk.FacebookEnabled) != util.OrZero(want.FacebookEnabled) ||
+		util.OrZero(sdk.FacebookScopeEmail) != util.OrZero(want.FacebookScopeEmail) || util.OrZero(sdk.GoogleClientID) != util.OrZero(want.GoogleClientID) ||
+		util.OrZero(sdk.GoogleDomain) != util.OrZero(want.GoogleDomain) || util.OrZero(sdk.GoogleEnabled) != util.OrZero(want.GoogleEnabled) ||
+		util.OrZero(sdk.GoogleScopeEmail) != util.OrZero(want.GoogleScopeEmail) || util.OrZero(sdk.IPpayUseSandbox) != util.OrZero(want.IPpayUseSandbox) ||
+		util.OrZero(sdk.MerchantwarriorUseSandbox) != util.OrZero(want.MerchantwarriorUseSandbox) ||
+		util.OrZero(sdk.PaypalUseSandbox) != util.OrZero(want.PaypalUseSandbox) || util.OrZero(sdk.QuickpayTestmode) != util.OrZero(want.QuickpayTestmode) ||
+		util.OrZero(sdk.RestrictedDNSEnabled) != util.OrZero(want.RestrictedDNSEnabled) ||
 		!slices.Equal(sdk.RestrictedDNSServers, want.RestrictedDNSServers) ||
-		sdk.VoucherCustomized != want.VoucherCustomized ||
-		sdk.WechatAppID != want.WechatAppID || sdk.WechatEnabled != want.WechatEnabled ||
-		sdk.WechatShopID != want.WechatShopID {
+		util.OrZero(sdk.VoucherCustomized) != util.OrZero(want.VoucherCustomized) ||
+		util.OrZero(sdk.WechatAppID) != util.OrZero(want.WechatAppID) || util.OrZero(sdk.WechatEnabled) != util.OrZero(want.WechatEnabled) ||
+		util.OrZero(sdk.WechatShopID) != util.OrZero(want.WechatShopID) {
 		t.Fatalf("ToSDK = %+v, want %+v", sdk, want)
 	}
 
@@ -485,69 +486,69 @@ func TestGuestAccessPortalAppearanceRoundTrip(t *testing.T) {
 	}
 
 	want := &settings.GuestAccess{
-		PortalCustomized:                       true,
-		PortalCustomizedAuthenticationText:     "Please sign in to continue",
-		PortalCustomizedBgColor:                "#ffffff",
-		PortalCustomizedBgImageEnabled:         true,
-		PortalCustomizedBgImageFilename:        "background.jpg",
-		PortalCustomizedBgImageTile:            true,
-		PortalCustomizedBgType:                 "image",
-		PortalCustomizedBoxColor:               "#000000",
-		PortalCustomizedBoxLinkColor:           "#111111",
+		PortalCustomized:                       new(true),
+		PortalCustomizedAuthenticationText:     new("Please sign in to continue"),
+		PortalCustomizedBgColor:                new("#ffffff"),
+		PortalCustomizedBgImageEnabled:         new(true),
+		PortalCustomizedBgImageFilename:        new("background.jpg"),
+		PortalCustomizedBgImageTile:            new(true),
+		PortalCustomizedBgType:                 new("image"),
+		PortalCustomizedBoxColor:               new("#000000"),
+		PortalCustomizedBoxLinkColor:           new("#111111"),
 		PortalCustomizedBoxOpacity:             int64Ptr(80),
 		PortalCustomizedBoxRADIUS:              int64Ptr(12),
-		PortalCustomizedBoxTextColor:           "#222222",
-		PortalCustomizedButtonColor:            "#333333",
-		PortalCustomizedButtonText:             "Continue",
-		PortalCustomizedButtonTextColor:        "#444444",
+		PortalCustomizedBoxTextColor:           new("#222222"),
+		PortalCustomizedButtonColor:            new("#333333"),
+		PortalCustomizedButtonText:             new("Continue"),
+		PortalCustomizedButtonTextColor:        new("#444444"),
 		PortalCustomizedLanguages:              []string{"en", "zh-CN"},
-		PortalCustomizedLinkColor:              "#555555",
-		PortalCustomizedLogoEnabled:            true,
-		PortalCustomizedLogoFilename:           "logo.png",
-		PortalCustomizedLogoPosition:           "center",
+		PortalCustomizedLinkColor:              new("#555555"),
+		PortalCustomizedLogoEnabled:            new(true),
+		PortalCustomizedLogoFilename:           new("logo.png"),
+		PortalCustomizedLogoPosition:           new("center"),
 		PortalCustomizedLogoSize:               int64Ptr(96),
-		PortalCustomizedSuccessText:            "You're connected",
-		PortalCustomizedTextColor:              "#666666",
-		PortalCustomizedTitle:                  "Welcome",
-		PortalCustomizedTos:                    "Terms apply",
-		PortalCustomizedTosEnabled:             true,
-		PortalCustomizedUnsplashAuthorName:     "Jane Doe",
-		PortalCustomizedUnsplashAuthorUsername: "janedoe",
-		PortalCustomizedWelcomeText:            "Welcome to our guest network",
-		PortalCustomizedWelcomeTextEnabled:     true,
-		PortalCustomizedWelcomeTextPosition:    "under_logo",
+		PortalCustomizedSuccessText:            new("You're connected"),
+		PortalCustomizedTextColor:              new("#666666"),
+		PortalCustomizedTitle:                  new("Welcome"),
+		PortalCustomizedTos:                    new("Terms apply"),
+		PortalCustomizedTosEnabled:             new(true),
+		PortalCustomizedUnsplashAuthorName:     new("Jane Doe"),
+		PortalCustomizedUnsplashAuthorUsername: new("janedoe"),
+		PortalCustomizedWelcomeText:            new("Welcome to our guest network"),
+		PortalCustomizedWelcomeTextEnabled:     new(true),
+		PortalCustomizedWelcomeTextPosition:    new("under_logo"),
 	}
-	if sdk.PortalCustomized != want.PortalCustomized ||
-		sdk.PortalCustomizedAuthenticationText != want.PortalCustomizedAuthenticationText ||
-		sdk.PortalCustomizedBgColor != want.PortalCustomizedBgColor ||
-		sdk.PortalCustomizedBgImageEnabled != want.PortalCustomizedBgImageEnabled ||
-		sdk.PortalCustomizedBgImageFilename != want.PortalCustomizedBgImageFilename ||
-		sdk.PortalCustomizedBgImageTile != want.PortalCustomizedBgImageTile ||
-		sdk.PortalCustomizedBgType != want.PortalCustomizedBgType ||
-		sdk.PortalCustomizedBoxColor != want.PortalCustomizedBoxColor ||
-		sdk.PortalCustomizedBoxLinkColor != want.PortalCustomizedBoxLinkColor ||
+	if util.OrZero(sdk.PortalCustomized) != util.OrZero(want.PortalCustomized) ||
+		util.OrZero(sdk.PortalCustomizedAuthenticationText) != util.OrZero(want.PortalCustomizedAuthenticationText) ||
+		util.OrZero(sdk.PortalCustomizedBgColor) != util.OrZero(want.PortalCustomizedBgColor) ||
+		util.OrZero(sdk.PortalCustomizedBgImageEnabled) != util.OrZero(want.PortalCustomizedBgImageEnabled) ||
+		util.OrZero(sdk.PortalCustomizedBgImageFilename) != util.OrZero(want.PortalCustomizedBgImageFilename) ||
+		util.OrZero(sdk.PortalCustomizedBgImageTile) != util.OrZero(want.PortalCustomizedBgImageTile) ||
+		util.OrZero(sdk.PortalCustomizedBgType) != util.OrZero(want.PortalCustomizedBgType) ||
+		util.OrZero(sdk.PortalCustomizedBoxColor) != util.OrZero(want.PortalCustomizedBoxColor) ||
+		util.OrZero(sdk.PortalCustomizedBoxLinkColor) != util.OrZero(want.PortalCustomizedBoxLinkColor) ||
 		sdk.PortalCustomizedBoxOpacity == nil || *sdk.PortalCustomizedBoxOpacity != *want.PortalCustomizedBoxOpacity ||
 		sdk.PortalCustomizedBoxRADIUS == nil || *sdk.PortalCustomizedBoxRADIUS != *want.PortalCustomizedBoxRADIUS ||
-		sdk.PortalCustomizedBoxTextColor != want.PortalCustomizedBoxTextColor ||
-		sdk.PortalCustomizedButtonColor != want.PortalCustomizedButtonColor ||
-		sdk.PortalCustomizedButtonText != want.PortalCustomizedButtonText ||
-		sdk.PortalCustomizedButtonTextColor != want.PortalCustomizedButtonTextColor ||
+		util.OrZero(sdk.PortalCustomizedBoxTextColor) != util.OrZero(want.PortalCustomizedBoxTextColor) ||
+		util.OrZero(sdk.PortalCustomizedButtonColor) != util.OrZero(want.PortalCustomizedButtonColor) ||
+		util.OrZero(sdk.PortalCustomizedButtonText) != util.OrZero(want.PortalCustomizedButtonText) ||
+		util.OrZero(sdk.PortalCustomizedButtonTextColor) != util.OrZero(want.PortalCustomizedButtonTextColor) ||
 		!slices.Equal(sdk.PortalCustomizedLanguages, want.PortalCustomizedLanguages) ||
-		sdk.PortalCustomizedLinkColor != want.PortalCustomizedLinkColor ||
-		sdk.PortalCustomizedLogoEnabled != want.PortalCustomizedLogoEnabled ||
-		sdk.PortalCustomizedLogoFilename != want.PortalCustomizedLogoFilename ||
-		sdk.PortalCustomizedLogoPosition != want.PortalCustomizedLogoPosition ||
+		util.OrZero(sdk.PortalCustomizedLinkColor) != util.OrZero(want.PortalCustomizedLinkColor) ||
+		util.OrZero(sdk.PortalCustomizedLogoEnabled) != util.OrZero(want.PortalCustomizedLogoEnabled) ||
+		util.OrZero(sdk.PortalCustomizedLogoFilename) != util.OrZero(want.PortalCustomizedLogoFilename) ||
+		util.OrZero(sdk.PortalCustomizedLogoPosition) != util.OrZero(want.PortalCustomizedLogoPosition) ||
 		sdk.PortalCustomizedLogoSize == nil || *sdk.PortalCustomizedLogoSize != *want.PortalCustomizedLogoSize ||
-		sdk.PortalCustomizedSuccessText != want.PortalCustomizedSuccessText ||
-		sdk.PortalCustomizedTextColor != want.PortalCustomizedTextColor ||
-		sdk.PortalCustomizedTitle != want.PortalCustomizedTitle ||
-		sdk.PortalCustomizedTos != want.PortalCustomizedTos ||
-		sdk.PortalCustomizedTosEnabled != want.PortalCustomizedTosEnabled ||
-		sdk.PortalCustomizedUnsplashAuthorName != want.PortalCustomizedUnsplashAuthorName ||
-		sdk.PortalCustomizedUnsplashAuthorUsername != want.PortalCustomizedUnsplashAuthorUsername ||
-		sdk.PortalCustomizedWelcomeText != want.PortalCustomizedWelcomeText ||
-		sdk.PortalCustomizedWelcomeTextEnabled != want.PortalCustomizedWelcomeTextEnabled ||
-		sdk.PortalCustomizedWelcomeTextPosition != want.PortalCustomizedWelcomeTextPosition {
+		util.OrZero(sdk.PortalCustomizedSuccessText) != util.OrZero(want.PortalCustomizedSuccessText) ||
+		util.OrZero(sdk.PortalCustomizedTextColor) != util.OrZero(want.PortalCustomizedTextColor) ||
+		util.OrZero(sdk.PortalCustomizedTitle) != util.OrZero(want.PortalCustomizedTitle) ||
+		util.OrZero(sdk.PortalCustomizedTos) != util.OrZero(want.PortalCustomizedTos) ||
+		util.OrZero(sdk.PortalCustomizedTosEnabled) != util.OrZero(want.PortalCustomizedTosEnabled) ||
+		util.OrZero(sdk.PortalCustomizedUnsplashAuthorName) != util.OrZero(want.PortalCustomizedUnsplashAuthorName) ||
+		util.OrZero(sdk.PortalCustomizedUnsplashAuthorUsername) != util.OrZero(want.PortalCustomizedUnsplashAuthorUsername) ||
+		util.OrZero(sdk.PortalCustomizedWelcomeText) != util.OrZero(want.PortalCustomizedWelcomeText) ||
+		util.OrZero(sdk.PortalCustomizedWelcomeTextEnabled) != util.OrZero(want.PortalCustomizedWelcomeTextEnabled) ||
+		util.OrZero(sdk.PortalCustomizedWelcomeTextPosition) != util.OrZero(want.PortalCustomizedWelcomeTextPosition) {
 		t.Fatalf("ToSDK = %+v, want %+v", sdk, want)
 	}
 
@@ -646,7 +647,7 @@ func TestGuestAccessRestrictedDNSServersValidatorRejectsAndAcceptsIPAddresses(t 
 type guestAccessSecretAccessor struct {
 	Wire  string
 	Model func(*settingGuestAccessModel) *types.String
-	SDK   func(*settings.GuestAccess) *string
+	SDK   func(*settings.GuestAccess) **string
 }
 
 // guestAccessSecretFieldAccessors extracts every x_-prefixed StringField out
@@ -694,7 +695,7 @@ func TestGuestAccessAfterReceiveKeepsThePlansSecretWhenNamed(t *testing.T) {
 		t.Run(f.Wire, func(t *testing.T) {
 			t.Run("null prior comes back null regardless of the controller's echo", func(t *testing.T) {
 				sdk := &settings.GuestAccess{}
-				*f.SDK(sdk) = "remote-value"
+				*f.SDK(sdk) = new("remote-value")
 				var model settingGuestAccessModel
 				if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
 					t.Fatalf("ToModel: %v", diags)
@@ -721,7 +722,7 @@ func TestGuestAccessAfterReceiveKeepsThePlansSecretWhenNamed(t *testing.T) {
 			// production depends on.
 			t.Run("unknown prior comes back null regardless of the controller's echo", func(t *testing.T) {
 				sdk := &settings.GuestAccess{}
-				*f.SDK(sdk) = "remote-value"
+				*f.SDK(sdk) = new("remote-value")
 				var model settingGuestAccessModel
 				if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
 					t.Fatalf("ToModel: %v", diags)
@@ -739,7 +740,7 @@ func TestGuestAccessAfterReceiveKeepsThePlansSecretWhenNamed(t *testing.T) {
 
 			t.Run("configured surfaces the controller's own echo, not the prior string", func(t *testing.T) {
 				sdk := &settings.GuestAccess{}
-				*f.SDK(sdk) = "the-value"
+				*f.SDK(sdk) = new("the-value")
 				var model settingGuestAccessModel
 				if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
 					t.Fatalf("ToModel: %v", diags)
@@ -788,7 +789,7 @@ func TestGuestAccessSecretElideKeepsAnExplicitEmptyString(t *testing.T) {
 	for _, f := range fields {
 		t.Run(f.Wire, func(t *testing.T) {
 			sdk := &settings.GuestAccess{}
-			*f.SDK(sdk) = ""
+			*f.SDK(sdk) = new("")
 			var model settingGuestAccessModel
 			if diags := spec.ToModel(ctx, sdk, &model, ""); diags.HasError() {
 				t.Fatalf("ToModel: %v", diags)
@@ -801,7 +802,7 @@ func TestGuestAccessSecretElideKeepsAnExplicitEmptyString(t *testing.T) {
 				t.Errorf("%s = %q, want the empty string", f.Wire, got.ValueString())
 			}
 
-			*f.SDK(sdk) = "a-real-value"
+			*f.SDK(sdk) = new("a-real-value")
 			var model2 settingGuestAccessModel
 			if diags := spec.ToModel(ctx, sdk, &model2, ""); diags.HasError() {
 				t.Fatalf("ToModel: %v", diags)

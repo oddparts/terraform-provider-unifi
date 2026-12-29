@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -101,10 +102,10 @@ func TestDHCPOptionDescriptorRoundTripsEveryField(t *testing.T) {
 			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
 		}
 	}
-	if sdk.Code != "100" || sdk.Name != "lease-seconds" || sdk.Type != "integer" {
+	if util.OrZero(sdk.Code) != "100" || util.OrZero(sdk.Name) != "lease-seconds" || util.OrZero(sdk.Type) != "integer" {
 		t.Errorf("scalars did not reach the SDK struct: %+v", sdk)
 	}
-	if !sdk.Signed {
+	if !util.OrZero(sdk.Signed) {
 		t.Error("signed did not reach the SDK struct")
 	}
 	if sdk.Width == nil || *sdk.Width != 32 {
@@ -138,7 +139,7 @@ func TestDHCPOptionWidthAbsenceStaysNull(t *testing.T) {
 	ctx := context.Background()
 	spec := dhcpOptionKitSpec()
 
-	sdk := ui.DHCPOption{Code: "100", Name: "opt", Type: "text"}
+	sdk := ui.DHCPOption{Code: new("100"), Name: new("opt"), Type: new("text")}
 	var model dhcpOptionKitModel
 	for _, field := range spec.Fields {
 		if d := field.ToModel(ctx, &sdk, &model); d.HasError() {

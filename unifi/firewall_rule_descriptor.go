@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_firewall_rule "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_rule"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -31,13 +32,13 @@ func firewallRuleKitSpec() resourcekit.Spec[firewallRuleKitModel, ui.FirewallRul
 			resourcekit.Patched(resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:        "src_networkconf_type",
 				Model:       func(m *firewallRuleKitModel) *types.String { return &m.SrcNetworkType },
-				SDK:         func(s *ui.FirewallRule) *string { return &s.SrcNetworkType },
+				SDK:         func(s *ui.FirewallRule) **string { return &s.SrcNetworkType },
 				ReadDefault: "NETv4",
 			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcNetworkType }),
 			resourcekit.Patched(resourcekit.StringLikeField[firewallRuleKitModel, ui.FirewallRule, hwtypes.MACAddress]{
 				Wire:  "src_mac_address",
 				Model: func(m *firewallRuleKitModel) *hwtypes.MACAddress { return &m.SrcMAC },
-				SDK:   func(s *ui.FirewallRule) *string { return &s.SrcMACAddress },
+				SDK:   func(s *ui.FirewallRule) **string { return &s.SrcMACAddress },
 				New: func(v basetypes.StringValue) hwtypes.MACAddress {
 					return hwtypes.MACAddress{StringValue: v}
 				},
@@ -46,7 +47,7 @@ func firewallRuleKitSpec() resourcekit.Spec[firewallRuleKitModel, ui.FirewallRul
 			resourcekit.Patched(resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:        "dst_networkconf_type",
 				Model:       func(m *firewallRuleKitModel) *types.String { return &m.DstNetworkType },
-				SDK:         func(s *ui.FirewallRule) *string { return &s.DstNetworkType },
+				SDK:         func(s *ui.FirewallRule) **string { return &s.DstNetworkType },
 				ReadDefault: "NETv4",
 			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.DstNetworkType }),
 		}),
@@ -71,16 +72,16 @@ func firewallRuleKitList() resourcekit.ListSpec[ui.FirewallRule] {
 	return resourcekit.ListSpec[ui.FirewallRule]{
 		ConfigSchema: resourcekit.ListSchema("firewall rules", []string{"name", "ruleset", "action", "enabled"}),
 		DisplayName: func(s *ui.FirewallRule) string {
-			if s.Name != "" {
-				return s.Name
+			if util.OrZero(s.Name) != "" {
+				return util.OrZero(s.Name)
 			}
 			return s.ID
 		},
 		Filters: map[string]func(*ui.FirewallRule) string{
-			"name":    func(s *ui.FirewallRule) string { return s.Name },
-			"ruleset": func(s *ui.FirewallRule) string { return s.Ruleset },
-			"action":  func(s *ui.FirewallRule) string { return s.Action },
-			"enabled": func(s *ui.FirewallRule) string { return fmt.Sprintf("%t", s.Enabled) },
+			"name":    func(s *ui.FirewallRule) string { return util.OrZero(s.Name) },
+			"ruleset": func(s *ui.FirewallRule) string { return util.OrZero(s.Ruleset) },
+			"action":  func(s *ui.FirewallRule) string { return util.OrZero(s.Action) },
+			"enabled": func(s *ui.FirewallRule) string { return fmt.Sprintf("%t", util.OrZero(s.Enabled)) },
 		},
 	}
 }
