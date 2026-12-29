@@ -1,0 +1,168 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/ospf/router",
+        "body": {
+          "announce_default_route": false,
+          "areas": [
+            {
+              "network_ids": [
+                "net1"
+              ]
+            }
+          ],
+          "enabled": true,
+          "redistribute_bgp_routes": false,
+          "redistribute_connected_routes": false,
+          "redistribute_static_routes": false,
+          "router_id": "10.0.0.1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/ospf/router/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "announce_default_route": false,
+          "areas": [
+            {
+              "network_ids": [
+                "net1"
+              ]
+            }
+          ],
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "future_key": "kept",
+          "redistribute_bgp_routes": false,
+          "redistribute_connected_routes": false,
+          "redistribute_static_routes": false,
+          "router_id": "10.0.0.2"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/ospf/router/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "announce_default_route": true,
+          "areas": [
+            {
+              "area_id": "0.0.0.0",
+              "area_type": "normal",
+              "name": "backbone",
+              "network_ids": [
+                "net1"
+              ]
+            },
+            {
+              "area_id": "0.0.0.1",
+              "area_type": "stub",
+              "name": "edge",
+              "network_ids": [
+                "net2",
+                "net3"
+              ]
+            }
+          ],
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "future_key": "kept",
+          "redistribute_bgp_routes": true,
+          "redistribute_bgp_routes_metric_type": "e1",
+          "redistribute_connected_routes": true,
+          "redistribute_connected_routes_metric_type": "e2",
+          "redistribute_static_routes": true,
+          "redistribute_static_routes_metric_type": "e1",
+          "router_id": "10.0.0.1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "false values",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/ospf/router/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "announce_default_route": false,
+          "areas": [
+            {
+              "area_id": "0.0.0.0",
+              "area_type": "normal",
+              "name": "backbone",
+              "network_ids": [
+                "net1"
+              ]
+            },
+            {
+              "area_id": "0.0.0.1",
+              "area_type": "stub",
+              "name": "edge",
+              "network_ids": [
+                "net2",
+                "net3"
+              ]
+            }
+          ],
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": false,
+          "future_key": "kept",
+          "redistribute_bgp_routes": false,
+          "redistribute_bgp_routes_metric_type": "e1",
+          "redistribute_connected_routes": false,
+          "redistribute_connected_routes_metric_type": "e2",
+          "redistribute_static_routes": false,
+          "redistribute_static_routes_metric_type": "e1",
+          "router_id": "10.0.0.1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove an area and its optional members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/ospf/router/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "announce_default_route": false,
+          "areas": [
+            {
+              "area_type": "nssa",
+              "network_ids": [
+                "net2"
+              ]
+            }
+          ],
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": false,
+          "future_key": "kept",
+          "redistribute_bgp_routes": false,
+          "redistribute_bgp_routes_metric_type": "e1",
+          "redistribute_connected_routes": false,
+          "redistribute_connected_routes_metric_type": "e2",
+          "redistribute_static_routes": false,
+          "redistribute_static_routes_metric_type": "e1",
+          "router_id": "10.0.0.1"
+        }
+      }
+    ]
+  }
+]

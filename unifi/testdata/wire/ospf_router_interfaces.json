@@ -1,0 +1,190 @@
+[
+  {
+    "step": "create with two interfaces",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/ospf/router",
+        "body": {
+          "announce_default_route": false,
+          "areas": [
+            {
+              "network_ids": [
+                "net1"
+              ]
+            }
+          ],
+          "enabled": true,
+          "interfaces": [
+            {
+              "authentication_type": "plain",
+              "cost": 10,
+              "dead_interval": 40,
+              "hello_interval": 10,
+              "network_id": "net1",
+              "passive_interface": true,
+              "priority": 1
+            },
+            {
+              "authentication_type": "md5",
+              "network_id": "net2",
+              "passive_interface": false
+            }
+          ],
+          "redistribute_bgp_routes": false,
+          "redistribute_connected_routes": false,
+          "redistribute_static_routes": false,
+          "router_id": "10.0.0.1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an interface member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/ospf/router/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "announce_default_route": false,
+          "areas": [
+            {
+              "network_ids": [
+                "net1"
+              ]
+            }
+          ],
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "future_key": "kept",
+          "interfaces": [
+            {
+              "authentication_type": "plain",
+              "cost": 20,
+              "dead_interval": 40,
+              "hello_interval": 10,
+              "network_id": "net1",
+              "passive_interface": true,
+              "plain_text_authentication_key": "net1-plain",
+              "priority": 1
+            },
+            {
+              "authentication_type": "md5",
+              "md5_authentication_keys": [
+                {
+                  "id": 1,
+                  "key": "net2-md5"
+                }
+              ],
+              "network_id": "net2",
+              "passive_interface": false
+            }
+          ],
+          "redistribute_bgp_routes": false,
+          "redistribute_connected_routes": false,
+          "redistribute_static_routes": false,
+          "router_id": "10.0.0.1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "zero values",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/ospf/router/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "announce_default_route": false,
+          "areas": [
+            {
+              "network_ids": [
+                "net1"
+              ]
+            }
+          ],
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": true,
+          "future_key": "kept",
+          "interfaces": [
+            {
+              "cost": 0,
+              "dead_interval": 0,
+              "hello_interval": 0,
+              "network_id": "net1",
+              "passive_interface": false,
+              "plain_text_authentication_key": "net1-plain",
+              "priority": 0
+            },
+            {
+              "authentication_type": "md5",
+              "md5_authentication_keys": [
+                {
+                  "id": 1,
+                  "key": "net2-md5"
+                }
+              ],
+              "network_id": "net2",
+              "passive_interface": false
+            }
+          ],
+          "redistribute_bgp_routes": false,
+          "redistribute_connected_routes": false,
+          "redistribute_static_routes": false,
+          "router_id": "10.0.0.1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an unrelated attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/ospf/router/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "announce_default_route": false,
+          "areas": [
+            {
+              "network_ids": [
+                "net1"
+              ]
+            }
+          ],
+          "device_mac": "aa:bb:cc:00:00:01",
+          "enabled": false,
+          "future_key": "kept",
+          "interfaces": [
+            {
+              "cost": 0,
+              "dead_interval": 0,
+              "hello_interval": 0,
+              "network_id": "net1",
+              "passive_interface": false,
+              "plain_text_authentication_key": "net1-plain",
+              "priority": 0
+            },
+            {
+              "authentication_type": "md5",
+              "md5_authentication_keys": [
+                {
+                  "id": 1,
+                  "key": "net2-md5"
+                }
+              ],
+              "network_id": "net2",
+              "passive_interface": false
+            }
+          ],
+          "redistribute_bgp_routes": false,
+          "redistribute_connected_routes": false,
+          "redistribute_static_routes": false,
+          "router_id": "10.0.0.1"
+        }
+      }
+    ]
+  }
+]
