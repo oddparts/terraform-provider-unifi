@@ -68,12 +68,5 @@ func radiusProfileGenFields() []resourcekit.Field[radiusProfileKitModel, ui.RADI
 				Model: func(m *radiusProfileKitModel) *types.Bool { return &m.VLANEnabled },
 				SDK:   func(s *ui.RADIUSProfile) **bool { return &s.VLANEnabled },
 			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[bool] { return &p.VLANEnabled }),
-		resourcekit.Patched(
-			resourcekit.StringField[radiusProfileKitModel, ui.RADIUSProfile]{
-				Wire:  "vlan_wlan_mode",
-				Model: func(m *radiusProfileKitModel) *types.String { return &m.VLANWLANMode },
-				SDK:   func(s *ui.RADIUSProfile) **string { return &s.VLANWLANMode },
-				Elide: resourcekit.NullZero,
-			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[string] { return &p.VLANWLANMode }),
 	}
 }

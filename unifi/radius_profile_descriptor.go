@@ -88,6 +88,17 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[int64] { return &p.InterimUpdateInterval }),
+			// ubiquiti-community/unifi state holds "" for an unset mode, which
+			// the controller refuses.
+			resourcekit.Patched(resourcekit.StringField[radiusProfileKitModel, ui.RADIUSProfile]{
+				Wire:  "vlan_wlan_mode",
+				Model: func(m *radiusProfileKitModel) *types.String { return &m.VLANWLANMode },
+				SDK:   func(s *ui.RADIUSProfile) **string { return &s.VLANWLANMode },
+				Elide: resourcekit.NullZero,
+				WriteWhen: func(m *radiusProfileKitModel) bool {
+					return m.VLANWLANMode.ValueString() != ""
+				},
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[string] { return &p.VLANWLANMode }),
 			// The wire names are plural and the Terraform names are not:
 			// acct_server is the block; acct_servers is what the controller
 			// calls it. A mask naming the Terraform spelling would name a key

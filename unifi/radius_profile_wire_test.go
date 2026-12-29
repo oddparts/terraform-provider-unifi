@@ -1,6 +1,9 @@
 package unifi
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func radiusProfileBase() map[string]any { return map[string]any{"name": "corp"} }
 
@@ -152,4 +155,36 @@ func TestRadiusProfileTraps(t *testing.T) {
 	t.Run("removed server blocks", func(t *testing.T) {
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
+}
+
+// State from ubiquiti-community/unifi holds "" for a mode nobody set, and the
+// controller refuses "" on a write.
+func TestRadiusProfileUpdateWithStoredEmptyMode(t *testing.T) {
+	for name, doc := range map[string]map[string]any{
+		"the controller omits it": {},
+		"the controller holds it": {"vlan_wlan_mode": ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			col := restCollection("default", "radiusprofile")
+			col.docs = []map[string]any{merged(doc, map[string]any{"_id": communityID, "name": "corp"})}
+			c := newWireController(t, col)
+			r := newWireResource(t, c.url, "unifi_radius_profile")
+			loadState(t, r, communityInstance{
+				SchemaVersion: 2, IdentitySchemaVersion: 2,
+				Attributes: json.RawMessage(`{"id":"` + communityID + `","name":"corp","site":"default",` +
+					`"vlan":{"enabled":false,"wlan_mode":""}}`),
+				Identity: json.RawMessage(`{"id":"` + communityID + `","site":"default"}`),
+			})
+			r.refresh(t)
+			r.apply(t, map[string]any{"name": "staff"})
+			writes := c.takeWrites()
+			if len(writes) != 1 {
+				t.Fatalf("the update sent %v", writes)
+			}
+			if mode, sent := writes[0].Body["vlan_wlan_mode"]; sent {
+				t.Errorf("the update sent vlan_wlan_mode %q", mode)
+			}
+			r.requireNoChanges(t, map[string]any{"name": "staff"})
+		})
+	}
 }
