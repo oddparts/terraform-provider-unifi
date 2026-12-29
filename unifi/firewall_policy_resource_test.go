@@ -1710,21 +1710,17 @@ func Test_firewallPolicyKit_neverWritesTheExposedThree(t *testing.T) {
 	}
 
 	// The control: without it, the loop above passes for a derivation that
-	// came back empty. WireNames lists every mapped field, which is not the
-	// runtime mask -- it includes a ReadOnly field and excludes AlwaysWire,
-	// since it answers "what does this descriptor claim to map" for the
-	// contract check. index is here for that reason and schedule is not.
+	// came back empty. WireNames lists every mapped field, a ReadOnly one such
+	// as index included.
 	want := map[string]bool{
 		"name": true, "action": true, "enabled": true, "protocol": true,
 		"description": true, "logging": true, "create_allow_respond": true,
 		"ip_version": true, "connection_state_type": true, "connection_states": true,
 		"icmp_typename": true, "icmp_v6_typename": true, "index": true,
 		"source": true, "destination": true,
-		// schedule is a Field now, not only an AlwaysWire name: the
-		// practitioner can set it, so the descriptor maps it.
 		"schedule": true,
 		// go-unifi v1.117's top-level fields. All but match_ip_sec_type are
-		// Computed-only and, like index, mapped but never masked.
+		// Computed-only and, like index, mapped but never written.
 		"cloud_template": true, "hits": true, "last_hit": true,
 		"match_ip_sec_type": true, "origin_id": true, "origin_type": true,
 	}
@@ -1732,31 +1728,14 @@ func Test_firewallPolicyKit_neverWritesTheExposedThree(t *testing.T) {
 		t.Errorf("WireNames() = %v, want %v", got, want)
 	}
 
-	// The runtime mask is the other question, and the one that decides what
-	// reaches the controller. index must be absent from it despite being a
-	// mapped field -- it's controller-assigned, UniFi ignores a
-	// client-supplied value, and ReadOnly is what keeps it off the wire.
-	// schedule must be present despite being no field at all, because the
-	// controller refuses a policy whose schedule is null and AlwaysWire is
-	// what puts it there.
-	fields, err := firewallPolicyKitSpec().WireFields(&firewallPolicyKitModel{})
-	if err != nil {
-		t.Fatalf("deriving the mask: %v", err)
+	// index is mapped to be read, and the controller ignores one it is sent.
+	body, diags := firewallPolicyKitSpec().PatchBody(t.Context(), &firewallPolicyKitModel{
+		Name: types.StringValue("p"), Index: types.Int64Value(1),
+	}, nil)
+	if diags.HasError() {
+		t.Fatal(diags)
 	}
-	masked := map[string]bool{}
-	for _, name := range fields {
-		masked[name] = true
-	}
-	if masked["index"] {
-		t.Error("index reached the mask; it is controller-assigned and ReadOnly for that reason")
-	}
-	// schedule must reach the mask even when the model carries nothing,
-	// which is the state on a create and on the first update after the
-	// attribute landed. It is both a Field and an AlwaysWire name for that
-	// reason: SetInPlan is false for a null model value, and the
-	// controller refuses a policy whose schedule is null.
-	if !masked["schedule"] {
-		t.Error("schedule did not reach the mask, so the PUT would omit the key and the " +
-			"controller would refuse the whole update")
+	if _, sent := body["index"]; sent || body["name"] != "p" {
+		t.Errorf("wrote %v, want the name and no index", body)
 	}
 }

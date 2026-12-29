@@ -285,54 +285,70 @@ func firewallPolicyEndpointObjectFrom(
 	return object, diags
 }
 
-// firewallPolicyCarrySchedule handles the create/update asymmetry: the
-// controller rejects a null or absent schedule on every write, so a value
-// must always be sent. schedule is a real ObjectField now, so this hook is
-// only the fallback for the two cases the model carries nothing for -- a
-// create (gets the always-on literal) and an update whose state predates the
-// attribute (re-reads the controller's own schedule). Once state holds it,
-// Computed+UseStateForUnknown take over and this hook stops mattering. If the
-// read fails, the literal stands rather than failing an otherwise-successful
-// apply.
-func firewallPolicyCarrySchedule(
+// firewallPolicyFillSchedule gives a policy that would hold no schedule the
+// always-on one: the controller rejects a write without. An update keeps the
+// stored schedule, so it is set only where there is none.
+func firewallPolicyFillSchedule(
+	ctx context.Context,
 	read func(context.Context, string, string) (*ui.FirewallPolicy, error),
-	defaultSite string,
-) func(context.Context, *firewallPolicyKitModel, *firewallPolicyKitModel, firewallPolicyKitModel, *ui.FirewallPolicy, any) diag.Diagnostics {
-	return func(
-		ctx context.Context,
-		_, effective *firewallPolicyKitModel,
-		_ firewallPolicyKitModel,
-		sdk *ui.FirewallPolicy,
-		_ any,
-	) diag.Diagnostics {
-		// ToSDK already encoded a declared schedule; only fill in when nothing
-		// did, or this would make the attribute unsettable.
-		if sdk.Schedule != nil {
-			return nil
+	site, id string,
+	p *ui.FirewallPolicyPatch,
+) {
+	if !p.Schedule.IsZero() {
+		return
+	}
+	if id != "" {
+		// A failed read is left for the write that follows to report.
+		if current, err := read(ctx, site, id); err != nil || current.Schedule != nil {
+			return
 		}
+	}
+	p.Schedule = ui.Set(ui.FirewallPolicySchedulePatch{Mode: ui.Set(firewallPolicyScheduleAlways)})
+}
 
-		sdk.Schedule = &ui.FirewallPolicySchedule{Mode: firewallPolicyScheduleAlways}
+func firewallPolicySchedulePatch(v ui.FirewallPolicySchedule) ui.FirewallPolicySchedulePatch {
+	allDay := ui.Delete[bool]()
+	if v.TimeAllDay != nil {
+		allDay = ui.Set(*v.TimeAllDay)
+	}
+	return ui.FirewallPolicySchedulePatch{
+		Date: setOrDelete(v.Date), DateStart: setOrDelete(v.DateStart), DateEnd: setOrDelete(v.DateEnd),
+		Mode: setOrDelete(v.Mode), RepeatOnDays: setOrDeleteSlice(v.RepeatOnDays), TimeAllDay: allDay,
+		TimeRangeStart: setOrDelete(v.TimeRangeStart), TimeRangeEnd: setOrDelete(v.TimeRangeEnd),
+	}
+}
 
-		// An empty id means create (Computed id is unknown in the plan);
-		// getting this branch wrong is destructive and silent, which is what
-		// TestBeforeSendSeesAnEmptyIDOnCreateAndTheRealOneOnUpdate pins.
-		id := effective.ID.ValueString()
-		if id == "" || read == nil {
-			return nil
-		}
-		// Falls back to defaultSite: getting the site wrong makes the read
-		// fail silently, leaving the literal in place and resetting the
-		// practitioner's schedule with no diff shown.
-		site := effective.Site.ValueString()
-		if site == "" {
-			site = defaultSite
-		}
-		current, err := read(ctx, site, id)
-		if err != nil || current == nil || current.Schedule == nil {
-			return nil
-		}
-		sdk.Schedule = current.Schedule
-		return nil
+func firewallPolicySourcePatch(v ui.FirewallPolicySource) ui.FirewallPolicySourcePatch {
+	return ui.FirewallPolicySourcePatch{
+		ZoneID: ui.Set(v.ZoneID), MatchingTarget: setOrDelete(v.MatchingTarget),
+		MatchingTargetType: setOrDelete(v.MatchingTargetType),
+		Port:               setOrDelete(v.Port), PortGroupID: setOrDelete(v.PortGroupID),
+		PortMatchingType: setOrDelete(v.PortMatchingType),
+		IPs:              setOrDeleteSlice(v.IPs), IPGroupID: setOrDelete(v.IPGroupID),
+		NetworkIDs: setOrDeleteSlice(v.NetworkIDs), ClientMACs: setOrDeleteSlice(v.ClientMACs),
+		MatchMAC: ui.Set(v.MatchMAC), MatchOppositeIPs: ui.Set(v.MatchOppositeIPs),
+		MatchOppositeNetworks: ui.Set(v.MatchOppositeNetworks), MatchOppositePorts: ui.Set(v.MatchOppositePorts),
+		MAC: setOrDelete(v.MAC), MACs: setOrDeleteSlice(v.MACs), MACGroupID: setOrDelete(v.MACGroupID),
+		Regions: setOrDeleteSlice(v.Regions), RADIUSUserIDs: setOrDeleteSlice(v.RADIUSUserIDs),
+		UlpUserIDs: setOrDeleteSlice(v.UlpUserIDs), UlpUserGroupIDs: setOrDeleteSlice(v.UlpUserGroupIDs),
+		WireguardUserIDs: setOrDeleteSlice(v.WireguardUserIDs),
+		Iid:              setOrDelete(v.Iid), MatchOppositeIid: ui.Set(v.MatchOppositeIid),
+	}
+}
+
+func firewallPolicyDestinationPatch(v ui.FirewallPolicyDestination) ui.FirewallPolicyDestinationPatch {
+	return ui.FirewallPolicyDestinationPatch{
+		ZoneID: ui.Set(v.ZoneID), MatchingTarget: setOrDelete(v.MatchingTarget),
+		MatchingTargetType: setOrDelete(v.MatchingTargetType),
+		Port:               setOrDelete(v.Port), PortGroupID: setOrDelete(v.PortGroupID),
+		PortMatchingType: setOrDelete(v.PortMatchingType),
+		IPs:              setOrDeleteSlice(v.IPs), IPGroupID: setOrDelete(v.IPGroupID),
+		NetworkIDs: setOrDeleteSlice(v.NetworkIDs), WebDomains: setOrDeleteSlice(v.WebDomains),
+		MatchOppositeIPs:      ui.Set(v.MatchOppositeIPs),
+		MatchOppositeNetworks: ui.Set(v.MatchOppositeNetworks), MatchOppositePorts: ui.Set(v.MatchOppositePorts),
+		Regions: setOrDeleteSlice(v.Regions), WebGroupID: setOrDelete(v.WebGroupID),
+		WebMatchingType: setOrDelete(v.WebMatchingType),
+		Iid:             setOrDelete(v.Iid), MatchOppositeIid: ui.Set(v.MatchOppositeIid),
 	}
 }
 
@@ -370,11 +386,6 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 		Site:     func(m *firewallPolicyKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *firewallPolicyKitModel) *timeouts.Value { return &m.Timeouts },
 
-		// schedule joins the mask without being a Field, because no Field could
-		// put it there: nothing in the model carries it. AlwaysWire is the
-		// mechanism built for exactly a hook-supplied value.
-		AlwaysWire: []string{"schedule"},
-
 		Fields: resourcekit.Override(firewallPolicyGenFields(), []resourcekit.Field[firewallPolicyKitModel, ui.FirewallPolicy]{
 			// Computed-only: go-unifi publishes no write evidence for it.
 			resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
@@ -400,7 +411,7 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 					SDK:   func(s *ui.FirewallPolicy) **int64 { return &s.Index },
 				},
 			),
-			resourcekit.ObjectField[
+			resourcekit.PatchedAs(resourcekit.ObjectField[
 				firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicySchedule,
 			]{
 				Wire:      "schedule",
@@ -452,8 +463,8 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 					return object, diags
 				},
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.ObjectField[
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[ui.FirewallPolicySchedulePatch] { return &p.Schedule }, firewallPolicySchedulePatch),
+			resourcekit.PatchedAs(resourcekit.ObjectField[
 				firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicySource,
 			]{
 				Wire:      "source",
@@ -501,8 +512,8 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 					}, firewallPolicySourceAttrTypes())
 				},
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.ObjectField[
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[ui.FirewallPolicySourcePatch] { return &p.Source }, firewallPolicySourcePatch),
+			resourcekit.PatchedAs(resourcekit.ObjectField[
 				firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicyDestination,
 			]{
 				Wire:      "destination",
@@ -546,8 +557,25 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 					}, firewallPolicyDestinationAttrTypes())
 				},
 				Elide: resourcekit.KeepZero,
-			},
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[ui.FirewallPolicyDestinationPatch] { return &p.Destination }, firewallPolicyDestinationPatch),
 		}),
+		Patch: firewallPolicyPatchBackend(nil),
+	}
+}
+
+func firewallPolicyPatchBackend(client *ui.ApiClient) resourcekit.Patcher[firewallPolicyKitModel, ui.FirewallPolicy] {
+	create := resourcekit.CreateFrom[firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicyPatch](client.CreateFirewallPolicy)
+	return resourcekit.PatchBackend[firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicyPatch]{
+		Create: func(
+			ctx context.Context, site string, c resourcekit.Change[firewallPolicyKitModel], p *ui.FirewallPolicyPatch,
+		) (*ui.FirewallPolicy, error) {
+			firewallPolicyFillSchedule(ctx, nil, site, "", p)
+			return create(ctx, site, c, p)
+		},
+		Patch: func(ctx context.Context, site, id string, p *ui.FirewallPolicyPatch) (*ui.FirewallPolicy, error) {
+			firewallPolicyFillSchedule(ctx, client.GetFirewallPolicy, site, id, p)
+			return client.PatchFirewallPolicy(ctx, site, id, p)
+		},
 	}
 }
 
@@ -555,14 +583,8 @@ func firewallPolicyKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firew
 	return resourcekit.Backend[ui.FirewallPolicy]{
 		GetID: func(s *ui.FirewallPolicy) string { return s.ID },
 		SetID: func(s *ui.FirewallPolicy, id string) { s.ID = id },
-		Create: func(ctx context.Context, site string, in *ui.FirewallPolicy) (*ui.FirewallPolicy, error) {
-			return client.CreateFirewallPolicy(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.FirewallPolicy, error) {
 			return client.GetFirewallPolicy(ctx, site, id)
-		},
-		UpdateFields: func(ctx context.Context, site string, in *ui.FirewallPolicy, fields ...string) (*ui.FirewallPolicy, error) {
-			return client.UpdateFirewallPolicyFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteFirewallPolicy(ctx, site, id)

@@ -112,7 +112,7 @@ var surfaces = []surface{
 	{name: "ap_group", schema: resource_ap_group.ApGroupResourceSchema, patch: true, replaces: true},
 	{name: "client", schema: resource_client.ClientResourceSchema, handNested: true},
 	{name: "device", schema: resource_device.DeviceResourceSchema, handNested: true},
-	{name: "firewall_policy", schema: resource_firewall_policy.FirewallPolicyResourceSchema, handNested: true},
+	{name: "firewall_policy", schema: resource_firewall_policy.FirewallPolicyResourceSchema, handNested: true, patch: true, replaces: true},
 	// nat: source_filter and destination_filter are one shared shape over two
 	// distinct SDK structs, kept hand as one natFilterModel like
 	// firewall_policy's endpoint.

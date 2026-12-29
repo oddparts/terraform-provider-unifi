@@ -104,7 +104,7 @@ resource "unifi_firewall_policy" "sched" {
 // never something a practitioner declares. This kit's descriptor goes
 // further -- every schedule member is Optional+Computed, so a schedule can
 // be written through Terraform too, a strict superset of upstream's
-// anti-reset guarantee (see firewallPolicyCarrySchedule's doc comment).
+// anti-reset guarantee (see firewallPolicyFillSchedule's doc comment).
 // Upstream also serves repeat_on_days as a Set, this kit as a List, but
 // TestCheckTypeSetElemAttr doesn't care which, so no case was dropped.
 //

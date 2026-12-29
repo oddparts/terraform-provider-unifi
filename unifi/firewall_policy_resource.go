@@ -129,9 +129,7 @@ func (r *firewallPolicyKitResource) Configure(
 	}
 
 	r.Spec.Backend = firewallPolicyKitBackend(client.ApiClient)
-	// The schedule hook is wired here, next to Backend, because it needs the same
-	// controller to read from -- through Backend.Read, so there's one way this resource fetches a policy.
-	r.Spec.BeforeSend = firewallPolicyCarrySchedule(r.Spec.Backend.Read, client.Site)
+	r.Spec.Patch = firewallPolicyPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

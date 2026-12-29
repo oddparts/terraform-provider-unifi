@@ -38,7 +38,7 @@ type firewallPolicyModel = firewallPolicyKitModel
 func firewallPolicySourceField() resourcekit.ObjectField[
 	firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicySource,
 ] {
-	for _, field := range firewallPolicyKitSpec().Fields {
+	for _, field := range firewallPolicyInnerFields() {
 		if f, ok := field.(resourcekit.ObjectField[
 			firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicySource,
 		]); ok {
@@ -51,7 +51,7 @@ func firewallPolicySourceField() resourcekit.ObjectField[
 func firewallPolicyDestinationField() resourcekit.ObjectField[
 	firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicyDestination,
 ] {
-	for _, field := range firewallPolicyKitSpec().Fields {
+	for _, field := range firewallPolicyInnerFields() {
 		if f, ok := field.(resourcekit.ObjectField[
 			firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicyDestination,
 		]); ok {
@@ -59,6 +59,18 @@ func firewallPolicyDestinationField() resourcekit.ObjectField[
 		}
 	}
 	panic("the firewall_policy spec has no destination ObjectField")
+}
+
+func firewallPolicyInnerFields() []resourcekit.Field[firewallPolicyKitModel, ui.FirewallPolicy] {
+	fields := firewallPolicyKitSpec().Fields
+	for i, field := range fields {
+		if patched, ok := field.(interface {
+			Inner() resourcekit.Field[firewallPolicyKitModel, ui.FirewallPolicy]
+		}); ok {
+			fields[i] = patched.Inner()
+		}
+	}
+	return fields
 }
 
 func modelToFirewallPolicy(
@@ -72,15 +84,7 @@ func modelToFirewallPolicy(
 		diags.Append(field.ToSDK(ctx, &model, sdk)...)
 	}
 	sdk.ID = model.ID.ValueString()
-	// The hand-written mapper set the create literal inline; the descriptor
-	// sets it in BeforeSend, which the field loop above does not run -- so this
-	// adapter has to apply the same rule BeforeSend does: a declared schedule
-	// (the field loop already encoded one from the model) is left alone, and
-	// only an absent one falls back to the literal. Overwriting unconditionally
-	// was itself a bug hiding in the adapter: it discarded whatever the model
-	// actually carried, which is invisible as long as no caller sets
-	// model.Schedule -- and silently wrong the moment one does (see
-	// TestFirewallPolicyScheduleRoundTripsControllerValue).
+	// The patch backend sets this on a create that carries no schedule.
 	if sdk.Schedule == nil {
 		sdk.Schedule = &ui.FirewallPolicySchedule{Mode: firewallPolicyScheduleAlways}
 	}

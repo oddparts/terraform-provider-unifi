@@ -274,8 +274,6 @@ func TestFirewallPolicyEmptyNestedListsPlanNothing(t *testing.T) {
 		"schedule.repeat_on_days": {"schedule": map[string]any{"mode": "ALWAYS", "repeat_on_days": []any{}}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Skip("known: an empty list in source, destination or schedule reads back as null, " +
-				"so every plan adds it again")
 			c := newWireController(t, firewallPolicyCollection())
 			r := newWireResource(t, c.url, "unifi_firewall_policy")
 			config := merged(firewallPolicyBase(), extra)
@@ -287,7 +285,6 @@ func TestFirewallPolicyEmptyNestedListsPlanNothing(t *testing.T) {
 
 // app_ids is a member of destination the provider does not model.
 func TestFirewallPolicyUnmodelledDestinationMemberSurvives(t *testing.T) {
-	t.Skip("known: a write replaces destination whole and drops the stored app_ids")
 	col, _, r := firewallPolicyStored(t)
 	col.docs[0]["destination"].(map[string]any)["app_ids"] = []any{5} //nolint:forcetypeassert // the fake holds what was sent
 	r.apply(t, merged(firewallPolicyFull(), map[string]any{"description": "changed"}))

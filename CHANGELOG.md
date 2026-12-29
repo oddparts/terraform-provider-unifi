@@ -30,7 +30,8 @@ All notable changes to this project will be documented in this file.
 - **The same now holds for `unifi_firewall_zone` and `unifi_ap_group`.**
 - **The same now holds for `unifi_firewall_zone`, `unifi_ap_group`,
   `unifi_content_filtering`, `unifi_nat`, `unifi_power_supervisor`,
-  `unifi_port_forward`, `unifi_site_to_site_vpn` and `unifi_ospf_router`.**
+  `unifi_port_forward`, `unifi_site_to_site_vpn`, `unifi_ospf_router` and
+  `unifi_firewall_policy`.**
 - **`unifi_site_to_site_vpn` reads `pre_shared_key` back.** A key changed on
   the controller is now shown as a change, and an import finds the key.
   With `pre_shared_key_wo`, the first apply after an import takes the key
@@ -92,8 +93,9 @@ All notable changes to this project will be documented in this file.
   controller.** The apply failed with "Provider produced inconsistent
   result".
 - **An empty list in a `unifi_content_filtering`, its `schedule`, a
-  `unifi_nat` filter, the `destination_ips` of a `unifi_port_forward` or
-  the `interfaces` of a `unifi_ospf_router` no longer plans a change
+  `unifi_nat` filter, the `destination_ips` of a `unifi_port_forward`,
+  the `interfaces` of a `unifi_ospf_router` or the `source`, `destination`
+  or `schedule` of a `unifi_firewall_policy` no longer plans a change
   forever.** State held null for it.
 - **The `interfaces` of a `unifi_ospf_router` can be added, removed and
   reordered.** Adding or removing one wrote the old list. After a reorder,
@@ -106,9 +108,10 @@ All notable changes to this project will be documented in this file.
 - **`in_interface` and `ip_address` of a `unifi_nat` can be changed to
   `""`, and a `MASQUERADE` rule may have an `ip_address`.** Both failed the
   apply. The address of a masquerade rule is kept in state only.
-- **An update of a `unifi_nat` or `unifi_power_supervisor` no longer drops
-  settings the provider does not know** from inside a filter or the
-  supervisor's timings.
+- **An update of a `unifi_nat`, `unifi_power_supervisor` or
+  `unifi_firewall_policy` no longer drops settings the provider does not
+  know** from inside a filter, the supervisor's timings or a policy's
+  source and destination, such as the applications a policy matches.
 - **A `unifi_site_to_site_vpn` without a pre-shared key in its
   configuration can be updated, and `pre_shared_key` can be removed from
   the configuration.** Every such update failed. The tunnel keeps the key

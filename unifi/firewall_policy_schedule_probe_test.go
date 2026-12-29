@@ -15,7 +15,7 @@ import (
 // unifi/firewall_policy_resource_acc_test.go owns the scenario.
 
 // TestDoesTheControllerHoldAFirewallPolicySchedule asks whether the
-// controller stores a schedule that isn't ALWAYS. firewallPolicyCarrySchedule
+// controller stores a schedule that isn't ALWAYS. firewallPolicyFillSchedule
 // (unifi/firewall_policy_descriptor.go) falls back to Schedule: {Mode:
 // "ALWAYS"} whenever nothing else supplies one, so if the controller does
 // hold a different schedule, a write that hits that fallback would still
@@ -181,7 +181,7 @@ func TestAnUnrelatedApplyResetsAFirewallPolicySchedule(t *testing.T) {
 					"    was written for.\n\n"+
 					"    The only change in the config was the description. This config never\n"+
 					"    declares a schedule block, so schedule (Optional+Computed) is left to\n"+
-					"    firewallPolicyCarrySchedule's BeforeSend hook (unifi/firewall_policy_\n"+
+					"    firewallPolicyFillSchedule (unifi/firewall_policy_\n"+
 					"    descriptor.go), which must re-read the controller's own value on an\n"+
 					"    update rather than fall back to Schedule{Mode: \"ALWAYS\"}.\n\n"+
 					"    A MASK DOES NOT FIX IT: the controller rejects an absent schedule\n"+

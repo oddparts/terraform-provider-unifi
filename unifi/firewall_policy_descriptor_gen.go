@@ -42,40 +42,46 @@ type firewallPolicyKitModel struct {
 // over these with resourcekit.Override.
 func firewallPolicyGenFields() []resourcekit.Field[firewallPolicyKitModel, ui.FirewallPolicy] {
 	return []resourcekit.Field[firewallPolicyKitModel, ui.FirewallPolicy]{
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "action",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.Action },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.Action },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "connection_state_type",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.ConnectionStateType },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.ConnectionStateType },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringListField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "connection_states",
-			Model: func(m *firewallPolicyKitModel) *types.List { return &m.ConnectionStates },
-			SDK:   func(s *ui.FirewallPolicy) *[]string { return &s.ConnectionStates },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "create_allow_respond",
-			Model: func(m *firewallPolicyKitModel) *types.Bool { return &m.CreateAllowRespond },
-			SDK:   func(s *ui.FirewallPolicy) *bool { return &s.CreateAllowRespond },
-		},
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "description",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.Description },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.Description },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "enabled",
-			Model: func(m *firewallPolicyKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.FirewallPolicy) *bool { return &s.Enabled },
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "action",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.Action },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.Action },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.Action }),
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "connection_state_type",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.ConnectionStateType },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.ConnectionStateType },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.ConnectionStateType }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "connection_states",
+				Model: func(m *firewallPolicyKitModel) *types.List { return &m.ConnectionStates },
+				SDK:   func(s *ui.FirewallPolicy) *[]string { return &s.ConnectionStates },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.OptSlice[string] { return &p.ConnectionStates }),
+		resourcekit.Patched(
+			resourcekit.BoolField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "create_allow_respond",
+				Model: func(m *firewallPolicyKitModel) *types.Bool { return &m.CreateAllowRespond },
+				SDK:   func(s *ui.FirewallPolicy) *bool { return &s.CreateAllowRespond },
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[bool] { return &p.CreateAllowRespond }),
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "description",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.Description },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.Description },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.Description }),
+		resourcekit.Patched(
+			resourcekit.BoolField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "enabled",
+				Model: func(m *firewallPolicyKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.FirewallPolicy) *bool { return &s.Enabled },
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
 			resourcekit.Int64PtrField[firewallPolicyKitModel, ui.FirewallPolicy]{
 				Wire:  "hits",
@@ -83,24 +89,27 @@ func firewallPolicyGenFields() []resourcekit.Field[firewallPolicyKitModel, ui.Fi
 				SDK:   func(s *ui.FirewallPolicy) **int64 { return &s.Hits },
 				Elide: resourcekit.KeepZero,
 			}),
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "icmp_typename",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.ICMPTypename },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.ICMPTypename },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "icmp_v6_typename",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.ICMPV6Typename },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.ICMPV6Typename },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "ip_version",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.IPVersion },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.Version },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "icmp_typename",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.ICMPTypename },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.ICMPTypename },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.ICMPTypename }),
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "icmp_v6_typename",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.ICMPV6Typename },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.ICMPV6Typename },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.ICMPV6Typename }),
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "ip_version",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.IPVersion },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.Version },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.Version }),
 		resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
 			resourcekit.Int64PtrField[firewallPolicyKitModel, ui.FirewallPolicy]{
 				Wire:  "last_hit",
@@ -108,23 +117,26 @@ func firewallPolicyGenFields() []resourcekit.Field[firewallPolicyKitModel, ui.Fi
 				SDK:   func(s *ui.FirewallPolicy) **int64 { return &s.LastHit },
 				Elide: resourcekit.KeepZero,
 			}),
-		resourcekit.BoolField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "logging",
-			Model: func(m *firewallPolicyKitModel) *types.Bool { return &m.Logging },
-			SDK:   func(s *ui.FirewallPolicy) *bool { return &s.Logging },
-		},
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "match_ip_sec_type",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.MatchIPSecType },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.MatchIPSecType },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "name",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "logging",
+				Model: func(m *firewallPolicyKitModel) *types.Bool { return &m.Logging },
+				SDK:   func(s *ui.FirewallPolicy) *bool { return &s.Logging },
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[bool] { return &p.Logging }),
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "match_ip_sec_type",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.MatchIPSecType },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.MatchIPSecType },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.MatchIPSecType }),
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "name",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.Name }),
 		resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
 			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
 				Wire:  "origin_id",
@@ -139,11 +151,12 @@ func firewallPolicyGenFields() []resourcekit.Field[firewallPolicyKitModel, ui.Fi
 				SDK:   func(s *ui.FirewallPolicy) *string { return &s.OriginType },
 				Elide: resourcekit.KeepZero,
 			}),
-		resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
-			Wire:  "protocol",
-			Model: func(m *firewallPolicyKitModel) *types.String { return &m.Protocol },
-			SDK:   func(s *ui.FirewallPolicy) *string { return &s.Protocol },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[firewallPolicyKitModel, ui.FirewallPolicy]{
+				Wire:  "protocol",
+				Model: func(m *firewallPolicyKitModel) *types.String { return &m.Protocol },
+				SDK:   func(s *ui.FirewallPolicy) *string { return &s.Protocol },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[string] { return &p.Protocol }),
 	}
 }

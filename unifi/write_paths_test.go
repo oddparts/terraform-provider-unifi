@@ -55,10 +55,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	seen = append(seen, patchedSurface(t, dpiGroupKitSpec()))
 	seen = append(seen, patchedSurface(t, dynamicDNSKitSpec()))
 	seen = append(seen, patchedSurface(t, firewallGroupKitSpec()))
-	{
-		backend := firewallPolicyKitBackend(api)
-		record("firewall_policy", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, firewallPolicyKitSpec()))
 	seen = append(seen, patchedSurface(t, firewallRuleKitSpec()))
 	seen = append(seen, patchedSurface(t, firewallZoneKitSpec()))
 	seen = append(seen, patchedSurface(t, globalConfigNetworkKitSpec()))
