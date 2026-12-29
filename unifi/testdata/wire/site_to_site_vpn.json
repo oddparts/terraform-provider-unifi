@@ -1,0 +1,283 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "enabled": true,
+          "ipsec_dynamic_routing": false,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_local_identifier_enabled": false,
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": false,
+          "ipsec_remote_identifier_enabled": false,
+          "ipsec_separate_ikev2_networks": false,
+          "ipsec_tunnel_ip_enabled": false,
+          "name": "branch",
+          "purpose": "site-vpn",
+          "remote_site_subnets": [],
+          "remote_vpn_dynamic_subnets_enabled": false,
+          "remote_vpn_subnets": [
+            "10.20.0.0/24"
+          ],
+          "vpn_type": "ipsec-vpn"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add a pre-shared key",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ipsec_dynamic_routing": false,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": false,
+          "name": "branch",
+          "remote_vpn_subnets": [
+            "10.20.0.0/24"
+          ],
+          "x_ipsec_pre_shared_key": "placeholder-key-one"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ipsec_dynamic_routing": false,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": false,
+          "name": "office",
+          "remote_vpn_subnets": [
+            "10.20.0.0/24"
+          ],
+          "x_ipsec_pre_shared_key": "placeholder-key-one"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ipsec_dh_group": 14,
+          "ipsec_dynamic_routing": true,
+          "ipsec_encryption": "aes256",
+          "ipsec_esp_dh_group": 5,
+          "ipsec_esp_encryption": "aes128",
+          "ipsec_esp_hash": "sha1",
+          "ipsec_esp_lifetime": 3600,
+          "ipsec_hash": "sha256",
+          "ipsec_ike_lifetime": 28800,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_local_ip": "198.51.100.4",
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": true,
+          "ipsec_profile": "customized",
+          "name": "branch",
+          "remote_vpn_subnets": [
+            "10.20.0.0/24",
+            "10.21.0.0/24"
+          ],
+          "route_distance": 30,
+          "x_ipsec_pre_shared_key": "placeholder-key-one"
+        }
+      }
+    ]
+  },
+  {
+    "step": "rotate the pre-shared key",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ipsec_dh_group": 14,
+          "ipsec_dynamic_routing": true,
+          "ipsec_encryption": "aes256",
+          "ipsec_esp_dh_group": 5,
+          "ipsec_esp_encryption": "aes128",
+          "ipsec_esp_hash": "sha1",
+          "ipsec_esp_lifetime": 3600,
+          "ipsec_hash": "sha256",
+          "ipsec_ike_lifetime": 28800,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_local_ip": "198.51.100.4",
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": true,
+          "ipsec_profile": "customized",
+          "name": "branch",
+          "remote_vpn_subnets": [
+            "10.20.0.0/24",
+            "10.21.0.0/24"
+          ],
+          "route_distance": 30,
+          "x_ipsec_pre_shared_key": "placeholder-key-two"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change another attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ipsec_dh_group": 14,
+          "ipsec_dynamic_routing": true,
+          "ipsec_encryption": "aes256",
+          "ipsec_esp_dh_group": 5,
+          "ipsec_esp_encryption": "aes128",
+          "ipsec_esp_hash": "sha1",
+          "ipsec_esp_lifetime": 3600,
+          "ipsec_hash": "sha256",
+          "ipsec_ike_lifetime": 28800,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_local_ip": "198.51.100.4",
+          "ipsec_peer_ip": "203.0.113.10",
+          "ipsec_pfs": true,
+          "ipsec_profile": "customized",
+          "name": "branch",
+          "remote_vpn_subnets": [
+            "10.20.0.0/24",
+            "10.21.0.0/24"
+          ],
+          "route_distance": 30,
+          "x_ipsec_pre_shared_key": "placeholder-key-two"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove one remote subnet",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ipsec_dh_group": 14,
+          "ipsec_dynamic_routing": true,
+          "ipsec_encryption": "aes256",
+          "ipsec_esp_dh_group": 5,
+          "ipsec_esp_encryption": "aes128",
+          "ipsec_esp_hash": "sha1",
+          "ipsec_esp_lifetime": 3600,
+          "ipsec_hash": "sha256",
+          "ipsec_ike_lifetime": 28800,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_local_ip": "198.51.100.4",
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": true,
+          "ipsec_profile": "customized",
+          "name": "branch",
+          "remote_vpn_subnets": [
+            "10.21.0.0/24"
+          ],
+          "route_distance": 30,
+          "x_ipsec_pre_shared_key": "placeholder-key-one"
+        }
+      }
+    ]
+  },
+  {
+    "step": "false values and the shortest lifetimes",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": false,
+          "ipsec_dh_group": 14,
+          "ipsec_dynamic_routing": false,
+          "ipsec_encryption": "aes256",
+          "ipsec_esp_dh_group": 5,
+          "ipsec_esp_encryption": "aes128",
+          "ipsec_esp_hash": "sha1",
+          "ipsec_esp_lifetime": 30,
+          "ipsec_hash": "sha256",
+          "ipsec_ike_lifetime": 30,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_local_ip": "198.51.100.4",
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": false,
+          "ipsec_profile": "customized",
+          "name": "branch",
+          "remote_vpn_subnets": [
+            "10.20.0.0/24",
+            "10.21.0.0/24"
+          ],
+          "route_distance": 30,
+          "x_ipsec_pre_shared_key": "placeholder-key-one"
+        }
+      }
+    ]
+  },
+  {
+    "step": "no subnets with dynamic routing",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "ipsec_dh_group": 14,
+          "ipsec_dynamic_routing": true,
+          "ipsec_encryption": "aes256",
+          "ipsec_esp_dh_group": 5,
+          "ipsec_esp_encryption": "aes128",
+          "ipsec_esp_hash": "sha1",
+          "ipsec_esp_lifetime": 3600,
+          "ipsec_hash": "sha256",
+          "ipsec_ike_lifetime": 28800,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_local_ip": "198.51.100.4",
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": true,
+          "ipsec_profile": "customized",
+          "name": "branch",
+          "remote_vpn_subnets": [],
+          "route_distance": 30,
+          "x_ipsec_pre_shared_key": "placeholder-key-one"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "step": "create with every attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "enabled": true,
+          "ipsec_dh_group": 14,
+          "ipsec_dynamic_routing": true,
+          "ipsec_encryption": "aes256",
+          "ipsec_esp_dh_group": 5,
+          "ipsec_esp_encryption": "aes128",
+          "ipsec_esp_hash": "sha1",
+          "ipsec_esp_lifetime": 3600,
+          "ipsec_hash": "sha256",
+          "ipsec_ike_lifetime": 28800,
+          "ipsec_interface": "wan",
+          "ipsec_key_exchange": "ikev2",
+          "ipsec_local_identifier_enabled": false,
+          "ipsec_local_ip": "198.51.100.4",
+          "ipsec_peer_ip": "203.0.113.9",
+          "ipsec_pfs": true,
+          "ipsec_profile": "customized",
+          "ipsec_remote_identifier_enabled": false,
+          "ipsec_separate_ikev2_networks": false,
+          "ipsec_tunnel_ip_enabled": false,
+          "name": "branch",
+          "purpose": "site-vpn",
+          "remote_site_subnets": [],
+          "remote_vpn_dynamic_subnets_enabled": false,
+          "remote_vpn_subnets": [
+            "10.20.0.0/24",
+            "10.21.0.0/24"
+          ],
+          "route_distance": 30,
+          "vpn_type": "ipsec-vpn",
+          "x_ipsec_pre_shared_key": "placeholder-key-one"
+        }
+      }
+    ]
+  }
+]
