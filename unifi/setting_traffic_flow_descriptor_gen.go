@@ -5,9 +5,7 @@ package unifi
 import (
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -25,16 +23,6 @@ var trafficFlowAttrTypes = map[string]attr.Type{
 	"gateway_dns_enabled":             types.BoolType,
 	"unifi_device_management_enabled": types.BoolType,
 	"unifi_services_enabled":          types.BoolType,
-}
-
-// trafficFlowNestedSchema is the traffic_flow SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func trafficFlowNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["traffic_flow"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingTrafficFlowGenFields is every unifi_setting traffic_flow attribute whose mapping the pipeline's

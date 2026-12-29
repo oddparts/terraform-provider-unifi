@@ -1,8 +1,7 @@
 // Command metadata-contract-gen freezes the practitioner-visible name of every
 // surface, keyed by the Go type that serves it.
 //
-// Catches what TestEveryGeneratedSurfaceIsServedUnderItsDeclaredName's set
-// comparison can't: two receivers swapping names, or both renamed together.
+// unifi/configure_contract_test.go reads it to know which types to cover.
 package main
 
 import (

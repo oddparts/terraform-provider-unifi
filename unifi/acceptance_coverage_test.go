@@ -5,8 +5,10 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -321,7 +323,7 @@ func (c *coverageIndex) surfaces(entry string) (declares, checks []string) {
 	}
 	walk(entry)
 
-	return sortedKeys(declaredSet), sortedKeys(checkedSet)
+	return slices.Sorted(maps.Keys(declaredSet)), slices.Sorted(maps.Keys(checkedSet))
 }
 
 // resolveString reads a string literal, a package-level const, or the leading
@@ -367,7 +369,7 @@ func sortedUnique(values []string) []string {
 	for _, value := range values {
 		seen[value] = true
 	}
-	return sortedKeys(seen)
+	return slices.Sorted(maps.Keys(seen))
 }
 
 func contains(values []string, want string) bool {

@@ -3,11 +3,8 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -197,16 +194,6 @@ var guestAccessAttrTypes = map[string]attr.Type{
 	"wechat_enabled":                             types.BoolType,
 	"wechat_secret_key":                          types.StringType,
 	"wechat_shop_id":                             types.StringType,
-}
-
-// guestAccessNestedSchema is the guest_access SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func guestAccessNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["guest_access"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingGuestAccessGenFields is every unifi_setting guest_access attribute whose mapping the pipeline's

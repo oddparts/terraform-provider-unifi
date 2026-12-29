@@ -19,8 +19,7 @@
 //     mapping artifact (provider-codegen/generated/<name>.mapping.json);
 //   - the SDK identifier and pointer-ness come from the SDK structs
 //     themselves, as go-unifi's meta package describes them;
-//   - Elide comes from resourcekit.DerivedElide over the generated schema,
-//     the same function ElideProblems judges descriptors with;
+//   - Elide comes from resourcekit.DerivedElide over the generated schema;
 //   - OmitZero comes from the SDK's own constraint table, where the
 //     controller's pattern rejects a literal zero on a non-Required field.
 //

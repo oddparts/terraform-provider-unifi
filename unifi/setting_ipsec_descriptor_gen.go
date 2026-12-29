@@ -3,11 +3,8 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -19,16 +16,6 @@ type settingIpsecModel struct {
 
 var ipsecAttrTypes = map[string]attr.Type{
 	"ikev2_reauthentication_method": types.StringType,
-}
-
-// ipsecNestedSchema is the ipsec SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func ipsecNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["ipsec"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingIpsecGenFields is every unifi_setting ipsec attribute whose mapping the pipeline's

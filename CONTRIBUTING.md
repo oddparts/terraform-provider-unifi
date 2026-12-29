@@ -30,8 +30,8 @@ clean-tree run.
 go test ./...
 ```
 
-`go test ./unifi` and `go test ./internal/resourcekit` also run the
-conformance instruments of every kit-served resource.
+`go test ./unifi` includes a lifecycle test of every resource. A new resource
+or attribute may need an example value in `unifi/lifecycle_examples_test.go`.
 
 ## Examples
 

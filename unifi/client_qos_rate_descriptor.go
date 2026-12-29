@@ -15,7 +15,6 @@ import (
 // chosen: name is Required so its zero must survive, and the two rate fields
 // are Optional+Computed so they're also KeepZero -- a practitioner may set an
 // explicit zero, and nulling it would make state disagree with config.
-// ElideProblems enforces that pairing.
 //
 // The rates are Int64Ptr because the SDK declares them *int64.
 func clientQosRateKitSpec() resourcekit.Spec[clientQosRateKitModel, ui.ClientGroup] {

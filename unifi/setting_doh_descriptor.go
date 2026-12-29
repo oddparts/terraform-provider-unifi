@@ -2,13 +2,10 @@ package unifi
 
 // The doh section descriptor: replaces the hand-written writeDohSection /
 // readDohSection (setting_sections.go) and their dohModelToSetting /
-// dohSettingToModel mappers (deleted from setting_resource.go). The model
-// types and attribute-type maps moved here too, from setting_resource.go:
-// descriptor_mapping_test.go's loadDescriptors reads a descriptor's model
-// tags from the same file the Spec literal is in. See
-// setting_mgmt_descriptor.go for the shape every section descriptor
-// follows; custom_servers is doh's own ObjectListField, the same kind
-// mgmt's ssh_keys uses.
+// dohSettingToModel mappers (deleted from setting_resource.go). See
+// setting_mgmt_descriptor.go for the shape every section descriptor follows;
+// custom_servers is doh's own ObjectListField, the same kind mgmt's ssh_keys
+// uses.
 //
 // settings.Doh's three members (custom_servers, server_names, state) carry
 // no "x_" prefix and no pointer -- unlike mgmt/radius, none of them
@@ -19,10 +16,9 @@ package unifi
 // custom_servers diverges from mgmt's ssh_keys in exactly one respect:
 // dohAfterReceive does NOT additionally null a configured-but-empty list
 // (mgmt's AfterReceive does, in its own second switch case). The deleted
-// dohSettingToModel built the list straight from setting.CustomServers
-// whenever plan.CustomServers was configured, empty or not, and
-// TestDohConfiguredEmptyCustomServersReadsBackAsEmptyList pins that: a
-// configured `custom_servers = []` reads back as an empty, non-null list.
+// dohSettingToModel built the list straight from setting.CustomServers whenever
+// plan.CustomServers was configured, empty or not: a configured `custom_servers
+// = []` reads back as an empty, non-null list.
 
 import (
 	"context"
@@ -38,9 +34,9 @@ import (
 
 // dohKitSpec maps every attribute of the generated doh schema
 // (resource_setting/setting_resource_gen.go's "doh" SingleNestedAttribute)
-// onto settings.Doh. Elide judgments follow resourcekit.ElideProblems'
+// onto settings.Doh. Elide judgments follow resourcekit.DerivedElide's
 // schema-driven rule: custom_servers and server_names are Optional+Computed
-// list attributes (not schema.StringAttribute, so ElideProblems' own zero
+// list attributes (not schema.StringAttribute, so DerivedElide's own zero
 // check never fires on them) and so want KeepZero, same as mgmt's ssh_keys;
 // state is Optional+Computed with a OneOf("off","auto","manual","custom")
 // validator that rejects "", so it wants NullZero, same rule

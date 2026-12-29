@@ -3,11 +3,8 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -40,16 +37,6 @@ var etherLightingSpeedOverridesAttrTypes = map[string]attr.Type{
 var etherLightingAttrTypes = map[string]attr.Type{
 	"network_overrides": types.ListType{ElemType: types.ObjectType{AttrTypes: etherLightingNetworkOverridesAttrTypes}},
 	"speed_overrides":   types.ListType{ElemType: types.ObjectType{AttrTypes: etherLightingSpeedOverridesAttrTypes}},
-}
-
-// etherLightingNestedSchema is the ether_lighting SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func etherLightingNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["ether_lighting"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingEtherLightingGenFields is every unifi_setting ether_lighting attribute whose mapping the pipeline's

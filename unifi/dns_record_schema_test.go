@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_dns_record "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dns_record"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	"oddparts.dev/go-unifi/meta"
 )
 
@@ -51,7 +52,7 @@ func TestDNSRecordSchemaUsesCompilerOutput(t *testing.T) {
 func TestDNSRecordPortFollowsTheMeasuredRange(t *testing.T) {
 	var span meta.Range
 	serving := 0
-	for _, release := range measuredReleases {
+	for _, release := range metatest.ByRelease() {
 		if release.NotServed["DNSRecord"] != "" {
 			continue
 		}

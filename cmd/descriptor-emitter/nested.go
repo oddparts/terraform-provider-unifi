@@ -159,7 +159,7 @@ func supersededNested(s surface, def nestedDef, doc *mapping, hand handFacts) (m
 
 // renderNested writes the element model structs and attr-type maps for
 // every nested object under the surface, and -- for a section -- the
-// section's own attr-type map and NestedSchema helper.
+// section's own attr-type map.
 func renderNested(
 	ctx context.Context, b *bytes.Buffer, s surface, built schema.Schema,
 	doc *mapping, hand handFacts, imports map[string]string,
@@ -198,16 +198,4 @@ func renderNested(
 		fmt.Fprintf(b, "\t%q: %s,\n", name, attrTypeExpr(built.Attributes[name], stem+camelNaive(name), imports))
 	}
 	fmt.Fprintf(b, "}\n\n")
-
-	imports["context"] = "context"
-	imports["github.com/hashicorp/terraform-plugin-framework/resource/schema"] = "schema"
-	imports["github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"] = "resource_setting"
-	fmt.Fprintf(b, "// %sNestedSchema is the %s SingleNestedAttribute's own Attributes,\n", stem, s.section)
-	fmt.Fprintf(b, "// wrapped as a schema.Schema so resourcekit's conformance checks -- built\n")
-	fmt.Fprintf(b, "// for a whole resource's top-level schema -- can run against one section\n")
-	fmt.Fprintf(b, "// of unifi_setting.\n")
-	fmt.Fprintf(b, "func %sNestedSchema(ctx context.Context) schema.Schema {\n", stem)
-	fmt.Fprintf(b, "\tbuilt := resource_setting.SettingResourceSchema(ctx)\n")
-	fmt.Fprintf(b, "\tsection := built.Attributes[%q].(schema.SingleNestedAttribute)\n", s.section)
-	fmt.Fprintf(b, "\treturn schema.Schema{Attributes: section.Attributes}\n}\n\n")
 }

@@ -1,6 +1,9 @@
 package unifi
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // usg and ips each keep some members in a second document.
 func TestSettingSecondDocumentTraps(t *testing.T) {
@@ -76,5 +79,25 @@ func TestSettingSecondDocumentTraps(t *testing.T) {
 				t.Errorf("writes = %v, want none", writes)
 			}
 		})
+	}
+}
+
+// A controller older than the second document answers it with a 404. The apply
+// has to say so, and a plan without its members has to work.
+func TestSettingSecondDocumentMissing(t *testing.T) {
+	for section, config := range map[string]map[string]any{
+		"usg": {"geo_ip_filtering_countries": "AQ"},
+		"ips": {"suppression_whitelist": []any{map[string]any{"direction": "src", "mode": "ip", "value": "10.0.0.10"}}},
+	} {
+		c := newWireController(t, settingCollection(settingDoc(section, nil)))
+		r := newWireResource(t, c.url, "unifi_setting")
+		diags, _ := r.tryApply(t, r.config(t, map[string]any{section: config}))
+		if text := protoErrorText(diags); !strings.Contains(text, "Not Supported By This Controller") {
+			t.Errorf("%s: the apply reported %q, want that the controller does not support it", section, text)
+		}
+		r = newWireResource(t, c.url, "unifi_setting")
+		without := map[string]any{section: map[string]any{}}
+		r.apply(t, without)
+		r.requireNoChanges(t, without)
 	}
 }

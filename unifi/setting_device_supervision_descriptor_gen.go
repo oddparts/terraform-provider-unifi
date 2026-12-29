@@ -5,9 +5,7 @@ package unifi
 import (
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -25,16 +23,6 @@ var deviceSupervisionAttrTypes = map[string]attr.Type{
 	"heartbeat_interval_seconds": types.Int64Type,
 	"power_off_duration_seconds": types.Int64Type,
 	"silence_threshold_seconds":  types.Int64Type,
-}
-
-// deviceSupervisionNestedSchema is the device_supervision SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func deviceSupervisionNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["device_supervision"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingDeviceSupervisionGenFields is every unifi_setting device_supervision attribute whose mapping the pipeline's

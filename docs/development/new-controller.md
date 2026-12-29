@@ -74,10 +74,10 @@ With the new go-unifi tag available:
    schema alone can't express (see
    [architecture.md](architecture.md#the-three-hooks)). A field that changed
    shape (renamed on the wire, became a pointer, changed unit) needs its
-   existing entry updated. Run the conformance instruments for that surface
-   (`go test ./unifi -run <Surface>`) before writing any acceptance test.
-   They catch a wrong `Elide`, a wrong wire name, or an unmodelled
-   force-emitted nested member without a controller.
+   existing entry updated. Run `go test ./unifi -run
+   'TestLifecycle/unifi_<surface>$'` before writing any acceptance test. It
+   takes its cases from the schema and fails when an attribute needs an
+   example value in `unifi/lifecycle_examples_test.go`.
 
 5. **Update the golden schema snapshot.**
 
@@ -92,7 +92,7 @@ With the new go-unifi tag available:
 
 ## 3. Validate
 
-The unit and conformance suites need no controller:
+The unit suite needs no controller:
 
 ```
 go build ./...
@@ -136,8 +136,7 @@ image) instead of one the harness boots, set
 ## Gate before shipping a controller bump
 
 1. `go build ./...`
-2. `go test ./unifi ./internal/resourcekit`, with every conformance
-   instrument and unit test green.
+2. `go test ./unifi ./internal/resourcekit`, with every test green.
 3. `go generate ./...` produces no diff against the committed tree (this is
    what CI's `generate` job checks on every change; a controller bump is the
    change most likely to fail it).

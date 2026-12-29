@@ -176,8 +176,8 @@ func surfacesIn(dir, groupingMappingsFor string) ([]surface, error) {
 	var surfaces []surface
 	for _, path := range paths {
 		name := filepath.Base(path)
-		// The two ledgers that live beside the policies.
-		if name == "resource-decisions.json" || name == "surface-blockers.json" {
+		// The ledger that lives beside the policies.
+		if name == "resource-decisions.json" {
 			continue
 		}
 		prefix := strings.TrimSuffix(name, ".json")

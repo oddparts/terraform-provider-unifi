@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"sort"
 	"strings"
@@ -375,4 +376,35 @@ func fieldWireNames[M any, S any](field Field[M, S]) []string {
 		return multi.wireNames()
 	}
 	return []string{field.WireName()}
+}
+
+// jsonOffsets maps each SDK struct field's address to its json name.
+//
+// An embedded struct's fields count as the outer one's, as in the encoding.
+// Unexported ones are skipped: a descriptor cannot reach them.
+func jsonOffsets(sdk any) map[uintptr]string {
+	out := map[uintptr]string{}
+	value := reflect.ValueOf(sdk).Elem()
+	typ := value.Type()
+	for i := range typ.NumField() {
+		field := typ.Field(i)
+		if !field.IsExported() {
+			continue
+		}
+		tag := field.Tag.Get("json")
+		if tag == "" && field.Anonymous && field.Type.Kind() == reflect.Struct {
+			maps.Copy(out, jsonOffsets(value.Field(i).Addr().Interface()))
+		}
+		if tag == "" || tag == "-" {
+			continue
+		}
+		if comma := strings.IndexByte(tag, ','); comma >= 0 {
+			tag = tag[:comma]
+		}
+		if tag == "" {
+			continue
+		}
+		out[value.Field(i).Addr().Pointer()] = tag
+	}
+	return out
 }

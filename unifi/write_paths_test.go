@@ -1,6 +1,9 @@
 package unifi
 
 import (
+	"context"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
@@ -52,17 +55,41 @@ func TestEveryKitSurfaceWritesTheMembersItNames(t *testing.T) {
 		patchedSurface(t, wlanGroupKitSpec()),
 		patchedSurface(t, wlanKitSpec()),
 	}
-	if served := kitServedSurfaces(t); len(seen) != len(served) {
-		t.Errorf("checked %d of %d resources", len(seen), len(served))
+	for name := range buildSchemaSnapshot(context.Background(), t).Resources {
+		name = strings.TrimPrefix(name, "unifi_")
+		// An account is a radius_user, and a setting has a spec per section.
+		if name != "account" && name != "setting" && !slices.Contains(seen, name) {
+			t.Errorf("%s is not checked", name)
+		}
 	}
+	patchedSurface(t, dashboardKitSpec())
+	patchedSurface(t, dohKitSpec())
+	patchedSurface(t, etherLightingKitSpec())
+	patchedSurface(t, globalSwitchKitSpec())
+	patchedSurface(t, igmpSnoopingKitSpec())
+	patchedSurface(t, ipsKitSpec())
+	patchedSurface(t, ipsSuppressionKitSpec())
+	patchedSurface(t, mdnsKitSpec())
+	patchedSurface(t, mgmtKitSpec())
+	patchedSurface(t, radioAiKitSpec())
+	patchedSurface(t, usgKitSpec())
+	patchedSurface(t, usgGeoKitSpec())
 }
 
 // patchedSurface checks a surface that writes through an SDK patch, where
-// every field names the patch member it sets, and returns its name.
+// every field names the patch member it sets, and returns its name. It also
+// refuses a nested member that is always sent and that the object lacks: an
+// apply would set it to zero on the controller.
 func patchedSurface[M, S any](t *testing.T, spec resourcekit.Spec[M, S]) string {
 	t.Helper()
 	for _, problem := range spec.PatchProblems() {
 		t.Error(problem)
+	}
+	// An ACL rule writes its nested objects member by member.
+	if spec.TypeName != "acl_rule" {
+		for _, problem := range resourcekit.NestedProblems(spec) {
+			t.Error(problem)
+		}
 	}
 	return spec.TypeName
 }

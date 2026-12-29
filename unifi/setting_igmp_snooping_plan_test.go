@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"oddparts.dev/go-unifi/meta"
 )
 
 // igmpSnoopingSection is an igmp_snooping value with every attribute null
@@ -209,7 +210,7 @@ func TestIgmpSnoopingPlanRefusesWhatTheReleaseRefuses(t *testing.T) {
 }
 
 func TestIGMPSnoopingFactoryMatchesTheSDK(t *testing.T) {
-	fields, ok := sdkMembers("settings.IgmpSnooping")
+	fields, ok := meta.Lookup("unifi/settings", "IgmpSnooping")
 	if !ok {
 		t.Fatal("meta has no igmp_snooping")
 	}

@@ -7,12 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
-	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
@@ -2706,11 +2700,7 @@ resource "unifi_setting" "test" {
 // with the AI feature actually running, not a defect in the nulling logic;
 // this dispatch did not have the budget to fully characterize which
 // combination of fields avoids it, so channels_na's wire mapping is
-// covered by the unit/conformance tests instead
-// (TestEverySettingSectionPassesTheConformanceInstruments/radio_ai,
-// TestInt64ListFieldRoundTrips) and by
-// TestRadioAiAfterReceiveNullsEveryUnconfiguredAttribute's direct proof
-// that an UNCONFIGURED channels_na is genuinely nulled.
+// covered by TestLifecycle/unifi_setting.radio_ai instead.
 func TestAccSettingResource_radioAi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
@@ -2919,7 +2909,7 @@ resource "unifi_setting" "test" {
 // payment-gateway credentials across six gateways), and Task 4's network
 // scoping, social-login companions, payment-gateway sandbox switches and
 // three stragglers. A real apply against a validating controller is what the
-// unit-level OmitZero and Elide tests (setting_guest_access_descriptor_test.go)
+// unit tests
 // cannot prove on their own: if the write guard ever regressed and let a
 // literal 0 reach the wire for expire_number, expire_unit or
 // radius_disconnect_port, this step would fail outright against the
@@ -3029,7 +3019,7 @@ func TestAccSettingResource_guestAccess(t *testing.T) {
 					// the same reason expire_number/expire_unit need expire =
 					// custom below. auth_url's round trip is still covered at
 					// the unit level
-					// (TestGuestAccessNetworkScopingSocialLoginPaymentAndStragglersRoundTrip).
+					// (TestLifecycle).
 					resource.TestCheckResourceAttr("unifi_setting.test", "guest_access.custom_ip", "203.0.113.5"),
 					resource.TestCheckResourceAttr(
 						"unifi_setting.test", "guest_access.voucher_customized", "true",
@@ -3270,8 +3260,7 @@ func TestAccSettingResource_guestAccess(t *testing.T) {
 					// representative from each of the three groups (the portal
 					// password, a social-login secret, and a payment-gateway
 					// credential/identifier) stands in for all 18; the unit-level
-					// TestGuestAccessAfterReceiveKeepsThePlansSecretWhenNamed
-					// already covers every one of them in isolation.
+					// TestLifecycle already covers every one of them in isolation.
 					resource.TestCheckNoResourceAttr("unifi_setting.test", "guest_access.password"),
 					resource.TestCheckNoResourceAttr("unifi_setting.test", "guest_access.wechat_app_secret"),
 					resource.TestCheckNoResourceAttr("unifi_setting.test", "guest_access.stripe_api_key"),
@@ -3658,9 +3647,7 @@ resource "unifi_setting" "test" {
 // global_supervision_enabled -- the one field whose masked write is
 // probe-pinned (2026-09-01) -- across a create and an update. The three
 // bounded seconds fields are not exercised live; their wire mapping is
-// covered by the mask-pin and conformance tests, and their
-// pattern-rejects-zero handling by the section's own OmitZeroProblems
-// test.
+// covered by TestLifecycle/unifi_setting.device_supervision.
 func TestAccSettingResource_deviceSupervision(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
@@ -3729,173 +3716,3 @@ resource "unifi_setting" "test" {
 }
 `
 }
-
-func TestNewSettingResource(t *testing.T) {
-	r := NewSettingResource()
-	if r == nil {
-		t.Fatal("NewSettingResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-}
-
-func Test_settingResource_UpgradeState(t *testing.T) {
-	r := &settingResource{}
-	ctx := context.Background()
-	got := r.UpgradeState(ctx)
-	if got == nil {
-		t.Fatal("UpgradeState() returned nil")
-	}
-	if _, ok := got[0]; !ok {
-		t.Error("UpgradeState() map should contain version key 0")
-	}
-}
-
-// TestSettingNtpServersUseStateForUnknown checks that omitted
-// Optional+Computed server fields retain their prior values instead of
-// repeatedly planning as "known after apply" when the NTP block is configured.
-func TestSettingNtpServersUseStateForUnknown(t *testing.T) {
-	resp := &fwresource.SchemaResponse{}
-	(&settingResource{}).Schema(context.Background(), fwresource.SchemaRequest{}, resp)
-
-	ntp, ok := resp.Schema.Attributes["ntp"].(schema.SingleNestedAttribute)
-	if !ok {
-		t.Fatal("ntp is not a SingleNestedAttribute")
-	}
-	for _, key := range []string{"ntp_server_1", "ntp_server_2", "ntp_server_3", "ntp_server_4"} {
-		server, ok := ntp.Attributes[key].(schema.StringAttribute)
-		if !ok {
-			t.Errorf("ntp.%s is not a StringAttribute", key)
-			continue
-		}
-		if !server.Optional || !server.Computed {
-			t.Errorf("ntp.%s must remain Optional+Computed", key)
-		}
-		if len(server.PlanModifiers) == 0 {
-			t.Errorf("ntp.%s must use UseStateForUnknown", key)
-			continue
-		}
-
-		req := planmodifier.StringRequest{
-			ConfigValue: types.StringNull(),
-			PlanValue:   types.StringUnknown(),
-			State: tfsdk.State{
-				Raw: tftypes.NewValue(tftypes.String, ""),
-			},
-			StateValue: types.StringValue(""),
-		}
-		modified := &planmodifier.StringResponse{PlanValue: req.PlanValue}
-		server.PlanModifiers[0].PlanModifyString(context.Background(), req, modified)
-		if modified.Diagnostics.HasError() {
-			t.Errorf("ntp.%s plan modifier returned errors: %v", key, modified.Diagnostics)
-		}
-		if modified.PlanValue.IsNull() || modified.PlanValue.IsUnknown() ||
-			modified.PlanValue.ValueString() != "" {
-			t.Errorf("ntp.%s plan = %v, want prior known empty state", key, modified.PlanValue)
-		}
-	}
-}
-
-// Test_settingResource_mgmtModelToSetting and
-// Test_settingResource_mgmtSettingToModel (deleted along with the mappers
-// they exercised) pinned three behaviours, each with a surviving owner: a
-// plan-null bool field leaves the SDK struct at its Go zero on write --
-// resourcekit's own BoolField unit tests cover that generically, and it's
-// not mgmt-specific; the read side's plan-conditioned null/reflect-remote
-// split is TestMgmtAfterReceive's AutoUpgrade (configured) and
-// WifimanEnabled (unconfigured) cases -- boolOrNull is one shared helper
-// across all eight bools, so a second field exercising the same branch adds
-// no coverage; and the wire name itself is
-// TestEverySettingSectionPassesTheConformanceInstruments/mgmt's
-// WireNameProblems.
-
-// Test_settingResource_radiusModelToSetting and
-// Test_settingResource_radiusSettingToModel (deleted along with the mappers
-// they exercised) pinned two behaviours, each with a surviving owner: the
-// null-plan-leaves-base-unchanged / non-null-overlay write-side behaviour is
-// TestRadiusSettingRoundTrip (setting_radius_descriptor_test.go), driving
-// radiusKitSpec's own ToSDK/ToModel instead of the deleted mappers; the
-// secret plan-conditioned read is TestRadiusAfterReceiveKeepsThePlansSecretWhenNamed,
-// which ports the two radiusSettingToModel subtests exactly.
-
-// TestUsgGeoRoundTrip, TestUsgGeoPreservesUnmanagedFields, TestUsgGeoAbsentSetting
-// and Test_settingResource_usgSettingToModel (deleted along with the mappers
-// they exercised) moved to setting_usg_descriptor_test.go:
-// TestUsgGeoRenamesBlockToActionOnTheWire and TestUsgGeoIsWrittenOnlyWhenConfigured
-// (the wire-rename and write-only-when-configured behaviours),
-// TestUsgGeoBackendPreservesUnmanagedSubFieldsOnAPartialWrite (the
-// read-modify-write merge), TestUsgGeoBackendReadTreatsIPFilteringNilAsZero and
-// TestUsgGeoDocumentReadNotFoundLeavesModelUntouched (the absent-usg_geo cases)
-// and TestUsgAfterReceiveNullsWhatThePlanDidNotName (the null-plan read-side
-// behaviour).
-
-// TestIpsSuppressionAbsentSetting (deleted along with ipsSettingToModel/
-// ipsSuppressionConfigured) moved to setting_ips_descriptor_test.go:
-// TestIpsSuppressionIsWrittenOnlyWhenConfigured (the configured predicate)
-// and TestIpsSuppressionDocumentReadNotFoundYieldsEmptyLists (the
-// absent-document read, which now reads back an empty, not null, list --
-// see that file's own top comment for why ips_suppression's own tolerance
-// differs from usg_geo's).
-
-// Test_settingResource_igmpSnoopingModelToSetting and
-// Test_settingResource_igmpSnoopingSettingToModel (deleted along with the
-// mappers they exercised) moved to
-// setting_igmp_snooping_descriptor_test.go's TestIgmpSnoopingSettingRoundTrip
-// and TestIgmpSnoopingSpecReadsEmptyNetworkIDs. The "overlaid onto base"/
-// "advanced fields preserved" assertions did not port: see that file's own
-// comment for what replaces them.
-
-// Test_settingResource_dohModelToSetting and
-// Test_settingResource_dohSettingToModel (deleted along with the mappers
-// they exercised) moved to setting_doh_descriptor_test.go's
-// TestDohSettingRoundTrip (the state/round-trip assertions),
-// TestDohAfterReceiveNullsWhatThePlanDidNotName (the plan-conditioned-null
-// case) and TestDohConfiguredEmptyCustomServersReadsBackAsEmptyList (a
-// case neither deleted test covered).
-
-// Test_settingResource_ipsSettingToModel (deleted along with
-// ipsSettingToModel) is subsumed by TestIpsAfterReceiveNullsWhatThePlanDidNotName
-// (setting_ips_descriptor_test.go, the null-plan case) and ordinary
-// StringField.ToModel behavior (the non-null-reflects-remote-value case,
-// which every kit Field already carries its own tests for).
-
-// TestIgmpSnoopingModelMerge (deleted along with igmpSnoopingModelToSetting/
-// igmpSnoopingSettingToModel) pinned the Go-level read-modify-write that
-// preserved advanced querier/flood fields across an update. That merge is
-// retired, not ported: setting_igmp_snooping_descriptor_test.go's
-// tests pin its replacement -- a patch, which needs no base read at
-// all to leave the other thirteen fields untouched.
-
-// TestAutoSpeedtestSettingRoundTrip moved to
-// setting_auto_speedtest_descriptor_test.go: it now drives
-// autoSpeedtestKitSpec's own ToSDK/ToModel instead of the deleted
-// autoSpeedtestModelToSetting/autoSpeedtestSettingToModel mappers.
-
-// TestSettingBlocksRoundTrip moved to setting_syslog_descriptor_test.go's
-// TestSyslogSettingRoundTrip: it now drives syslogKitSpec's own
-// ToSDK/ToModel instead of the deleted
-// syslogModelToSetting/syslogSettingToModel mappers.
-
-// TestNtpSettingStateNormalization moved to
-// setting_ntp_descriptor_test.go's TestNtpSettingRoundTripStateNormalization:
-// it now drives ntpKitSpec's own ToSDK/ToModel instead of the deleted
-// ntpModelToSetting/ntpSettingToModel mappers.
-
-// mgmt's ssh_password/plan-conditioned-null behaviour, formerly
-// TestMgmtNewFields against mgmtModelToSetting/mgmtSettingToModel, is now
-// TestMgmtAfterReceive (setting_mgmt_descriptor_test.go) against
-// mgmtAfterReceive directly. The one assertion with no equivalent there is
-// "read-base field WifimanEnabled was clobbered": that pinned the old
-// read-modify-write overlay, which a patch retires outright --
-// leaving a member out is what now keeps an unmanaged field from being
-// clobbered, not a Go-level struct merge, so there is nothing left in
-// this package for that assertion to pin.
-
-// TestSyslogOmitsUnsetPorts moved to setting_syslog_descriptor_test.go's
-// TestSyslogSpecOmitsAnUnsetPort: it now drives syslogKitSpec's own ToSDK
-// instead of the deleted syslogModelToSetting.
-
-// TestLcmOmitsUnsetInts moved to setting_lcm_descriptor_test.go's
-// TestLcmSpecOmitsAnUnsetBrightness: it now drives lcmKitSpec's own ToSDK
-// instead of the deleted lcmModelToSetting.

@@ -221,7 +221,7 @@ func TestRunCompilesAPolicyDirectoryIdempotently(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(dir, "policy", "dns_record.json"), string(policy))
-	writeFile(t, filepath.Join(dir, "policy", "surface-blockers.json"), `{}`)
+	writeFile(t, filepath.Join(dir, "policy", "resource-decisions.json"), `{}`)
 	args := []string{
 		"-policy-dir", filepath.Join(dir, "policy"),
 		"-output-dir", filepath.Join(dir, "reports"),

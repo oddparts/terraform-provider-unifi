@@ -5,9 +5,7 @@ package unifi
 import (
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -19,16 +17,6 @@ type settingMagicSiteToSiteVpnModel struct {
 
 var magicSiteToSiteVpnAttrTypes = map[string]attr.Type{
 	"enabled": types.BoolType,
-}
-
-// magicSiteToSiteVpnNestedSchema is the magic_site_to_site_vpn SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func magicSiteToSiteVpnNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["magic_site_to_site_vpn"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingMagicSiteToSiteVpnGenFields is every unifi_setting magic_site_to_site_vpn attribute whose mapping the pipeline's

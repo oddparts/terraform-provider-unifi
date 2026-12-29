@@ -82,8 +82,8 @@ const MatchTimeout = 2 * time.Second
 // Anchored is the RE2-facing half of this package: it reproduces, byte for
 // byte, the wrap the generated schema has always used (^(?:...)$), so the
 // two callers that build a Go regexp.Regexp from a controller pattern --
-// providercompiler's derived RegexMatches validator and resourcekit's
-// omit-zero census -- see no change from moving here. Compile, which builds
+// providercompiler's derived RegexMatches validator and the descriptor
+// emitter's OmitZero rule -- see no change from moving here. Compile, which builds
 // the full-match rule this package's engine actually needs, does not call
 // Anchored; see its own doc comment.
 func Anchored(pattern string) string {

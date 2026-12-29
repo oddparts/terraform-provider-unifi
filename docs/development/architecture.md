@@ -103,9 +103,9 @@ real value (required attributes, and attributes with a static default).
 Getting this wrong produces either a permanent diff (a zero the practitioner
 never asked for keeps reappearing) or a silently discarded configuration (a
 real zero reads back as null). The generated schema carries the fact this
-decision derives from, `computed_optional_required`, so `ElideProblems` (see
-"The validation story") can check a descriptor's claim against the schema
-instead of trusting the author to have transcribed it correctly.
+decision derives from, `computed_optional_required`, so
+`resourcekit.DerivedElide` gives the value for a generated field. For a hand-written one the lifecycle test (see "The
+validation story") shows the permanent diff.
 
 ## Field kinds
 
@@ -194,8 +194,8 @@ model object whose members are several flat fields on the SDK type
 (`vpn_client`'s `wireguard` spans ten members of `Network`), a member derived
 from other attributes, or an answer that has to be read against what is
 already known. Its `Write` sets members of the patch and its `Read` sets model
-attributes. `Wires` names the members it covers, so the conformance checks
-still see them. `Extend` adds a `Write` or `Read` to an ordinary field that
+attributes. `Wires` names the members it covers, so the patch check
+still sees them. `Extend` adds a `Write` or `Read` to an ordinary field that
 needs a little more.
 
 **Secrets**: `SecretField` is a secret with a plain attribute and a write-only
@@ -373,10 +373,10 @@ would do. Nobody should later "simplify" that back into consuming someone
 else's spec, for the reasons below.
 
 This provider's correctness model is keyed on wire names and is
-pointer-aware. A patch names wire keys, not attribute names. The
-conformance censuses compare a descriptor's declared `Wire` against the SDK
-struct's own JSON tag. The SDK's behaviour artifact and its field constraints
-are both keyed by wire name too. And `*int64` versus `int64` is the fact
+pointer-aware. A patch names wire keys, not attribute names. A
+test compares a descriptor's declared `Wire` against the SDK patch's own JSON
+tag. The SDK's behaviour artifact and its field constraints are both keyed by
+wire name too. And `*int64` versus `int64` is the fact
 that decides `OmitZero`: whether a field that is legitimately zero goes out
 as a zero or stays off the wire entirely.
 
@@ -406,23 +406,14 @@ from what the generator would produce today.
 Several independent checks, at different layers, hold this architecture
 honest:
 
-- **Conformance instruments** (`internal/resourcekit/*_check.go`) ask
-  structural questions of a `Spec` that nothing else checks. `WireNameProblems`
-  compares every field's declared `Wire` name against the SDK struct's own
-  JSON tag by reflection. The wire name is hand-transcribed, and a typo there
-  still compiles. `PatchProblems` does the same for the patch member a field
-  writes.
-  `ElideProblems` compares a field's `Elide` claim against the
-  computed/optional/required disposition the generated schema gives the
-  attribute. `ZeroReadProblems` runs every field's `ToModel` against a fully
-  zeroed SDK object (the one input every surface must tolerate, since the
-  controller omits whatever is unset) and reports what panics or produces a
-  value its own type rejects. `NestedProblems` (see `ObjectField`, above)
-  checks the nested-object hazard. Each check ships with its
-  own positive control: a test that runs the check against a deliberately
-  broken probe and confirms it fires, because a check that never fails looks
-  the same as one that was never wired in. Every descriptor's tests in
-  `unifi/` invoke these against its own `Spec`.
+- **The lifecycle test** (`unifi/lifecycle_test.go`) walks every resource and
+  every `unifi_setting` section against a fake controller: create, change each
+  attribute alone, remove it, import and delete, with an empty plan after
+  every step. Its cases come from the served schema, and what an attribute may
+  change on the controller comes from the policy, so a wrong wire, a wrong
+  `Elide` or a dropped field fails the resource by name.
+  Example values are in `unifi/lifecycle_examples_test.go`. A resource needs
+  either values there or a stated reason why it has none.
 - **The golden schema snapshot** (`unifi/schema_snapshot_test.go`,
   `unifi/testdata/schema-snapshot.json`) serves every resource, data source,
   list resource, and action in-process and diffs the result against a
@@ -435,7 +426,9 @@ honest:
   intended schema change shows up as a visible diff and an unintended one as
   a failing test.
 - **Write paths** (`unifi/write_paths_test.go`) asserts that every kit surface
-  has a `Patch` and that every field writes the patch member it names.
+  has a `Patch`, that every field writes the patch member it names, and that
+  no nested object always sends a member the object lacks (`NestedProblems`,
+  see `ObjectField`, above).
 - **Recorded requests** (`unifi/testdata/wire`) hold the exact requests each
   surface sends for a create, for each kind of change and for a removal. A
   test replays the steps and fails on any difference.
@@ -450,22 +443,18 @@ honest:
 Together, these check a descriptor's internal consistency (does it agree with
 the SDK, the schema, and itself) without a controller at all, and only the
 surface's actual *behavior* against the API needs the acceptance suite. That
-is also why the unit and conformance suites run on every change while the
-acceptance suite is reserved for a real controller boot.
+is also why the unit suite runs on every change while the acceptance suite is
+reserved for a real controller boot.
 
 ## Extending the kit
 
 Adding a **surface**: follow [new-controller.md](new-controller.md)'s
 generation steps to get a schema and model, then write a descriptor
 (`<surface>_descriptor.go` in `unifi/`) using the shortest existing one
-(`dns_record_descriptor.go`) as a template, and let the conformance
-instruments in "The validation story" tell you what you got wrong before an
-acceptance test would.
+(`dns_record_descriptor.go`) as a template, and let the lifecycle
+test tell you what you got wrong before an acceptance test would.
 
 Adding a **field kind**: only after checking whether an existing kind already
 covers the shape (`internal/resourcekit`'s own comments call this out
 explicitly). A new kind should live beside the others in
-`internal/resourcekit`, implement the five `Field` methods, and be taught to
-`ElideProblems`, `ZeroReadProblems`, and `WireNameProblems` if its zero-value
-or wire-name semantics differ from what those checks assume by default.
-`StringLikePtrField`'s addition to `elideExempt` is the template for that.
+`internal/resourcekit` and implement the five `Field` methods.

@@ -3,10 +3,7 @@ package unifi
 // The ips section descriptor: replaces the hand-written writeIpsSection /
 // readIpsSection (setting_sections.go) and their ipsModelToSetting /
 // ipsSettingToModel / ipsSuppressionModelToSetting / writeIpsSuppression /
-// ipsSuppressionConfigured helpers (deleted from setting_resource.go). The
-// model types and attribute-type maps moved here too, from
-// setting_resource.go: descriptor_mapping_test.go's loadDescriptors reads a
-// descriptor's model tags from the same file the Spec literal is in. See
+// ipsSuppressionConfigured helpers (deleted from setting_resource.go). See
 // setting_usg_descriptor.go for the shape a section with a second document
 // follows -- ips is the second one, after usg/usg_geo.
 //
@@ -44,7 +41,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
@@ -56,7 +52,7 @@ import (
 // ipsKitSpec maps every non-suppression attribute of the generated ips
 // schema (resource_setting/setting_resource_gen.go's "ips"
 // SingleNestedAttribute) onto settings.Ips. Elide judgments follow
-// resourcekit.ElideProblems' schema-driven rule: advanced_filtering_preference
+// resourcekit.DerivedElide's schema-driven rule: advanced_filtering_preference
 // and ips_mode carry a stringvalidator.OneOf that rejects "", so they want
 // NullZero; enabled_categories, enabled_networks and honeypot are
 // Optional+Computed with no validator on the list attribute itself (only
@@ -295,19 +291,6 @@ func ipsAfterReceive(
 	return nil
 }
 
-// ipsSuppressionNestedSchema is the subset of ips's own nested schema that
-// ipsSuppressionKitSpec maps: resourcekit's conformance checks compare a
-// Spec against exactly the schema.Schema it owns, and ips_suppression owns
-// two of ips's eleven attributes, not the whole SingleNestedAttribute.
-func ipsSuppressionNestedSchema(ctx context.Context) schema.Schema {
-	ips := ipsNestedSchema(ctx)
-	attrs := map[string]schema.Attribute{}
-	for _, name := range []string{"suppression_alerts", "suppression_whitelist"} {
-		attrs[name] = ips.Attributes[name]
-	}
-	return schema.Schema{Attributes: attrs}
-}
-
 // ipsKitBackend reads the section; the Spec's Patch writes it.
 func ipsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ips] {
 	return resourcekit.Backend[settings.Ips]{
@@ -326,8 +309,8 @@ func ipsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ips] {
 // are IpsSuppression's own top-level json tags ("alerts", "whitelist"), so
 // no bridging struct is needed the way usgGeoKitSpec needed
 // SettingUsgGeoIPFiltering. Both lists are Optional+Computed with no
-// validator on the list attribute itself, so KeepZero is what the
-// conformance check demands, same as ipsKitSpec's own three lists. Carries
+// validator on the list attribute itself, so KeepZero is what
+// resourcekit.DerivedElide asks for, same as ipsKitSpec's own three lists. Carries
 // no TypeName -- see this file's own top comment and usg_geo's precedent in
 // setting_usg_descriptor.go.
 func ipsSuppressionKitSpec() resourcekit.Spec[settingIpsModel, settings.IpsSuppression] {

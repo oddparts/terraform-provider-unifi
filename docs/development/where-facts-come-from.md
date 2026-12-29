@@ -76,8 +76,6 @@ don't fill it in here by hand: measure it in go-unifi, publish it, then use it.
   releases when not all of them list it. A hand-written Optional or
   Required on such a field is refused. The policy sets no disposition,
   plan modifier or default for a derived field.
-  `TestDerivedSettabilityFollowsTheEvidence` checks the served schema
-  against go-unifi's own tables from the other end.
   A member of a `unifi_setting` section (a grouping member naming its
   settings struct in `structural_source`) can be derived too, and is
   decided against that struct's facts. There the compiler also reads

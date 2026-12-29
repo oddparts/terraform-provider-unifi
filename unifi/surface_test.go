@@ -172,51 +172,6 @@ func TestSurfaceWriteOnlyMatchesSchema(t *testing.T) {
 	}
 }
 
-// The hand-written descriptors say which wire each attribute really moves.
-func TestSurfaceAgreesWithTheDescriptors(t *testing.T) {
-	checked := 0
-	for name, d := range loadDescriptors(t) {
-		typeName, prefix := "unifi_"+d.TypeName, ""
-		if section, ok := strings.CutPrefix(d.TypeName, "setting_"); ok {
-			typeName, prefix = "unifi_setting", section+"."
-		}
-		// Data sources are not in surface.
-		if strings.Contains(name, "data_source") {
-			continue
-		}
-		r := surfaceResource(t, typeName)
-		for _, field := range d.Fields {
-			// A CustomField names no attribute: its hooks are code.
-			if field.Kind == "CustomField" {
-				continue
-			}
-			tag := d.ModelTags[field.Model]
-			if tag == "" {
-				t.Errorf("%s: no tfsdk tag for model member %q", name, field.Model)
-				continue
-			}
-			path := prefix + tag
-			var stated []string
-			for _, a := range r.Attributes {
-				if a.Path == path || strings.HasPrefix(a.Path, path+".") {
-					stated = append(stated, a.Wire...)
-				}
-			}
-			for _, wire := range field.wires() {
-				checked++
-				if !slices.ContainsFunc(stated, func(s string) bool {
-					return s == wire || strings.HasPrefix(s, wire+".") || strings.HasSuffix(s, "."+wire)
-				}) {
-					t.Errorf("%s: the provider moves %q through %q; surface states %v", typeName, path, wire, stated)
-				}
-			}
-		}
-	}
-	if checked == 0 {
-		t.Fatal("no descriptor field was checked")
-	}
-}
-
 const (
 	surfaceTestID  = "0123456789abcdef01234567"
 	surfaceTestMAC = "00:11:22:33:44:55"

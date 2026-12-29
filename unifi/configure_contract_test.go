@@ -190,3 +190,8 @@ func freshCopy[T any](surface T) (T, bool) {
 	fresh, ok := made.(T)
 	return fresh, ok
 }
+
+// goTypeName is a surface's type without its pointer or package.
+func goTypeName(surface any) string {
+	return reflect.TypeOf(surface).Elem().Name()
+}

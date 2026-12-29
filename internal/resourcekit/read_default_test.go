@@ -2,12 +2,10 @@ package resourcekit
 
 import (
 	"context"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -88,70 +86,6 @@ func TestAReadDefaultDoesNotChangeWhatThePlanReportsAsSet(t *testing.T) {
 	present := defaultModel{Gateway: types.StringValue("wan2")}
 	if !defaultField("default").SetInPlan(&present) {
 		t.Error("a value the practitioner wrote was not reported as set")
-	}
-}
-
-func defaultSchema(optional, computed bool) schema.Schema {
-	return schema.Schema{Attributes: map[string]schema.Attribute{
-		"gateway_type": schema.StringAttribute{Optional: optional, Computed: computed},
-	}}
-}
-
-func defaultSpec(readDefault string) Spec[defaultModel, defaultSDK] {
-	return Spec[defaultModel, defaultSDK]{
-		TypeName: "probe_default",
-		Fields:   []Field[defaultModel, defaultSDK]{defaultField(readDefault)},
-	}
-}
-
-func TestReadDefaultIsAcceptedOnOptionalComputed(t *testing.T) {
-	problems := ElideProblems(defaultSpec("default"), defaultSchema(true, true))
-	if len(problems) != 0 {
-		t.Fatalf("a legal default was reported: %v", problems)
-	}
-}
-
-// Each case is Optional+Computed with exactly one flag removed.
-func TestReadDefaultIsRefusedWhereTheValueCannotLegallyBeSupplied(t *testing.T) {
-	for _, testCase := range []struct {
-		name               string
-		optional, computed bool
-		wantIn             string
-	}{
-		{"not computed", true, false, "Optional-only"},
-		{"not optional", false, true, "Computed-only"},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			problems := ElideProblems(defaultSpec("default"),
-				defaultSchema(testCase.optional, testCase.computed))
-			if len(problems) != 1 {
-				t.Fatalf("want exactly 1 problem, got %d: %v", len(problems), problems)
-			}
-			if !strings.Contains(problems[0], "gateway_type") ||
-				!strings.Contains(problems[0], testCase.wantIn) {
-				t.Fatalf("problem %q does not name the attribute and its flags (%s)",
-					problems[0], testCase.wantIn)
-			}
-		})
-	}
-}
-
-func TestADefaultedFieldIsNotAlsoJudgedOnItsElide(t *testing.T) {
-	// Optional+Computed wants KeepZero under the elide rule; this spec declares
-	// NullZero, which WOULD be reported were the field not defaulted.
-	spec := defaultSpec("default")
-	field := defaultField("default")
-	field.Elide = NullZero
-	spec.Fields = []Field[defaultModel, defaultSDK]{field}
-	if problems := ElideProblems(spec, defaultSchema(true, true)); len(problems) != 0 {
-		t.Fatalf("a defaulted field was judged on its unreachable Elide: %v", problems)
-	}
-
-	field.ReadDefault = ""
-	spec.Fields = []Field[defaultModel, defaultSDK]{field}
-	if problems := ElideProblems(spec, defaultSchema(true, true)); len(problems) != 1 {
-		t.Fatalf("the elide rule does not fire on this shape at all, so the exemption above "+
-			"proved nothing: %v", problems)
 	}
 }
 

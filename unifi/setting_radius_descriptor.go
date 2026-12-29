@@ -1,13 +1,9 @@
 package unifi
 
-// The radius section descriptor: replaces the hand-written writeRadiusSection
-// / readRadiusSection (setting_sections.go) and their radiusModelToSetting /
-// radiusSettingToModel mappers (deleted from setting_resource.go). The model
-// type and attribute-type map moved here too, from setting_resource.go:
-// descriptor_mapping_test.go's loadDescriptors reads a descriptor's model
-// tags from the same file the Spec literal is in. See
-// setting_mgmt_descriptor.go for the shape every section descriptor
-// follows.
+// The radius section descriptor: replaces the hand-written writeRadiusSection /
+// readRadiusSection (setting_sections.go) and their radiusModelToSetting /
+// radiusSettingToModel mappers (deleted from setting_resource.go). See
+// setting_mgmt_descriptor.go for the shape every section descriptor follows.
 //
 // interim_update_interval is a schema v1 upgrade (settingResource's own
 // UpgradeState converts prior integer-seconds state to a GoDuration string);
@@ -37,11 +33,11 @@ import (
 
 // radiusKitSpec maps every attribute of the generated radius schema
 // (resource_setting/setting_resource_gen.go's "radius" SingleNestedAttribute)
-// onto settings.Radius. Elide judgments follow resourcekit.ElideProblems'
+// onto settings.Radius. Elide judgments follow resourcekit.DerivedElide's
 // schema-driven rule, not a transcription of the old radiusSettingToModel:
 // accounting_enabled and enabled are plain bools, which carry no Elide at
 // all; acct_port, auth_port and interim_update_interval are Optional+
-// Computed with only a Between/no validator ElideProblems' zeroIsRejected
+// Computed with only a Between/no validator DerivedElide's zeroIsRejected
 // can act on for a non-string kind, so KeepZero is what the check demands,
 // same as every other Int64PtrField/DurationPtrField this repo has (e.g.
 // radius_profile's own interim_update_interval). secret carries
@@ -57,7 +53,7 @@ func radiusKitSpec() resourcekit.Spec[settingRadiusModel, settings.Radius] {
 			// both ports are Optional+Computed, so an unset value is Unknown on
 			// create -- ValueInt64Pointer() would force-emit the zero the
 			// controller refuses. Same shape as radius_user.vlan and wlan's
-			// dtim fields. Gated by TestRadiusOmitsAZeroTheControllerRejects.
+			// dtim fields.
 			resourcekit.Patched(resourcekit.Int64PtrField[settingRadiusModel, settings.Radius]{
 				Wire:     "acct_port",
 				Model:    func(m *settingRadiusModel) *types.Int64 { return &m.AcctPort },
@@ -107,9 +103,7 @@ func radiusKitSpec() resourcekit.Spec[settingRadiusModel, settings.Radius] {
 // Elide: NullZero (registered on radiusKitSpec, above) already reproduces
 // util.StringValueOrNull's raw==""->null rule as part of Spec.ToModel; this
 // hook only adds the plan-conditioned null on top, mirroring mgmt's
-// AfterReceive shape. Pinned by
-// TestRadiusAfterReceiveKeepsThePlansSecretWhenNamed against the deleted
-// mapper's own two unit tests (Test_settingResource_radiusSettingToModel).
+// AfterReceive shape.
 func radiusAfterReceive(
 	_ context.Context, _ *settings.Radius, model *settingRadiusModel, prior settingRadiusModel,
 ) diag.Diagnostics {

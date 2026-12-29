@@ -5,9 +5,7 @@ package unifi
 import (
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -21,16 +19,6 @@ type settingGlobalNatModel struct {
 var globalNatAttrTypes = map[string]attr.Type{
 	"excluded_network_ids": types.ListType{ElemType: types.StringType},
 	"mode":                 types.StringType,
-}
-
-// globalNatNestedSchema is the global_nat SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func globalNatNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["global_nat"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingGlobalNatGenFields is every unifi_setting global_nat attribute whose mapping the pipeline's

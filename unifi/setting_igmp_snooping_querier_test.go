@@ -490,29 +490,6 @@ func TestIgmpSnoopingImportLeavesSectionNull(t *testing.T) {
 	}
 }
 
-// TestIgmpSnoopingSchemaCarriesEveryField pins all fifteen of
-// settings.IgmpSnooping's fields as Optional+Computed attributes, so the
-// section can hold whatever the controller stores.
-func TestIgmpSnoopingSchemaCarriesEveryField(t *testing.T) {
-	section := igmpSnoopingNestedSchema(context.Background())
-	for _, name := range []string{
-		"auto_unknown_traffic_handling", "enabled", "failover_querier",
-		"fastleave_for_network_ids", "flood_known_protocols",
-		"flood_unknown_multicast_for_network_ids", "forward_unknown_mcast_router_ports",
-		"network_ids", "primary_querier", "querier_addresses", "querier_mode",
-		"querier_subscription_mode", "querier_switches", "subscription_mode", "switches",
-	} {
-		attr, ok := section.Attributes[name]
-		if !ok {
-			t.Errorf("igmp_snooping has no %q attribute", name)
-			continue
-		}
-		if !attr.IsOptional() || !attr.IsComputed() {
-			t.Errorf("igmp_snooping.%s must be Optional+Computed", name)
-		}
-	}
-}
-
 // TestIgmpSnoopingWriteErrorNamesTheFix: the controller's refusal of
 // PRIMARY_AND_FAILOVER without a primary querier comes back saying which
 // attribute to set, with the controller's own code kept.

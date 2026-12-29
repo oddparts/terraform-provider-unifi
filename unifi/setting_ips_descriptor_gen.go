@@ -3,11 +3,8 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -93,16 +90,6 @@ var ipsAttrTypes = map[string]attr.Type{
 	"restrict_torrents":                       types.BoolType,
 	"suppression_alerts":                      types.ListType{ElemType: types.ObjectType{AttrTypes: ipsSuppressionAlertsAttrTypes}},
 	"suppression_whitelist":                   types.ListType{ElemType: types.ObjectType{AttrTypes: ipsSuppressionWhitelistAttrTypes}},
-}
-
-// ipsNestedSchema is the ips SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func ipsNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["ips"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingIpsGenFields is every unifi_setting ips attribute whose mapping the pipeline's

@@ -34,7 +34,7 @@ import (
 // onto settings.Snmp. community, password and username each carry a
 // RegexMatches validator (transcribed from the SDK's own field comments --
 // see setting.json's snmp grouping) that rejects an empty string, so all
-// three want NullZero by resourcekit.ElideProblems' schema-driven rule, the
+// three want NullZero by resourcekit.DerivedElide's schema-driven rule, the
 // same reasoning radius.secret's own comment applies. enabled/enabled_v3
 // are plain bools, which carry no Elide at all.
 func snmpKitSpec() resourcekit.Spec[settingSnmpModel, settings.Snmp] {

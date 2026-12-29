@@ -3,43 +3,30 @@ package unifi
 // The usg section descriptor: replaces the hand-written writeUSGSection /
 // readUSGSection (setting_sections.go) and their usgModelToSetting /
 // usgSettingToModel / usgGeoModelToSetting / writeUsgGeo / usgGeoConfigured
-// helpers (deleted from setting_resource.go). The model type and
-// attribute-type map moved here too, from setting_resource.go:
-// descriptor_mapping_test.go's loadDescriptors reads a descriptor's model
-// tags from the same file the Spec literal is in. See
-// setting_mgmt_descriptor.go for the shape every section descriptor
-// follows, and setting_radius_descriptor.go for the DurationField/
-// DurationPtrField precedent this file's twelve timeout fields use.
+// helpers (deleted from setting_resource.go). See setting_mgmt_descriptor.go
+// for the shape every section descriptor follows, and
+// setting_radius_descriptor.go for the DurationField/ DurationPtrField
+// precedent this file's twelve timeout fields use.
 //
 // usg is the first section with a second document. UniFi Network 10.x split
 // geo_ip_filtering_* off the `usg` setting into its own `usg_geo` setting
-// (settings.UsgGeo, nested one level under IPFiltering). usgGeoKitSpec's
-// four Fields address settings.SettingUsgGeoIPFiltering directly, not
-// settings.UsgGeo itself: resourcekit.WireNameProblems (jsonOffsets) reads
-// only one struct level, so a Field's SDK accessor has to land on a real
-// top-level json tag of its own S, and UsgGeo's only top-level tag is
-// `ip_filtering` -- its own four members aren't reachable that way. They
-// aren't an ObjectField either: that kind needs one types.Object on the
-// model, and the schema has four flat sibling attributes
-// (geo_ip_filtering_block etc), not one nested object. usgGeoPatcher bridges
-// the two: it overlays the configured members onto the stored object and
-// writes the whole of it, keys this provider does not model included.
+// (settings.UsgGeo, nested one level under IPFiltering). usgGeoKitSpec's four
+// Fields address settings.SettingUsgGeoIPFiltering directly, not
+// settings.UsgGeo itself: resourcekit's jsonOffsets reads only one struct
+// level, so a Field's SDK accessor has to land on a real top-level json tag of
+// its own S, and UsgGeo's only top-level tag is `ip_filtering` -- its own four
+// members aren't reachable that way. They aren't an ObjectField either: that
+// kind needs one types.Object on the model, and the schema has four flat
+// sibling attributes (geo_ip_filtering_block etc), not one nested object.
+// usgGeoPatcher bridges the two: it overlays the configured members onto the
+// stored object and writes the whole of it, keys this provider does not model
+// included.
 //
-// setting_usg.mapping.json declares geo_ip_filtering_block etc managed
-// under the same "unifi_setting.usg" surface as usgKitSpec's other 33
-// attributes -- Task 2c's generator has no way to record that four of a
-// section's managed fields come from a different SDK struct
-// (structural_source in the policy input is dropped from the compiled
-// mapping). usgGeoKitSpec therefore carries no TypeName: a Spec literal
-// with none is excluded from loadDescriptors' own registration
-// (descriptor_mapping_test.go's `if desc.TypeName != ""` guard), which is
-// what keeps it from needing a setting_usg_geo.mapping.json that does not
-// exist and must not be hand-authored. usgKitSpec's own MappedElsewhere
-// records the other half: those four wires are real, just carried by this
-// sibling document instead of a Fields entry on the primary. The geo Spec's
-// own fields are what
-// TestEverySettingSectionPassesTheConformanceInstruments/usg_geo and the
-// rest of this file's own tests actually verify.
+// setting_usg.mapping.json declares geo_ip_filtering_block etc under the same
+// surface as usgKitSpec's other 33 attributes, as the generator cannot record
+// that four of a section's fields come from a different SDK struct.
+// usgGeoKitSpec therefore carries no TypeName, and usgKitSpec's MappedElsewhere
+// names those four wires.
 
 import (
 	"context"
@@ -49,7 +36,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
@@ -60,7 +46,7 @@ import (
 
 // usgKitSpec maps every non-geo attribute of the generated usg schema
 // (resource_setting/setting_resource_gen.go's "usg" SingleNestedAttribute)
-// onto settings.Usg. Elide judgments follow resourcekit.ElideProblems'
+// onto settings.Usg. Elide judgments follow resourcekit.DerivedElide's
 // schema-driven rule, not a transcription of the old usgSettingToModel:
 // mss_clamp (OneOf), timeout_setting_preference (OneOf) and
 // upnp_wan_interface (RegexMatches `WAN[2-9]?`) each gained an SDK-derived
@@ -71,7 +57,7 @@ import (
 // unchanged, so a configured attribute whose controller read comes back ""
 // now surfaces as null rather than "" -- the intended, acknowledgeable
 // diff, not a no-op. icmp_timeout and the eleven other Duration fields
-// carry a CustomType, which routes ElideProblems' zeroIsRejected through a
+// carry a CustomType, which routes DerivedElide's zeroIsRejected through a
 // check this field kind never triggers, so they want KeepZero regardless of
 // any validator. geo_ip_filtering_block/countries/enabled/traffic_direction
 // aren't Fields here at all -- see usgGeoKitSpec and this file's own top
@@ -287,27 +273,6 @@ func usgAfterReceive(
 	}
 
 	return nil
-}
-
-// usgGeoNestedSchema is the subset of usg's own nested schema that
-// usgGeoKitSpec maps: resourcekit's conformance checks compare a Spec
-// against exactly the schema.Schema it owns, and usg_geo owns four of usg's
-// thirty-seven attributes, not the whole SingleNestedAttribute. Keyed by
-// terraform name (geo_ip_filtering_block, ...), matching what
-// ElideProblems/ZeroReadProblems look up off the model's own tfsdk tags --
-// not usgGeoKitSpec's Wire values, which are the SDK's names (action, ...).
-func usgGeoNestedSchema(ctx context.Context) schema.Schema {
-	usg := usgNestedSchema(ctx)
-	attrs := map[string]schema.Attribute{}
-	for _, name := range []string{
-		"geo_ip_filtering_block",
-		"geo_ip_filtering_countries",
-		"geo_ip_filtering_enabled",
-		"geo_ip_filtering_traffic_direction",
-	} {
-		attrs[name] = usg.Attributes[name]
-	}
-	return schema.Schema{Attributes: attrs}
 }
 
 // usgPatcher keeps the stored keys of dns_verification, which is written whole.

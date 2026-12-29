@@ -23,7 +23,7 @@ import (
 // (resource_setting/setting_resource_gen.go's "dashboard"
 // SingleNestedAttribute) onto settings.Dashboard. layout_preference carries
 // a OneOf("auto", "manual") validator that rejects "", so
-// resourcekit.ElideProblems' schema-driven rule demands NullZero; widgets
+// resourcekit.DerivedElide's schema-driven rule demands NullZero; widgets
 // is Optional+Computed with no zero-rejecting validator of its own kind, so
 // it wants KeepZero, same as doh's custom_servers.
 func dashboardKitSpec() resourcekit.Spec[settingDashboardModel, settings.Dashboard] {

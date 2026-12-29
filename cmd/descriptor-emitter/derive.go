@@ -519,8 +519,7 @@ func plainTyped(attribute schema.Attribute) bool {
 // deriveOmitZero says whether an Int64PtrField must omit an unset value
 // from the wire: the controller's own pattern rejects a literal zero, and
 // the attribute is not Required (a Required attribute is never legitimately
-// unset, so omission is the wrong tool for it -- the reasoning
-// omit_zero_census_test.go's pins record for rule_index and distance).
+// unset, so omission is the wrong tool for it).
 func deriveOmitZero(
 	patterns map[string]string, wire string, attribute schema.Attribute,
 ) (bool, error) {

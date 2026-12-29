@@ -3,11 +3,8 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -41,16 +38,6 @@ var mdnsAttrTypes = map[string]attr.Type{
 	"custom_services":     types.ListType{ElemType: types.ObjectType{AttrTypes: mdnsCustomServicesAttrTypes}},
 	"mode":                types.StringType,
 	"predefined_services": types.ListType{ElemType: types.ObjectType{AttrTypes: mdnsPredefinedServicesAttrTypes}},
-}
-
-// mdnsNestedSchema is the mdns SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func mdnsNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["mdns"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingMdnsGenFields is every unifi_setting mdns attribute whose mapping the pipeline's

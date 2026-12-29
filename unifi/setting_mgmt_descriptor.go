@@ -3,10 +3,7 @@ package unifi
 // The mgmt section descriptor: unifi_setting's spike surface for
 // resourcekit.SpecSection, replacing the hand-written writeMgmtSection /
 // readMgmtSection (setting_sections.go) and their mgmtModelToSetting /
-// mgmtSettingToModel mappers (deleted from setting_resource.go). The model
-// types and attribute-type maps moved here too, from setting_resource.go:
-// descriptor_mapping_test.go's loadDescriptors reads a descriptor's model
-// tags from the same file the Spec literal is in.
+// mgmtSettingToModel mappers (deleted from setting_resource.go).
 
 import (
 	"context"
@@ -22,7 +19,7 @@ import (
 
 // mgmtKitSpec maps every attribute of the generated mgmt schema
 // (resource_setting/setting_resource_gen.go's "mgmt" SingleNestedAttribute)
-// onto settings.Mgmt. Elide judgments follow resourcekit.ElideProblems'
+// onto settings.Mgmt. Elide judgments follow resourcekit.DerivedElide's
 // schema-driven rule, not a transcription of the old mgmtSettingToModel:
 // every attribute here is Optional+Computed with no validator rejecting an
 // empty value, so KeepZero is what the check demands for all but

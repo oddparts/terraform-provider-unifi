@@ -689,8 +689,7 @@ func deviceKitSpec() resourcekit.Spec[deviceKitModel, ui.Device] {
 				Elide: resourcekit.KeepZero,
 			}, func(p *devicePatch) *ui.Opt[int64] { return &p.LcmIDleTimeout }),
 			// New must be set here: ToModel calls it on every read and list, and
-			// a nil New panics. ZeroReadProblems guards this by running every
-			// field's ToModel against a zero object.
+			// a nil New panics.
 			resourcekit.ReadOnly(resourcekit.StringLikeField[deviceKitModel, ui.Device, hwtypes.MACAddress]{
 				Wire:  "mac",
 				Model: func(m *deviceKitModel) *hwtypes.MACAddress { return &m.MAC },

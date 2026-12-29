@@ -83,12 +83,7 @@ type Spec[M any, S any] struct {
 	// type (usg_geo's "action" while this Spec's own SDKType is Usg) -- or
 	// this Spec itself writes it through a dedicated SDK method (unifi_device's
 	// "port_overrides").
-	// It exists only so TestEveryDescriptorAgreesWithItsSources can treat
-	// them as accounted for without checking them against THIS Spec's SDK
-	// struct, which would be the wrong struct to ask for the sibling case.
-	// WireNameProblems does not look at it either. Whichever code
-	// path actually performs the write is what proves these wires
-	// round-trip -- this field only silences a false positive here.
+	// cmd/descriptor-emitter leaves these wires out of the generated fields.
 	MappedElsewhere []string
 
 	// ID, Site and Timeouts reach the three attributes every managed surface

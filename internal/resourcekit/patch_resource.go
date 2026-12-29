@@ -237,3 +237,18 @@ const noIDDetail = "The controller accepted the create but returned no id, so no
 	"stored. On UniFi Network 11 this collection no longer takes new " +
 	"objects: a site on the zone-based firewall replaces classic firewall " +
 	"rules and DPI groups with firewall policies."
+
+// tfsdkOffsets maps each model field's address to its tfsdk tag.
+func tfsdkOffsets(model any) map[uintptr]string {
+	out := map[uintptr]string{}
+	value := reflect.ValueOf(model).Elem()
+	typ := value.Type()
+	for i := range typ.NumField() {
+		tag := typ.Field(i).Tag.Get("tfsdk")
+		if tag == "" {
+			continue
+		}
+		out[value.Field(i).Addr().Pointer()] = tag
+	}
+	return out
+}

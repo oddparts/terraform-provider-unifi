@@ -34,10 +34,8 @@ type Section[M any] interface {
 // document but a fixed set of independently-written sections -- e.g.
 // unifi_setting: one Terraform resource, many per-section controller
 // documents. It supplies Create, Read, Update and Delete; Metadata, Schema,
-// ImportState and UpgradeState stay hand-written on the embedding type; see
-// every Resource[M,S] descriptor for why -- the repo never relies on a
-// promoted Metadata, since descriptor_policy_test.go's kitServedSurfaces
-// parses it directly out of this package's own source.
+// ImportState and UpgradeState stay hand-written on the embedding type, as
+// they do for every Resource[M,S].
 type Composite[M any] struct {
 	// DefaultSite is used when Site(model) is empty.
 	DefaultSite string

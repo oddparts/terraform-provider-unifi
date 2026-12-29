@@ -547,7 +547,7 @@ func Test_bgp_ToModel(t *testing.T) {
 			// The hand-written mapper nulled empty strings here. The kit
 			// keeps them: config, description and upload_file_name are
 			// Optional+Computed, and the elide rule
-			// (TestEveryDescriptorAgreesWithItsSchemaAndItsSDK) says an
+			// (resourcekit.DerivedElide) says an
 			// Optional+Computed zero is a value the practitioner could have
 			// written, not an absence.
 			name: "empty strings are kept, not nulled",

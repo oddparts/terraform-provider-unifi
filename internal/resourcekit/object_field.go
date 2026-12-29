@@ -71,8 +71,7 @@ func (f ObjectField[M, S, E]) ToModel(ctx context.Context, sdk *S, model *M) dia
 	if nested == nil {
 		// Elide has nothing to choose between here -- an absent nested object
 		// is null either way, unlike a collection. It stays on the struct
-		// only because ElideProblems reflects on every field, and because a
-		// future controller response could add the empty-vs-none distinction.
+		// only because a future controller response could add the empty-vs-none distinction.
 		*f.Model(model) = types.ObjectNull(f.AttrTypes)
 		return nil
 	}
@@ -92,28 +91,10 @@ type nestedMemberChecker interface {
 	nestedProblems() []string
 }
 
-// nestedElementReflector lets OmitZeroProblems reach a nested block's SDK
-// element type and outer wire without naming the element type at its generic
-// boundary -- the same "reach through an interface the kind implements" trick
-// nestedMemberChecker uses for NestedProblems. The census walks the element's
-// pointer-to-integer members against the nested struct's own constraint
-// sub-map; see nestedOmitZeroProblems.
-type nestedElementReflector interface {
-	nestedElementType() reflect.Type
-	nestedWireName() string
-}
-
 func (f ObjectField[M, S, E]) nestedProblems() []string {
 	var element E
 	return nestedTypeProblems(f.Wire, reflect.TypeOf(element), f.AttrTypes, f.Unmodelled)
 }
-
-func (f ObjectField[M, S, E]) nestedElementType() reflect.Type {
-	var element E
-	return reflect.TypeOf(element)
-}
-
-func (f ObjectField[M, S, E]) nestedWireName() string { return f.Wire }
 
 // nestedTypeProblems reports every force-emitted member of a nested SDK type
 // that the object's attribute types do not declare and the descriptor has not
@@ -159,7 +140,7 @@ func nestedTypeProblems(
 }
 
 // NestedProblems runs the check over a spec's fields. It is a descriptor-time
-// check in the same idiom as ElideProblems and WireNameProblems: a test asks
+// check, like PatchProblems: a test asks
 // the question once, for the author, rather than the kit refusing at apply time
 // where the practitioner cannot act on it.
 func NestedProblems[M any, S any](spec Spec[M, S]) []string {
@@ -265,10 +246,3 @@ func (f ObjectListField[M, S, E]) nestedProblems() []string {
 	var element E
 	return nestedTypeProblems(f.Wire, reflect.TypeOf(element), f.AttrTypes, f.Unmodelled)
 }
-
-func (f ObjectListField[M, S, E]) nestedElementType() reflect.Type {
-	var element E
-	return reflect.TypeOf(element)
-}
-
-func (f ObjectListField[M, S, E]) nestedWireName() string { return f.Wire }

@@ -3,11 +3,8 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -31,16 +28,6 @@ var dashboardWidgetsAttrTypes = map[string]attr.Type{
 var dashboardAttrTypes = map[string]attr.Type{
 	"layout_preference": types.StringType,
 	"widgets":           types.ListType{ElemType: types.ObjectType{AttrTypes: dashboardWidgetsAttrTypes}},
-}
-
-// dashboardNestedSchema is the dashboard SingleNestedAttribute's own Attributes,
-// wrapped as a schema.Schema so resourcekit's conformance checks -- built
-// for a whole resource's top-level schema -- can run against one section
-// of unifi_setting.
-func dashboardNestedSchema(ctx context.Context) schema.Schema {
-	built := resource_setting.SettingResourceSchema(ctx)
-	section := built.Attributes["dashboard"].(schema.SingleNestedAttribute)
-	return schema.Schema{Attributes: section.Attributes}
 }
 
 // settingDashboardGenFields is every unifi_setting dashboard attribute whose mapping the pipeline's

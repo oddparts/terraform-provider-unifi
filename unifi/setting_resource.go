@@ -37,28 +37,6 @@ type settingResource struct {
 	resourcekit.Composite[settingResourceModel]
 }
 
-// mgmtSshKeysModel and settingMgmtModel moved to setting_mgmt_descriptor.go,
-// alongside the Spec that now owns them: descriptor_mapping_test.go's
-// loadDescriptors reads a descriptor's model tags from the same file, so a
-// model declared elsewhere reads as undeclared.
-
-// settingRadiusModel moved to setting_radius_descriptor.go, alongside the
-// Spec that now owns it.
-
-// usgDnsVerificationModel and settingUsgModel moved to setting_usg_descriptor.go,
-// alongside the Specs that now own them.
-
-// settingAutoSpeedtestModel, settingCountryModel, settingDpiModel,
-// settingNetworkOptimizationModel, settingLcmModel, settingNtpModel,
-// settingSyslogModel, dohCustomServersModel and settingDohModel moved
-// to their own *_descriptor.go files, alongside the Specs that now own
-// them: descriptor_mapping_test.go's loadDescriptors reads a descriptor's
-// model tags from the same file.
-
-// ipsHoneypotModel, ipsSuppressionWhitelistModel, ipsSuppressionAlertsTrackingModel,
-// ipsSuppressionAlertsModel and settingIpsModel moved to setting_ips_descriptor.go,
-// alongside the Specs that now own them.
-
 type settingResourceModel struct {
 	ID                  types.String   `tfsdk:"id"`
 	Site                types.String   `tfsdk:"site"`

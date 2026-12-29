@@ -23,9 +23,7 @@ package unifi
 // allowed_subnet_ and restricted_subnet_ -- were withdrawn after a live
 // apply against the pinned controller (10.6.101) rejected both with
 // api.err.InvalidKey; every other field in the brief wrote cleanly. See this
-// file's own note below and setting_guest_access_descriptor_test.go's
-// TestGuestAccessNetworkScopingSocialLoginPaymentAndStragglersRoundTrip for
-// where that live check happened. So Task 4 actually added 20: the
+// file's own note below. So Task 4 actually added 20: the
 // facebook_*, google_* and wechat_* non-secret companions of Task 3's
 // social-login secrets (10); authorize_use_sandbox, ippay_use_sandbox,
 // merchantwarrior_use_sandbox, paypal_use_sandbox and quickpay_testmode (the
@@ -63,43 +61,33 @@ package unifi
 // attributes (internal/providercompiler/compile.go) and never reaches a
 // collection's element type.
 //
-// The 3 nullable integers do not behave alike, and this is the one fact in
-// the group nothing but a direct check of SettingGuestAccess's constraint
-// table would catch: portal_customized_box_opacity's pattern
+// The 3 nullable integers do not behave alike, and this is the one fact in the
+// group nothing but a direct check of SettingGuestAccess's constraint table
+// would catch: portal_customized_box_opacity's pattern
 // (`^[1-9][0-9]?$|^100$|^$`) and portal_customized_logo_size's pattern
-// (`6[4-9]|[7-9][0-9]|1[0-8][0-9]|19[0-2]`) both reject a literal "0", so
-// both set OmitZero -- the same #303 write-side guard as expire_number,
-// expire_unit and radius_disconnect_port above. portal_customized_box_radius's
-// pattern (`[0-9]|[1-4][0-9]|50`) accepts "0" (its Min is 0, not 1), so it
-// sets no OmitZero at all: eliding its zero would silently discard a
-// practitioner's explicit "square corners" with no error at any layer, the
-// value would simply never reach the controller. All three still carry
-// Elide: KeepZero, matching every other Int64PtrField in this section:
-// resourcekit.ElideProblems' zeroIsRejected only ever inspects a
-// schema.StringAttribute's validators, so it can't drive NullZero for an
-// Int64Attribute regardless of what its own pattern says -- setting NullZero
-// on any of the three fails
-// TestEverySettingSectionPassesTheConformanceInstruments/guest_access's own
-// ElideProblems check. Like box_opacity and logo_size, all three get no
-// derived validator either (int64validator.Between(1, 100),
-// int64validator.Between(0, 50) and int64validator.Between(64, 192) are
-// hand-written in policy/setting.json instead), following the same
-// established precedent as lcm's brightness and idle_timeout
-// (setting_lcm_descriptor.go) -- a hand int64validator.Between never
-// conflicts with the compiler's redundancy gate, which only refuses a hand
-// validator of the same *kind* the deriver would also produce
-// (int64validator.OneOf from an enumerated value set, never .Between from
-// bounds).
+// (`6[4-9]|[7-9][0-9]|1[0-8][0-9]|19[0-2]`) both reject a literal "0", so both
+// set OmitZero -- the same #303 write-side guard as expire_number, expire_unit
+// and radius_disconnect_port above. portal_customized_box_radius's pattern
+// (`[0-9]|[1-4][0-9]|50`) accepts "0" (its Min is 0, not 1), so it sets no
+// OmitZero at all: eliding its zero would silently discard a practitioner's
+// explicit "square corners" with no error at any layer, the value would simply
+// never reach the controller. All three still carry Elide: KeepZero, matching
+// every other Int64PtrField in this section: resourcekit.DerivedElide's
+// zeroIsRejected only ever inspects a schema.StringAttribute's validators, so
+// it can't drive NullZero for an Int64Attribute regardless of what its own
+// pattern says. Like box_opacity and logo_size, all three get no derived
+// validator either (int64validator.Between(1, 100), int64validator.Between(0,
+// 50) and int64validator.Between(64, 192) are hand-written in
+// policy/setting.json instead), following the same established precedent as
+// lcm's brightness and idle_timeout (setting_lcm_descriptor.go) -- a hand
+// int64validator.Between never conflicts with the compiler's redundancy gate,
+// which only refuses a hand validator of the same *kind* the deriver would also
+// produce (int64validator.OneOf from an enumerated value set, never .Between
+// from bounds).
 //
-// TestGuestAccessPortalAppearanceOmitsAZeroTheControllerRejects pins all
-// three: an explicit 0 (and a null or unknown plan value) never reaches the
-// wire for box_opacity or logo_size, and an explicit 0 always does for
-// box_radius. See that test's own comment for why box_radius's *unknown*
-// case still writes a literal 0 into the SDK struct (Int64PtrField's own
-// ToSDK behaviour absent OmitZero) without that ever reaching the
-// controller: SetInPlan reports false for both null and unknown, so the
-// patch leaves portal_customized_box_radius out
-// regardless of what sits in the struct.
+// An explicit 0 (and a null or unknown plan value) never reaches the wire for
+// box_opacity or logo_size, and an explicit 0 always does for box_radius, whose
+// unknown is left out of the patch by SetInPlan.
 //
 // Task 4's own notes: allowed_subnet_ and restricted_subnet_'s withdrawal is
 // the first case in this policy corpus where the SDK's own generated struct
@@ -189,7 +177,7 @@ package unifi
 // constraint table (verified against go-unifi's
 // settings/validation.generated.go: the table's 25 entries for this section
 // are all non-secret fields), so each one's Elide is KeepZero rather than
-// NullZero -- resourcekit.ElideProblems' zeroIsRejected only wants NullZero
+// NullZero -- resourcekit.DerivedElide's zeroIsRejected only wants NullZero
 // when a validator would reject "", and these 18 have no validator to reject
 // anything. That is also why an explicit empty string is a legal write for
 // every one of them: nothing here enforces a minimum length. The 13 non-secret
@@ -212,8 +200,8 @@ import (
 // guestAccessKitSpec maps this section's attributes of the generated
 // guest_access schema (resource_setting/setting_resource_gen.go's
 // "guest_access" SingleNestedAttribute) onto settings.GuestAccess. Elide
-// judgments follow resourcekit.ElideProblems' schema-driven rule: every
-// plain string field below is Optional+Computed, and ElideProblems'
+// judgments follow resourcekit.DerivedElide's schema-driven rule: every
+// plain string field below is Optional+Computed, and DerivedElide's
 // zeroIsRejected runs each attribute's own validators against "" to decide --
 // auth, expire, gateway and radius_auth_type each carry a derived
 // OneOf/RegexMatches that rejects "", so they want NullZero; portal_hostname's
@@ -238,7 +226,7 @@ import (
 // radius.secret or snmp's community/password, because none of the 18 has
 // any entry in SettingGuestAccess's own constraint table (go-unifi's
 // settings/validation.generated.go), so none carries a validator that would
-// reject "" and make ElideProblems want NullZero. That also means an
+// reject "" and make DerivedElide want NullZero. That also means an
 // explicit empty string is a legal, distinguishable write for every one of
 // them: nothing here enforces a minimum length. The unconfigured case --
 // where the field must never surface a controller-held value the
@@ -256,7 +244,7 @@ import (
 // portal_hostname's own derived pattern has above, so it wants KeepZero for
 // the same reason, not despite having a validator at all. restricted_dns_servers
 // carries the identical pattern as a per-element validator (see this file's
-// own top comment), but ElideProblems' zeroIsRejected only ever inspects a
+// own top comment), but DerivedElide's zeroIsRejected only ever inspects a
 // schema.StringAttribute's validators, never a collection's element
 // validators, so it always returns false for a ListAttribute regardless of
 // what the elements require -- KeepZero is what that check demands here too,

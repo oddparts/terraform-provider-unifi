@@ -537,9 +537,7 @@ type readOnlyField[M any, S any] struct{ inner Field[M, S] }
 
 func (f readOnlyField[M, S]) WireName() string { return f.inner.WireName() }
 
-// Unwrap exposes the wrapped field so a check can reach its Elide:
-// ElideProblems reflects on a field's own type, and without this a read-only
-// field would report as carrying no Elide even though ToModel still applies it.
+// Unwrap exposes the wrapped field, so a check can reach its own type.
 func (f readOnlyField[M, S]) Unwrap() Field[M, S] { return f.inner }
 
 // ToSDK does nothing. The field never reaches the controller.
