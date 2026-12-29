@@ -1,0 +1,98 @@
+[
+  {
+    "step": "create without a rule_index",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/nat",
+        "body": {
+          "destination_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          },
+          "enabled": true,
+          "exclude": false,
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": false,
+          "pppoe_use_base_interface": false,
+          "protocol": "all",
+          "rule_index": 2,
+          "setting_preference": "auto",
+          "source_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "change another attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/nat/000000000000000000000004",
+        "body": {
+          "_id": "000000000000000000000004",
+          "description": "",
+          "destination_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          },
+          "enabled": true,
+          "exclude": false,
+          "ip_address": "",
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": true,
+          "pppoe_use_base_interface": false,
+          "protocol": "all",
+          "rule_index": 2,
+          "setting_preference": "auto",
+          "source_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "choose an index",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/nat/000000000000000000000004",
+        "body": {
+          "_id": "000000000000000000000004",
+          "description": "",
+          "destination_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          },
+          "enabled": true,
+          "exclude": false,
+          "ip_address": "",
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": true,
+          "pppoe_use_base_interface": false,
+          "protocol": "all",
+          "rule_index": 9,
+          "setting_preference": "auto",
+          "source_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          }
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,34 @@
+[
+  {
+    "step": "create a masquerade with empty address and interface",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/nat",
+        "body": {
+          "destination_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          },
+          "enabled": true,
+          "exclude": false,
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": false,
+          "out_interface": "net2",
+          "pppoe_use_base_interface": false,
+          "protocol": "all",
+          "rule_index": 0,
+          "setting_preference": "auto",
+          "source_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          },
+          "type": "MASQUERADE"
+        }
+      }
+    ]
+  }
+]

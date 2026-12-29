@@ -1,0 +1,259 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/nat",
+        "body": {
+          "destination_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          },
+          "enabled": true,
+          "exclude": false,
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": false,
+          "pppoe_use_base_interface": false,
+          "protocol": "all",
+          "rule_index": 0,
+          "setting_preference": "auto",
+          "source_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/nat/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "first",
+          "destination_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          },
+          "enabled": true,
+          "exclude": false,
+          "ip_address": "",
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": false,
+          "pppoe_use_base_interface": false,
+          "protocol": "all",
+          "rule_index": 0,
+          "setting_preference": "auto",
+          "source_filter": {
+            "filter_type": "NONE",
+            "invert_address": false,
+            "invert_port": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/nat/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "web",
+          "destination_filter": {
+            "address": "203.0.113.10",
+            "filter_type": "FIREWALL_GROUPS",
+            "firewall_group_ids": [
+              "fg2",
+              "fg3"
+            ],
+            "invert_address": true,
+            "invert_port": true,
+            "network_conf_id": "net2",
+            "port": "443"
+          },
+          "enabled": true,
+          "exclude": false,
+          "in_interface": "net1",
+          "ip_address": "10.0.0.10",
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": true,
+          "out_interface": "net2",
+          "port": "8443",
+          "pppoe_use_base_interface": false,
+          "protocol": "tcp",
+          "rule_index": 7,
+          "setting_preference": "manual",
+          "source_filter": {
+            "address": "198.51.100.0/24",
+            "filter_type": "ADDRESS_AND_PORT",
+            "firewall_group_ids": [
+              "fg1"
+            ],
+            "invert_address": true,
+            "invert_port": true,
+            "network_conf_id": "net1",
+            "port": "1024"
+          },
+          "type": "DNAT"
+        }
+      }
+    ]
+  },
+  {
+    "step": "false, zero and empty values",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/nat/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "",
+          "destination_filter": {
+            "filter_type": "NONE",
+            "firewall_group_ids": [
+              "fg2",
+              "fg3"
+            ],
+            "invert_address": false,
+            "invert_port": false
+          },
+          "enabled": false,
+          "exclude": false,
+          "in_interface": "net1",
+          "ip_address": "10.0.0.10",
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": false,
+          "out_interface": "net2",
+          "port": "8443",
+          "pppoe_use_base_interface": false,
+          "protocol": "tcp",
+          "rule_index": 0,
+          "setting_preference": "manual",
+          "source_filter": {
+            "filter_type": "NONE",
+            "firewall_group_ids": [
+              "fg1"
+            ],
+            "invert_address": false,
+            "invert_port": false
+          },
+          "type": "DNAT"
+        }
+      }
+    ]
+  },
+  {
+    "step": "masquerade sends no address",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/nat/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "web",
+          "destination_filter": {
+            "address": "203.0.113.10",
+            "filter_type": "FIREWALL_GROUPS",
+            "firewall_group_ids": [
+              "fg2",
+              "fg3"
+            ],
+            "invert_address": true,
+            "invert_port": true,
+            "network_conf_id": "net2",
+            "port": "443"
+          },
+          "enabled": true,
+          "exclude": false,
+          "in_interface": "net1",
+          "ip_address": "10.0.0.10",
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": true,
+          "out_interface": "net2",
+          "port": "8443",
+          "pppoe_use_base_interface": false,
+          "protocol": "tcp",
+          "rule_index": 7,
+          "setting_preference": "manual",
+          "source_filter": {
+            "address": "198.51.100.0/24",
+            "filter_type": "ADDRESS_AND_PORT",
+            "firewall_group_ids": [
+              "fg1"
+            ],
+            "invert_address": true,
+            "invert_port": true,
+            "network_conf_id": "net1",
+            "port": "1024"
+          },
+          "type": "MASQUERADE"
+        }
+      }
+    ]
+  },
+  {
+    "step": "source translation",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/nat/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "web",
+          "destination_filter": {
+            "address": "203.0.113.10",
+            "filter_type": "FIREWALL_GROUPS",
+            "firewall_group_ids": [
+              "fg2",
+              "fg3"
+            ],
+            "invert_address": true,
+            "invert_port": true,
+            "network_conf_id": "net2",
+            "port": "443"
+          },
+          "enabled": true,
+          "exclude": false,
+          "in_interface": "net1",
+          "ip_address": "10.0.0.10",
+          "ip_version": "IPV4",
+          "is_predefined": false,
+          "logging": true,
+          "out_interface": "net2",
+          "port": "8443",
+          "pppoe_use_base_interface": false,
+          "protocol": "tcp",
+          "rule_index": 7,
+          "setting_preference": "manual",
+          "source_filter": {
+            "address": "198.51.100.0/24",
+            "filter_type": "ADDRESS_AND_PORT",
+            "firewall_group_ids": [
+              "fg1"
+            ],
+            "invert_address": true,
+            "invert_port": true,
+            "network_conf_id": "net1",
+            "port": "1024"
+          },
+          "type": "SNAT"
+        }
+      }
+    ]
+  }
+]
