@@ -62,7 +62,9 @@ type policy struct {
 	FormatVersion int         `json:"format_version"`
 	SurfaceKind   SurfaceKind `json:"surface_kind"`
 	Resource      string      `json:"resource"`
-	GeneratorName string      `json:"generator_name"`
+	// GeneratorName names the generated package. Empty means Resource without
+	// its unifi_ prefix, and with _ds on a data source.
+	GeneratorName string `json:"generator_name,omitempty"`
 	// SDKStructs names the go-unifi structs the surface projects, the lead
 	// first, and SDKPackage their package when it is not "unifi".
 	SDKStructs  []string           `json:"sdk_structs"`
@@ -74,9 +76,13 @@ type policy struct {
 	// compiler's force-to-Required rule; see providerFilledWire.
 	ProviderFilledWires []providerFilledWire `json:"provider_filled_wires,omitempty"`
 	Description         string               `json:"description"`
-	Fields              []fieldPolicy        `json:"fields"`
+	// IDDescription and SiteDescription add the standard id and site
+	// attributes; see addStandardAttributes.
+	IDDescription   string        `json:"id_description,omitempty"`
+	SiteDescription string        `json:"site_description,omitempty"`
+	Fields          []fieldPolicy `json:"fields"`
 	// Omitted is a compact form of a bare omitted field: one with no
-	// disposition beyond "omitted" itself -- no attribute, no semantic_id, no
+	// disposition beyond "omitted" itself -- no attribute, no
 	// nested fields, nothing an object form would carry that this would
 	// lose. Each entry is a structural name, qualified as "Struct.field" for
 	// a companion or bare for the lead, exactly as qualifyField renders one.
@@ -84,7 +90,7 @@ type policy struct {
 	// it, so every check downstream sees one shape regardless of which form
 	// named the field.
 	Omitted       []string              `json:"omitted,omitempty"`
-	ProviderOwned []providerOwnedPolicy `json:"provider_owned"`
+	ProviderOwned []providerOwnedPolicy `json:"provider_owned,omitempty"`
 	// Branch names the discriminator values every object the surface writes
 	// carries ({"purpose": "vpn-client", "vpn_type": "wireguard-client"}), as
 	// its descriptor sets them. It ties a surface over a polymorphic SDK type
@@ -114,8 +120,9 @@ type fieldPolicy struct {
 	// invented member must also declare its own terraform_type, since there's
 	// no observed field to take one from.
 	Invented string `json:"invented,omitempty"`
-	// Settability "derived" hands the attribute's disposition to the
-	// compiler: Optional+Computed where go-unifi publishes evidence that the
+	// Settability "derived", which an observed field of a managed resource has
+	// when it declares no computed_optional_required, hands the attribute's
+	// disposition to the compiler: Optional+Computed where go-unifi publishes evidence that the
 	// controller takes a written value, Computed-only otherwise. The policy
 	// then sets no computed_optional_required, plan_modifiers or default of
 	// its own. See applyDerivedSettability.
@@ -137,7 +144,9 @@ type fieldPolicy struct {
 // -> dhcpd_enabled, not dhcp_server.dhcpd_enabled). The two look identical in
 // a member's own JSON -- only its position in the policy says which applies.
 type groupingPolicy struct {
-	TerraformName string `json:"terraform_name"`
+	// StructuralSource is the struct of every member that names none.
+	StructuralSource string `json:"structural_source,omitempty"`
+	TerraformName    string `json:"terraform_name"`
 	// TerraformType is single_nested, list_nested or set_nested. As with
 	// collections, the SDK cannot say whether order matters.
 	TerraformType string          `json:"terraform_type"`
@@ -289,8 +298,8 @@ type providerFilledWire struct {
 type providerOwnedPolicy struct {
 	TerraformName string          `json:"terraform_name"`
 	TerraformType string          `json:"terraform_type,omitempty"`
-	Disposition   string          `json:"disposition"`
-	Generated     bool            `json:"generated"`
+	Disposition   string          `json:"disposition,omitempty"`
+	Generated     bool            `json:"generated,omitempty"`
 	Attribute     json.RawMessage `json:"attribute,omitempty"`
 	// Wire names the controller fields a hand-written codec stores this in.
 	Wire []string `json:"wire,omitempty"`

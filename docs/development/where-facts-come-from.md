@@ -137,6 +137,25 @@ don't fill it in here by hand: measure it in go-unifi, publish it, then use it.
   attribute of that resource Computed-only until go-unifi publishes
   `side_effects` for it on every served release.
 
+## What a policy leaves out
+
+The compiler fills these in, so a policy names them only where a surface
+differs. `internal/providercompiler/policy_defaults.go` has the rules.
+
+- `timeouts` on every surface. `id` and `site`, given only their text as
+  `id_description` and `site_description`.
+- `terraform_name` where it equals the wire name, `disposition` where it is
+  `managed`, `generator_name`, and a collection's `element_type`.
+- `computed_optional_required` where it is `computed` on a data source. A
+  field of a managed resource that leaves it out has its settability derived.
+- A field of the object's envelope, a field no served release stores, and
+  every field of an action, which writes none. They are still reported as
+  omitted, with the reason. Any other new field stops the compiler until the
+  policy places it.
+- The imports of a Go expression in `plan_modifiers`, `validators` or a
+  `custom` default, written as a plain string. A `custom_type` is written as
+  its value type's name, such as `"timetypes.GoDuration"`.
+
 ## What is still written by hand
 
 Counted on main at the time of writing. Each item is debt to remove.

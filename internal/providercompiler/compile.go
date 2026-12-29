@@ -29,9 +29,6 @@ func Compile(input CompileInput) (Result, error) {
 	if err := decodeJSON("policy", input.Policy, &rules, true); err != nil {
 		return Result{}, err
 	}
-	if err := expandOmittedFields(&rules); err != nil {
-		return Result{}, err
-	}
 	if rules.FormatVersion != 1 {
 		return Result{}, fmt.Errorf("unsupported policy format %d", rules.FormatVersion)
 	}
@@ -40,6 +37,15 @@ func Compile(input CompileInput) (Result, error) {
 		return Result{}, err
 	}
 	releases := input.SDK.releases
+	if err := applyPolicyDefaults(&rules, source); err != nil {
+		return Result{}, err
+	}
+	if err := expandOmittedFields(&rules); err != nil {
+		return Result{}, err
+	}
+	if err := omitUnlisted(&rules, source, releases); err != nil {
+		return Result{}, err
+	}
 	if err := verifySecretCandidates(source, rules); err != nil {
 		return Result{}, err
 	}
@@ -640,9 +646,9 @@ func Compile(input CompileInput) (Result, error) {
 			TerraformName: seam.TerraformName,
 			TerraformType: seam.TerraformType,
 			Disposition:   seam.Disposition,
-			Generated:     seam.Generated,
+			Generated:     len(seam.Attribute) > 0,
 		})
-		if seam.Generated {
+		if len(seam.Attribute) > 0 {
 			attribute, err := makeCodeAttribute(seam.TerraformName, seam.TerraformType, seam.Attribute)
 			if err != nil {
 				return Result{}, fmt.Errorf("provider-owned seam %q: %w", seam.TerraformName, err)
@@ -654,9 +660,6 @@ func Compile(input CompileInput) (Result, error) {
 	sort.Slice(blocks, func(i, j int) bool { return blocks[i].Name < blocks[j].Name })
 
 	generatorName := rules.GeneratorName
-	if generatorName == "" {
-		generatorName = rules.Resource
-	}
 	schema := codeSchema{
 		Attributes:          attributes,
 		Blocks:              blocks,

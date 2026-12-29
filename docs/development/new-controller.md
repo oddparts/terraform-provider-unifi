@@ -42,7 +42,8 @@ With the new go-unifi tag available:
    go-unifi does not publish, fix go-unifi first. See
    [where-facts-come-from.md](where-facts-come-from.md).
 
-   Omitted fields are still listed by name in the policy's `omitted` list:
+   Omitted fields the compiler cannot explain are listed by name in the
+   policy's `omitted` list:
 
    ```json
    "omitted": ["new_field_name"]
@@ -50,7 +51,7 @@ With the new go-unifi tag available:
 
    Reasons the generator takes from go-unifi's per-network-type data are
    replacing that list, so it records today's state, not a free choice.
-   A field that takes an `attribute`, a `semantic_id`, or per-member
+   A field that takes an `attribute` or per-member
    decisions of its own still goes in `fields`.
 
 3. **Regenerate.**

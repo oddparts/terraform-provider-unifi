@@ -18,8 +18,9 @@ func secretCandidateInput(t *testing.T) fixture {
 		t.Fatal(err)
 	}
 	return fixture{
-		SDK:    sdk,
-		Policy: readTestFile(t, "../../provider-codegen/policy/vpn_server.json"),
+		SDK:      sdk,
+		Policy:   readTestFile(t, "../../provider-codegen/policy/vpn_server.json"),
+		Behavior: sdk.releases,
 	}
 }
 

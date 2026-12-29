@@ -868,7 +868,7 @@ func lifecyclePolicyWires(t *testing.T) map[string]map[string][]string {
 		walk = func(fields []field, prefix, wirePrefix string) {
 			for _, f := range fields {
 				if f.Terraform == "" {
-					continue
+					f.Terraform = f.Structural
 				}
 				if f.Structural != "" {
 					wires[prefix+f.Terraform] = append(wires[prefix+f.Terraform], wirePrefix+f.Structural)

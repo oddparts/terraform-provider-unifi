@@ -204,7 +204,7 @@ func surfaceResources(rules policy, schema codeSchema) ([]SurfaceResource, error
 	}
 	// Grafted onto the served schema by hand, so absent from the compiled one.
 	for _, owned := range rules.ProviderOwned {
-		if !owned.Generated {
+		if len(owned.Attribute) == 0 {
 			attributes[owned.TerraformName] = mapper.facts[owned.TerraformName]
 		}
 	}

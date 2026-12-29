@@ -170,7 +170,6 @@ func testPolicyObject(fieldNames []string) map[string]any {
 		}
 		fields = append(fields, map[string]any{
 			"structural_name": name,
-			"semantic_id":     "unifi.network.dns_record.field." + name,
 			"terraform_name":  terraformName,
 			"disposition":     "managed",
 			"attribute": map[string]any{
@@ -187,17 +186,14 @@ func testPolicyObject(fieldNames []string) map[string]any {
 			map[string]any{
 				"terraform_name": "id",
 				"disposition":    "computed",
-				"generated":      false,
 			},
 			map[string]any{
 				"terraform_name": "site",
 				"disposition":    "managed",
-				"generated":      false,
 			},
 			map[string]any{
 				"terraform_name": "timeouts",
 				"disposition":    "managed",
-				"generated":      false,
 			},
 		},
 	}
@@ -320,12 +316,6 @@ func TestCompileRejectsCollectionsWithoutASemanticDecision(t *testing.T) {
 				}
 			},
 			want: `declares element type "int64" but the catalog observed "string"`,
-		},
-		"no element type": {
-			mutate: func(field map[string]any) {
-				field["attribute"] = map[string]any{"computed_optional_required": "optional"}
-			},
-			want: "must declare exactly one element_type, found 0",
 		},
 	}
 	for name, test := range tests {
@@ -632,8 +622,8 @@ func TestCompileRejectsGroupingsThatAreNotDerivations(t *testing.T) {
 		"member claims a field also classified at the top level": {
 			mutate: func(rules map[string]any) {
 				rules["fields"] = append(jsonArray(rules["fields"]), map[string]any{
-					"structural_name": "port", "semantic_id": "unifi.network.dns_record.field.port",
-					"terraform_name": "port_again", "disposition": "managed",
+					"structural_name": "port",
+					"terraform_name":  "port_again", "disposition": "managed",
 					"attribute": map[string]any{"computed_optional_required": "optional"},
 				})
 			},
@@ -806,8 +796,8 @@ func manyToOneInput(t *testing.T, mutate func(rules map[string]any)) fixture {
 			member["terraform_type"] = "string"
 		}
 		rules["fields"] = append(jsonArray(rules["fields"]), map[string]any{
-			"structural_name": "priority", "semantic_id": "unifi.network.dns_record.field.priority",
-			"terraform_name": "priority_at_top", "disposition": "managed",
+			"structural_name": "priority",
+			"terraform_name":  "priority_at_top", "disposition": "managed",
 			"attribute": map[string]any{"computed_optional_required": "optional"},
 		})
 		rules["claims"] = []any{
@@ -1181,8 +1171,8 @@ func TestCompileRejectsClaimsThatAreNotDerivations(t *testing.T) {
 			mutate: func(rules map[string]any) {
 				firstClaim(rules)["structural_names"] = []any{"port"}
 				rules["fields"] = append(jsonArray(rules["fields"]), map[string]any{
-					"structural_name": "priority", "semantic_id": "unifi.network.dns_record.field.priority",
-					"terraform_name": "priority_at_top", "disposition": "managed",
+					"structural_name": "priority",
+					"terraform_name":  "priority_at_top", "disposition": "managed",
 					"attribute": map[string]any{"computed_optional_required": "optional"},
 				})
 			},
@@ -1314,8 +1304,8 @@ func elementMemberInput(t *testing.T, mutate func(member map[string]any)) fixtur
 		}},
 	}}
 	rules["fields"] = append(jsonArray(rules["fields"]), map[string]any{
-		"structural_name": "priority", "semantic_id": "unifi.network.dns_record.field.priority",
-		"terraform_name": "priority", "disposition": "managed",
+		"structural_name": "priority",
+		"terraform_name":  "priority", "disposition": "managed",
 		"attribute": map[string]any{"computed_optional_required": "optional"},
 	})
 	_ = names

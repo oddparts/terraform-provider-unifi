@@ -169,6 +169,9 @@ func realNetworkWriters(t *testing.T) (map[string][]byte, []string) {
 		if err := json.Unmarshal(readTestFile(t, "../../provider-codegen/policy/"+prefix+".json"), &rules); err != nil {
 			t.Fatal(err)
 		}
+		if err := applyPolicyDefaults(&rules, projection{}); err != nil {
+			t.Fatal(err)
+		}
 		mapped := map[string]string{}
 		for _, field := range report.Fields {
 			mapped[field.StructuralName] = field.TerraformName
