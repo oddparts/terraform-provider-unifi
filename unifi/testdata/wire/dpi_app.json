@@ -80,7 +80,7 @@
     ]
   },
   {
-    "step": "every zero, false and empty list",
+    "step": "every false and empty list",
     "writes": [
       {
         "method": "PUT",
@@ -92,8 +92,8 @@
           "enabled": false,
           "log": false,
           "name": "block-streaming",
-          "qos_rate_max_down": null,
-          "qos_rate_max_up": null
+          "qos_rate_max_down": -1,
+          "qos_rate_max_up": -1
         }
       }
     ]

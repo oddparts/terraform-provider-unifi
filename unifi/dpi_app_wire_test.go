@@ -34,7 +34,8 @@ func TestDpiAppWire(t *testing.T) {
 		{"change one attribute", merged(dpiAppBase(), map[string]any{"blocked": true})},
 		{"set every optional attribute", dpiAppFull()},
 		{"uncapped rates", with(map[string]any{"qos_rate_max_down": -1, "qos_rate_max_up": -1})},
-		{"every zero, false and empty list", dpiAppZero()},
+		// The controller refuses 0 and null over a stored rate, so the rates stay.
+		{"every false and empty list", merged(dpiAppZero(), map[string]any{"qos_rate_max_down": -1, "qos_rate_max_up": -1})},
 	})
 }
 

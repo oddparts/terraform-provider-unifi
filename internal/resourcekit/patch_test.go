@@ -151,7 +151,7 @@ func TestPatchedWrites(t *testing.T) {
 		"no *bool on a create":   {patchedFlagPtr(), &patchModel{Flag: types.BoolUnknown()}, nil, `{}`},
 		"no number on a create":  {patchedCount(false), &patchModel{Count: types.Int64Unknown()}, nil, `{}`},
 		"a zero":                 {patchedCount(false), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{"count":0}`},
-		"a zero that is refused": {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{Count: types.Int64Value(5)}, `{"count":null}`},
+		"a zero that is refused": {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{Count: types.Int64Value(5)}, `{}`},
 		"refused over nothing":   {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{}`},
 		"refused on a create":    {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, nil, `{}`},
 		"a set":                  {patchedTags(), &patchModel{Tags: tagSet("a")}, &patchModel{Tags: noTags}, `{"tags":["a"]}`},
