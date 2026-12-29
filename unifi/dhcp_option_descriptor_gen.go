@@ -27,36 +27,41 @@ type dhcpOptionKitModel struct {
 // over these with resourcekit.Override.
 func dhcpOptionGenFields() []resourcekit.Field[dhcpOptionKitModel, ui.DHCPOption] {
 	return []resourcekit.Field[dhcpOptionKitModel, ui.DHCPOption]{
-		resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
-			Wire:  "code",
-			Model: func(m *dhcpOptionKitModel) *types.String { return &m.Code },
-			SDK:   func(s *ui.DHCPOption) *string { return &s.Code },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
-			Wire:  "name",
-			Model: func(m *dhcpOptionKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.DHCPOption) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[dhcpOptionKitModel, ui.DHCPOption]{
-			Wire:  "signed",
-			Model: func(m *dhcpOptionKitModel) *types.Bool { return &m.Signed },
-			SDK:   func(s *ui.DHCPOption) *bool { return &s.Signed },
-		},
-		resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
-			Wire:  "type",
-			Model: func(m *dhcpOptionKitModel) *types.String { return &m.Type },
-			SDK:   func(s *ui.DHCPOption) *string { return &s.Type },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[dhcpOptionKitModel, ui.DHCPOption]{
-			Wire:     "width",
-			Model:    func(m *dhcpOptionKitModel) *types.Int64 { return &m.Width },
-			SDK:      func(s *ui.DHCPOption) **int64 { return &s.Width },
-			Elide:    resourcekit.NullZero,
-			OmitZero: true,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
+				Wire:  "code",
+				Model: func(m *dhcpOptionKitModel) *types.String { return &m.Code },
+				SDK:   func(s *ui.DHCPOption) *string { return &s.Code },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Code }),
+		resourcekit.Patched(
+			resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
+				Wire:  "name",
+				Model: func(m *dhcpOptionKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.DHCPOption) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.BoolField[dhcpOptionKitModel, ui.DHCPOption]{
+				Wire:  "signed",
+				Model: func(m *dhcpOptionKitModel) *types.Bool { return &m.Signed },
+				SDK:   func(s *ui.DHCPOption) *bool { return &s.Signed },
+			}, func(p *ui.DHCPOptionPatch) *ui.Opt[bool] { return &p.Signed }),
+		resourcekit.Patched(
+			resourcekit.StringField[dhcpOptionKitModel, ui.DHCPOption]{
+				Wire:  "type",
+				Model: func(m *dhcpOptionKitModel) *types.String { return &m.Type },
+				SDK:   func(s *ui.DHCPOption) *string { return &s.Type },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Type }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[dhcpOptionKitModel, ui.DHCPOption]{
+				Wire:     "width",
+				Model:    func(m *dhcpOptionKitModel) *types.Int64 { return &m.Width },
+				SDK:      func(s *ui.DHCPOption) **int64 { return &s.Width },
+				Elide:    resourcekit.NullZero,
+				OmitZero: true,
+			}, func(p *ui.DHCPOptionPatch) *ui.Opt[int64] { return &p.Width }),
 	}
 }
 
@@ -77,6 +82,7 @@ func dhcpOptionKitSpec() resourcekit.Spec[dhcpOptionKitModel, ui.DHCPOption] {
 			GetID: func(s *ui.DHCPOption) string { return s.ID },
 			SetID: func(s *ui.DHCPOption, id string) { s.ID = id },
 		},
+		Patch: dhcpOptionPatchBackend(nil),
 	}
 }
 
@@ -104,16 +110,8 @@ func dhcpOptionKitList() resourcekit.ListSpec[ui.DHCPOption] {
 
 func dhcpOptionKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DHCPOption] {
 	return resourcekit.Backend[ui.DHCPOption]{
-		Create: func(ctx context.Context, site string, in *ui.DHCPOption) (*ui.DHCPOption, error) {
-			return client.CreateDHCPOption(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.DHCPOption, error) {
 			return client.GetDHCPOption(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.DHCPOption, fields ...string,
-		) (*ui.DHCPOption, error) {
-			return client.UpdateDHCPOptionFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteDHCPOption(ctx, site, id)
@@ -123,5 +121,12 @@ func dhcpOptionKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DHCPOptio
 		},
 		GetID: func(s *ui.DHCPOption) string { return s.ID },
 		SetID: func(s *ui.DHCPOption, id string) { s.ID = id },
+	}
+}
+
+func dhcpOptionPatchBackend(client *ui.ApiClient) resourcekit.Patcher[dhcpOptionKitModel, ui.DHCPOption] {
+	return resourcekit.PatchBackend[dhcpOptionKitModel, ui.DHCPOption, ui.DHCPOptionPatch]{
+		Create: resourcekit.CreateFrom[dhcpOptionKitModel, ui.DHCPOption, ui.DHCPOptionPatch](client.CreateDHCPOption),
+		Patch:  client.PatchDHCPOption,
 	}
 }

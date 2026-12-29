@@ -19,6 +19,10 @@ All notable changes to this project will be documented in this file.
   next plan proposed it again. The error names the attribute, and state
   holds what the controller stored. When the object is being created this is
   a warning, so that Terraform does not plan to replace it.
+- **The same now holds for `unifi_wlan_group`, `unifi_hotspot_op`,
+  `unifi_dpi_app`, `unifi_dpi_group` and `unifi_dhcp_option`.** Removing an
+  optional attribute the provider cannot clear is reported the same way, by
+  name, where it failed with "Provider produced inconsistent result".
 
 ### 🔒 Fixed
 
@@ -48,6 +52,11 @@ All notable changes to this project will be documented in this file.
   `unifi_dns_record` now removes it from the record.** The apply failed
   with "Provider produced inconsistent result", and every later plan
   tried again.
+- **Removing `note` from a `unifi_hotspot_op` now clears it.** The apply
+  failed with "Provider produced inconsistent result".
+- **A `unifi_hotspot_op`, `unifi_dpi_app` or `unifi_dpi_group` attribute
+  configured as `""`, `[]` or `0` no longer plans a change forever.** State
+  held null for it.
 - **Importing a `unifi_wlan` now reads its passphrase**, so the next plan is
   empty for a configuration that sets `passphrase`. With `passphrase_wo`,
   the first apply after the import takes the passphrase back out of state;

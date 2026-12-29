@@ -25,23 +25,26 @@ type dpiGroupKitModel struct {
 // over these with resourcekit.Override.
 func dpiGroupGenFields() []resourcekit.Field[dpiGroupKitModel, ui.DpiGroup] {
 	return []resourcekit.Field[dpiGroupKitModel, ui.DpiGroup]{
-		resourcekit.StringListField[dpiGroupKitModel, ui.DpiGroup]{
-			Wire:  "dpiapp_ids",
-			Model: func(m *dpiGroupKitModel) *types.List { return &m.DpiappIDs },
-			SDK:   func(s *ui.DpiGroup) *[]string { return &s.DPIappIDs },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[dpiGroupKitModel, ui.DpiGroup]{
-			Wire:  "enabled",
-			Model: func(m *dpiGroupKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.DpiGroup) *bool { return &s.Enabled },
-		},
-		resourcekit.StringField[dpiGroupKitModel, ui.DpiGroup]{
-			Wire:  "name",
-			Model: func(m *dpiGroupKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.DpiGroup) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[dpiGroupKitModel, ui.DpiGroup]{
+				Wire:  "dpiapp_ids",
+				Model: func(m *dpiGroupKitModel) *types.List { return &m.DpiappIDs },
+				SDK:   func(s *ui.DpiGroup) *[]string { return &s.DPIappIDs },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DpiGroupPatch) *ui.OptSlice[string] { return &p.DPIappIDs }),
+		resourcekit.Patched(
+			resourcekit.BoolField[dpiGroupKitModel, ui.DpiGroup]{
+				Wire:  "enabled",
+				Model: func(m *dpiGroupKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.DpiGroup) *bool { return &s.Enabled },
+			}, func(p *ui.DpiGroupPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[dpiGroupKitModel, ui.DpiGroup]{
+				Wire:  "name",
+				Model: func(m *dpiGroupKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.DpiGroup) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DpiGroupPatch) *ui.Opt[string] { return &p.Name }),
 	}
 }
 
@@ -62,6 +65,7 @@ func dpiGroupKitSpec() resourcekit.Spec[dpiGroupKitModel, ui.DpiGroup] {
 			GetID: func(s *ui.DpiGroup) string { return s.ID },
 			SetID: func(s *ui.DpiGroup, id string) { s.ID = id },
 		},
+		Patch: dpiGroupPatchBackend(nil),
 	}
 }
 
@@ -89,16 +93,8 @@ func dpiGroupKitList() resourcekit.ListSpec[ui.DpiGroup] {
 
 func dpiGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DpiGroup] {
 	return resourcekit.Backend[ui.DpiGroup]{
-		Create: func(ctx context.Context, site string, in *ui.DpiGroup) (*ui.DpiGroup, error) {
-			return client.CreateDpiGroup(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.DpiGroup, error) {
 			return client.GetDpiGroup(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.DpiGroup, fields ...string,
-		) (*ui.DpiGroup, error) {
-			return client.UpdateDpiGroupFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteDpiGroup(ctx, site, id)
@@ -108,5 +104,12 @@ func dpiGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DpiGroup] {
 		},
 		GetID: func(s *ui.DpiGroup) string { return s.ID },
 		SetID: func(s *ui.DpiGroup, id string) { s.ID = id },
+	}
+}
+
+func dpiGroupPatchBackend(client *ui.ApiClient) resourcekit.Patcher[dpiGroupKitModel, ui.DpiGroup] {
+	return resourcekit.PatchBackend[dpiGroupKitModel, ui.DpiGroup, ui.DpiGroupPatch]{
+		Create: resourcekit.CreateFrom[dpiGroupKitModel, ui.DpiGroup, ui.DpiGroupPatch](client.CreateDpiGroup),
+		Patch:  client.PatchDpiGroup,
 	}
 }

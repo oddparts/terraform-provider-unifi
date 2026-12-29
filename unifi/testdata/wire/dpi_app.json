@@ -21,7 +21,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "blocked": true,
           "enabled": true,
           "log": false,
@@ -37,7 +36,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "apps": [
             262,
             2097219
@@ -63,7 +61,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "apps": [
             262,
             2097219
@@ -89,7 +86,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "apps": [],
           "blocked": false,
           "cats": [],

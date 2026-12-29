@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/format"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -233,6 +234,9 @@ func render(
 			fmt.Fprintf(&b, "\t\t}, func(p *%sPatch) *ui.%s { return &p.%s }", sdkType, optType(f.Kind), f.SDK)
 			if s.replaces && f.Clears {
 				fmt.Fprintf(&b, ", resourcekit.ClearDelete")
+			}
+			if slices.Contains(s.clearZero, f.Wire) {
+				fmt.Fprintf(&b, ", resourcekit.ClearZero")
 			}
 			fmt.Fprintf(&b, "),\n")
 			continue

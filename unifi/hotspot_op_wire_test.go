@@ -23,7 +23,7 @@ func TestHotspotOpWire(t *testing.T) {
 		{"change one attribute", with(map[string]any{"password": "battery-staple"})},
 		{"set every optional attribute", with(map[string]any{"password": "battery-staple", "note": "lobby desk"})},
 		{"empty note", with(map[string]any{"password": "battery-staple", "note": ""})},
-	}, "empty note")
+	})
 }
 
 func TestHotspotOpWireOtherSite(t *testing.T) {
@@ -41,7 +41,7 @@ func TestHotspotOpWireZeroCreate(t *testing.T) {
 	r := newWireResource(t, c.url, "unifi_hotspot_op")
 	requireWire(t, "hotspot_op_zero", c, r, []wireStep{
 		{"create with every zero value", merged(hotspotOpBase(), map[string]any{"note": ""})},
-	}, "create with every zero value")
+	})
 }
 
 func TestHotspotOpTraps(t *testing.T) {
@@ -49,7 +49,6 @@ func TestHotspotOpTraps(t *testing.T) {
 	trap.run(t)
 
 	t.Run("a configured empty value plans nothing", func(t *testing.T) {
-		t.Skip("known: a configured empty value or zero reads back as null, so it plans again forever")
 		trap.requirePlansNothing(t, merged(trap.base, map[string]any{"note": ""}))
 	})
 
@@ -62,7 +61,6 @@ func TestHotspotOpTraps(t *testing.T) {
 	})
 
 	t.Run("a removed optional attribute", func(t *testing.T) {
-		t.Skip("known: removing an optional attribute sends nothing and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 }

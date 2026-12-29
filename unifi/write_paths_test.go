@@ -58,19 +58,10 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := deviceKitBackend(api)
 		record("device", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := dhcpOptionKitBackend(api)
-		record("dhcp_option", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, dhcpOptionKitSpec()))
 	seen = append(seen, patchedSurface(t, dnsRecordKitSpec()))
-	{
-		backend := dpiAppKitBackend(api)
-		record("dpi_app", backend.Create != nil, backend.CreateFields != nil)
-	}
-	{
-		backend := dpiGroupKitBackend(api)
-		record("dpi_group", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, dpiAppKitSpec()))
+	seen = append(seen, patchedSurface(t, dpiGroupKitSpec()))
 	{
 		backend := dynamicDNSKitBackend(api)
 		record("dynamic_dns", backend.Create != nil, backend.CreateFields != nil)
@@ -92,10 +83,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		record("firewall_zone", backend.Create != nil, backend.CreateFields != nil)
 	}
 	seen = append(seen, patchedSurface(t, globalConfigNetworkKitSpec()))
-	{
-		backend := hotspotOpKitBackend(api)
-		record("hotspot_op", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, hotspotOpKitSpec()))
 	{
 		backend := hotspotPackageKitBackend(api)
 		record("hotspot_package", backend.Create != nil, backend.CreateFields != nil)
@@ -161,10 +149,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		record("wan", backend.Create != nil, backend.CreateFields != nil)
 	}
 	seen = append(seen, patchedSurface(t, wlanKitSpec()))
-	{
-		backend := wlanGroupKitBackend(api)
-		record("wlan_group", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, wlanGroupKitSpec()))
 	{
 		backend := scheduleTaskKitBackend(api)
 		record("schedule_task", backend.Create != nil, backend.CreateFields != nil)

@@ -57,7 +57,6 @@ func TestDHCPOptionTraps(t *testing.T) {
 	})
 
 	t.Run("a removed optional attribute", func(t *testing.T) {
-		t.Skip("known: removing an optional attribute sends nothing and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 }

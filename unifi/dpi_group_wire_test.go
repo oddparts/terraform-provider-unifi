@@ -29,7 +29,7 @@ func TestDpiGroupWire(t *testing.T) {
 		{"change one attribute", merged(dpiGroupBase(), map[string]any{"enabled": false})},
 		{"set every optional attribute", dpiGroupFull()},
 		{"false and an empty list", dpiGroupZero()},
-	}, "false and an empty list")
+	})
 }
 
 func TestDpiGroupWireOtherSite(t *testing.T) {
@@ -45,8 +45,7 @@ func TestDpiGroupWireOtherSite(t *testing.T) {
 func TestDpiGroupWireZeroCreate(t *testing.T) {
 	c := newWireController(t, restCollection("default", "dpigroup"))
 	r := newWireResource(t, c.url, "unifi_dpi_group")
-	requireWire(t, "dpi_group_zero", c, r, []wireStep{{"create with false and an empty list", dpiGroupZero()}},
-		"create with false and an empty list")
+	requireWire(t, "dpi_group_zero", c, r, []wireStep{{"create with false and an empty list", dpiGroupZero()}})
 }
 
 func TestDpiGroupTraps(t *testing.T) {
@@ -54,12 +53,10 @@ func TestDpiGroupTraps(t *testing.T) {
 	trap.run(t)
 
 	t.Run("a configured empty value plans nothing", func(t *testing.T) {
-		t.Skip("known: a configured empty value or zero reads back as null, so it plans again forever")
 		trap.requirePlansNothing(t, dpiGroupZero())
 	})
 
 	t.Run("a removed optional attribute", func(t *testing.T) {
-		t.Skip("known: removing an optional attribute sends nothing and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 }

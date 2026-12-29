@@ -30,53 +30,61 @@ type dpiAppKitModel struct {
 // over these with resourcekit.Override.
 func dpiAppGenFields() []resourcekit.Field[dpiAppKitModel, ui.DpiApp] {
 	return []resourcekit.Field[dpiAppKitModel, ui.DpiApp]{
-		resourcekit.Int64ListField[dpiAppKitModel, ui.DpiApp]{
-			Wire:  "apps",
-			Model: func(m *dpiAppKitModel) *types.List { return &m.Apps },
-			SDK:   func(s *ui.DpiApp) *[]int64 { return &s.Apps },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
-			Wire:  "blocked",
-			Model: func(m *dpiAppKitModel) *types.Bool { return &m.Blocked },
-			SDK:   func(s *ui.DpiApp) *bool { return &s.Blocked },
-		},
-		resourcekit.Int64ListField[dpiAppKitModel, ui.DpiApp]{
-			Wire:  "cats",
-			Model: func(m *dpiAppKitModel) *types.List { return &m.Cats },
-			SDK:   func(s *ui.DpiApp) *[]int64 { return &s.Cats },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
-			Wire:  "enabled",
-			Model: func(m *dpiAppKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.DpiApp) *bool { return &s.Enabled },
-		},
-		resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
-			Wire:  "log",
-			Model: func(m *dpiAppKitModel) *types.Bool { return &m.Log },
-			SDK:   func(s *ui.DpiApp) *bool { return &s.Log },
-		},
-		resourcekit.StringField[dpiAppKitModel, ui.DpiApp]{
-			Wire:  "name",
-			Model: func(m *dpiAppKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.DpiApp) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[dpiAppKitModel, ui.DpiApp]{
-			Wire:     "qos_rate_max_down",
-			Model:    func(m *dpiAppKitModel) *types.Int64 { return &m.QoSRateMaxDown },
-			SDK:      func(s *ui.DpiApp) **int64 { return &s.QOSRateMaxDown },
-			Elide:    resourcekit.NullZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[dpiAppKitModel, ui.DpiApp]{
-			Wire:     "qos_rate_max_up",
-			Model:    func(m *dpiAppKitModel) *types.Int64 { return &m.QoSRateMaxUp },
-			SDK:      func(s *ui.DpiApp) **int64 { return &s.QOSRateMaxUp },
-			Elide:    resourcekit.NullZero,
-			OmitZero: true,
-		},
+		resourcekit.PatchedSlice(
+			resourcekit.Int64ListField[dpiAppKitModel, ui.DpiApp]{
+				Wire:  "apps",
+				Model: func(m *dpiAppKitModel) *types.List { return &m.Apps },
+				SDK:   func(s *ui.DpiApp) *[]int64 { return &s.Apps },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DpiAppPatch) *ui.OptSlice[int64] { return &p.Apps }),
+		resourcekit.Patched(
+			resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
+				Wire:  "blocked",
+				Model: func(m *dpiAppKitModel) *types.Bool { return &m.Blocked },
+				SDK:   func(s *ui.DpiApp) *bool { return &s.Blocked },
+			}, func(p *ui.DpiAppPatch) *ui.Opt[bool] { return &p.Blocked }),
+		resourcekit.PatchedSlice(
+			resourcekit.Int64ListField[dpiAppKitModel, ui.DpiApp]{
+				Wire:  "cats",
+				Model: func(m *dpiAppKitModel) *types.List { return &m.Cats },
+				SDK:   func(s *ui.DpiApp) *[]int64 { return &s.Cats },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DpiAppPatch) *ui.OptSlice[int64] { return &p.Cats }),
+		resourcekit.Patched(
+			resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
+				Wire:  "enabled",
+				Model: func(m *dpiAppKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.DpiApp) *bool { return &s.Enabled },
+			}, func(p *ui.DpiAppPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
+				Wire:  "log",
+				Model: func(m *dpiAppKitModel) *types.Bool { return &m.Log },
+				SDK:   func(s *ui.DpiApp) *bool { return &s.Log },
+			}, func(p *ui.DpiAppPatch) *ui.Opt[bool] { return &p.Log }),
+		resourcekit.Patched(
+			resourcekit.StringField[dpiAppKitModel, ui.DpiApp]{
+				Wire:  "name",
+				Model: func(m *dpiAppKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.DpiApp) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DpiAppPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[dpiAppKitModel, ui.DpiApp]{
+				Wire:     "qos_rate_max_down",
+				Model:    func(m *dpiAppKitModel) *types.Int64 { return &m.QoSRateMaxDown },
+				SDK:      func(s *ui.DpiApp) **int64 { return &s.QOSRateMaxDown },
+				Elide:    resourcekit.NullZero,
+				OmitZero: true,
+			}, func(p *ui.DpiAppPatch) *ui.Opt[int64] { return &p.QOSRateMaxDown }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[dpiAppKitModel, ui.DpiApp]{
+				Wire:     "qos_rate_max_up",
+				Model:    func(m *dpiAppKitModel) *types.Int64 { return &m.QoSRateMaxUp },
+				SDK:      func(s *ui.DpiApp) **int64 { return &s.QOSRateMaxUp },
+				Elide:    resourcekit.NullZero,
+				OmitZero: true,
+			}, func(p *ui.DpiAppPatch) *ui.Opt[int64] { return &p.QOSRateMaxUp }),
 	}
 }
 
@@ -97,6 +105,7 @@ func dpiAppKitSpec() resourcekit.Spec[dpiAppKitModel, ui.DpiApp] {
 			GetID: func(s *ui.DpiApp) string { return s.ID },
 			SetID: func(s *ui.DpiApp, id string) { s.ID = id },
 		},
+		Patch: dpiAppPatchBackend(nil),
 	}
 }
 
@@ -124,16 +133,8 @@ func dpiAppKitList() resourcekit.ListSpec[ui.DpiApp] {
 
 func dpiAppKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DpiApp] {
 	return resourcekit.Backend[ui.DpiApp]{
-		Create: func(ctx context.Context, site string, in *ui.DpiApp) (*ui.DpiApp, error) {
-			return client.CreateDpiApp(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.DpiApp, error) {
 			return client.GetDpiApp(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.DpiApp, fields ...string,
-		) (*ui.DpiApp, error) {
-			return client.UpdateDpiAppFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteDpiApp(ctx, site, id)
@@ -143,5 +144,12 @@ func dpiAppKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DpiApp] {
 		},
 		GetID: func(s *ui.DpiApp) string { return s.ID },
 		SetID: func(s *ui.DpiApp, id string) { s.ID = id },
+	}
+}
+
+func dpiAppPatchBackend(client *ui.ApiClient) resourcekit.Patcher[dpiAppKitModel, ui.DpiApp] {
+	return resourcekit.PatchBackend[dpiAppKitModel, ui.DpiApp, ui.DpiAppPatch]{
+		Create: resourcekit.CreateFrom[dpiAppKitModel, ui.DpiApp, ui.DpiAppPatch](client.CreateDpiApp),
+		Patch:  client.PatchDpiApp,
 	}
 }

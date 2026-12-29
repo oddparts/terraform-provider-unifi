@@ -35,7 +35,7 @@ func TestDpiAppWire(t *testing.T) {
 		{"set every optional attribute", dpiAppFull()},
 		{"uncapped rates", with(map[string]any{"qos_rate_max_down": -1, "qos_rate_max_up": -1})},
 		{"every zero, false and empty list", dpiAppZero()},
-	}, "every zero, false and empty list")
+	})
 }
 
 func TestDpiAppWireOtherSite(t *testing.T) {
@@ -51,8 +51,7 @@ func TestDpiAppWireOtherSite(t *testing.T) {
 func TestDpiAppWireZeroCreate(t *testing.T) {
 	c := newWireController(t, restCollection("default", "dpiapp"))
 	r := newWireResource(t, c.url, "unifi_dpi_app")
-	requireWire(t, "dpi_app_zero", c, r, []wireStep{{"create with every zero, false and empty list", dpiAppZero()}},
-		"create with every zero, false and empty list")
+	requireWire(t, "dpi_app_zero", c, r, []wireStep{{"create with every zero, false and empty list", dpiAppZero()}})
 }
 
 func TestDpiAppTraps(t *testing.T) {
@@ -60,12 +59,10 @@ func TestDpiAppTraps(t *testing.T) {
 	trap.run(t)
 
 	t.Run("a configured empty value plans nothing", func(t *testing.T) {
-		t.Skip("known: a configured empty value or zero reads back as null, so it plans again forever")
 		trap.requirePlansNothing(t, dpiAppZero())
 	})
 
 	t.Run("a removed optional attribute", func(t *testing.T) {
-		t.Skip("known: removing an optional attribute sends nothing and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 }

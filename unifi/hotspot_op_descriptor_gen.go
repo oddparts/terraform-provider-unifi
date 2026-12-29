@@ -25,24 +25,27 @@ type hotspotOpKitModel struct {
 // over these with resourcekit.Override.
 func hotspotOpGenFields() []resourcekit.Field[hotspotOpKitModel, ui.HotspotOp] {
 	return []resourcekit.Field[hotspotOpKitModel, ui.HotspotOp]{
-		resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
-			Wire:  "name",
-			Model: func(m *hotspotOpKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.HotspotOp) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
-			Wire:  "note",
-			Model: func(m *hotspotOpKitModel) *types.String { return &m.Note },
-			SDK:   func(s *ui.HotspotOp) *string { return &s.Note },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
-			Wire:  "x_password",
-			Model: func(m *hotspotOpKitModel) *types.String { return &m.Password },
-			SDK:   func(s *ui.HotspotOp) *string { return &s.Password },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
+				Wire:  "name",
+				Model: func(m *hotspotOpKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.HotspotOp) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.HotspotOpPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
+				Wire:  "note",
+				Model: func(m *hotspotOpKitModel) *types.String { return &m.Note },
+				SDK:   func(s *ui.HotspotOp) *string { return &s.Note },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.HotspotOpPatch) *ui.Opt[string] { return &p.Note }, resourcekit.ClearZero),
+		resourcekit.Patched(
+			resourcekit.StringField[hotspotOpKitModel, ui.HotspotOp]{
+				Wire:  "x_password",
+				Model: func(m *hotspotOpKitModel) *types.String { return &m.Password },
+				SDK:   func(s *ui.HotspotOp) *string { return &s.Password },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.HotspotOpPatch) *ui.Opt[string] { return &p.Password }),
 	}
 }
 
@@ -63,6 +66,7 @@ func hotspotOpKitSpec() resourcekit.Spec[hotspotOpKitModel, ui.HotspotOp] {
 			GetID: func(s *ui.HotspotOp) string { return s.ID },
 			SetID: func(s *ui.HotspotOp, id string) { s.ID = id },
 		},
+		Patch: hotspotOpPatchBackend(nil),
 	}
 }
 
@@ -90,16 +94,8 @@ func hotspotOpKitList() resourcekit.ListSpec[ui.HotspotOp] {
 
 func hotspotOpKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.HotspotOp] {
 	return resourcekit.Backend[ui.HotspotOp]{
-		Create: func(ctx context.Context, site string, in *ui.HotspotOp) (*ui.HotspotOp, error) {
-			return client.CreateHotspotOp(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.HotspotOp, error) {
 			return client.GetHotspotOp(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.HotspotOp, fields ...string,
-		) (*ui.HotspotOp, error) {
-			return client.UpdateHotspotOpFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteHotspotOp(ctx, site, id)
@@ -109,5 +105,12 @@ func hotspotOpKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.HotspotOp]
 		},
 		GetID: func(s *ui.HotspotOp) string { return s.ID },
 		SetID: func(s *ui.HotspotOp, id string) { s.ID = id },
+	}
+}
+
+func hotspotOpPatchBackend(client *ui.ApiClient) resourcekit.Patcher[hotspotOpKitModel, ui.HotspotOp] {
+	return resourcekit.PatchBackend[hotspotOpKitModel, ui.HotspotOp, ui.HotspotOpPatch]{
+		Create: resourcekit.CreateFrom[hotspotOpKitModel, ui.HotspotOp, ui.HotspotOpPatch](client.CreateHotspotOp),
+		Patch:  client.PatchHotspotOp,
 	}
 }

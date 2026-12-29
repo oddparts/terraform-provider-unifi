@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -43,9 +44,11 @@ func dhcpOptionController(t *testing.T, code string) *ui.ApiClient {
 func TestDHCPOptionBackendDecodesANumericCode(t *testing.T) {
 	for name, code := range map[string]string{"number": `100`, "string": `"100"`} {
 		t.Run(name, func(t *testing.T) {
-			backend := dhcpOptionKitBackend(dhcpOptionController(t, code))
-			created, err := backend.Create(context.Background(), "default",
-				&ui.DHCPOption{Name: "tf-opt", Type: "text", Code: "100"})
+			api := dhcpOptionController(t, code)
+			backend := dhcpOptionKitBackend(api)
+			create := resourcekit.CreateFrom[dhcpOptionKitModel, ui.DHCPOption, ui.DHCPOptionPatch](api.CreateDHCPOption)
+			created, err := create(context.Background(), "default", resourcekit.Change[dhcpOptionKitModel]{},
+				&ui.DHCPOptionPatch{Name: ui.Set("tf-opt"), Type: ui.Set("text"), Code: ui.Set("100")})
 			if err != nil {
 				t.Fatalf("create: %v", err)
 			}

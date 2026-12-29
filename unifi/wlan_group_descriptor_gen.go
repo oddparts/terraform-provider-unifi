@@ -23,12 +23,13 @@ type wlanGroupKitModel struct {
 // over these with resourcekit.Override.
 func wlanGroupGenFields() []resourcekit.Field[wlanGroupKitModel, ui.WLANGroup] {
 	return []resourcekit.Field[wlanGroupKitModel, ui.WLANGroup]{
-		resourcekit.StringField[wlanGroupKitModel, ui.WLANGroup]{
-			Wire:  "name",
-			Model: func(m *wlanGroupKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.WLANGroup) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[wlanGroupKitModel, ui.WLANGroup]{
+				Wire:  "name",
+				Model: func(m *wlanGroupKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.WLANGroup) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.WLANGroupPatch) *ui.Opt[string] { return &p.Name }),
 	}
 }
 
@@ -49,6 +50,7 @@ func wlanGroupKitSpec() resourcekit.Spec[wlanGroupKitModel, ui.WLANGroup] {
 			GetID: func(s *ui.WLANGroup) string { return s.ID },
 			SetID: func(s *ui.WLANGroup, id string) { s.ID = id },
 		},
+		Patch: wlanGroupPatchBackend(nil),
 	}
 }
 
@@ -76,16 +78,8 @@ func wlanGroupKitList() resourcekit.ListSpec[ui.WLANGroup] {
 
 func wlanGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.WLANGroup] {
 	return resourcekit.Backend[ui.WLANGroup]{
-		Create: func(ctx context.Context, site string, in *ui.WLANGroup) (*ui.WLANGroup, error) {
-			return client.CreateWLANGroup(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.WLANGroup, error) {
 			return client.GetWLANGroup(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.WLANGroup, fields ...string,
-		) (*ui.WLANGroup, error) {
-			return client.UpdateWLANGroupFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteWLANGroup(ctx, site, id)
@@ -95,5 +89,12 @@ func wlanGroupKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.WLANGroup]
 		},
 		GetID: func(s *ui.WLANGroup) string { return s.ID },
 		SetID: func(s *ui.WLANGroup, id string) { s.ID = id },
+	}
+}
+
+func wlanGroupPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wlanGroupKitModel, ui.WLANGroup] {
+	return resourcekit.PatchBackend[wlanGroupKitModel, ui.WLANGroup, ui.WLANGroupPatch]{
+		Create: resourcekit.CreateFrom[wlanGroupKitModel, ui.WLANGroup, ui.WLANGroupPatch](client.CreateWLANGroup),
+		Patch:  client.PatchWLANGroup,
 	}
 }

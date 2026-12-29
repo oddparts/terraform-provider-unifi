@@ -43,6 +43,7 @@ func (r *dpiAppKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = dpiAppKitBackend(client.ApiClient)
+	r.Spec.Patch = dpiAppPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

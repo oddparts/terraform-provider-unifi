@@ -21,7 +21,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "code": "152",
           "name": "boot-server",
           "signed": false,
@@ -37,7 +36,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "code": "151",
           "name": "lease-hint",
           "signed": true,
@@ -54,7 +52,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "code": "151",
           "name": "lease-hint",
           "signed": false,

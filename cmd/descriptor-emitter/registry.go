@@ -87,6 +87,9 @@ type surface struct {
 	// replaces says the endpoint stores the whole object it is sent, so a
 	// removed optional attribute is cleared by deleting its key.
 	replaces bool
+	// clearZero names the string wires a controller was measured to clear when
+	// sent "", for a merging endpoint.
+	clearZero []string
 	// subject names the surface in diagnostics ("NetFlow Setting"). The one
 	// token no artifact spells: the schema carries the wire name, not the
 	// capitalisation a practitioner reads in an error.
@@ -138,10 +141,10 @@ var surfaces = []surface{
 	// the hand descriptor lays an ObjectField encode/decode over it, like
 	// ospf_router's areas and interfaces one nesting level up.
 	{name: "content_filtering", schema: resource_content_filtering.ContentFilteringResourceSchema},
-	{name: "dhcp_option", schema: resource_dhcp_option.DhcpOptionResourceSchema, crud: true, subject: "DHCP Option"},
+	{name: "dhcp_option", schema: resource_dhcp_option.DhcpOptionResourceSchema, crud: true, patch: true, subject: "DHCP Option"},
 	{name: "dns_record", schema: resource_dns_record.DnsRecordResourceSchema, patch: true, replaces: true},
-	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, subject: "DPI Application"},
-	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, subject: "DPI Group"},
+	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, patch: true, subject: "DPI Application"},
+	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, patch: true, subject: "DPI Group"},
 	{name: "dynamic_dns", schema: resource_dynamic_dns.DynamicDnsResourceSchema},
 	{name: "firewall_group", schema: resource_firewall_group.FirewallGroupResourceSchema},
 	{name: "firewall_zone", schema: resource_firewall_zone.FirewallZoneResourceSchema},
@@ -149,7 +152,7 @@ var surfaces = []surface{
 		name: "global_config_network", schema: resource_global_config_network.GlobalConfigNetworkResourceSchema,
 		singleton: true, patch: true, subject: "Global Network Configuration",
 	},
-	{name: "hotspot_op", schema: resource_hotspot_op.HotspotOpResourceSchema, crud: true, subject: "Hotspot Operator"},
+	{name: "hotspot_op", schema: resource_hotspot_op.HotspotOpResourceSchema, crud: true, patch: true, subject: "Hotspot Operator", clearZero: []string{"note"}},
 	// hotspot_package: amount and trial_reset are float64 on the wire, a
 	// shape no generated field kind covers, so the hand descriptor lays a
 	// resourcekit.Float64Field over each with resourcekit.Override.
@@ -190,5 +193,5 @@ var surfaces = []surface{
 	{name: "setting_traffic_flow", section: "traffic_flow", mirror: true, subject: "Traffic Flow Setting"},
 	{name: "setting_usw", section: "usw", mirror: true, subject: "USW Setting"},
 	{name: "wireguard_peer", schema: resource_wireguard_peer.WireguardPeerResourceSchema},
-	{name: "wlan_group", schema: resource_wlan_group.WlanGroupResourceSchema, crud: true, subject: "WLAN Group"},
+	{name: "wlan_group", schema: resource_wlan_group.WlanGroupResourceSchema, crud: true, patch: true, subject: "WLAN Group"},
 }

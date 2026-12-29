@@ -19,7 +19,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpigroup/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "enabled": false,
           "name": "streaming"
         }
@@ -33,7 +32,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpigroup/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "dpiapp_ids": [
             "5f0000000000000000000001",
             "5f0000000000000000000002"
@@ -51,7 +49,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpigroup/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "dpiapp_ids": [],
           "enabled": false,
           "name": "streaming"

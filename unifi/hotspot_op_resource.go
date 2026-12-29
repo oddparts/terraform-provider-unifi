@@ -43,6 +43,7 @@ func (r *hotspotOpKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = hotspotOpKitBackend(client.ApiClient)
+	r.Spec.Patch = hotspotOpPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

@@ -20,7 +20,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/hotspotop/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "frontdesk",
           "note": "back office",
           "x_password": "correct-horse"

@@ -43,6 +43,7 @@ func (r *dhcpOptionKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = dhcpOptionKitBackend(client.ApiClient)
+	r.Spec.Patch = dhcpOptionPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }
