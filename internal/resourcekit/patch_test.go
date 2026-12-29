@@ -234,6 +234,31 @@ func TestSecretFieldRead(t *testing.T) {
 	}
 }
 
+func TestSecretPtrField(t *testing.T) {
+	type pointerSDK struct {
+		Secret *string `json:"x_secret,omitempty"`
+	}
+	plain := secretField()
+	field := SecretPtrField[patchModel, pointerSDK, patchBody]{
+		Wire: plain.Wire, Model: plain.Model, WriteOnly: plain.WriteOnly, Patch: plain.Patch,
+		SDK: func(s *pointerSDK) **string { return &s.Secret },
+	}
+	known := patchModel{Secret: types.StringValue("known")}
+	held := "held"
+	for want, sdk := range map[string]pointerSDK{"known": {}, "held": {Secret: &held}} {
+		var model patchModel
+		field.receive(t.Context(), &sdk, Received[patchModel]{Known: known}, &model)
+		if model.Secret.ValueString() != want {
+			t.Errorf("read %v, want %s", model.Secret, want)
+		}
+	}
+	var p patchBody
+	field.Apply(t.Context(), Change[patchModel]{Config: &known, Plan: &known}, &p)
+	if p.Secret != ui.Set("known") {
+		t.Errorf("wrote %+v, want the planned value", p.Secret)
+	}
+}
+
 func TestExtendRunsAfterTheField(t *testing.T) {
 	inner, ok := patchedText().(PatchField[patchModel, patchSDK, patchBody])
 	if !ok {

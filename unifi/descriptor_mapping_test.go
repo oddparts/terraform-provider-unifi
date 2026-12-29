@@ -270,10 +270,10 @@ func derivableKind(f mappingField) string {
 // pointer-ness (checked separately against the SDK field) and StringLikeField
 // vs. a plain string (the mapping records both as string -> string).
 func kindAgrees(got, want string) bool {
-	if got == "SecretField" {
+	base := strings.Replace(strings.Replace(got, "Like", "", 1), "Ptr", "", 1)
+	if base == "SecretField" {
 		return want == "StringField"
 	}
-	base := strings.Replace(strings.Replace(got, "Like", "", 1), "Ptr", "", 1)
 	return base == want
 }
 

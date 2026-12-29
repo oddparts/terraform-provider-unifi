@@ -114,6 +114,49 @@ func (f SecretField[M, S, P]) ToSDK(context.Context, *M, *S) diag.Diagnostics { 
 func (f SecretField[M, S, P]) SetInPlan(*M) bool                              { return false }
 func (f SecretField[M, S, P]) CopyPlanToState(*M, *M)                         {}
 
+// SecretPtrField is a SecretField over an SDK pointer.
+type SecretPtrField[M, S, P any] struct {
+	Wire      string
+	Model     func(*M) *types.String
+	WriteOnly func(*M) *types.String
+	SDK       func(*S) **string
+	Patch     func(*P) *ui.Opt[string]
+	InUse     func(*S) bool
+}
+
+func (f SecretPtrField[M, S, P]) field() SecretField[M, S, P] {
+	return SecretField[M, S, P]{
+		Wire: f.Wire, Model: f.Model, WriteOnly: f.WriteOnly, Patch: f.Patch, InUse: f.InUse,
+		SDK: func(s *S) *string {
+			if held := *f.SDK(s); held != nil {
+				return held
+			}
+			return new(string)
+		},
+	}
+}
+
+func (f SecretPtrField[M, S, P]) WireName() string { return f.Wire }
+
+func (f SecretPtrField[M, S, P]) Apply(ctx context.Context, c Change[M], p *P) diag.Diagnostics {
+	return f.field().Apply(ctx, c, p)
+}
+
+func (f SecretPtrField[M, S, P]) receive(ctx context.Context, sdk *S, in Received[M], model *M) diag.Diagnostics {
+	return f.field().receive(ctx, sdk, in, model)
+}
+
+func (f SecretPtrField[M, S, P]) ToModel(ctx context.Context, sdk *S, model *M) diag.Diagnostics {
+	return f.field().ToModel(ctx, sdk, model)
+}
+
+func (f SecretPtrField[M, S, P]) readsWithheld(model *M) any { return f.Model(model) }
+
+func (f SecretPtrField[M, S, P]) member(p any) any                               { return f.field().member(p) }
+func (f SecretPtrField[M, S, P]) ToSDK(context.Context, *M, *S) diag.Diagnostics { return nil }
+func (f SecretPtrField[M, S, P]) SetInPlan(*M) bool                              { return false }
+func (f SecretPtrField[M, S, P]) CopyPlanToState(*M, *M)                         {}
+
 // Extend runs more after a patched field: write to fill in a member the field
 // left unset, read to correct what it decoded. Either may be nil.
 func Extend[M, S, P any](

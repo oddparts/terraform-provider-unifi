@@ -29,6 +29,7 @@ var elideExempt = map[string]struct{}{
 	"StringLikePtrField": {},
 	"CustomField":        {}, // its Read decides, against what is known
 	"SecretField":        {}, // likewise: a missing secret is withheld or gone
+	"SecretPtrField":     {},
 }
 
 // ElideProblems reports every descriptor field whose Elide disagrees with the
