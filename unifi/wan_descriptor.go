@@ -132,7 +132,7 @@ func wanKitSpec() resourcekit.Spec[wanKitModel, ui.Network] {
 				Write: wanWriteLANOptions, Read: wanReadLANOptions,
 			},
 			resourcekit.CustomField[wanKitModel, ui.Network, wanPatch]{
-				Wires: []string{"wan_dslite_remote_host"},
+				Wires: []string{"wan_dslite_remote_host", "wan_dslite_remote_host_auto"},
 				Write: wanWriteDsliteHost, Read: wanReadDsliteHost,
 			},
 			resourcekit.CustomField[wanKitModel, ui.Network, wanPatch]{

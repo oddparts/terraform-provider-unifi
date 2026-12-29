@@ -165,15 +165,24 @@ func wanReadLANOptions(
 // wanWriteDsliteHost sends an empty host as "": a WAN refused every null tried.
 func wanWriteDsliteHost(_ context.Context, c wanChange, p *wanPatch) diag.Diagnostics {
 	putString(&p.WANDsliteRemoteHost, c.Plan.WANDsliteRemoteHost)
+	if auto := c.Plan.WANDsliteRemoteHostAuto; known(auto) {
+		p.WANDsliteRemoteHostAuto = ui.Set(auto.ValueBool())
+	}
 	return nil
 }
 
+// wanReadDsliteHost keeps a configured auto after a write, because the
+// controller can turn it back on. The next refresh shows the stored value.
 func wanReadDsliteHost(
-	_ context.Context, sdk *ui.Network, _ resourcekit.Received[wanKitModel], model *wanKitModel,
+	_ context.Context, sdk *ui.Network, in resourcekit.Received[wanKitModel], model *wanKitModel,
 ) diag.Diagnostics {
 	model.WANDsliteRemoteHost = types.StringNull()
 	if host := sdk.WANDsliteRemoteHost; host != nil && *host != "" {
 		model.WANDsliteRemoteHost = types.StringValue(*host)
+	}
+	model.WANDsliteRemoteHostAuto = types.BoolValue(sdk.WANDsliteRemoteHostAuto)
+	if in.Written && known(in.Known.WANDsliteRemoteHostAuto) {
+		model.WANDsliteRemoteHostAuto = in.Known.WANDsliteRemoteHostAuto
 	}
 	return nil
 }

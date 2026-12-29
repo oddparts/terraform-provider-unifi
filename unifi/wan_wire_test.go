@@ -438,3 +438,20 @@ func TestWANDestroyDeletesWhatItCreated(t *testing.T) {
 		t.Errorf("the controller still stores %v", col.docs)
 	}
 }
+
+// The controller can turn wan_dslite_remote_host_auto back on. The apply
+// succeeds, and the next refresh shows what is stored.
+func TestWANDsliteAutoForcedOn(t *testing.T) {
+	cols := wanCollections()
+	cols[0].store = func(body map[string]any) { body["wan_dslite_remote_host_auto"] = true }
+	c := newWireController(t, cols...)
+	r := newWireResource(t, c.url, "unifi_wan")
+	config := wanWith(map[string]any{
+		"type": "dslite", "wan_dslite_remote_host": "aftr.example", "wan_dslite_remote_host_auto": false,
+	})
+	r.apply(t, config)
+	r.apply(t, merged(config, map[string]any{"name": "renamed"}))
+	r.requireAttr(t, "wan_dslite_remote_host_auto", false)
+	r.refresh(t)
+	r.requireAttr(t, "wan_dslite_remote_host_auto", true)
+}

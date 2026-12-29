@@ -20,17 +20,17 @@ All notable changes to this project will be documented in this file.
   holds what the controller stored. When the object is being created this is
   a warning, so that Terraform does not plan to replace it.
 - **The same now holds for** `unifi_ap_group`, `unifi_bgp`, `unifi_client`,
-  `unifi_client_qos_rate`, `unifi_content_filtering`, `unifi_dhcp_option`,
-  `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dynamic_dns`,
+  `unifi_client_qos_rate`, `unifi_content_filtering`, `unifi_device`,
+  `unifi_dhcp_option`, `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dynamic_dns`,
   `unifi_firewall_group`, `unifi_firewall_policy`, `unifi_firewall_rule`,
   `unifi_firewall_zone`, `unifi_hotspot_op`, `unifi_hotspot_package`,
-  `unifi_nat`, `unifi_ospf_router`, `unifi_port_forward`,
+  `unifi_nat`, `unifi_ospf_router`, `unifi_port_forward`, `unifi_port_profile`,
   `unifi_power_supervisor`, `unifi_radius_profile`, `unifi_radius_user`,
   `unifi_schedule_task`, `unifi_site_to_site_vpn`, `unifi_static_route`,
-  `unifi_traffic_route`, `unifi_vpn_client`, `unifi_vpn_server`,
-  `unifi_wireguard_peer` and `unifi_wlan_group`. Removing an optional
-  attribute the provider cannot clear is reported the same way, by name,
-  where it failed with "Provider produced inconsistent result".
+  `unifi_traffic_route`, `unifi_vpn_client`, `unifi_vpn_server`, `unifi_wan`,
+  `unifi_wireguard_peer` and `unifi_wlan_group`. Removing an optional attribute
+  the provider cannot clear is reported the same way, by name, where it failed
+  with "Provider produced inconsistent result".
 - **`unifi_site_to_site_vpn` reads `pre_shared_key` back.** A key changed on
   the controller is now shown as a change, and an import finds the key.
   With `pre_shared_key_wo`, the first apply after an import takes the key
@@ -44,6 +44,10 @@ All notable changes to this project will be documented in this file.
 - **Removing `preshared_key` from `unifi_vpn_client` now turns the preshared
   key off**, unless `preshared_key_enabled` is set. The controller cannot
   forget the key itself, and the apply used to fail.
+- **A `unifi_device` `port_override` block without `op_mode` no longer plans
+  one.** The plan showed `switch` on a create, and could show another port's
+  mode on an update, which then failed. It now shows "known after apply" and
+  the port keeps its mode.
 
 ### 🔒 Fixed
 
@@ -78,23 +82,6 @@ All notable changes to this project will be documented in this file.
   when the login may see them, so the next plan does not set them again.
 - **Empty strings, lists and blocks in `unifi_traffic_route`, ranges listed
   before addresses, and spaces in a range no longer fail the apply.**
-- **The same now holds for `unifi_wlan_group`, `unifi_hotspot_op`,
-  `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dhcp_option`,
-  `unifi_client_qos_rate`, `unifi_firewall_group`, `unifi_firewall_rule`,
-  `unifi_hotspot_package`, `unifi_static_route`, `unifi_schedule_task`,
-  `unifi_dynamic_dns`, `unifi_radius_user`, `unifi_radius_profile`,
-  `unifi_port_profile`, `unifi_device` and `unifi_wan`.**
-  Removing an optional attribute the provider cannot clear is reported the
-  same way, by name, where it failed with "Provider produced inconsistent
-  result".
-
-- **A `unifi_device` `port_override` block without `op_mode` no longer plans
-  one.** The plan showed `switch` on a create, and could show another port's
-  mode on an update, which then failed. It now shows "known after apply" and
-  the port keeps its mode.
-
-### 🔒 Fixed
-
 - **`mac_override_enabled` and `single_network_lan` on a `unifi_wan` are now
   sent.** The provider warned about both and dropped them.
 - **Setting one member of a `unifi_wan`'s `provider_capabilities` no longer
