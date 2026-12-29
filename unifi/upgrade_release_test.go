@@ -2,15 +2,21 @@ package unifi
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"os"
+	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
@@ -18,6 +24,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // upgradeSources are the releases whose state this build must plan empty
@@ -33,6 +40,8 @@ type upgradeCase struct {
 	// config holds %s where the changed value goes. Against the community
 	// provider it may only use attributes both schemas share.
 	config string
+	// community creates the object where the two schemas differ.
+	community string
 	// before and after are HCL values; both empty when nothing can change.
 	before, after string
 	// oursOnly marks a type ubiquiti-community/unifi does not have.
@@ -171,7 +180,15 @@ resource "unifi_firewall_policy" "test" {
     port_matching_type = "SPECIFIC"
   }
 }`},
-	{name: "firewall_rule", servedAs: "FirewallRule", before: `"tfacc-up-rule"`, after: `"tfacc-up-rule-2"`, config: `
+	{name: "firewall_rule", servedAs: "FirewallRule", before: `"tfacc-up-rule"`, after: `"tfacc-up-rule-2"`, community: `
+resource "unifi_firewall_rule" "test" {
+  name       = %s
+  action     = "drop"
+  ruleset    = "LAN_IN"
+  rule_index = 2031
+  protocol   = "tcp"
+  source     = { address = "10.231.3.30" }
+}`, config: `
 resource "unifi_firewall_rule" "test" {
   name        = %s
   action      = "drop"
@@ -300,7 +317,12 @@ resource "unifi_schedule_task" "test" {
   execute_only_once = false
   upgrade_targets   = [{ mac = %[2]q }]
 }`},
-	{name: "setting", before: `true`, after: `false`, config: `
+	{name: "setting", before: `true`, after: `false`, community: `
+resource "unifi_setting" "test" {
+  mgmt = {
+    ssh = { enabled = %s }
+  }
+}`, config: `
 resource "unifi_setting" "test" {
   mgmt = {
     ssh_enabled = %s
@@ -393,7 +415,33 @@ resource "unifi_wireguard_peer" "test" {
   interface_ip = "10.231.9.10"
   public_key   = "ZmFrZS10ZXN0LXdpcmVndWFyZC1wdWJrZXkAAAAAAAA="
 }`},
-	{name: "wlan", before: `"tfacc-up-wlan"`, after: `"tfacc-up-wlan-2"`, config: `
+	{name: "wlan", before: `"tfacc-up-wlan"`, after: `"tfacc-up-wlan-2"`, community: `
+data "unifi_client_qos_rate" "default" {
+  name = "Default"
+}
+
+data "unifi_network" "default" {
+  name = "Default"
+}
+
+# Their release fails after the apply unless the AP groups are named.
+data "unifi_ap_group" "default" {
+  name = "All APs"
+}
+
+resource "unifi_wlan" "test" {
+  name          = %s
+  security      = "wpapsk"
+  passphrase    = "tfacc-up-passphrase"
+  user_group_id = data.unifi_client_qos_rate.default.id
+  network_id    = data.unifi_network.default.id
+  ap_group      = { ids = [data.unifi_ap_group.default.id] }
+  mac_filter = {
+    enabled = true
+    policy  = "allow"
+    list    = ["00:11:22:33:44:55"]
+  }
+}`, config: `
 data "unifi_client_qos_rate" "default" {
   name = "Default"
 }
@@ -420,14 +468,14 @@ resource "unifi_wlan_group" "test" {
 }`},
 }
 
-func (c upgradeCase) render(value, mac string) string {
+func (c upgradeCase) render(config, value, mac string) string {
 	switch {
 	case c.macEnv != "":
-		return fmt.Sprintf(c.config, value, mac)
+		return fmt.Sprintf(config, value, mac)
 	case value == "":
-		return c.config
+		return config
 	}
-	return fmt.Sprintf(c.config, value)
+	return fmt.Sprintf(config, value)
 }
 
 func TestAccUpgradeFromRelease(t *testing.T) {
@@ -435,10 +483,7 @@ func TestAccUpgradeFromRelease(t *testing.T) {
 		t.Skip("acceptance test; set TF_ACC to run it")
 	}
 	preCheck(t)
-	releases := map[string]resource.ExternalProvider{}
-	for _, source := range upgradeSources {
-		releases[source.test] = latestRelease(t, source.namespace)
-	}
+	releases := mirrorReleases(t)
 	for _, c := range upgradeCases {
 		t.Run(c.name, func(t *testing.T) {
 			if c.servedAs != "" {
@@ -460,21 +505,43 @@ func TestAccUpgradeFromRelease(t *testing.T) {
 					continue
 				}
 				t.Run(source.test, func(t *testing.T) {
-					testUpgrade(t, c, mac, releases[source.test])
+					community := source.namespace == "ubiquiti-community"
+					// Their release waits for Connected after every device update.
+					if community && c.name == "device" && !testAccDeviceConnected(t, mac) {
+						t.Skip("ubiquiti-community cannot manage an offline device")
+					}
+					created := c.config
+					if community && c.community != "" {
+						created = c.community
+					}
+					testUpgrade(t, c, created, mac, releases[source.test])
 				})
 			}
 		})
 	}
 }
 
-func testUpgrade(t *testing.T, c upgradeCase, mac string, release resource.ExternalProvider) {
+func testAccDeviceConnected(t *testing.T, mac string) bool {
+	t.Helper()
+	base, client := rawWireSession(t)
+	path := "/api/s/" + testAccDeviceSite() + "/stat/device"
+	devices, ok := rawDocuments(t, base, client, path)
+	if !ok {
+		t.Fatalf("GET %s failed", path)
+	}
+	return slices.ContainsFunc(devices, func(device map[string]any) bool {
+		return device["mac"] == mac && device["state"] == float64(ui.DeviceStateConnected)
+	})
+}
+
+func testUpgrade(t *testing.T, c upgradeCase, created, mac string, release resource.ExternalProvider) {
 	t.Logf("state written by %s %s", release.Source, release.VersionConstraint)
 	released := map[string]resource.ExternalProvider{"unifi": release}
 	unchanged := []plancheck.PlanCheck{expectNoChanges{}}
 	steps := []resource.TestStep{
 		{
 			ExternalProviders: released,
-			Config:            c.render(c.before, mac),
+			Config:            c.render(created, c.before, mac),
 			// Failing here leaves the release in place to destroy what it made.
 			ConfigStateChecks: []statecheck.StateCheck{readableState{}},
 			// Names the attributes when the release itself does not settle.
@@ -482,14 +549,14 @@ func testUpgrade(t *testing.T, c upgradeCase, mac string, release resource.Exter
 		},
 		{
 			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-			Config:                   c.render(c.before, mac),
+			Config:                   c.render(c.config, c.before, mac),
 			ConfigPlanChecks:         resource.ConfigPlanChecks{PreApply: unchanged},
 		},
 	}
 	if c.after != "" {
 		steps = append(steps, resource.TestStep{
 			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-			Config:                   c.render(c.after, mac),
+			Config:                   c.render(c.config, c.after, mac),
 			ConfigPlanChecks: resource.ConfigPlanChecks{
 				PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction("unifi_"+c.name+".test", plancheck.ResourceActionUpdate),
@@ -546,30 +613,100 @@ func (readableState) CheckState(ctx context.Context, req statecheck.CheckStateRe
 	}
 }
 
-// latestRelease pins the newest published release, so the log names what
-// wrote the state.
-func latestRelease(t *testing.T, namespace string) resource.ExternalProvider {
+// mirrorReleases downloads the newest release of each source once and points
+// terraform init at the copies, so an outage cannot fail one subtest after another.
+func mirrorReleases(t *testing.T) map[string]resource.ExternalProvider {
 	t.Helper()
-	url := "https://registry.terraform.io/v1/providers/" + namespace + "/unifi"
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
-	if err != nil {
+	dir := t.TempDir()
+	releases := map[string]resource.ExternalProvider{}
+	var mirrored []string
+	for _, source := range upgradeSources {
+		api := "https://registry.terraform.io/v1/providers/" + source.namespace + "/unifi"
+		var latest struct {
+			Version string `json:"version"`
+		}
+		fetchJSON(t, api, &latest)
+		var download struct {
+			Filename string `json:"filename"`
+			URL      string `json:"download_url"`
+			SHA256   string `json:"shasum"`
+		}
+		fetchJSON(t, api+"/"+latest.Version+"/download/"+runtime.GOOS+"/"+runtime.GOARCH, &download)
+
+		archive := fetch(t, download.URL)
+		if sum := fmt.Sprintf("%x", sha256.Sum256(archive)); sum != download.SHA256 {
+			t.Fatalf("%s has sha256 %s, the registry says %s", download.URL, sum, download.SHA256)
+		}
+		address := "registry.terraform.io/" + source.namespace + "/unifi"
+		target := filepath.Join(dir, address, filepath.Base(download.Filename))
+		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, archive, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		mirrored = append(mirrored, strconv.Quote(address))
+		releases[source.test] = resource.ExternalProvider{Source: address, VersionConstraint: latest.Version}
+	}
+
+	config := filepath.Join(dir, "terraform.rc")
+	list := strings.Join(mirrored, ", ")
+	content := fmt.Sprintf(`provider_installation {
+  filesystem_mirror {
+    path    = %q
+    include = [%s]
+  }
+  direct {
+    exclude = [%s]
+  }
+}
+`, dir, list, list)
+	if err := os.WriteFile(config, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
+	}
+	t.Setenv("TF_CLI_CONFIG_FILE", config)
+	return releases
+}
+
+func fetchJSON(t *testing.T, url string, into any) {
+	t.Helper()
+	if err := json.Unmarshal(fetch(t, url), into); err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+}
+
+// fetch gets url, waiting out a failing network for a few minutes.
+func fetch(t *testing.T, url string) []byte {
+	t.Helper()
+	var err error
+	for attempt := range 6 {
+		time.Sleep(time.Duration(attempt) * 10 * time.Second)
+		var body []byte
+		if body, err = get(url); err == nil {
+			return body
+		}
+		t.Logf("GET %s: %v", url, err)
+	}
+	t.Fatalf("GET %s: %v", url, err)
+	return nil
+}
+
+func get(url string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	var latest struct {
-		Version string `json:"version"`
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&latest); err != nil || latest.Version == "" {
-		t.Fatalf("no latest version at %s: HTTP %d, %v", url, resp.StatusCode, err)
-	}
-	return resource.ExternalProvider{
-		Source:            "registry.terraform.io/" + namespace + "/unifi",
-		VersionConstraint: latest.Version,
-	}
+	return io.ReadAll(resp.Body)
 }
 
 // expectNoChanges is plancheck.ExpectEmptyPlan that also says which
