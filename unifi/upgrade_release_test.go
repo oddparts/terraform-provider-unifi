@@ -46,6 +46,8 @@ type upgradeCase struct {
 	before, after string
 	// oursOnly marks a type ubiquiti-community/unifi does not have.
 	oursOnly bool
+	// unreleased marks a type no published release has, so no state to upgrade.
+	unreleased bool
 	// servedAs is the SDK type to skip on when a release stops serving it.
 	servedAs string
 	// macEnv names the adopted device the config needs, passed as %[2]q.
@@ -179,6 +181,30 @@ resource "unifi_firewall_policy" "test" {
     port               = "65535"
     port_matching_type = "SPECIFIC"
   }
+}`},
+	{name: "firewall_policy_order", unreleased: true, before: `[unifi_firewall_policy.a.id, unifi_firewall_policy.b.id]`, after: `[unifi_firewall_policy.b.id, unifi_firewall_policy.a.id]`, config: `
+resource "unifi_firewall_zone" "dependency" {
+  name = "tfacc-up-order-zone"
+}
+
+resource "unifi_firewall_policy" "a" {
+  name        = "tfacc-up-order-a"
+  action      = "BLOCK"
+  source      = { zone_id = unifi_firewall_zone.dependency.id, matching_target = "ANY" }
+  destination = { zone_id = unifi_firewall_zone.dependency.id, matching_target = "ANY" }
+}
+
+resource "unifi_firewall_policy" "b" {
+  name        = "tfacc-up-order-b"
+  action      = "BLOCK"
+  source      = { zone_id = unifi_firewall_zone.dependency.id, matching_target = "ANY" }
+  destination = { zone_id = unifi_firewall_zone.dependency.id, matching_target = "ANY" }
+}
+
+resource "unifi_firewall_policy_order" "test" {
+  source_zone_id        = unifi_firewall_zone.dependency.id
+  destination_zone_id   = unifi_firewall_zone.dependency.id
+  before_predefined_ids = %s
 }`},
 	{name: "firewall_rule", servedAs: "FirewallRule", before: `"tfacc-up-rule"`, after: `"tfacc-up-rule-2"`, community: `
 resource "unifi_firewall_rule" "test" {
@@ -486,6 +512,9 @@ func TestAccUpgradeFromRelease(t *testing.T) {
 	releases := mirrorReleases(t)
 	for _, c := range upgradeCases {
 		t.Run(c.name, func(t *testing.T) {
+			if c.unreleased {
+				t.Skip("no published release has this resource")
+			}
 			if c.servedAs != "" {
 				skipUnlessServed(t, c.servedAs)
 			}

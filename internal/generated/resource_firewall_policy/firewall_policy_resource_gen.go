@@ -332,8 +332,8 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"index": schema.Int64Attribute{
 				Computed:            true,
-				Description:         "The ordering index of the policy within its zone-pair, assigned by the controller. **Read-only:** UniFi does not accept a client-supplied index on create or update (the policy is always appended to the end of its source/destination zone-pair), and the supported API exposes no reorder operation, so policy ordering cannot be managed through this provider. Reorder policies in the UniFi UI if needed.",
-				MarkdownDescription: "The ordering index of the policy within its zone-pair, assigned by the controller. **Read-only:** UniFi does not accept a client-supplied index on create or update (the policy is always appended to the end of its source/destination zone-pair), and the supported API exposes no reorder operation, so policy ordering cannot be managed through this provider. Reorder policies in the UniFi UI if needed.",
+				Description:         "The position of the policy in its zone pair, assigned by the controller. **Read-only:** a new policy goes to the end of its source and destination zone pair. Use `unifi_firewall_policy_order` to order policies. After a reorder the new value appears on the next refresh.",
+				MarkdownDescription: "The position of the policy in its zone pair, assigned by the controller. **Read-only:** a new policy goes to the end of its source and destination zone pair. Use `unifi_firewall_policy_order` to order policies. After a reorder the new value appears on the next refresh.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseNonNullStateForUnknown(),
 				},

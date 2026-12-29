@@ -282,7 +282,8 @@ func TestSurfaceImportIDsAndEndpoints(t *testing.T) {
 			r.Schema(ctx, resource.SchemaRequest{}, &schema)
 
 			handle := strings.NewReplacer("{id}", surfaceTestID, "{mac}", surfaceTestMAC,
-				"{site}", "default", "{network_id}", surfaceTestID).Replace(want.ImportID)
+				"{site}", "default", "{network_id}", surfaceTestID,
+				"{source_zone_id}", surfaceTestID, "{destination_zone_id}", surfaceTestID).Replace(want.ImportID)
 			state := tfsdk.State{
 				Schema: schema.Schema,
 				Raw:    tftypes.NewValue(schema.Schema.Type().TerraformType(ctx), nil),
@@ -302,8 +303,11 @@ func TestSurfaceImportIDsAndEndpoints(t *testing.T) {
 				t.Fatal(diags)
 			}
 			wantID := surfaceTestID
-			if want.ImportID == "{site}" {
+			switch want.ImportID {
+			case "{site}":
 				wantID = "default"
+			case "{source_zone_id}:{destination_zone_id}":
+				wantID = handle
 			}
 			if id.ValueString() != wantID {
 				t.Errorf("import %q gives id %q, want %q", handle, id.ValueString(), wantID)

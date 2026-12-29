@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -118,6 +119,18 @@ resource "unifi_firewall_policy" "builtin" {
   source      = { zone_id = data.unifi_firewall_zone.internal.id, matching_target = "ANY" }
   destination = { zone_id = data.unifi_firewall_zone.external.id, matching_target = "ANY" }
 }
+
+resource "unifi_firewall_policy_order" "ab" {
+  source_zone_id        = unifi_firewall_zone.a.id
+  destination_zone_id   = unifi_firewall_zone.b.id
+  before_predefined_ids = [unifi_firewall_policy.ab.id, unifi_firewall_policy.ab_second.id]
+}
+
+resource "unifi_firewall_policy_order" "builtin" {
+  source_zone_id        = data.unifi_firewall_zone.internal.id
+  destination_zone_id   = data.unifi_firewall_zone.external.id
+  before_predefined_ids = [unifi_firewall_policy.builtin.id]
+}
 `
 
 // TestAccNetwork11UpgradeRehomesEveryObject builds state on Network 10.6.109,
@@ -201,6 +214,11 @@ func TestAccNetwork11UpgradeRehomesEveryObject(t *testing.T) {
 					var wrong []string
 					for address, oldID := range before {
 						want, mapped := targets[oldID]
+						// An order's id is its zone pair, which the migration maps by half.
+						if from, to, pair := strings.Cut(oldID, ":"); pair {
+							want = targets[from] + ":" + targets[to]
+							mapped = targets[from] != "" && targets[to] != ""
+						}
 						if !mapped {
 							wrong = append(wrong, fmt.Sprintf("%s: the migration recorded no new id for %s", address, oldID))
 							continue

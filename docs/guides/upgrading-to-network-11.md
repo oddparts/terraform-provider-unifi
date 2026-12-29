@@ -39,6 +39,10 @@ Network 11 runs on UniFi OS only.
 4. Replace IDs written literally in your configuration with references or data
    sources. They change with the upgrade.
 
+5. If you use `unifi_firewall_policy_order`, run `tofu apply -refresh-only` after
+   the last apply that changed an order. Firewall policies are found again by
+   their index, and state holds the old one until the next refresh.
+
 ## After upgrading the controller
 
 Record the new IDs:
@@ -53,7 +57,8 @@ the controller still answers. Devices and power supervisors are found by MAC
 address, firewall zones and AP groups by name, DNS records by name and type,
 sites by short name, and WireGuard peers by public key. Firewall policies are
 found by name, action and index, and by zone where the policy references a
-`unifi_firewall_zone` resource. If two objects match, the refresh stops instead
+`unifi_firewall_zone` resource. A `unifi_firewall_policy_order` follows the zones
+and policies it refers to. If two objects match, the refresh stops instead
 of guessing.
 
 Then run `tofu plan` and read it before applying.

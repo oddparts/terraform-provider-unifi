@@ -75,6 +75,7 @@ func TestImportExamplesAreAccepted(t *testing.T) {
 				switch value := id.ValueString(); {
 				case id.IsNull(): // imported by name
 				case controllerIDExample.MatchString(value):
+				case name == "unifi_firewall_policy_order" && zonePairExample.MatchString(value):
 				case value == "default": // a site singleton, identified by its site
 				default:
 					t.Errorf("id = %q (site %q): not an ID the controller assigns", value, site.ValueString())
@@ -84,4 +85,7 @@ func TestImportExamplesAreAccepted(t *testing.T) {
 	}
 }
 
-var controllerIDExample = regexp.MustCompile(`^[0-9a-f]{24}$`)
+var (
+	controllerIDExample = regexp.MustCompile(`^[0-9a-f]{24}$`)
+	zonePairExample     = regexp.MustCompile(`^[0-9a-f]{24}:[0-9a-f]{24}$`)
+)

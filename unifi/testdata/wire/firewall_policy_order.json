@@ -1,0 +1,99 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/batch-reorder",
+        "body": {
+          "after_predefined_ids": [],
+          "before_predefined_ids": [
+            "p3",
+            "p1",
+            "p2"
+          ],
+          "destination_zone_id": "zone2",
+          "source_zone_id": "zone1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "swap",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/batch-reorder",
+        "body": {
+          "after_predefined_ids": [],
+          "before_predefined_ids": [
+            "p1",
+            "p3",
+            "p2"
+          ],
+          "destination_zone_id": "zone2",
+          "source_zone_id": "zone1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "one goes after the predefined policies",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/batch-reorder",
+        "body": {
+          "after_predefined_ids": [
+            "p3"
+          ],
+          "before_predefined_ids": [
+            "p1",
+            "p2"
+          ],
+          "destination_zone_id": "zone2",
+          "source_zone_id": "zone1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "one side removed keeps its policies there",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/batch-reorder",
+        "body": {
+          "after_predefined_ids": [
+            "p3"
+          ],
+          "before_predefined_ids": [
+            "p2",
+            "p1"
+          ],
+          "destination_zone_id": "zone2",
+          "source_zone_id": "zone1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "all go after",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/firewall-policies/batch-reorder",
+        "body": {
+          "after_predefined_ids": [
+            "p1",
+            "p2",
+            "p3"
+          ],
+          "before_predefined_ids": [],
+          "destination_zone_id": "zone2",
+          "source_zone_id": "zone1"
+        }
+      }
+    ]
+  }
+]

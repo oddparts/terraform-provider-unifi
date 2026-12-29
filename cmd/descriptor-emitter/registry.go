@@ -17,6 +17,7 @@ import (
 	resource_dynamic_dns "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dynamic_dns"
 	resource_firewall_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_group"
 	resource_firewall_policy "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_policy"
+	resource_firewall_policy_order "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_policy_order"
 	resource_firewall_rule "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_rule"
 	resource_firewall_zone "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_zone"
 	resource_global_config_network "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_global_config_network"
@@ -110,6 +111,7 @@ var surfaces = []surface{
 	{name: "client", schema: resource_client.ClientResourceSchema, handNested: true},
 	{name: "device", schema: resource_device.DeviceResourceSchema, handNested: true, patchType: "devicePatch"},
 	{name: "firewall_policy", schema: resource_firewall_policy.FirewallPolicyResourceSchema, handNested: true, replaces: true},
+	{name: "firewall_policy_order", schema: resource_firewall_policy_order.FirewallPolicyOrderResourceSchema},
 	// nat: source_filter and destination_filter are one shared shape over two
 	// distinct SDK structs, kept hand as one natFilterModel like
 	// firewall_policy's endpoint.

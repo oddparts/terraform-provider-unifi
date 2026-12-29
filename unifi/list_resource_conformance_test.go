@@ -49,8 +49,8 @@ func TestListResourceConfigSchemasAreUniform(t *testing.T) {
 	ctx := context.Background()
 	shapes := listConfigShapes(ctx, t)
 
-	if len(shapes) != 31 {
-		t.Fatalf("the provider registers %d list resources, want 28 — a surface was added "+
+	if len(shapes) != 32 {
+		t.Fatalf("the provider registers %d list resources, want 32 — a surface was added "+
 			"or removed, so this count, the outlier table below and the golden inventory "+
 			"in testdata/list_resource_schemas.txt all describe a provider that no longer "+
 			"exists", len(shapes))
@@ -84,8 +84,8 @@ func TestListResourceConfigSchemasAreUniform(t *testing.T) {
 			name, canonicalListShape, shape)
 	}
 
-	if canonical != 28 {
-		t.Errorf("%d surfaces match the canonical shape, want 25 — the uniformity that "+
+	if canonical != 29 {
+		t.Errorf("%d surfaces match the canonical shape, want 29 — the uniformity that "+
 			"justified a straight-line emitter over a general templating layer has changed",
 			canonical)
 	}

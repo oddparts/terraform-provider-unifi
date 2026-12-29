@@ -153,6 +153,17 @@
       },
       "schema_version": 1
     },
+    "unifi_firewall_policy_order": {
+      "sdk_type": "FirewallPolicyOrder",
+      "duration_units": {},
+      "list": {
+        "display_field": "SourceZoneID",
+        "filters": [
+          "source_zone_id",
+          "destination_zone_id"
+        ]
+      }
+    },
     "unifi_firewall_rule": {
       "sdk_type": "FirewallRule",
       "duration_units": {},

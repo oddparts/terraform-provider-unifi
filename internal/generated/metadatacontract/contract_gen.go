@@ -28,6 +28,7 @@ var FrozenTypeNames = map[string]string{
 	"dynamicDNSKitResource":          "unifi_dynamic_dns",
 	"firewallGroupKitResource":       "unifi_firewall_group",
 	"firewallPolicyKitResource":      "unifi_firewall_policy",
+	"firewallPolicyOrderKitResource": "unifi_firewall_policy_order",
 	"firewallRuleKitResource":        "unifi_firewall_rule",
 	"firewallZoneDataSource":         "unifi_firewall_zone",
 	"firewallZoneKitResource":        "unifi_firewall_zone",

@@ -66,6 +66,7 @@ var unifiStructTypes = map[string]reflect.Type{
 	"DynamicDNS":          reflect.TypeOf(ui.DynamicDNS{}),
 	"FirewallGroup":       reflect.TypeOf(ui.FirewallGroup{}),
 	"FirewallPolicy":      reflect.TypeOf(ui.FirewallPolicy{}),
+	"FirewallPolicyOrder": reflect.TypeOf(ui.FirewallPolicyOrder{}),
 	"FirewallRule":        reflect.TypeOf(ui.FirewallRule{}),
 	"FirewallZone":        reflect.TypeOf(ui.FirewallZone{}),
 	"GlobalConfigNetwork": reflect.TypeOf(ui.GlobalConfigNetwork{}),

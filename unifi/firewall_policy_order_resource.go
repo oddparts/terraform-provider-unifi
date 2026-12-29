@@ -1,0 +1,202 @@
+package unifi
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/list"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	ui "oddparts.dev/go-unifi/unifi"
+)
+
+type firewallPolicyOrderKitResource struct {
+	resourcekit.Resource[firewallPolicyOrderKitModel, ui.FirewallPolicyOrder]
+	movedZones, movedPolicies *sync.Map
+}
+
+var (
+	_ resource.Resource                     = &firewallPolicyOrderKitResource{}
+	_ resource.ResourceWithImportState      = &firewallPolicyOrderKitResource{}
+	_ resource.ResourceWithIdentity         = &firewallPolicyOrderKitResource{}
+	_ resource.ResourceWithConfigValidators = &firewallPolicyOrderKitResource{}
+	_ list.ListResource                     = &firewallPolicyOrderKitResource{}
+	_ list.ListResourceWithConfigure        = &firewallPolicyOrderKitResource{}
+)
+
+func newFirewallPolicyOrderKitResource() *firewallPolicyOrderKitResource {
+	r := &firewallPolicyOrderKitResource{}
+	r.Spec = firewallPolicyOrderKitSpec()
+	r.SchemaSpec = firewallPolicyOrderKitSchema()
+	r.ListSurface = firewallPolicyOrderKitList()
+	return r
+}
+
+func NewFirewallPolicyOrderResource() resource.Resource { return newFirewallPolicyOrderKitResource() }
+
+func NewFirewallPolicyOrderListResource() list.ListResource {
+	return newFirewallPolicyOrderKitResource()
+}
+
+func (r *firewallPolicyOrderKitResource) Configure(
+	_ context.Context,
+	req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse,
+) {
+	client, ok := resourceClient(req.ProviderData, &resp.Diagnostics)
+	if !ok {
+		return
+	}
+	r.Spec.Backend = firewallPolicyOrderKitBackend(client.ApiClient)
+	r.Spec.Patch = firewallPolicyOrderPatchBackend(client.ApiClient, &client.policyOrderLocks)
+	r.DefaultSite = client.Site
+	r.ControllerVersion = client.Version
+	r.movedZones, r.movedPolicies = &client.movedZones, &client.movedPolicies
+}
+
+func (r *firewallPolicyOrderKitResource) ConfigValidators(context.Context) []resource.ConfigValidator {
+	return []resource.ConfigValidator{firewallPolicyOrderValidator{}}
+}
+
+// Read follows the zone pair and its policies to their Network 11 ids first.
+// An import of a pair without policies finds nothing to manage.
+func (r *firewallPolicyOrderKitResource) Read(
+	ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse,
+) {
+	var prior firewallPolicyOrderKitModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	current := prior
+	moved := r.movedZones != nil && firewallPolicyOrderRehome(&current, r.movedZones, r.movedPolicies)
+	if moved {
+		resp.Diagnostics.Append(req.State.Set(ctx, &current)...)
+	}
+	r.Resource.Read(ctx, req, resp)
+	if resp.Diagnostics.HasError() || resp.State.Raw.IsNull() {
+		return
+	}
+	if moved && resp.Identity != nil {
+		resp.Diagnostics.Append(resp.Identity.SetAttribute(ctx, path.Root("id"), current.ID)...)
+	}
+	if prior.BeforePredefinedIDs.IsNull() && prior.AfterPredefinedIDs.IsNull() {
+		var found firewallPolicyOrderKitModel
+		resp.Diagnostics.Append(resp.State.Get(ctx, &found)...)
+		if found.BeforePredefinedIDs.IsNull() && found.AfterPredefinedIDs.IsNull() {
+			resp.State.RemoveResource(ctx)
+		}
+	}
+}
+
+// ImportState takes "source:destination" or "site:source:destination".
+func (r *firewallPolicyOrderKitResource) ImportState(
+	ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse,
+) {
+	handle := req.ID
+	if handle == "" && req.Identity != nil {
+		var id types.String
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("id"), &id)...)
+		handle = id.ValueString()
+	}
+	parts := strings.Split(handle, ":")
+	if len(parts) == 3 {
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("site"), parts[0])...)
+		parts = parts[1:]
+	}
+	if len(parts) != 2 || slices.Contains(parts, "") {
+		resp.Diagnostics.AddError("Invalid Import ID",
+			"Import ID must be in format 'source_zone_id:destination_zone_id' or "+
+				"'site:source_zone_id:destination_zone_id'")
+		return
+	}
+	id := firewallPolicyOrderID(parts[0], parts[1])
+	for name, value := range map[string]string{"id": id, "source_zone_id": parts[0], "destination_zone_id": parts[1]} {
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root(name), value)...)
+	}
+	if resp.Identity != nil {
+		resp.Diagnostics.Append(resp.Identity.SetAttribute(ctx, path.Root("id"), id)...)
+	}
+}
+
+type firewallPolicyOrderValidator struct{}
+
+func (firewallPolicyOrderValidator) Description(context.Context) string {
+	return "at least one of before_predefined_ids and after_predefined_ids is set, and no policy is listed twice"
+}
+
+func (v firewallPolicyOrderValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (firewallPolicyOrderValidator) ValidateResource(
+	ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse,
+) {
+	var before, after types.List
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("before_predefined_ids"), &before)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("after_predefined_ids"), &after)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if before.IsNull() && after.IsNull() {
+		resp.Diagnostics.AddError("No Policies To Order",
+			"Set before_predefined_ids, after_predefined_ids or both.")
+	}
+	seen := map[string]bool{}
+	for _, value := range slices.Concat(before.Elements(), after.Elements()) {
+		id, ok := value.(types.String)
+		if !ok || id.IsNull() || id.IsUnknown() {
+			continue
+		}
+		if seen[id.ValueString()] {
+			resp.Diagnostics.AddError("Policy Listed Twice",
+				fmt.Sprintf("Policy %s is listed twice. A policy has one position.", id.ValueString()))
+		}
+		seen[id.ValueString()] = true
+	}
+}
+
+// firewallPolicyOrderRehome moves prior to the ids Network 11 gave its zones
+// and policies, and reports whether any changed. A built-in zone is only known
+// through a listed policy, which the refresh of that policy has recorded.
+func firewallPolicyOrderRehome(prior *firewallPolicyOrderKitModel, zones, policies *sync.Map) bool {
+	source, destination := prior.SourceZoneID.ValueString(), prior.DestinationZoneID.ValueString()
+	from, to := movedZone(zones, source), movedZone(zones, destination)
+	changed := false
+	move := func(ids types.List) types.List {
+		if ids.IsNull() {
+			return ids
+		}
+		var out []attr.Value
+		for _, value := range ids.Elements() {
+			id, _ := value.(types.String)
+			if found, ok := policies.Load(id.ValueString()); ok {
+				policy := found.(movedPolicy) //nolint:forcetypeassert // only firewallPolicyRehome stores here
+				from, to, changed = policy.source, policy.destination, true
+				id = types.StringValue(policy.id)
+			}
+			out = append(out, id)
+		}
+		return types.ListValueMust(types.StringType, out)
+	}
+	prior.BeforePredefinedIDs, prior.AfterPredefinedIDs = move(prior.BeforePredefinedIDs), move(prior.AfterPredefinedIDs)
+	if !changed && from == source && to == destination {
+		return false
+	}
+	prior.SourceZoneID, prior.DestinationZoneID = types.StringValue(from), types.StringValue(to)
+	prior.ID = types.StringValue(firewallPolicyOrderID(from, to))
+	return true
+}
+
+func movedZone(zones *sync.Map, id string) string {
+	if current, ok := zones.Load(id); ok {
+		return current.(string) //nolint:forcetypeassert // only firewallZoneRehome stores here
+	}
+	return id
+}

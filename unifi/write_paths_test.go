@@ -23,6 +23,7 @@ func TestEveryKitSurfaceWritesTheMembersItNames(t *testing.T) {
 		patchedSurface(t, dynamicDNSKitSpec()),
 		patchedSurface(t, firewallGroupKitSpec()),
 		patchedSurface(t, firewallPolicyKitSpec()),
+		patchedSurface(t, firewallPolicyOrderKitSpec()),
 		patchedSurface(t, firewallRuleKitSpec()),
 		patchedSurface(t, firewallZoneKitSpec()),
 		patchedSurface(t, globalConfigNetworkKitSpec()),

@@ -57,6 +57,13 @@ type Client struct {
 
 	// movedZones maps the firewall zone ids Network 11 replaced to the new ones.
 	movedZones sync.Map
+	// movedPolicies maps the firewall policy ids Network 11 replaced to the
+	// policies as they are now.
+	movedPolicies sync.Map
+
+	// policyOrderLocks keeps a firewall policy from being created or deleted
+	// between an order's read of its zone pair and its write.
+	policyOrderLocks siteLocks
 }
 
 // GetSiteName returns the site name for this client.
@@ -302,6 +309,7 @@ func (p *unifiProvider) Resources(ctx context.Context) []func() resource.Resourc
 		NewDynamicDNSResource,
 		NewFirewallGroupFrameworkResource,
 		NewFirewallPolicyResource,
+		NewFirewallPolicyOrderResource,
 		NewFirewallRuleResource,
 		NewFirewallZoneResource,
 		NewGlobalConfigNetworkResource,
@@ -397,5 +405,6 @@ func (p *unifiProvider) ListResources(context.Context) []func() list.ListResourc
 		NewPortProfileListResource,
 		NewDeviceListResource,
 		NewFirewallPolicyListResource,
+		NewFirewallPolicyOrderListResource,
 	}
 }

@@ -3525,7 +3525,7 @@
           "kind": "attribute",
           "type": "\"number\"",
           "computed": true,
-          "description": "The ordering index of the policy within its zone-pair, assigned by the controller. **Read-only:** UniFi does not accept a client-supplied index on create or update (the policy is always appended to the end of its source/destination zone-pair), and the supported API exposes no reorder operation, so policy ordering cannot be managed through this provider. Reorder policies in the UniFi UI if needed.",
+          "description": "The position of the policy in its zone pair, assigned by the controller. **Read-only:** a new policy goes to the end of its source and destination zone pair. Use `unifi_firewall_policy_order` to order policies. After a reorder the new value appears on the next refresh.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3980,6 +3980,116 @@
           "required": true,
           "description": "The ID of the firewall zone this endpoint belongs to. Use the `unifi_firewall_zone` data source to look up zone IDs by name.",
           "description_kind": "markdown"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.create": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.delete": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours). Setting a timeout for a Delete operation is only applicable if changes are saved into state before the destroy operation occurs.",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours). Read operations occur during any refresh or planning operation when refresh is enabled.",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.update": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        }
+      }
+    },
+    "unifi_firewall_policy_order": {
+      "version": 0,
+      "description": "Orders the firewall policies between two zones. The first policy that matches a packet decides. In the UniFi UI the order is under Settings \u003e Policy Engine \u003e Zones: select a zone pair, then Reorder.\n\nUse one `unifi_firewall_policy_order` for each source and destination zone, and list the policies whose order matters:\n\n- A policy that is not listed, because it was made in the UI or belongs to another module, is never deleted and keeps its position: the third policy stays third. Listed policies are arranged among the positions they already hold.\n- When someone reorders the listed policies in the UI, the next plan shows it and the apply restores the configured order. Moving only unlisted policies plans nothing.\n- When a listed policy is deleted outside Terraform, the next plan adds it back to the list. If the configuration refers to the `unifi_firewall_policy` resource, the policy is created again first. An ID written literally fails the apply until you remove it.\n- Destroying this resource changes nothing on the controller. The policies stay in the order they have.\n- Two of these resources for one zone pair do not see each other. If both list the same policy, or their lists disagree, each apply undoes the other.\n- The `index` of a `unifi_firewall_policy` follows the new order on the next refresh, and plans no change.",
+      "description_kind": "markdown",
+      "attributes": {
+        "after_predefined_ids": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "The IDs of the policies that run after the predefined policies of this zone pair, first to last. Moving an ID here from `before_predefined_ids` moves the policy.",
+          "description_kind": "markdown"
+        },
+        "before_predefined_ids": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "The IDs of the policies that run before the predefined policies of this zone pair, first to last. Set this, `after_predefined_ids` or both. A policy can be listed once.",
+          "description_kind": "markdown"
+        },
+        "destination_zone_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The ID of the zone the traffic goes to. Changing it leaves the order of the old zone pair as it is.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.requiresReplaceIfModifier: If the value of this attribute changes, Terraform will destroy and recreate the resource."
+          ]
+        },
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The zone pair, as `source_zone_id:destination_zone_id`.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the site the policies belong to.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.requiresReplaceIfModifier: If the value of this attribute changes, Terraform will destroy and recreate the resource.",
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "source_zone_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The ID of the zone the traffic comes from. Changing it leaves the order of the old zone pair as it is.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.requiresReplaceIfModifier: If the value of this attribute changes, Terraform will destroy and recreate the resource."
+          ]
         },
         "timeouts": {
           "kind": "attribute",
@@ -20217,6 +20327,39 @@
           "type": "\"string\"",
           "optional": true,
           "description": "The name of the site to list firewall policies from.",
+          "description_kind": "markdown"
+        }
+      }
+    },
+    "unifi_firewall_policy_order": {
+      "version": 0,
+      "description": "List firewall policy orders in a site.",
+      "description_kind": "markdown",
+      "attributes": {
+        "filter": {
+          "kind": "block",
+          "nesting_mode": "list",
+          "description_kind": "plain"
+        },
+        "filter.name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the filter to apply. Supported values are: `source_zone_id`, `destination_zone_id`.",
+          "description_kind": "markdown"
+        },
+        "filter.value": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The value to filter by.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The name of the site to list firewall policy orders from.",
           "description_kind": "markdown"
         }
       }

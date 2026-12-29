@@ -587,7 +587,7 @@
       "disposition": "managed",
       "attribute": {
         "computed_optional_required": "computed",
-        "description": "The ordering index of the policy within its zone-pair, assigned by the controller. **Read-only:** UniFi does not accept a client-supplied index on create or update (the policy is always appended to the end of its source/destination zone-pair), and the supported API exposes no reorder operation, so policy ordering cannot be managed through this provider. Reorder policies in the UniFi UI if needed.",
+        "description": "The position of the policy in its zone pair, assigned by the controller. **Read-only:** a new policy goes to the end of its source and destination zone pair. Use `unifi_firewall_policy_order` to order policies. After a reorder the new value appears on the next refresh.",
         "plan_modifiers": [
           {
             "custom": {

@@ -451,6 +451,20 @@ var Resources = []Resource{
 		},
 	},
 	{
+		Type:     "unifi_firewall_policy_order",
+		Endpoint: "v2/api/site/{site}/firewall-policies",
+		ImportID: "{source_zone_id}:{destination_zone_id}",
+		Attributes: []Attribute{
+			{Path: "after_predefined_ids", Wire: []string{"after_predefined_ids"}},
+			{Path: "before_predefined_ids", Wire: []string{"before_predefined_ids"}},
+			{Path: "destination_zone_id", Wire: []string{"destination_zone_id"}},
+			{Path: "id", ProviderOnly: true},
+			{Path: "site", ProviderOnly: true},
+			{Path: "source_zone_id", Wire: []string{"source_zone_id"}},
+			{Path: "timeouts", ProviderOnly: true},
+		},
+	},
+	{
 		Type:     "unifi_firewall_rule",
 		Endpoint: "rest/firewallrule",
 		ImportID: "{id}",

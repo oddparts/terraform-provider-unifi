@@ -46,6 +46,8 @@ type wireCollection struct {
 	singleton bool
 	// batch takes writes as arrays at <path>/batch.
 	batch bool
+	// reorder takes a PUT to <path>/batch-reorder, which answers with every document.
+	reorder func(body map[string]any)
 	// postMerges updates the document a POST names, as the v2 settings do.
 	postMerges bool
 	// missing answers this many POSTs with 404, storing nothing.
@@ -140,6 +142,18 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 	}
 	if col.batch && id == "batch" {
 		c.serveBatch(t, w, req, col, idKey)
+		return
+	}
+	if col.reorder != nil && id == "batch-reorder" {
+		var body map[string]any
+		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+			t.Errorf("%s %s sent a body that is not an object: %v", req.Method, req.URL.Path, err)
+		}
+		c.writes = append(c.writes, wireRequest{
+			Method: req.Method, Path: strings.TrimPrefix(req.URL.Path, "/proxy/network"), Body: body,
+		})
+		col.reorder(body)
+		reply(col.docs, false)
 		return
 	}
 	if col.singleton && id == "" && len(col.docs) > 0 {

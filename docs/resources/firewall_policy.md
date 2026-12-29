@@ -261,7 +261,7 @@ resource "unifi_firewall_policy" "block_domain_group" {
 - `icmp_typename` (String) ICMP type matching mode. Managed by the UniFi controller; the provider round-trips it so updates are accepted.
 - `icmp_v6_typename` (String) ICMPv6 type matching mode. Managed by the UniFi controller; the provider round-trips it so updates are accepted.
 - `id` (String) The ID of the firewall policy.
-- `index` (Number) The ordering index of the policy within its zone-pair, assigned by the controller. **Read-only:** UniFi does not accept a client-supplied index on create or update (the policy is always appended to the end of its source/destination zone-pair), and the supported API exposes no reorder operation, so policy ordering cannot be managed through this provider. Reorder policies in the UniFi UI if needed.
+- `index` (Number) The position of the policy in its zone pair, assigned by the controller. **Read-only:** a new policy goes to the end of its source and destination zone pair. Use `unifi_firewall_policy_order` to order policies. After a reorder the new value appears on the next refresh.
 - `last_hit` (Number) When the policy last matched, as the controller records it. Read-only in this provider.
 - `origin_id` (String) The ID of the object this policy originates from, as the controller records it. Read-only in this provider.
 - `origin_type` (String) The kind of object this policy originates from. Read-only in this provider.

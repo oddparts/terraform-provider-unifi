@@ -563,17 +563,20 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 				Elide: resourcekit.KeepZero,
 			}, func(p *ui.FirewallPolicyPatch) *ui.Opt[ui.FirewallPolicyDestinationPatch] { return &p.Destination }, firewallPolicyDestinationPatch),
 		}),
-		Patch: firewallPolicyPatchBackend(nil),
+		Patch: firewallPolicyPatchBackend(nil, nil),
 	}
 }
 
-func firewallPolicyPatchBackend(client *ui.ApiClient) resourcekit.Patcher[firewallPolicyKitModel, ui.FirewallPolicy] {
+func firewallPolicyPatchBackend(
+	client *ui.ApiClient, locks *siteLocks,
+) resourcekit.Patcher[firewallPolicyKitModel, ui.FirewallPolicy] {
 	create := resourcekit.CreateFrom[firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicyPatch](client.CreateFirewallPolicy)
 	return resourcekit.PatchBackend[firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicyPatch]{
 		Create: func(
 			ctx context.Context, site string, c resourcekit.Change[firewallPolicyKitModel], p *ui.FirewallPolicyPatch,
 		) (*ui.FirewallPolicy, error) {
 			firewallPolicyFillSchedule(ctx, nil, site, "", p)
+			defer locks.lock(site)()
 			return create(ctx, site, c, p)
 		},
 		Patch: func(ctx context.Context, site, id string, p *ui.FirewallPolicyPatch) (*ui.FirewallPolicy, error) {
@@ -583,13 +586,14 @@ func firewallPolicyPatchBackend(client *ui.ApiClient) resourcekit.Patcher[firewa
 	}
 }
 
-func firewallPolicyKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.FirewallPolicy] {
+func firewallPolicyKitBackend(client *ui.ApiClient, locks *siteLocks) resourcekit.Backend[ui.FirewallPolicy] {
 	return resourcekit.Backend[ui.FirewallPolicy]{
 		GetID: func(s *ui.FirewallPolicy) string { return s.ID },
 		Read: func(ctx context.Context, site, id string) (*ui.FirewallPolicy, error) {
 			return client.GetFirewallPolicy(ctx, site, id)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
+			defer locks.lock(site)()
 			return client.DeleteFirewallPolicy(ctx, site, id)
 		},
 		List: func(ctx context.Context, site string) ([]ui.FirewallPolicy, error) {

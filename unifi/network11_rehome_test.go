@@ -185,8 +185,11 @@ func TestFirewallPolicyRehomeUsesTheMovedZones(t *testing.T) {
 		policy("ba", "u-b", "u-a", 10000, ""),
 		policy("ab-second", "u-a", "u-b", 10001, ""),
 		policy("aa", "u-a", "u-a", 10002, ""),
+		`{"_id":"renumbered","name":"Block SSH","action":"BLOCK","index":10001,"source":{"zone_id":"u-a"},"destination":{"zone_id":"u-b"}}`,
 		policy("ab-predefined", "u-a", "u-b", 10003, `,"predefined":true`),
 	}, ",")+"]")
+	reordered := rehomePolicyModel(a, b, 10007)
+	reordered.Name = types.StringValue("Block SSH")
 	moved := func(pairs ...string) *sync.Map {
 		m := &sync.Map{}
 		for i := 0; i < len(pairs); i += 2 {
@@ -207,10 +210,12 @@ func TestFirewallPolicyRehomeUsesTheMovedZones(t *testing.T) {
 		"no zone known, shared index":    {moved(), rehomePolicyModel(a, b, 10000), "", true},
 		"known zones contradict":         {moved(a, "u-c"), rehomePolicyModel(a, b, 10001), "", false},
 		"two zones never become one":     {moved(), rehomePolicyModel(a, b, 10002), "", false},
-		"a predefined policy never fits": {moved(a, "u-a", b, "u-b"), rehomePolicyModel(a, b, 10003), "", false},
+		"a predefined policy never fits": {moved(a, "u-a", b, "u-b"), rehomePolicyModel(a, b, 10003), "", true},
+		"reordered, unique name":         {moved(a, "u-a", b, "u-b"), reordered, "renumbered", false},
+		"reordered, one zone unknown":    {moved(a, "u-a"), reordered, "", false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			found, err := firewallPolicyRehome(api, test.moved)(context.Background(), "default", test.prior)
+			found, err := firewallPolicyRehome(api, test.moved, &sync.Map{})(context.Background(), "default", test.prior)
 			if (err != nil) != test.refused {
 				t.Fatalf("error = %v, want refused = %v", err, test.refused)
 			}

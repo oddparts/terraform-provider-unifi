@@ -45,10 +45,12 @@ func firewallZoneRehome(
 // and an index is only unique within a zone pair. State has the old zone ids,
 // which nothing on the controller maps, so zones are compared through the ones
 // moved in this run: a policy that references a unifi_firewall_zone refreshes
-// after it.
+// after it. The index in state is out of date after a unifi_firewall_policy_order
+// moved the policy in the last apply, so between two known zones the name and
+// action also do alone. It records the move for firewallPolicyOrderRehome.
 func firewallPolicyRehome(
 	client *ui.ApiClient,
-	moved *sync.Map,
+	moved, movedPolicies *sync.Map,
 ) func(context.Context, string, *firewallPolicyKitModel) (*ui.FirewallPolicy, error) {
 	return func(ctx context.Context, site string, prior *firewallPolicyKitModel) (*ui.FirewallPolicy, error) {
 		name := prior.Name.ValueString()
@@ -64,20 +66,34 @@ func firewallPolicyRehome(
 		if err != nil {
 			return nil, err
 		}
-		return resourcekit.UniqueMatch(policies,
-			fmt.Sprintf("firewall policy name %q at index %d", name, prior.Index.ValueInt64()),
-			func(p *ui.FirewallPolicy) bool {
+		_, fromKnown := moved.Load(source)
+		_, toKnown := moved.Load(destination)
+		match := func(key string, anyIndex bool) (*ui.FirewallPolicy, error) {
+			return resourcekit.UniqueMatch(policies, key, func(p *ui.FirewallPolicy) bool {
 				if p.Source == nil || p.Destination == nil {
 					return false
 				}
-				from, to := util.OrZero(p.Source.ZoneID), util.OrZero(p.Destination.ZoneID)
+				from, to := firewallPolicyZones(p)
 				return util.OrZero(p.Name) == name && !util.OrZero(p.Predefined) &&
 					util.OrZero(p.Action) == prior.Action.ValueString() &&
-					p.Index != nil && *p.Index == prior.Index.ValueInt64() &&
+					(anyIndex || p.Index != nil && *p.Index == prior.Index.ValueInt64()) &&
 					(from == to) == (source == destination) && isZone(source, from) && isZone(destination, to)
 			})
+		}
+		found, err := match(fmt.Sprintf("firewall policy name %q at index %d", name, prior.Index.ValueInt64()), false)
+		if found == nil && err == nil && fromKnown && toKnown {
+			found, err = match(fmt.Sprintf("firewall policy name %q", name), true)
+		}
+		if found != nil {
+			from, to := firewallPolicyZones(found)
+			movedPolicies.Store(prior.ID.ValueString(), movedPolicy{id: found.ID, source: from, destination: to})
+		}
+		return found, err
 	}
 }
+
+// movedPolicy is where Network 11 took a firewall policy.
+type movedPolicy struct{ id, source, destination string }
 
 func objectZoneID(endpoint types.Object) string {
 	id, _ := endpoint.Attributes()["zone_id"].(types.String)

@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### ✨ Added
 
+- **`unifi_firewall_policy_order` sets the order of the firewall policies
+  between two zones.** It replaces chains of `depends_on`. Policies it does not
+  list keep their position, a reorder in the UI shows up in the plan, and
+  destroying it leaves the order alone.
 - **`unifi_firewall_policy` can match by MAC address, region and domain
   group**: `macs` in `source`, `regions` and `web_group_id` in
   `destination`. They could only be read. A policy that already matches one
