@@ -721,7 +721,7 @@ func NetworkResourceSchema(ctx context.Context) schema.Schema {
 				Description:         "The VLAN ID for the network. From 2 to 4018.",
 				MarkdownDescription: "The VLAN ID for the network. From 2 to 4018.",
 				Validators: []validator.Int64{
-					int64validator.Between(unifi.NetworkVLANMin, unifi.NetworkVLANMax),
+					int64validator.Between(2, 4018),
 				},
 			},
 		},

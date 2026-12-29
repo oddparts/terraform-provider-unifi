@@ -2,9 +2,11 @@ package unifi
 
 import (
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 )
@@ -29,8 +31,8 @@ func skipUnlessServed(t *testing.T, sdkType string) {
 		t.Fatalf("%s is unset: the acceptance harness did not export the controller's version",
 			livetest.ControllerVersionEnv)
 	}
-	if observed, gone := ui.BehaviorFor(version).NotServed[sdkType]; gone {
-		t.Skipf("UniFi Network %s does not serve %s (%s)", version, sdkType, observed)
+	if slices.Contains(quirks.For(version).NotServed, sdkType) {
+		t.Skipf("UniFi Network %s does not serve %s (%s)", version, sdkType, ui.NotServed[sdkType].Observed)
 	}
 }
 

@@ -18,7 +18,7 @@ const (
 	// shared by every type of its kind (settings.BaseSetting, named in
 	// Detail), or its wire contract marks it an envelope field.
 	reasonEnvelope = "envelope"
-	// reasonAbsentOnRelease: unifi.FieldLifecycle says a served release does
+	// reasonAbsentOnRelease: the SDK says a served release does
 	// not define the field. Releases names which.
 	reasonAbsentOnRelease = "absent_on_release"
 	// reasonDiscarded: the behaviour artifact's discarded family, a field the

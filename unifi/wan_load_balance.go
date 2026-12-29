@@ -1,10 +1,6 @@
 package unifi
 
-import (
-	"slices"
-
-	ui "oddparts.dev/go-unifi/unifi"
-)
+import "github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
 
 // wanProviderLoadBalanceType is what the provider sends for a WAN created
 // without load_balance.type on a release that refuses the create without
@@ -13,10 +9,7 @@ import (
 // change how traffic is distributed.
 const wanProviderLoadBalanceType = "failover-only"
 
-// wanRequiresLoadBalanceType reports whether the release go-unifi measured
-// for version refuses a WAN create without wan_load_balance_type.
+// wanRequiresLoadBalanceType reports whether a controller at version refuses a WAN create without wan_load_balance_type.
 func wanRequiresLoadBalanceType(version string) bool {
-	return slices.Contains(
-		ui.BehaviorFor(version).RequiredOnCreateWhen["Network"]["purpose=wan"],
-		"wan_load_balance_type")
+	return quirks.For(version).WANLoadBalanceTypeRequired
 }

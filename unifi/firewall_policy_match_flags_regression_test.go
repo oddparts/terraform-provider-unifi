@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // The regression test for the match-flags fix, which landed without one:
@@ -58,12 +59,9 @@ func TestAnUnrelatedApplyInvertsAFirewallRule(t *testing.T) {
 		if policyID == "" {
 			t.Fatal("the policy the provider created is not on the controller")
 		}
-		target, err := client.GetFirewallPolicy(ctx, site, policyID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		target.Source.MatchOppositeIPs = new(true)
-		if _, err := client.UpdateFirewallPolicy(ctx, site, target); err != nil {
+		if _, err := client.PatchFirewallPolicy(ctx, site, policyID, &ui.FirewallPolicyPatch{
+			Source: ui.Set(ui.FirewallPolicySourcePatch{MatchOppositeIPs: ui.Set(true)}),
+		}); err != nil {
 			t.Skipf("the controller refused the flag (%v)", err)
 		}
 		back, err := client.GetFirewallPolicy(ctx, site, policyID)

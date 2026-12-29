@@ -24,8 +24,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/usergroup/fffffffffffffffffffffff2",
         "body": {
-          "_id": "fffffffffffffffffffffff2",
-          "name": "slow",
           "qos_rate_max_down": 1200,
           "qos_rate_max_up": 600
         }
@@ -59,9 +57,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/usergroup/fffffffffffffffffffffff2",
         "body": {
-          "_id": "fffffffffffffffffffffff2",
-          "name": "slow",
-          "qos_rate_max_down": 1200,
           "qos_rate_max_up": 700
         }
       },

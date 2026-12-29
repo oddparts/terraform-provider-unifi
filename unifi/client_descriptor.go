@@ -461,23 +461,24 @@ func clientUpdateGroupIfNeeded(
 ) (string, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
+	var patch ui.ClientGroupPatch
 	update := false
 	if !qos.MaxUp.IsNull() && !qos.MaxUp.IsUnknown() {
 		desired := qos.MaxUp.ValueInt64()
 		if existing.QOSRateMaxUp == nil || *existing.QOSRateMaxUp != desired {
-			existing.QOSRateMaxUp = &desired
+			patch.QOSRateMaxUp = ui.Set(desired)
 			update = true
 		}
 	}
 	if !qos.MaxDown.IsNull() && !qos.MaxDown.IsUnknown() {
 		desired := qos.MaxDown.ValueInt64()
 		if existing.QOSRateMaxDown == nil || *existing.QOSRateMaxDown != desired {
-			existing.QOSRateMaxDown = &desired
+			patch.QOSRateMaxDown = ui.Set(desired)
 			update = true
 		}
 	}
 	if update {
-		updated, err := groups.client.UpdateClientGroup(ctx, groups.site, &existing)
+		updated, err := groups.client.PatchClientGroup(ctx, groups.site, existing.ID, &patch)
 		if err != nil {
 			diags.AddError("Error Updating Client Group",
 				fmt.Sprintf("Could not update client group %q: %s", util.OrZero(existing.Name), resourcekit.DiagErrorText(err)))

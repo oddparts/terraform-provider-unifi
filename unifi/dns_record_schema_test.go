@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_dns_record "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dns_record"
-	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/meta"
 )
 
 func TestDNSRecordSchemaUsesCompilerOutput(t *testing.T) {
@@ -46,20 +46,18 @@ func TestDNSRecordSchemaUsesCompilerOutput(t *testing.T) {
 }
 
 // TestDNSRecordPortFollowsTheMeasuredRange checks port's plan-time range
-// against go-unifi's measured ranges, read from the SDK's Go tables rather
-// than the JSON artifact the compiler derives the validator from. The span is
-// what every release serving DNSRecord accepts; each bound must pass and its
+// against go-unifi's measured ranges. The span is what every release serving DNSRecord accepts; each bound must pass and its
 // outside neighbour must fail at plan, not at apply.
 func TestDNSRecordPortFollowsTheMeasuredRange(t *testing.T) {
-	var span ui.IntRange
+	var span meta.Range
 	serving := 0
-	for _, release := range ui.BehaviorByRelease {
+	for _, release := range measuredReleases {
 		if release.NotServed["DNSRecord"] != "" {
 			continue
 		}
-		bounds, ok := release.FieldRanges["DNSRecord"]["port"]
+		bounds, ok := release.Ranges["DNSRecord"]["port"]
 		if !ok {
-			t.Fatalf("release %s serves DNSRecord but publishes no range for port", release.Release)
+			t.Fatalf("release %s serves DNSRecord but publishes no range for port", release.Name)
 		}
 		if serving == 0 {
 			span = bounds

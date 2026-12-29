@@ -9,8 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	ui "oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/go-unifi/unifi/settings"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 )
 
 // patternCorpusPath is the committed record of what every controller
@@ -79,14 +78,13 @@ type patternField struct {
 func (f patternField) key() string { return f.source + "." + f.typeName + "." + f.field }
 
 // liveFieldPatterns reads every non-empty Pattern out of both of the pinned
-// SDK's constraint tables -- unifi.FieldConstraints covers the top-level
-// package, unifi/settings.FieldConstraints covers settings types. Read
+// SDK's packages, unifi and unifi/settings, as its meta package has them. Read
 // live from the SDK, never copied into a hardcoded list here: a golden
 // built from a list someone typed would drift from the SDK silently, which
 // is exactly the defect this file exists to prevent.
 func liveFieldPatterns() []patternField {
 	var out []patternField
-	for typeName, fields := range ui.FieldConstraints {
+	for typeName, fields := range metatest.Constraints("unifi") {
 		for fieldName, c := range fields {
 			if c.Pattern == "" {
 				continue
@@ -94,7 +92,7 @@ func liveFieldPatterns() []patternField {
 			out = append(out, patternField{"unifi", typeName, fieldName, c.Pattern})
 		}
 	}
-	for typeName, fields := range settings.FieldConstraints {
+	for typeName, fields := range metatest.Constraints("unifi/settings") {
 		for fieldName, c := range fields {
 			if c.Pattern == "" {
 				continue
@@ -151,8 +149,7 @@ func buildPatternCorpus(t *testing.T) []corpusRecord {
 	t.Helper()
 	fields := liveFieldPatterns()
 	if len(fields) == 0 {
-		t.Fatal("liveFieldPatterns found nothing in unifi.FieldConstraints or " +
-			"settings.FieldConstraints -- the SDK's constraint tables are unexpectedly empty")
+		t.Fatal("liveFieldPatterns found nothing: the SDK's meta package has no constraints")
 	}
 	out := make([]corpusRecord, 0, len(fields))
 	for _, f := range fields {

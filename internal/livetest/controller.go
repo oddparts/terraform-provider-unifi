@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/unifi-containers/testkit"
@@ -429,8 +430,7 @@ func defaultWAN(version string) *unifi.Network {
 		WANNetworkGroup: util.Ptr("WAN"),
 		WANType:         util.Ptr("dhcp"),
 	}
-	required := unifi.BehaviorFor(version).RequiredOnCreateWhen["Network"]["purpose=wan"]
-	if slices.Contains(required, "wan_load_balance_type") {
+	if quirks.For(version).WANLoadBalanceTypeRequired {
 		wan.WANLoadBalanceType = util.Ptr("failover-only")
 	}
 	return wan

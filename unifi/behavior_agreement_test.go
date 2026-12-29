@@ -6,7 +6,7 @@ package unifi
 // Required in the schema snapshot. The rule behind it is the same one the
 // compiler enforces at generation time -- behaviour modeling may only be
 // derived from the artifact -- and this closes the loop from the other end,
-// over what the provider actually serves. Read from the SDK's behaviour tables,
+// over what the provider actually serves. Read from go-unifi's meta package,
 // resource-decisions.json, the mapping reports and the schema snapshot rather
 // than by asking the compiler, which would agree with itself by construction.
 
@@ -18,8 +18,6 @@ import (
 	"sort"
 	"strings"
 	"testing"
-
-	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // behaviorRequirements is the measurement as the schema has to see it: a wire is
@@ -32,12 +30,12 @@ type behaviorRequirements struct {
 
 func loadBehaviorRequirements(t *testing.T) behaviorRequirements {
 	t.Helper()
-	if len(ui.BehaviorByRelease) == 0 {
+	if len(measuredReleases) == 0 {
 		t.Fatal("the SDK publishes no release behaviour")
 	}
 	requirements := behaviorRequirements{writes: map[string][]string{}}
-	for _, release := range ui.BehaviorByRelease {
-		requirements.releases = append(requirements.releases, release.Release)
+	for _, release := range measuredReleases {
+		requirements.releases = append(requirements.releases, release.Name)
 		for sdkType, wires := range release.RequiredOnCreate {
 			for _, wire := range wires {
 				if !slices.Contains(requirements.writes[sdkType], wire) {

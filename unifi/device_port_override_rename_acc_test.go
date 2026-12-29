@@ -64,11 +64,9 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 	t.Cleanup(func() {
 		device, err := client.GetDeviceByMAC(ctx, site, mac)
 		if err == nil {
-			_, err = client.UpdateDeviceFields(ctx, site, &unifi.Device{
-				// Network 11 keeps the entries after an empty list; one bare entry replaces them.
-				ID: device.ID, MAC: device.MAC,
-				PortOverrides: []unifi.DevicePortOverrides{{PortIDX: ptrInt64(1)}},
-			}, "port_overrides")
+			// Network 11 keeps the entries after an empty list; one bare entry replaces them.
+			err = client.Do(ctx, "PUT", "api/s/"+site+"/rest/device/"+device.ID,
+				map[string]any{"port_overrides": []any{map[string]any{"port_idx": 1}}}, nil)
 		}
 		if err != nil {
 			t.Errorf("clear the port overrides: %v", err)

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	ui "oddparts.dev/go-unifi/unifi"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/firewallcapability"
 )
 
 func firewallPolicyCollection() *wireCollection {
@@ -142,13 +142,12 @@ func firewallPolicyMatchCases() map[string]map[string]map[string]any {
 // firewallPolicyStoreByTarget keeps only what the controller stores for each
 // endpoint's matching_target.
 func firewallPolicyStoreByTarget(body map[string]any) {
-	behavior := ui.BehaviorFor("11.1.61")
 	for _, side := range []string{"source", "destination"} {
 		endpoint, _ := body[side].(map[string]any)
-		branch := fmt.Sprintf("%s.matching_target=%v", side, endpoint["matching_target"])
+		target := fmt.Sprint(endpoint["matching_target"])
 		maps.DeleteFunc(endpoint, func(name string, _ any) bool {
-			stored, governed := behavior.AppliesWhen["FirewallPolicy"][side+"."+name]
-			return governed && !slices.Contains(stored, branch)
+			targets, governed := firewallcapability.TargetMembers[side][name]
+			return governed && !slices.Contains(targets, target)
 		})
 	}
 }

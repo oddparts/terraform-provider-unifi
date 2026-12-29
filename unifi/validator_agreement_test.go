@@ -10,9 +10,8 @@ package unifi
 // artifacts in their own terms -- the mapping reports (which record each
 // surface's lead struct), the policy files (which relate wire names to
 // snapshot paths) and the schema snapshot -- rather than by asking the
-// compiler, which would agree with itself by construction. The constraint
-// tables are read from the pinned SDK, the same module the compiler
-// reads; nested struct types are resolved by reflecting over the
+// compiler, which would agree with itself by construction. The constraints
+// are read from the pinned SDK's meta package, as the compiler reads them; nested struct types are resolved by reflecting over the
 // SDK's own types, so the (Go type, wire) key each lookup uses is the
 // SDK's, not a guessed naming convention.
 //
@@ -30,6 +29,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -40,8 +40,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
+	"oddparts.dev/go-unifi/meta"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
+)
+
+var (
+	unifiConstraints    = metatest.Constraints("unifi")
+	settingsConstraints = metatest.Constraints("unifi/settings")
 )
 
 // unifiStructTypes resolves the Go type names the unifi-package surfaces
@@ -146,11 +153,10 @@ var validatorOpinions = map[string]map[string]string{
 		// remote-user-vpn purposes are managed by unifi_wan,
 		// unifi_vpn_client, unifi_site_to_site_vpn and unifi_vpn_server.
 		"purpose": "deliberate subset: the other purposes belong to dedicated resources",
-		// vlan is claim-mapped (paired with vlan_enabled). The hand entry
-		// names unifi.NetworkVLANMin/Max rather than literals, so the
-		// bounds move with the SDK; TestNetworkVLANClaimTracksSDKBounds
-		// pins the served range to those constants.
-		"vlan": "claim member; bounds are the SDK constants by reference",
+		// vlan is claim-mapped (paired with vlan_enabled).
+		// TestHandWrittenRangesMatchTheSDKBounds holds the hand entry's
+		// bounds to the SDK's.
+		"vlan": "claim member; bounds are checked against the SDK's",
 	},
 	"site_to_site_vpn": {
 		// Each claim writes one value to an ipsec_* and an ipsec_ike_* key.
@@ -349,7 +355,7 @@ type constraintSite struct {
 	// reaches it, so the served direction skips it, but a hand validator
 	// there is still held against the SDK's fact for its wire.
 	claimConsumed bool
-	constraint    ui.FieldConstraint
+	constraint    meta.Constraint
 	hasConstraint bool
 	hand          []string
 }
@@ -358,7 +364,7 @@ type constraintSite struct {
 // attribute.
 type releasedClaimWire struct {
 	wire       string
-	constraint ui.FieldConstraint
+	constraint meta.Constraint
 }
 
 // structFieldByWire finds the struct field whose json tag names wire,
@@ -425,21 +431,21 @@ func resolveFieldShape(fieldType reflect.Type) (kind, element string, nested ref
 // lookupConstraint keys the SDK's constraint tables by Go type name and
 // wire, choosing the table by the type's own package and applying the
 // settings table's "Setting" key prefix fallback.
-func lookupConstraint(structType reflect.Type, wire string) (ui.FieldConstraint, bool) {
+func lookupConstraint(structType reflect.Type, wire string) (meta.Constraint, bool) {
 	name := structType.Name()
 	if strings.HasSuffix(structType.PkgPath(), "/unifi/settings") {
 		for _, key := range []string{name, "Setting" + name} {
-			if byWire, ok := settings.FieldConstraints[key]; ok {
+			if byWire, ok := settingsConstraints[key]; ok {
 				if constraint, ok := byWire[wire]; ok {
-					return ui.FieldConstraint(constraint), true
+					return constraint, true
 				}
 			}
 		}
-		return ui.FieldConstraint{}, false
+		return meta.Constraint{}, false
 	}
-	byWire, ok := ui.FieldConstraints[name]
+	byWire, ok := unifiConstraints[name]
 	if !ok {
-		return ui.FieldConstraint{}, false
+		return meta.Constraint{}, false
 	}
 	constraint, ok := byWire[wire]
 	return constraint, ok
@@ -988,7 +994,7 @@ func snapshotSurfaceAttributes(snapshot providerSchemaSnapshot, kind, resource s
 // and asserts both directions of the validator agreement, plus the two
 // ledgers' staleness in both directions.
 func TestServedSchemasCarryEverySDKConstraint(t *testing.T) {
-	if len(ui.FieldConstraints) == 0 || len(settings.FieldConstraints) == 0 {
+	if len(unifiConstraints) == 0 || len(settingsConstraints) == 0 {
 		t.Fatal("an SDK constraint table is empty; every assertion below would pass vacuously")
 	}
 	ctx := context.Background()
@@ -1068,7 +1074,7 @@ func TestServedSchemasCarryEverySDKConstraint(t *testing.T) {
 // stay silent.
 func TestServedFactFindingsDetectEveryDisagreement(t *testing.T) {
 	ctx := context.Background()
-	bounds := ui.FieldConstraint{Min: 1, Max: 9, HasBounds: true}
+	bounds := meta.Constraint{Min: 1, Max: 9, HasBounds: true}
 	agreeing := behaviourDescription(ctx, int64validator.Between(1, 9))
 	sites := []constraintSite{
 		{path: "vanished", wire: "vanished", goType: "Probe", terraformType: "int64", served: true, constraint: bounds, hasConstraint: true},
@@ -1104,7 +1110,7 @@ func TestServedFactFindingsDetectEveryDisagreement(t *testing.T) {
 // acknowledged one is consumed silently, and a hand validator of a kind
 // the SDK does not export for the wire stays silent.
 func TestHandDuplicationFindingsDetectEveryRestatement(t *testing.T) {
-	bounds := ui.FieldConstraint{Min: 1, Max: 9, HasBounds: true}
+	bounds := meta.Constraint{Min: 1, Max: 9, HasBounds: true}
 	sites := []constraintSite{
 		{
 			path: "restated", wire: "restated", goType: "Probe", terraformType: "int64", constraint: bounds, hasConstraint: true,
@@ -1160,17 +1166,13 @@ func TestClaimResidueFindingsDetectStaleAndMissing(t *testing.T) {
 }
 
 // TestRadiusUserVLANBetweenSightLine is the real-data control: one derived
-// range pinned end to end -- the SDK's exported Account.vlan bounds, the
+// range pinned end to end -- the SDK's Account.vlan bounds, the
 // policy serving the wire, and the snapshot's Between validator built from
-// those very constants.
+// those very bounds.
 func TestRadiusUserVLANBetweenSightLine(t *testing.T) {
-	constraint, ok := ui.FieldConstraints["Account"]["vlan"]
+	constraint, ok := unifiConstraints["Account"]["vlan"]
 	if !ok || !constraint.HasBounds {
-		t.Fatal("the SDK no longer exports bounds for Account.vlan; this sight line is broken")
-	}
-	if constraint.Min != ui.AccountVLANMin || constraint.Max != ui.AccountVLANMax {
-		t.Fatalf("FieldConstraints bounds (%d, %d) disagree with the exported constants (%d, %d)",
-			constraint.Min, constraint.Max, ui.AccountVLANMin, ui.AccountVLANMax)
+		t.Fatal("the SDK no longer has bounds for Account.vlan; this sight line is broken")
 	}
 	snapshot := loadCommittedSchemaSnapshot(t)
 	fact, ok := snapshot.Resources["unifi_radius_user"].Attributes["vlan"]
@@ -1178,7 +1180,7 @@ func TestRadiusUserVLANBetweenSightLine(t *testing.T) {
 		t.Fatal("unifi_radius_user.vlan is not in the schema snapshot")
 	}
 	expected := behaviourDescription(context.Background(),
-		int64validator.Between(ui.AccountVLANMin, ui.AccountVLANMax))
+		int64validator.Between(constraint.Min, constraint.Max))
 	for _, validator := range fact.Validators {
 		if validator == expected {
 			return
@@ -1187,43 +1189,47 @@ func TestRadiusUserVLANBetweenSightLine(t *testing.T) {
 	t.Fatalf("unifi_radius_user.vlan validators = %v, want %q", fact.Validators, expected)
 }
 
-// TestNetworkVLANClaimTracksSDKBounds pins the one claim member whose hand
-// validator carries a range: the policy entry must name the SDK's
-// NetworkVLANMin/Max constants rather than literals, and the served range
-// must be those constants' values -- so a controller change to the VLAN
-// range moves this attribute on the next generate instead of going stale.
-func TestNetworkVLANClaimTracksSDKBounds(t *testing.T) {
-	policyRaw, err := os.ReadFile(filepath.Join("..", "provider-codegen", "policy", "network.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(policyRaw), "int64validator.Between(unifi.NetworkVLANMin, unifi.NetworkVLANMax)") {
-		t.Fatal("network.json no longer pins vlan to unifi.NetworkVLANMin/Max; a literal " +
-			"range here is a hand transcription waiting to go stale")
-	}
+// TestHandWrittenRangesMatchTheSDKBounds holds each range a policy file spells
+// out by hand to go-unifi's bounds for the wire, and the served schema to both.
+func TestHandWrittenRangesMatchTheSDKBounds(t *testing.T) {
 	snapshot := loadCommittedSchemaSnapshot(t)
-	fact, ok := snapshot.Resources["unifi_network"].Attributes["vlan"]
-	if !ok {
-		t.Fatal("unifi_network.vlan is not in the schema snapshot")
-	}
-	expected := behaviourDescription(context.Background(),
-		int64validator.Between(ui.NetworkVLANMin, ui.NetworkVLANMax))
-	for _, validator := range fact.Validators {
-		if validator == expected {
-			return
+	for _, claim := range []struct{ policy, resource, attribute, wire string }{
+		{"network", "unifi_network", "vlan", "vlan"},
+		{"vpn_server", "unifi_vpn_server", "wireguard.port", "local_port"},
+		{"vpn_server", "unifi_vpn_server", "openvpn.port", "local_port"},
+		{"vpn_client", "unifi_vpn_client", "wireguard.peer.port", "wireguard_client_peer_port"},
+	} {
+		constraint := unifiConstraints["Network"][claim.wire]
+		if !constraint.HasBounds {
+			t.Errorf("the SDK no longer has bounds for Network.%s", claim.wire)
+			continue
+		}
+		definition := fmt.Sprintf("int64validator.Between(%d, %d)", constraint.Min, constraint.Max)
+		policy, err := os.ReadFile(filepath.Join("..", "provider-codegen", "policy", claim.policy+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(policy), definition) {
+			t.Errorf("%s.json does not carry %s, the SDK's range for Network.%s", claim.policy, definition, claim.wire)
+		}
+		expected := behaviourDescription(context.Background(),
+			int64validator.Between(constraint.Min, constraint.Max))
+		fact, ok := snapshot.Resources[claim.resource].Attributes[claim.attribute]
+		if !ok || !slices.Contains(fact.Validators, expected) {
+			t.Errorf("%s.%s validators = %v (served: %t), want %q",
+				claim.resource, claim.attribute, fact.Validators, ok, expected)
 		}
 	}
-	t.Fatalf("unifi_network.vlan validators = %v, want %q", fact.Validators, expected)
 }
 
 // TestWLANDayOfWeekMatchesSDKValues pins the one invented member whose
 // hand validator shadows an SDK value set: day_of_week presents a single
 // day out of start_days_of_week (omitted, so no derivation reaches it),
-// and its hand OneOf must carry exactly the SDK's exported values.
+// and its hand OneOf must carry exactly the SDK's values.
 func TestWLANDayOfWeekMatchesSDKValues(t *testing.T) {
-	values := ui.WLANScheduleWithDurationStartDaysOfWeekValues
+	values := unifiConstraints["WLANScheduleWithDuration"]["start_days_of_week"].Values
 	if len(values) == 0 {
-		t.Fatal("the SDK no longer exports WLANScheduleWithDuration.start_days_of_week values")
+		t.Fatal("the SDK no longer has WLANScheduleWithDuration.start_days_of_week values")
 	}
 	quoted := make([]string, len(values))
 	for i, value := range values {

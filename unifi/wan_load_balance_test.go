@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -42,9 +43,10 @@ func TestWANCreateSendsALoadBalanceTypeOnlyWhereRequired(t *testing.T) {
 
 // The provider's choice has to be a value the controller's definitions accept.
 func TestWANProviderLoadBalanceTypeIsAControllerValue(t *testing.T) {
-	if !slices.Contains(ui.NetworkWANLoadBalanceTypeValues, wanProviderLoadBalanceType) {
+	values := metatest.Constraints("unifi")["Network"]["wan_load_balance_type"].Values
+	if !slices.Contains(values, wanProviderLoadBalanceType) {
 		t.Fatalf("%q is not among the controller's values %v",
-			wanProviderLoadBalanceType, ui.NetworkWANLoadBalanceTypeValues)
+			wanProviderLoadBalanceType, values)
 	}
 }
 

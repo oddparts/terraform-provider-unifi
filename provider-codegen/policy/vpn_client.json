@@ -511,12 +511,9 @@
                         "imports": [
                           {
                             "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                          },
-                          {
-                            "path": "oddparts.dev/go-unifi/unifi"
                           }
                         ],
-                        "schema_definition": "int64validator.Between(unifi.NetworkWireguardClientPeerPortMin, unifi.NetworkWireguardClientPeerPortMax)"
+                        "schema_definition": "int64validator.Between(1, 65535)"
                       }
                     }
                   ]

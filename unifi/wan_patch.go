@@ -82,27 +82,30 @@ func sendWAN(ctx context.Context, client *ui.ApiClient, method, site, suffix str
 	return &answer.Data[0], nil
 }
 
-// wanCreateBody is p as the SDK's encoder completes a new WAN, plus the two
-// members that encoder drops.
+// wanCreateBody is p as the SDK completes a new WAN, plus the three members its
+// create leaves out.
 func wanCreateBody(p *wanPatch, version string) (map[string]any, error) {
 	encoded, err := json.Marshal(p)
 	if err != nil {
 		return nil, fmt.Errorf("encode the new WAN: %w", err)
 	}
-	var network ui.Network
-	if err := json.Unmarshal(encoded, &network); err != nil {
+	var wan ui.WANCreate
+	if err := json.Unmarshal(encoded, &wan); err != nil {
 		return nil, fmt.Errorf("build the new WAN: %w", err)
 	}
-	if network.WANLoadBalanceType == nil && wanRequiresLoadBalanceType(version) {
+	if wan.WANLoadBalanceType == nil && wanRequiresLoadBalanceType(version) {
 		balance := wanProviderLoadBalanceType
-		network.WANLoadBalanceType = &balance
+		wan.WANLoadBalanceType = &balance
 	}
-	if encoded, err = json.Marshal(&network); err != nil {
+	if encoded, err = json.Marshal(wan); err != nil {
 		return nil, fmt.Errorf("encode the new WAN: %w", err)
 	}
 	body := map[string]any{}
 	if err := json.Unmarshal(encoded, &body); err != nil {
 		return nil, fmt.Errorf("build the new WAN: %w", err)
+	}
+	if group, ok := p.HiddenID.Get(); ok {
+		body["attr_hidden_id"] = group
 	}
 	if enabled, ok := p.MACOverrideEnabled.Get(); ok {
 		body["mac_override_enabled"] = enabled

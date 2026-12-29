@@ -365,7 +365,7 @@ type mappingReport struct {
 	// the suite would over-demand, loudly, if one ever did.
 	Collection string `json:"collection,omitempty"`
 	// SDKStruct is the lead struct's Go type name, recorded for the same reason Collection is: the conformance suite keys
-	// unifi.FieldConstraints by Go type, and committed bytes must carry
+	// go-unifi's constraints by Go type, and committed bytes must carry
 	// that key. Companion members carry structural_source in policy, so
 	// only the lead needs recording here.
 	SDKStruct string `json:"sdk_struct,omitempty"`

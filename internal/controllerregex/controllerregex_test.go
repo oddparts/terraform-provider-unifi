@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	ui "oddparts.dev/go-unifi/unifi"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 )
 
 // --- Anchored: ported from providercompiler's TestCompileEmitsAnAlreadyAnchoredPatternVerbatim
@@ -415,14 +415,15 @@ func sampleTenPatterns(t *testing.T) []string {
 	seen := map[string]bool{}
 	var out []string
 
-	typeNames := make([]string, 0, len(ui.FieldConstraints))
-	for k := range ui.FieldConstraints {
+	constraints := metatest.Constraints("unifi")
+	typeNames := make([]string, 0, len(constraints))
+	for k := range constraints {
 		typeNames = append(typeNames, k)
 	}
 	sort.Strings(typeNames)
 
 	for _, typeName := range typeNames {
-		fields := ui.FieldConstraints[typeName]
+		fields := constraints[typeName]
 		fieldNames := make([]string, 0, len(fields))
 		for k := range fields {
 			fieldNames = append(fieldNames, k)
@@ -447,7 +448,7 @@ func sampleTenPatterns(t *testing.T) []string {
 		}
 	}
 	if len(out) < 10 {
-		t.Fatalf("only found %d ASCII, lookaround-free patterns in unifi.FieldConstraints, want 10", len(out))
+		t.Fatalf("only found %d ASCII, lookaround-free patterns in the SDK's meta package, want 10", len(out))
 	}
 	return out
 }

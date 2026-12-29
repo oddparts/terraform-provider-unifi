@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
-	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/meta"
 )
 
 // OmitZeroProblems reports every Int64PtrField whose wire name resolves to a
@@ -28,22 +28,22 @@ import (
 // included, unless OmitZero says otherwise -- see its own doc comment.
 //
 // constraints is S's own per-struct constraint sub-map (e.g.
-// unifi.FieldConstraints["WLAN"]); resourcekit has no way to name S at this
+// the rules of WLAN by wire); resourcekit has no way to name S at this
 // generic boundary, so the caller resolves the lookup and hands in the result.
 // Handing in the resolved sub-map, rather than the whole table plus a reflected
 // type name, is what lets a surface whose constraint key differs from its Go
 // type name still be checked -- unifi_setting's SDK type is settings.Radius but
 // its constraints are keyed "SettingRadius".
 //
-// nested is the whole per-struct table (unifi.FieldConstraints) the descent
+// nested is the whole table, by struct name, that the descent
 // resolves each nested block's element type against by that type's own name
 // (RADIUSProfileAcctServers keys a different sub-map from RADIUSProfile). Pass
 // nil to walk only the top level; a spec with no nested block never consults
 // it either way.
 func OmitZeroProblems[M any, S any](
 	spec Spec[M, S],
-	constraints map[string]ui.FieldConstraint,
-	nested map[string]map[string]ui.FieldConstraint,
+	constraints map[string]meta.Constraint,
+	nested map[string]map[string]meta.Constraint,
 ) []string {
 	var problems []string
 	for _, field := range spec.Fields {
@@ -118,7 +118,7 @@ func OmitZeroProblems[M any, S any](
 func nestedOmitZeroProblems(
 	typeName, outerWire string,
 	element reflect.Type,
-	constraints map[string]map[string]ui.FieldConstraint,
+	constraints map[string]map[string]meta.Constraint,
 ) []string {
 	if element == nil || element.Kind() != reflect.Struct {
 		return nil
@@ -189,9 +189,10 @@ func isIntegerKind(k reflect.Kind) bool {
 // that reaches every kit surface without naming any. It resolves the top-level
 // sub-map by S's type name (which, for the go-unifi types every kit resource
 // binds, is also its constraint-table key) and hands the whole table on for the
-// nested descent to resolve each block's element type against.
-func (r *Resource[M, S]) OmitZeroProblems() []string {
+// nested descent to resolve each block's element type against. The caller
+// passes the table in so that the provider binary does not carry it.
+func (r *Resource[M, S]) OmitZeroProblems(constraints map[string]map[string]meta.Constraint) []string {
 	var probe S
 	name := reflect.TypeOf(probe).Name()
-	return OmitZeroProblems(r.Spec, ui.FieldConstraints[name], ui.FieldConstraints)
+	return OmitZeroProblems(r.Spec, constraints[name], constraints)
 }

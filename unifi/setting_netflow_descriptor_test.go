@@ -5,9 +5,8 @@ import (
 	"testing"
 
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	ui "oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // TestNetflowOmitsAZeroTheControllerRejects is netflow's own local version
@@ -15,18 +14,12 @@ import (
 // TestEveryKitSurfaceOmitsAZeroTheControllerRejects
 // (omit_zero_census_test.go), which only reaches resources implementing
 // OmitZeroProblems() directly -- settingResource does not -- so this section
-// gates its own six Int64PtrFields against settings.FieldConstraints by
+// gates its own six Int64PtrFields against go-unifi's constraints by
 // hand, the same shape that census gates every other kit surface's,
 // following this dispatch's own report requirement to check each nullable
-// integer's pattern for a rejected zero. settings.FieldConstraint and
-// unifi.FieldConstraint are structurally identical (both generated from the
-// same capture, one per package), so a plain per-entry
-// conversion is enough to hand OmitZeroProblems the map shape it expects.
+// integer's pattern for a rejected zero.
 func TestNetflowOmitsAZeroTheControllerRejects(t *testing.T) {
-	constraints := make(map[string]ui.FieldConstraint, len(settings.FieldConstraints["SettingNetflow"]))
-	for wire, constraint := range settings.FieldConstraints["SettingNetflow"] {
-		constraints[wire] = ui.FieldConstraint(constraint)
-	}
+	constraints := metatest.Constraints("unifi/settings")["SettingNetflow"]
 	for _, problem := range resourcekit.OmitZeroProblems(netflowKitSpec(), constraints, nil) {
 		t.Error(problem)
 	}

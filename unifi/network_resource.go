@@ -412,8 +412,8 @@ func networkBootFromNetwork(
 }
 
 // ValidateConfig warns when the configuration sets a value the controller will
-// not receive for this network's purpose: go-unifi serializes a Network through
-// one of seven per-purpose structs, and a vlan-only network silently discards 44
+// not receive for this network's purpose: go-unifi creates a network through
+// one of six per-purpose structs, and a vlan-only network silently discards 44
 // of the 51 attributes this resource exposes (corporate and guest drop 4 each).
 // At plan time, so a still-unknown attribute goes unreported -- a miss, not a false alarm.
 func (r *networkKitResource) ValidateConfig(

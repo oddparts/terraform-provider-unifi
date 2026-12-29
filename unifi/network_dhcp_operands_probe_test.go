@@ -41,43 +41,43 @@ func TestEachDHCPFlagWithItsOperand(t *testing.T) {
 
 	flags := []struct {
 		name    string
-		set     func(*ui.Network)
+		set     func(*ui.LANPatch)
 		read    func(*ui.Network) bool
 		operand string
 	}{
-		{"dhcpd_dns_enabled", func(n *ui.Network) {
-			n.DHCPDDNSEnabled = new(true)
-			n.DHCPDDNS1 = &dns1
+		{"dhcpd_dns_enabled", func(n *ui.LANPatch) {
+			n.DHCPDDNSEnabled = ui.Set(true)
+			n.DHCPDDNS1 = ui.Set(dns1)
 		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDDNSEnabled) }, "dhcpd_dns_1"},
 
-		{"dhcpd_conflict_checking", func(n *ui.Network) {
-			n.DHCPDConflictChecking = new(true)
+		{"dhcpd_conflict_checking", func(n *ui.LANPatch) {
+			n.DHCPDConflictChecking = ui.Set(true)
 		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDConflictChecking) }, "none"},
 
-		{"dhcpd_boot_enabled", func(n *ui.Network) {
-			n.DHCPDBootEnabled = new(true)
-			n.DHCPDBootFilename = &bootFile
-			n.DHCPDBootServer = new(bootServer)
+		{"dhcpd_boot_enabled", func(n *ui.LANPatch) {
+			n.DHCPDBootEnabled = ui.Set(true)
+			n.DHCPDBootFilename = ui.Set(bootFile)
+			n.DHCPDBootServer = ui.Set(bootServer)
 		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDBootEnabled) }, "dhcpd_boot_filename + dhcpd_boot_server"},
 
-		{"dhcpd_ntp_enabled", func(n *ui.Network) {
-			n.DHCPDNtpEnabled = new(true)
-			n.DHCPDNtp1 = &ntp1
+		{"dhcpd_ntp_enabled", func(n *ui.LANPatch) {
+			n.DHCPDNtpEnabled = ui.Set(true)
+			n.DHCPDNtp1 = ui.Set(ntp1)
 		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDNtpEnabled) }, "dhcpd_ntp_1"},
 
-		{"dhcpd_gateway_enabled", func(n *ui.Network) {
-			n.DHCPDGatewayEnabled = new(true)
-			n.DHCPDGateway = &gateway
+		{"dhcpd_gateway_enabled", func(n *ui.LANPatch) {
+			n.DHCPDGatewayEnabled = ui.Set(true)
+			n.DHCPDGateway = ui.Set(gateway)
 		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDGatewayEnabled) }, "dhcpd_gateway"},
 
-		{"dhcpd_time_offset_enabled", func(n *ui.Network) {
-			n.DHCPDTimeOffsetEnabled = new(true)
-			n.DHCPDTimeOffset = &offset
+		{"dhcpd_time_offset_enabled", func(n *ui.LANPatch) {
+			n.DHCPDTimeOffsetEnabled = ui.Set(true)
+			n.DHCPDTimeOffset = ui.Set(offset)
 		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDTimeOffsetEnabled) }, "dhcpd_time_offset"},
 
-		{"dhcpd_wins_enabled", func(n *ui.Network) {
-			n.DHCPDWinsEnabled = new(true)
-			n.DHCPDWins1 = &wins1
+		{"dhcpd_wins_enabled", func(n *ui.LANPatch) {
+			n.DHCPDWinsEnabled = ui.Set(true)
+			n.DHCPDWins1 = ui.Set(wins1)
 		}, func(n *ui.Network) bool { return util.OrZero(n.DHCPDWinsEnabled) }, "dhcpd_wins_1"},
 	}
 
@@ -98,24 +98,17 @@ func TestEachDHCPFlagWithItsOperand(t *testing.T) {
 			t.Fatal("the network the provider created is not on the controller")
 		}
 
-		base, err := client.GetNetwork(ctx, site, networkID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		base.DHCPDEnabled = new(true)
-		base.DHCPDDNS1 = &dns1
-		if _, err := client.UpdateNetwork(ctx, site, base); err != nil {
+		if _, err := client.PatchNetworkLAN(ctx, site, networkID, &ui.LANPatch{
+			Purpose: ui.Set(ui.PurposeCorporate), DHCPDEnabled: ui.Set(true), DHCPDDNS1: ui.Set(dns1),
+		}); err != nil {
 			t.Fatalf("the controller refused dhcpd_enabled with a DNS server: %v", err)
 		}
 
 		// ONE AT A TIME STILL, so a refusal names one flag rather than the set.
 		for _, flag := range flags {
-			current, err := client.GetNetwork(ctx, site, networkID)
-			if err != nil {
-				t.Fatal(err)
-			}
-			flag.set(current)
-			if _, err := client.UpdateNetwork(ctx, site, current); err != nil {
+			patch := ui.LANPatch{Purpose: ui.Set(ui.PurposeCorporate)}
+			flag.set(&patch)
+			if _, err := client.PatchNetworkLAN(ctx, site, networkID, &patch); err != nil {
 				t.Logf("  REFUSED  %s even with %s: %v", flag.name, flag.operand, err)
 				continue
 			}

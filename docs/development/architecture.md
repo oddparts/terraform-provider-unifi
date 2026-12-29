@@ -375,8 +375,8 @@ else's spec, for the reasons below.
 This provider's correctness model is keyed on wire names and is
 pointer-aware. A patch names wire keys, not attribute names. The
 conformance censuses compare a descriptor's declared `Wire` against the SDK
-struct's own JSON tag. The SDK's behaviour artifact and its `FieldConstraints`
-table are both keyed by wire name too. And `*int64` versus `int64` is the fact
+struct's own JSON tag. The SDK's behaviour artifact and its field constraints
+are both keyed by wire name too. And `*int64` versus `int64` is the fact
 that decides `OmitZero`: whether a field that is legitimately zero goes out
 as a zero or stays off the wire entirely.
 

@@ -12,7 +12,7 @@ package unifi
 //
 // Field constraints here ARE compiler-derived: the channel-size OneOfs and the
 // tx-power-mode OneOfs come straight from
-// settings.FieldConstraints["SettingGlobalAp"]. The two hand-transcribed
+// go-unifi's meta package. The two hand-transcribed
 // validators in policy/setting.json are the kinds the compiler does not
 // derive: ap_exclusions' per-element MAC pattern (a list) and the tx powers'
 // Between (a bounded range).

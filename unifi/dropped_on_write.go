@@ -8,38 +8,40 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
-// droppedOnWrite reports every populated field of an object that the object's
-// own encoder will not send, as one warning per field.
-//
-// Network serialises through a purpose-chosen alias struct that silently
-// drops what it omits; this marshals and diffs against populated fields.
-func droppedOnWrite(subject string, object any) diag.Diagnostics {
+// droppedOnWrite reports every populated field of a network that a create of its
+// purpose does not send, as one warning per field.
+func droppedOnWrite(subject string, network *ui.Network) diag.Diagnostics {
 	var diags diag.Diagnostics
 
-	raw, err := json.Marshal(object)
-	if err != nil {
-		// A Network with no Purpose cannot encode at all. That is a real
-		// problem but not this one's, and the write will report it.
+	var create any
+	switch purpose := util.OrZero(network.Purpose); purpose {
+	case ui.PurposeCorporate, ui.PurposeGuest:
+		create = &ui.LANCreate{Purpose: purpose}
+	case ui.PurposeVLANOnly:
+		create = &ui.VLANCreate{}
+	case ui.PurposeSiteVPN:
+		create = &ui.SiteVPNCreate{}
+	default:
+		// The write itself refuses a network without a known purpose.
 		return diags
+	}
+	raw, err := json.Marshal(network)
+	if err == nil {
+		err = json.Unmarshal(raw, create)
+	}
+	if err == nil {
+		raw, err = json.Marshal(create)
 	}
 	var emitted map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &emitted); err != nil {
+	if err != nil || json.Unmarshal(raw, &emitted) != nil {
 		return diags
 	}
 
-	value := reflect.ValueOf(object)
-	if value.Kind() == reflect.Ptr {
-		if value.IsNil() {
-			return diags
-		}
-		value = value.Elem()
-	}
-	if value.Kind() != reflect.Struct {
-		return diags
-	}
-
+	value := reflect.ValueOf(network).Elem()
 	var missing []string
 	structType := value.Type()
 	for i := range structType.NumField() {

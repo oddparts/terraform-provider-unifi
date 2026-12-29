@@ -8,9 +8,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
-	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -153,12 +153,9 @@ func TestRadiusNestedSchemaHasExactlyItsAttributes(t *testing.T) {
 // TestNetflowOmitsAZeroTheControllerRejects: unifi_setting is not walked by
 // the global census (settingResource does not implement OmitZeroProblems),
 // so this section gates its own Int64PtrFields against
-// settings.FieldConstraints["SettingRadius"] by hand.
+// the section's constraints by hand.
 func TestRadiusOmitsAZeroTheControllerRejects(t *testing.T) {
-	constraints := make(map[string]ui.FieldConstraint, len(settings.FieldConstraints["SettingRadius"]))
-	for wire, constraint := range settings.FieldConstraints["SettingRadius"] {
-		constraints[wire] = ui.FieldConstraint(constraint)
-	}
+	constraints := metatest.Constraints("unifi/settings")["SettingRadius"]
 	for _, problem := range resourcekit.OmitZeroProblems(radiusKitSpec(), constraints, nil) {
 		t.Error(problem)
 	}

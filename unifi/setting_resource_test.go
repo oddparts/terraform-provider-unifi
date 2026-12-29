@@ -70,12 +70,8 @@ func TestAccSettingResource_mgmtWriteLeavesSiblingsAlone(t *testing.T) {
 	setLedEnabledOutOfBand := func() {
 		client, site := probeClient(t)
 		ctx := context.Background()
-		_, mgmt, err := ui.GetSetting[*settings.Mgmt](client, ctx, site)
-		if err != nil {
-			t.Fatalf("reading mgmt out of band: %v", err)
-		}
-		mgmt.LedEnabled = new(ledOutOfBand)
-		if err := client.UpdateSetting(ctx, site, mgmt); err != nil {
+		if err := client.PatchSetting(ctx, site,
+			&settings.MgmtPatch{LedEnabled: ui.Set(ledOutOfBand)}, &settings.Mgmt{}); err != nil {
 			t.Fatalf("setting led_enabled out of band: %v", err)
 		}
 		_, back, err := ui.GetSetting[*settings.Mgmt](client, ctx, site)

@@ -4,11 +4,9 @@ package unifi
 // where go-unifi publishes evidence that the controller takes a written
 // value, on every release that serves the type; otherwise it is
 // Computed-only. The compiler applies that rule. This checks the served
-// schema against it from the other end, reading the evidence from the SDK's
-// behaviour tables (unifi.BehaviorByRelease) rather than the meta package the
-// compiler reads, so the two cannot agree by sharing a mistake. The one
-// exception is what a written-back value did, which only meta carries: a
-// settings section member's refusals are read from there.
+// schema against it from the other end, with its own reading of the same
+// meta package and without the compiler's code. go-unifi's tests hold meta to
+// the recorded measurements.
 
 import (
 	"encoding/json"
@@ -20,9 +18,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	"oddparts.dev/go-unifi/meta"
-	ui "oddparts.dev/go-unifi/unifi"
 )
+
+var measuredReleases = metatest.ByRelease()
 
 // derivedSettabilityFields pins every field whose settability is derived,
 // per resource, as the policy's dotted structural path. A field that loses
@@ -115,21 +115,19 @@ type derivedField struct {
 
 // settabilityEvidenceOn reports whether one release publishes evidence that
 // the controller takes a written value for path on the SDK type.
-func settabilityEvidenceOn(release ui.ReleaseBehavior, sdkType, path string) bool {
+func settabilityEvidenceOn(release metatest.Release, sdkType, path string) bool {
 	// An accepted spelling counts only if it reads back as a value: one read
 	// back as nothing would plan a value and apply a null.
-	for _, readBack := range release.FieldEnums[sdkType][path].Accepted {
-		if readBack != "" && readBack != "<nil>" {
+	for _, spelling := range release.Enums[sdkType][path].Accepted {
+		if readBack := spelling[1]; readBack != "" && readBack != "<nil>" {
 			return true
 		}
 	}
-	if _, ok := release.FieldRanges[sdkType][path]; ok {
+	if _, ok := release.Ranges[sdkType][path]; ok {
 		return true
 	}
-	if _, ok := release.ValueVerdicts[sdkType][path]; ok {
-		return true
-	}
-	if slices.Contains(release.AbsentWhenUnset[sdkType], path) ||
+	if slices.Contains(release.ValueTried[sdkType], path) ||
+		slices.Contains(release.AbsentWhenUnset[sdkType], path) ||
 		slices.Contains(release.RequiredOnCreate[sdkType], path) {
 		return true
 	}
@@ -143,7 +141,7 @@ func settabilityEvidenceOn(release ui.ReleaseBehavior, sdkType, path string) boo
 
 // readOnlyOnAnyRelease reports whether a release serving the type lists path
 // in ReadOnly, which outranks any write evidence.
-func readOnlyOnAnyRelease(releases []ui.ReleaseBehavior, sdkType, path string) bool {
+func readOnlyOnAnyRelease(releases []metatest.Release, sdkType, path string) bool {
 	for _, release := range releases {
 		if release.NotServed[sdkType] == "" && slices.Contains(release.ReadOnly[sdkType], path) {
 			return true
@@ -155,7 +153,7 @@ func readOnlyOnAnyRelease(releases []ui.ReleaseBehavior, sdkType, path string) b
 // settableOnEveryRelease applies the stricter-release rule: evidence on every
 // release serving the type, at least one such release, and none listing the
 // field read-only.
-func settableOnEveryRelease(releases []ui.ReleaseBehavior, sdkType, path string) bool {
+func settableOnEveryRelease(releases []metatest.Release, sdkType, path string) bool {
 	if readOnlyOnAnyRelease(releases, sdkType, path) {
 		return false
 	}
@@ -221,7 +219,7 @@ func (f derivedField) description(fact schemaSnapshotFact) bool {
 // other end: it would otherwise be settable, and every attribute named as
 // the value's writer is one the provider serves settable.
 func oneWriterFinding(snapshot providerSchemaSnapshot, resource, sdkType, path string, targets, managedBy []string) string {
-	if !settableOnEveryRelease(ui.BehaviorByRelease, sdkType, path) {
+	if !settableOnEveryRelease(measuredReleases, sdkType, path) {
 		return fmt.Sprintf("%s.%s is reported one_writer, but go-unifi publishes no write evidence for it; "+
 			"it would be read-only anyway", resource, path)
 	}
@@ -303,7 +301,7 @@ func collectDerivedFields(
 // TestDerivedSettabilityFollowsTheEvidence holds every derived field to the
 // rule, and the set of derived fields to the reviewed list above.
 func TestDerivedSettabilityFollowsTheEvidence(t *testing.T) {
-	if len(ui.BehaviorByRelease) == 0 {
+	if len(measuredReleases) == 0 {
 		t.Fatal("the SDK publishes no release behaviour; every check below would pass vacuously")
 	}
 	snapshot := loadCommittedSchemaSnapshot(t)
@@ -369,7 +367,7 @@ func TestDerivedSettabilityFollowsTheEvidence(t *testing.T) {
 			}
 		}
 		settable := func(path string) bool {
-			return !secondWriter[path] && settableOnEveryRelease(ui.BehaviorByRelease, mapping.SDKStruct, path)
+			return !secondWriter[path] && settableOnEveryRelease(measuredReleases, mapping.SDKStruct, path)
 		}
 		var fields []derivedField
 		collectDerivedFields(t, policy.Resource, policy.Fields, served.Attributes, "", "", "", false, false,
@@ -412,7 +410,7 @@ func TestDerivedSettabilityFollowsTheEvidence(t *testing.T) {
 			}
 			want := "settability unmeasured"
 			switch {
-			case readOnlyOnAnyRelease(ui.BehaviorByRelease, mapping.SDKStruct, row.StructuralName):
+			case readOnlyOnAnyRelease(measuredReleases, mapping.SDKStruct, row.StructuralName):
 				want = "read_only"
 			case row.Reason == "one_writer":
 				want = "one_writer"
@@ -522,13 +520,13 @@ func storedRefusals(t *testing.T, sdkType string) map[string][]string {
 		t.Fatalf("go-unifi describes no %s", sdkType)
 	}
 	refusals := map[string][]string{}
-	for _, release := range ui.BehaviorByRelease {
+	for _, release := range measuredReleases {
 		if release.NotServed[sdkType] != "" {
 			continue
 		}
 		for _, field := range meta.Resources[index].Fields {
 			for _, m := range field.Measured {
-				if m.Releases.Has(release.Release) && strings.HasPrefix(m.Written, "refused ") &&
+				if m.Releases.Has(release.Name) && strings.HasPrefix(m.Written, "refused ") &&
 					!slices.Contains(refusals[field.Wire], m.Written) {
 					refusals[field.Wire] = append(refusals[field.Wire], m.Written)
 				}
@@ -555,7 +553,7 @@ func sectionMemberFindings(
 	sdkType := member.sdkType
 	path := member.grouping + "." + member.terraformName
 	verdicts := storedRefusals(t, sdkType)[member.StructuralName]
-	settable := len(verdicts) == 0 && settableOnEveryRelease(ui.BehaviorByRelease, sdkType, member.StructuralName)
+	settable := len(verdicts) == 0 && settableOnEveryRelease(measuredReleases, sdkType, member.StructuralName)
 
 	var findings []string
 	fact, served := facts[path]
@@ -650,11 +648,11 @@ func TestSettabilityFindingDetectsEachMismatch(t *testing.T) {
 // oneWriterFinding has to be shown firing on each check.
 func TestOneWriterFindingDetectsEachMismatch(t *testing.T) {
 	var sdkType, path string
-	for candidateType, ranges := range ui.BehaviorByRelease[0].FieldRanges {
+	for candidateType, ranges := range measuredReleases[0].Ranges {
 		for candidate := range ranges {
 			// The smallest, so every run checks the same field.
 			if (path == "" || candidateType+"."+candidate < sdkType+"."+path) &&
-				settableOnEveryRelease(ui.BehaviorByRelease, candidateType, candidate) {
+				settableOnEveryRelease(measuredReleases, candidateType, candidate) {
 				sdkType, path = candidateType, candidate
 			}
 		}

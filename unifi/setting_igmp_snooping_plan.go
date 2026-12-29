@@ -3,17 +3,15 @@ package unifi
 import (
 	"context"
 	"fmt"
-	"sort"
 	"strconv"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	ui "oddparts.dev/go-unifi/unifi"
 )
 
 var _ resource.ResourceWithModifyPlan = &settingResource{}
@@ -40,91 +38,55 @@ func (r *settingResource) ModifyPlan(
 	resp.Diagnostics.Append(igmpSnoopingRequiredOnUpdate(r.client.Version(), config, prior)...)
 }
 
-// igmpSnoopingRequiredOnUpdate checks a planned igmp_snooping write against
-// the branches the release records as refused without some field. A field
-// the configuration leaves unset is judged by its value in prior state,
-// which is what the controller holds, or else by the measured factory
-// default. A value not yet known at plan time is not judged, and neither is a
-// field with no value from any of the three.
+// igmpSnoopingFactory is the querier a fresh site holds.
+var igmpSnoopingFactory = map[string]string{"querier_mode": "PRIMARY_AND_FAILOVER", "primary_querier": ""}
+
+// igmpSnoopingRequiredOnUpdate refuses a planned igmp_snooping write that
+// enables a PRIMARY_AND_FAILOVER querier without naming the primary, where the
+// controller refuses it. A field the configuration leaves unset is judged by
+// its value in prior state, which is what the controller holds, or else by the
+// factory default. A value not yet known at plan time is not judged.
 func igmpSnoopingRequiredOnUpdate(version string, config, prior types.Object) diag.Diagnostics {
 	var diags diag.Diagnostics
-	if !settingSectionConfigured(config) {
+	if !settingSectionConfigured(config) || !quirks.For(version).IGMPPrimaryQuerierRequired {
 		return diags
 	}
-	behavior := ui.BehaviorFor(version)
-	defaults := behavior.FactoryDefaults["SettingIgmpSnooping"]
 	configured := config.Attributes()
 	var stored map[string]attr.Value
 	if settingSectionConfigured(prior) {
 		stored = prior.Attributes()
 	}
-	value := func(field string) (string, bool) {
+	is := func(field, want string) bool {
 		if v, ok := configured[field]; ok && !v.IsNull() {
-			if v.IsUnknown() {
-				return "", false
-			}
-			return igmpSnoopingWireText(v)
+			return !v.IsUnknown() && igmpSnoopingWireText(v) == want
 		}
 		if v, ok := stored[field]; ok && !v.IsNull() && !v.IsUnknown() {
-			return igmpSnoopingWireText(v)
+			return igmpSnoopingWireText(v) == want
 		}
-		d, ok := defaults[field]
-		return d, ok
+		factory, ok := igmpSnoopingFactory[field]
+		return ok && factory == want
 	}
-
-	branches := behavior.RequiredOnUpdateWhen["SettingIgmpSnooping"]
-	keys := make([]string, 0, len(branches))
-	for key := range branches {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		if !igmpSnoopingBranchSelected(key, value) {
-			continue
-		}
-		for _, field := range branches[key] {
-			got, known := value(field)
-			if !known || got != "" {
-				continue
-			}
-			diags.AddAttributeError(
-				path.Root("igmp_snooping").AtName(field),
-				"IGMP Snooping Write Refused on This Controller",
-				fmt.Sprintf("UniFi Network %s refuses an igmp_snooping write with %s and no %s. "+
-					"An attribute left unset counts as the value the controller holds, or its "+
-					"factory default on a fresh site. Set igmp_snooping.%s, or set "+
-					"igmp_snooping.querier_mode = \"OFF\".",
-					version, strings.ReplaceAll(key, ",", ", "), field, field))
-		}
+	if is("enabled", "true") && is("querier_mode", "PRIMARY_AND_FAILOVER") && is("primary_querier", "") {
+		diags.AddAttributeError(
+			path.Root("igmp_snooping").AtName("primary_querier"),
+			"IGMP Snooping Write Refused on This Controller",
+			fmt.Sprintf("UniFi Network %s refuses an igmp_snooping write with enabled=true, "+
+				"querier_mode=PRIMARY_AND_FAILOVER and no primary_querier. "+
+				"An attribute left unset counts as the value the controller holds, or its "+
+				"factory default on a fresh site. Set igmp_snooping.primary_querier, or set "+
+				"igmp_snooping.querier_mode = \"OFF\".", version))
 	}
 	return diags
 }
 
-// igmpSnoopingBranchSelected reports whether every field=value pair in key
-// holds. A pair whose field has no known value does not select the branch.
-func igmpSnoopingBranchSelected(key string, value func(string) (string, bool)) bool {
-	for _, pair := range strings.Split(key, ",") {
-		field, want, ok := strings.Cut(pair, "=")
-		if !ok {
-			return false
-		}
-		got, known := value(field)
-		if !known || got != want {
-			return false
-		}
-	}
-	return true
-}
-
-// igmpSnoopingWireText renders a known attribute value the way a branch key
-// spells it.
-func igmpSnoopingWireText(v attr.Value) (string, bool) {
+// igmpSnoopingWireText renders a known attribute value as the wire spells it.
+func igmpSnoopingWireText(v attr.Value) string {
 	switch v := v.(type) {
 	case types.String:
-		return v.ValueString(), true
+		return v.ValueString()
 	case types.Bool:
-		return strconv.FormatBool(v.ValueBool()), true
+		return strconv.FormatBool(v.ValueBool())
 	default:
-		return "", false
+		return ""
 	}
 }

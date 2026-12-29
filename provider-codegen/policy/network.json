@@ -808,12 +808,9 @@
               "imports": [
                 {
                   "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-                },
-                {
-                  "path": "oddparts.dev/go-unifi/unifi"
                 }
               ],
-              "schema_definition": "int64validator.Between(unifi.NetworkVLANMin, unifi.NetworkVLANMax)"
+              "schema_definition": "int64validator.Between(2, 4018)"
             }
           }
         ]

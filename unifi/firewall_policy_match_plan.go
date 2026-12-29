@@ -8,7 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	ui "oddparts.dev/go-unifi/unifi"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/firewallcapability"
 )
 
 // firewallPolicyMatchAlternatives are the two ways to state one target's match.
@@ -20,7 +20,7 @@ var firewallPolicyMatchAlternatives = [][2]string{
 // before its configuration moved on. The match attributes are computed, so the
 // plan would otherwise keep sending the old values.
 func firewallPolicyPlanMatches(
-	ctx context.Context, behavior ui.ReleaseBehavior, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse,
+	ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse,
 ) {
 	if req.State.Raw.IsNull() {
 		return
@@ -37,7 +37,7 @@ func firewallPolicyPlanMatches(
 			continue
 		}
 		next, diags := types.ObjectValue(planned.AttributeTypes(ctx),
-			firewallPolicyPlanMatch(behavior, side, config.Attributes(), state.Attributes(), planned.Attributes()))
+			firewallPolicyPlanMatch(side, config.Attributes(), state.Attributes(), planned.Attributes()))
 		resp.Diagnostics.Append(diags...)
 		if !next.Equal(planned) {
 			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root(side), next)...)
@@ -46,7 +46,7 @@ func firewallPolicyPlanMatches(
 }
 
 func firewallPolicyPlanMatch(
-	behavior ui.ReleaseBehavior, side string, config, state, planned map[string]attr.Value,
+	side string, config, state, planned map[string]attr.Value,
 ) map[string]attr.Value {
 	target, ok := planned["matching_target"].(types.String)
 	if !ok {
@@ -67,11 +67,11 @@ func firewallPolicyPlanMatch(
 			planned[name] = firewallPolicyNoMatch(planned[name])
 		}
 	}
-	branch := side + ".matching_target=" + target.ValueString()
-	if moved && slices.Contains(behavior.Branches["FirewallPolicy"], branch) {
+	members := firewallcapability.TargetMembers[side]
+	if moved && slices.Contains(members["matching_target"], target.ValueString()) {
 		for name := range planned {
-			stored, governed := behavior.AppliesWhen["FirewallPolicy"][side+"."+name]
-			if governed && !slices.Contains(stored, branch) {
+			targets, governed := members[name]
+			if governed && !slices.Contains(targets, target.ValueString()) {
 				drop(name)
 			}
 		}

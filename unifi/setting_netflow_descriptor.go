@@ -8,11 +8,11 @@ package unifi
 // checked one at a time against a literal "0":
 //   - engine_id: `^$|[1-9][0-9]*` -- rejects "0" (the digit class starts at
 //     1-9), needs OmitZero.
-//   - export_frequency: no FieldConstraints entry captured at all -- nothing
+//   - export_frequency: no constraint published at all -- nothing
 //     to check, left without OmitZero (absence of a captured pattern is not
 //     evidence 0 is safe, just evidence nobody has measured it either way).
 //   - port: `HasBounds` 1024-65535 -- 0 is out of range, needs OmitZero.
-//   - refresh_rate: no FieldConstraints entry captured -- same as
+//   - refresh_rate: no constraint published -- same as
 //     export_frequency.
 //   - sampling_rate: `HasBounds` 2-16383 -- 0 is out of range, needs
 //     OmitZero.

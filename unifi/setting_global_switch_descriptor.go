@@ -8,7 +8,7 @@ package unifi
 // acl_device_isolation is settings.GlobalSwitch's other []string field and
 // is deliberately NOT modeled: unlike acl_l3_isolation's sibling (whose
 // destination_networks/source_network shape reads unambiguously as network
-// FKs) it carries no wire comment, no FieldConstraints pattern, and no
+// FKs) it carries no wire comment, no published pattern, and no
 // sibling field to infer its element shape from -- it could be MAC
 // addresses, client IDs, or something else. Omitted rather than guessed,
 // the same call this dispatch's radio_ai section makes for `default` and

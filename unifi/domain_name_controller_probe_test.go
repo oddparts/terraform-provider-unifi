@@ -17,6 +17,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 func TestControllerDomainNameProbe(t *testing.T) {
@@ -61,15 +62,11 @@ func TestControllerDomainNameProbe(t *testing.T) {
 		}
 
 		for _, v := range probeValues {
-			n, err := client.GetNetwork(ctx, site, networkID)
+			updated, err := client.PatchNetworkLAN(ctx, site, networkID, &ui.LANPatch{
+				Purpose: ui.Set(ui.PurposeCorporate), DomainName: ui.Set(v),
+			})
 			if err != nil {
-				t.Fatalf("GetNetwork before setting domain_name=%q: %v", v, err)
-			}
-			value := v
-			n.DomainName = &value
-			updated, err := client.UpdateNetwork(ctx, site, n)
-			if err != nil {
-				t.Logf("RESULT domain_name=%q: UpdateNetwork REJECTED -- %v", v, err)
+				t.Logf("RESULT domain_name=%q: write REJECTED -- %v", v, err)
 				continue
 			}
 			back, getErr := client.GetNetwork(ctx, site, networkID)
@@ -78,7 +75,7 @@ func TestControllerDomainNameProbe(t *testing.T) {
 				updatedVal = *updated.DomainName
 			}
 			if getErr != nil {
-				t.Logf("RESULT domain_name=%q: UpdateNetwork ACCEPTED, response domain_name=%q; "+
+				t.Logf("RESULT domain_name=%q: write ACCEPTED, response domain_name=%q; "+
 					"readback GetNetwork failed: %v", v, updatedVal, getErr)
 				continue
 			}
@@ -86,7 +83,7 @@ func TestControllerDomainNameProbe(t *testing.T) {
 			if back.DomainName != nil {
 				backVal = *back.DomainName
 			}
-			t.Logf("RESULT domain_name=%q: UpdateNetwork ACCEPTED, response domain_name=%q, "+
+			t.Logf("RESULT domain_name=%q: write ACCEPTED, response domain_name=%q, "+
 				"GetNetwork readback domain_name=%q", v, updatedVal, backVal)
 		}
 		return nil

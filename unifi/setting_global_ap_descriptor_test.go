@@ -5,9 +5,8 @@ import (
 	"testing"
 
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	ui "oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // TestGlobalApOmitsAZeroTheControllerRejects is global_ap's own local
@@ -17,12 +16,9 @@ import (
 // (omit_zero_census_test.go), which only reaches resources implementing
 // OmitZeroProblems() directly -- settingResource does not -- so this
 // section gates its own four Int64PtrFields against
-// settings.FieldConstraints by hand.
+// go-unifi's constraints by hand.
 func TestGlobalApOmitsAZeroTheControllerRejects(t *testing.T) {
-	constraints := make(map[string]ui.FieldConstraint, len(settings.FieldConstraints["SettingGlobalAp"]))
-	for wire, constraint := range settings.FieldConstraints["SettingGlobalAp"] {
-		constraints[wire] = ui.FieldConstraint(constraint)
-	}
+	constraints := metatest.Constraints("unifi/settings")["SettingGlobalAp"]
 	for _, problem := range resourcekit.OmitZeroProblems(globalApKitSpec(), constraints, nil) {
 		t.Error(problem)
 	}

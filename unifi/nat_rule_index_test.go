@@ -10,6 +10,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/go-unifi/meta"
 	ui "oddparts.dev/go-unifi/unifi"
 )
 
@@ -127,7 +128,7 @@ func (f *fakeNatController) create(_ context.Context, site string, in *ui.Nat) (
 
 func (f *fakeNatController) allocating(locks *siteLocks) func(context.Context, string, *ui.Nat) (*ui.Nat, error) {
 	return natAllocatingCreate(f.create, f.list,
-		func() (natIndexPolicy, bool) { return f.policy, true }, locks)
+		func() natIndexPolicy { return f.policy }, locks)
 }
 
 func TestNatAllocatingCreateChoosesLowestFree(t *testing.T) {
@@ -169,59 +170,25 @@ func TestNatAllocatingCreateSendsUserIndexUnchanged(t *testing.T) {
 	}
 }
 
-// Every release the SDK serves records the range and that rule_index is
-// never assigned, so each one allocates, over exactly the recorded range.
+// A create without rule_index allocates over exactly the range each release
+// was measured to accept.
 func TestNatRecordedIndexPolicyReadsEveryRelease(t *testing.T) {
-	for _, release := range ui.BehaviorByRelease {
-		t.Run(release.Release, func(t *testing.T) {
-			policy, ok := natRecordedIndexPolicy(release.Release)
-			if !ok {
-				t.Fatal("no policy for a release that records rule_index's range")
-			}
-			span := release.FieldRanges["Nat"]["rule_index"]
-			if policy.min != span.Min || policy.max != span.Max {
-				t.Fatalf("range %d..%d, want %d..%d", policy.min, policy.max, span.Min, span.Max)
-			}
-			if policy.unsetOccupies != nil {
-				t.Fatalf("unsetOccupies = %d, want nil: no release records one", *policy.unsetOccupies)
-			}
-		})
-	}
-}
-
-func TestNatIndexPolicyFromNeedsBothFacts(t *testing.T) {
-	ranged := map[string]map[string]ui.IntRange{"Nat": {"rule_index": {Min: 5, Max: 9}}}
-	never := map[string][]string{"Nat": {"rule_index"}}
-	tests := []struct {
-		name     string
-		behavior ui.ReleaseBehavior
-		want     bool
-	}{
-		{"both", ui.ReleaseBehavior{FieldRanges: ranged, NeverAssigned: never}, true},
-		{"range only", ui.ReleaseBehavior{FieldRanges: ranged}, false},
-		{"never assigned only", ui.ReleaseBehavior{NeverAssigned: never}, false},
-		{"neither", ui.ReleaseBehavior{}, false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			policy, ok := natIndexPolicyFrom(tt.behavior)
-			if ok != tt.want {
-				t.Fatalf("ok = %t, want %t", ok, tt.want)
-			}
-			if ok && (policy.min != 5 || policy.max != 9) {
-				t.Fatalf("range %d..%d, want 5..9", policy.min, policy.max)
-			}
-		})
+	for _, release := range meta.ReleaseNames {
+		q, err := meta.QuirksFor(release)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := natIndexPolicy{min: q.NATRuleIndex.Min, max: q.NATRuleIndex.Max}
+		if got := natRecordedIndexPolicy(release); got != want || got.max <= got.min {
+			t.Errorf("%s: policy = %+v, want %+v", release, got, want)
+		}
 	}
 }
 
 // A migrated Network 11 site holds an index-less rule. A create without
 // rule_index there gets the lowest index instead of colliding with it.
 func TestNatAllocatingCreateBesideIndexLessRuleOnNetwork11(t *testing.T) {
-	policy, ok := natRecordedIndexPolicy("11.0.104")
-	if !ok {
-		t.Fatal("no policy recorded for 11.0.104")
-	}
+	policy := natRecordedIndexPolicy("11.0.104")
 	controller := &fakeNatController{
 		policy: policy,
 		sites:  map[string][]ui.Nat{"default": natRules(nil, natIndex(1))},
@@ -232,24 +199,6 @@ func TestNatAllocatingCreateBesideIndexLessRuleOnNetwork11(t *testing.T) {
 	}
 	if created.RuleIndex == nil || *created.RuleIndex != policy.min {
 		t.Fatalf("rule_index = %v, want %d", created.RuleIndex, policy.min)
-	}
-}
-
-// Without a recorded policy the create is exactly what it was before
-// allocation existed: no list, and rule_index stays unset.
-func TestNatAllocatingCreateLeavesIndexUnsetWithoutRecordedPolicy(t *testing.T) {
-	controller := &fakeNatController{}
-	create := natAllocatingCreate(controller.create, controller.list,
-		func() (natIndexPolicy, bool) { return natIndexPolicyFrom(ui.ReleaseBehavior{}) }, &siteLocks{})
-	created, err := create(context.Background(), "default", &ui.Nat{})
-	if err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	if created.RuleIndex != nil {
-		t.Fatalf("rule_index = %d, want unset", *created.RuleIndex)
-	}
-	if controller.lists != 0 {
-		t.Fatalf("listed %d times without a policy, want 0", controller.lists)
 	}
 }
 
@@ -313,7 +262,7 @@ func TestNatAllocatingCreateSitesDoNotBlockEachOther(t *testing.T) {
 		return controller.create(ctx, site, in)
 	}
 	create := natAllocatingCreate(slow, controller.list,
-		func() (natIndexPolicy, bool) { return controller.policy, true }, &siteLocks{})
+		func() natIndexPolicy { return controller.policy }, &siteLocks{})
 
 	heldDone := make(chan error, 1)
 	go func() {

@@ -58,12 +58,9 @@ func TestAnUnrelatedApplyDestroysControllerSideIPAliases(t *testing.T) {
 		if networkID == "" {
 			t.Fatal("the network the provider created is not on the controller")
 		}
-		n, err := client.GetNetwork(ctx, site, networkID)
-		if err != nil {
-			t.Fatalf("GetNetwork: %v", err)
-		}
-		n.IPAliases = []string{alias}
-		if _, err := client.UpdateNetwork(ctx, site, n); err != nil {
+		if _, err := client.PatchNetworkLAN(ctx, site, networkID, &ui.LANPatch{
+			Purpose: ui.Set(ui.PurposeCorporate), IPAliases: ui.SetSlice([]string{alias}),
+		}); err != nil {
 			t.Fatalf("setting ip_aliases out of band: %v", err)
 		}
 		// POSITIVE CONTROL: the controller must actually be holding them, or the

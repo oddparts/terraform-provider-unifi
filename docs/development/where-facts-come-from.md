@@ -22,18 +22,18 @@ imports.
 | Fact | Published by go-unifi as | In `meta`, and its use |
 | --- | --- | --- |
 | Which fields an object has, their wire names, Go types and pointer-ness | the SDK structs | `Resources`, one `FieldMeta` per field; a policy names its structs in `sdk_structs` |
-| Accepted values (enums, patterns, ranges) | `unifi.FieldConstraints`, built from the controller's field definitions | `Constraint`; the compiler turns them into validators |
+| Accepted values (enums, patterns, ranges) | the controller's field definitions | `Constraint`; the compiler turns them into validators |
 | Which fields are secrets | `unifi.SensitiveFieldsByCollection`, go-unifi's secret list, keyed by the collection the wire contract names for each type (v2 types included) | `Sensitive`; the attribute is marked `Sensitive` |
-| Which fields are a stored object's envelope (`_id`, `site_id`, the `attr_*` flags) | the `envelope` flag in `wirecontract/wire_contract.json` (`unifi.EnvelopeFields`) | `Envelope`; an omitted envelope field is reported as `envelope` |
+| Which fields are a stored object's envelope (`_id`, `site_id`, the `attr_*` flags) | the generator's envelope fields | `Envelope`; an omitted envelope field is reported as `envelope` |
 | What the controller does with a write: required on create, minimum list sizes, measured integer ranges, what `""` and a left-out field do, per discriminator (for example NAT type) where that varies | `schemas/behavior.json` and `behavior.floor.json`, one per served release | `Measured`, one entry per release or set of releases that agree |
 | Which other stored values a write also changes: `mirrors` for a value two fields share both ways, `side_effects` for a one-way change, each a comma-joined list of `<Go type>.<wire field>` or `none` | `writes.<type>.mirrors` and `writes.<type>.side_effects` in `schemas/behavior.json`, per served release | `Measured.Mirrors` and `Measured.SideEffects` |
 | What the controller did with a write of a field: an outcome starting `stored`, `refused ` or `accepted, not stored as sent` | `writes.<type>.stored_when_written` in `schemas/behavior.json`, per served release | `Measured.Written`, read for settings sections only |
-| When the controller's own web UI sends a field, as a set of wire values (`vpn_type=wireguard-client`) | `UISendsWhen` in `unifi.BehaviorByRelease`, read from each release's UI bundle | `Measured.UISends` |
+| When the controller's own web UI sends a field, as a set of wire values (`vpn_type=wireguard-client`) | each release's UI bundle | `Measured.UISends` |
 
 go-unifi already publishes more than the provider builds the schema from:
-the rest of the wire contract (`wirecontract/wire_contract.json`) and further
-behaviour (coercions). Those are the next things to generate from, not facts
-to copy by hand. Which fields exist on which release (`unifi.FieldLifecycle`), fields
+the rest of the `meta` package, and further behaviour (coercions) in
+`schemas/behavior.json`. Those are the next things to generate from, not facts
+to copy by hand. Which fields exist on which release, fields
 owned by a preference setting, fields the controller discards and the
 per-branch applicability of an object's fields are read today only to explain
 omitted fields, as described below.

@@ -4,6 +4,9 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
+	"oddparts.dev/go-unifi/meta"
 )
 
 // knownOmitZeroGaps pins every OmitZeroProblems hit whose fix is not adding
@@ -46,7 +49,7 @@ var knownOmitZeroGaps = map[string]string{
 
 // TestEveryKitSurfaceOmitsAZeroTheControllerRejects is the R2-C Task 10b
 // census: it walks every kit surface's Int64PtrFields, resolves each one's
-// wire name against the SDK's own unifi.FieldConstraints table, and fails by
+// wire name against go-unifi's own constraints, and fails by
 // name wherever the controller's pattern rejects a literal "0" but the field
 // sets no OmitZero -- the shape behind wlan's dtim_6e/dtim_na/dtim_ng and
 // roaming_assistant_6e_rssi/roaming_assistant_na_rssi (all fixed). The first
@@ -60,9 +63,10 @@ var knownOmitZeroGaps = map[string]string{
 func TestEveryKitSurfaceOmitsAZeroTheControllerRejects(t *testing.T) {
 	ctx := context.Background()
 	type omitZeroable interface {
-		OmitZeroProblems() []string
+		OmitZeroProblems(constraints map[string]map[string]meta.Constraint) []string
 	}
 
+	constraints := metatest.Constraints("unifi")
 	checked := 0
 	seenGap := map[string]bool{}
 	for _, constructor := range New().Resources(ctx) {
@@ -71,7 +75,7 @@ func TestEveryKitSurfaceOmitsAZeroTheControllerRejects(t *testing.T) {
 			continue
 		}
 		checked++
-		for _, problem := range surface.OmitZeroProblems() {
+		for _, problem := range surface.OmitZeroProblems(constraints) {
 			matched := false
 			for name, reason := range knownOmitZeroGaps {
 				if strings.HasPrefix(problem, name+":") {

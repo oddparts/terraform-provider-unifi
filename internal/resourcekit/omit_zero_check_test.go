@@ -8,7 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/meta"
 )
 
 type omitZeroProbeModel struct {
@@ -39,7 +39,7 @@ func omitZeroProbeSpec(omit bool) Spec[omitZeroProbeModel, omitZeroProbeSDK] {
 // constraint pattern rejects "0" and whose field sets no OmitZero must be
 // flagged by name, or the real walk over every kit surface proves nothing.
 func TestOmitZeroProblemsFlagsAZeroRejectingPatternWithNoOmitZero(t *testing.T) {
-	constraints := map[string]ui.FieldConstraint{
+	constraints := map[string]meta.Constraint{
 		// No |^$ arm, same shape as wlan's roaming_assistant_*_rssi: 0 is
 		// rejected and there is no empty-string escape hatch either.
 		"value": {Pattern: `^[1-9][0-9]*$`},
@@ -54,7 +54,7 @@ func TestOmitZeroProblemsFlagsAZeroRejectingPatternWithNoOmitZero(t *testing.T) 
 }
 
 func TestOmitZeroProblemsIsSilentOnceOmitZeroIsSet(t *testing.T) {
-	constraints := map[string]ui.FieldConstraint{
+	constraints := map[string]meta.Constraint{
 		"value": {Pattern: `^[1-9][0-9]*$`},
 	}
 	if problems := OmitZeroProblems(omitZeroProbeSpec(true), constraints, nil); len(problems) != 0 {
@@ -66,7 +66,7 @@ func TestOmitZeroProblemsIsSilentOnceOmitZeroIsSet(t *testing.T) {
 // be flagged, whether or not OmitZero is set -- omitting a legal value would
 // be its own bug.
 func TestOmitZeroProblemsLeavesALegalZeroAlone(t *testing.T) {
-	constraints := map[string]ui.FieldConstraint{
+	constraints := map[string]meta.Constraint{
 		"value": {Pattern: `^[0-9]+$`},
 	}
 	for _, omit := range []bool{false, true} {
@@ -77,7 +77,7 @@ func TestOmitZeroProblemsLeavesALegalZeroAlone(t *testing.T) {
 }
 
 func TestOmitZeroProblemsSkipsAFieldWithNoConstraintEntry(t *testing.T) {
-	if problems := OmitZeroProblems(omitZeroProbeSpec(false), map[string]ui.FieldConstraint{}, nil); len(problems) != 0 {
+	if problems := OmitZeroProblems(omitZeroProbeSpec(false), map[string]meta.Constraint{}, nil); len(problems) != 0 {
 		t.Fatalf("a field absent from the constraint table was flagged anyway: %v", problems)
 	}
 }
@@ -89,7 +89,7 @@ func TestOmitZeroProblemsSkipsAFieldWithNoConstraintEntry(t *testing.T) {
 // (firewall_policy.index, unwrapped and flagged as a false positive before
 // this fix).
 func TestOmitZeroProblemsSkipsAReadOnlyField(t *testing.T) {
-	constraints := map[string]ui.FieldConstraint{
+	constraints := map[string]meta.Constraint{
 		"value": {Pattern: `^[1-9][0-9]*$`},
 	}
 	spec := omitZeroProbeSpec(false)
@@ -106,7 +106,7 @@ func TestOmitZeroProblemsSkipsAReadOnlyField(t *testing.T) {
 // legal, and OmitZero omits the field from the wire entirely rather than
 // sending "", so its presence doesn't change the verdict.
 func TestOmitZeroProblemsFlagsAPatternWithAnEmptyStringArmToo(t *testing.T) {
-	constraints := map[string]ui.FieldConstraint{
+	constraints := map[string]meta.Constraint{
 		"value": {Pattern: `^([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$`},
 	}
 	if problems := OmitZeroProblems(omitZeroProbeSpec(false), constraints, nil); len(problems) != 1 {
@@ -163,8 +163,8 @@ func nestedProbeSpec() Spec[nestedProbeModel, nestedProbeSDK] {
 	}
 }
 
-func nestedProbeConstraints() map[string]map[string]ui.FieldConstraint {
-	return map[string]map[string]ui.FieldConstraint{
+func nestedProbeConstraints() map[string]map[string]meta.Constraint {
+	return map[string]map[string]meta.Constraint{
 		// The top-level struct carries no Int64PtrField of its own, so the
 		// only hits can come from the descent into nestedProbeElem.
 		"nestedProbeElem": {

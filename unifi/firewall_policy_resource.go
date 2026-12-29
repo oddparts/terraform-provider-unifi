@@ -141,7 +141,7 @@ func (r *firewallPolicyKitResource) ConfigValidators(
 	return []resource.ConfigValidator{&firewallPolicyProtocolIPVersionConfigValidator{}}
 }
 
-//go:generate go run ../cmd/firewall-capability-gen -output ../internal/generated/firewallcapability/matrix_gen.go
+//go:generate go run ../cmd/firewall-capability-gen -output ../internal/generated/firewallcapability/matrix_gen.go -members ../internal/generated/firewallcapability/members_gen.go
 
 // firewallPolicyProtocolAllowedForIPVersion answers whether the controller
 // accepts protocol under ipVersion, read from the capability matrix generated

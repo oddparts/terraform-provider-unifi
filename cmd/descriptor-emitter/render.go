@@ -14,21 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"oddparts.dev/go-unifi/meta"
-	ui "oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/go-unifi/unifi/settings"
 )
-
-// constraintPatterns projects a constraint table to wire -> pattern, the
-// one column OmitZero derivation reads; the projection lets the SDK's root
-// and settings tables share deriveOmitZero despite their distinct
-// FieldConstraint struct types.
-func constraintPatterns[C any](table map[string]C, pattern func(C) string) map[string]string {
-	out := make(map[string]string, len(table))
-	for wire, constraint := range table {
-		out[wire] = pattern(constraint)
-	}
-	return out
-}
 
 const basetypesPackage = "github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
@@ -116,15 +102,11 @@ func render(
 	ctx context.Context, s surface, doc *mapping, hand handFacts,
 ) ([]byte, error) {
 	structName := doc.SDKStruct
-	patterns := constraintPatterns(ui.FieldConstraints[structName],
-		func(c ui.FieldConstraint) string { return c.Pattern })
 	if s.section != "" {
 		var err error
 		if structName, err = sectionStruct(s.section); err != nil {
 			return nil, err
 		}
-		patterns = constraintPatterns(settings.FieldConstraints["Setting"+structName],
-			func(c settings.FieldConstraint) string { return c.Pattern })
 	}
 	sdkType, sdkPackage := "ui."+structName, "unifi"
 	if s.section != "" {
@@ -133,6 +115,12 @@ func render(
 	members, ok := sdkMembers(sdkPackage, structName)
 	if !ok {
 		return nil, fmt.Errorf("the SDK has no struct %s", sdkType)
+	}
+	patterns := map[string]string{}
+	for wire, member := range members {
+		if member.Constraint != nil {
+			patterns[wire] = member.Constraint.Pattern
+		}
 	}
 	built := s.built(ctx)
 	fields, err := deriveFields(built, doc, structName, members, patterns, hand)

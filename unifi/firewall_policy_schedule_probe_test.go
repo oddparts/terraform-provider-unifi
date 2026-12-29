@@ -138,16 +138,16 @@ func TestAnUnrelatedApplyResetsAFirewallPolicySchedule(t *testing.T) {
 		if policyID == "" {
 			t.Fatal("the policy the provider created is not on the controller")
 		}
-		target, err := client.GetFirewallPolicy(ctx, site, policyID)
-		if err != nil {
-			t.Fatal(err)
-		}
 		wanted = &ui.FirewallPolicySchedule{
 			Mode: new("EVERY_DAY"), TimeAllDay: boolPtrForTest(false),
 			TimeRangeStart: new("09:00"), TimeRangeEnd: new("17:00"),
 		}
-		target.Schedule = wanted
-		if _, err := client.UpdateFirewallPolicy(ctx, site, target); err != nil {
+		if _, err := client.PatchFirewallPolicy(ctx, site, policyID, &ui.FirewallPolicyPatch{
+			Schedule: ui.Set(ui.FirewallPolicySchedulePatch{
+				Mode: ui.Set(*wanted.Mode), TimeAllDay: ui.Set(*wanted.TimeAllDay),
+				TimeRangeStart: ui.Set(*wanted.TimeRangeStart), TimeRangeEnd: ui.Set(*wanted.TimeRangeEnd),
+			}),
+		}); err != nil {
 			t.Skipf("the controller refused a business-hours schedule (%v)", err)
 		}
 		back, err := client.GetFirewallPolicy(ctx, site, policyID)

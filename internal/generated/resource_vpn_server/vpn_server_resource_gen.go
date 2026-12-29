@@ -18,7 +18,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/createdefault"
-	"oddparts.dev/go-unifi/unifi"
 	"regexp"
 )
 
@@ -175,7 +174,7 @@ func VpnServerResourceSchema(ctx context.Context) schema.Schema {
 							createdefault.Int64(1194),
 						},
 						Validators: []validator.Int64{
-							int64validator.Between(unifi.NetworkLocalPortMin, unifi.NetworkLocalPortMax),
+							int64validator.Between(1, 65535),
 						},
 					},
 					"server_crt": schema.StringAttribute{
@@ -286,7 +285,7 @@ func VpnServerResourceSchema(ctx context.Context) schema.Schema {
 							createdefault.Int64(51820),
 						},
 						Validators: []validator.Int64{
-							int64validator.Between(unifi.NetworkLocalPortMin, unifi.NetworkLocalPortMax),
+							int64validator.Between(1, 65535),
 						},
 					},
 					"private_key": schema.StringAttribute{

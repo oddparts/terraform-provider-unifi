@@ -38,22 +38,6 @@ type portActionModel struct {
 	Timeouts   timeouts.Value     `tfsdk:"timeouts"`
 }
 
-func mergePortOverride(
-	existing []ui.DevicePortOverrides,
-	portNumber int64,
-	poeMode string,
-) []ui.DevicePortOverrides {
-	merged := slices.Clone(existing)
-	for i := range merged {
-		if merged[i].PortIDX != nil && *merged[i].PortIDX == portNumber {
-			merged[i].PoeMode = new(poeMode)
-			return merged
-		}
-	}
-	port := portNumber
-	return append(merged, ui.DevicePortOverrides{PortIDX: &port, PoeMode: new(poeMode)})
-}
-
 func (a *portAction) Metadata(
 	ctx context.Context,
 	req action.MetadataRequest,
@@ -134,13 +118,10 @@ func (a *portAction) Invoke(
 		return
 	}
 
-	existingOverrides := device.PortOverrides
-	if existingOverrides == nil {
-		existingOverrides = []ui.DevicePortOverrides{}
-	}
-
-	device.PortOverrides = mergePortOverride(existingOverrides, portNumber, poeMode)
-	_, err = a.client.UpdateDevice(ctx, a.client.Site, device)
+	_, err = a.client.PatchDevicePorts(ctx, a.client.Site, device.ID, []ui.DevicePortOverridesPatch{{
+		PortIDX: ui.Set(portNumber),
+		PoeMode: ui.Set(poeMode),
+	}}, nil)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating Device Port",

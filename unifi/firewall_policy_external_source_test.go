@@ -2,32 +2,22 @@ package unifi
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"testing"
 
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/meta"
 )
 
-// go-unifi records EXTERNAL_SOURCE refused or unmeasured on every release it
-// serves, so the guard refuses it on each of them, naming which, and on any
-// release it has not measured at all. It lifts only where a release records
-// the value accepted.
+// go-unifi records no release it serves accepting EXTERNAL_SOURCE, so the
+// guard refuses it on each of them, naming which, and on any release it has
+// not measured at all.
 func TestExternalSourceIsRefusedUnlessMeasuredAccepted(t *testing.T) {
-	for _, rb := range ui.BehaviorByRelease {
-		vocabulary := rb.FieldEnums["FirewallPolicy"]["source.matching_target"]
-		if _, ok := vocabulary.Accepted[externalSourceTarget]; ok {
-			t.Fatalf("go-unifi now records %s accepting EXTERNAL_SOURCE: revisit this test and the changelog", rb.Release)
-		}
-		want := "has not measured " + rb.Release + " accepting it"
-		if slices.Contains(vocabulary.Refused, externalSourceTarget) {
-			want = "measured " + rb.Release + " refusing it"
-		}
-		if got := externalSourceRefusal(rb.Release); !strings.Contains(got, want) {
-			t.Errorf("%s: refusal = %q, want it to say %q", rb.Release, got, want)
+	for _, release := range meta.ReleaseNames {
+		if want, got := "has not measured "+release+" accepting it", externalSourceRefusal(release); !strings.Contains(got, want) {
+			t.Errorf("%s: refusal = %q, want it to say %q", release, got, want)
 		}
 	}
 	// 11.0.104 was measured by an earlier go-unifi and is no longer served.
@@ -38,21 +28,13 @@ func TestExternalSourceIsRefusedUnlessMeasuredAccepted(t *testing.T) {
 	}
 }
 
-// A release whose vocabulary records EXTERNAL_SOURCE accepted lifts the
-// refusal. The published table never says so yet, so this swaps one in.
+// A release measured accepting EXTERNAL_SOURCE lifts the refusal, and an
+// unmeasured one of the same major does not.
 func TestExternalSourceLiftsWhereAReleaseAcceptsIt(t *testing.T) {
-	saved := ui.BehaviorByRelease
-	t.Cleanup(func() { ui.BehaviorByRelease = saved })
-	ui.BehaviorByRelease = []ui.ReleaseBehavior{{
-		Release: "99.0.1",
-		FieldEnums: map[string]map[string]ui.EnumVocabulary{
-			"FirewallPolicy": {"source.matching_target": {Accepted: map[string]string{externalSourceTarget: externalSourceTarget}}},
-		},
-	}}
-	if got := externalSourceRefusal("99.0.1"); got != "" {
+	if got := externalSourceRefusalFor("99.0.1", true, true); got != "" {
 		t.Errorf("refusal = %q, want none on a release measured accepting it", got)
 	}
-	if got := externalSourceRefusal("99.0.2"); got == "" {
+	if got := externalSourceRefusalFor("99.0.2", false, true); got == "" {
 		t.Error("an unmeasured later release was allowed; a missing measurement must refuse")
 	}
 }

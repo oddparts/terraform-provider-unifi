@@ -16,7 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/createdefault"
-	"oddparts.dev/go-unifi/unifi"
 )
 
 func VpnClientResourceSchema(ctx context.Context) schema.Schema {
@@ -145,7 +144,7 @@ func VpnClientResourceSchema(ctx context.Context) schema.Schema {
 								Description:         "WireGuard peer endpoint port. From 1 to 65535.",
 								MarkdownDescription: "WireGuard peer endpoint port. From 1 to 65535.",
 								Validators: []validator.Int64{
-									int64validator.Between(unifi.NetworkWireguardClientPeerPortMin, unifi.NetworkWireguardClientPeerPortMax),
+									int64validator.Between(1, 65535),
 								},
 							},
 							"public_key": schema.StringAttribute{

@@ -37,8 +37,8 @@ package unifi
 // auto_channel_presets_type's and setting_preference's OneOf are
 // hand-transcribed in provider-codegen/policy/setting.json. The two nested
 // list_nested element types (SettingRadioAiChannelsBlacklist,
-// SettingRadioAiRadiosConfiguration) DO match a settings.FieldConstraints
-// key exactly, so the compiler derives channel_width's and radio's OneOf
+// SettingRadioAiRadiosConfiguration) DO have constraints in go-unifi's
+// meta package, so the compiler derives channel_width's and radio's OneOf
 // on its own -- confirmed by reading the generated schema after `go
 // generate`, no hand validator was added or needed for either.
 //

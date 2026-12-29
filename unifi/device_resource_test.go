@@ -184,10 +184,10 @@ func TestAccDeviceFramework_portOverrideLeavesOtherPortsAlone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the device to seed it: %v", err)
 	}
-	if _, err := client.UpdateDevicePortOverrides(ctx, site, seedDevice, []unifi.DevicePortOverrides{
-		{PortIDX: ptrInt64(port1IDX), Name: new("seed-one"), PoeMode: new("auto")},
-		{PortIDX: ptrInt64(port2IDX), Name: new("seed-two"), PoeMode: new("auto")},
-	}, "name", "poe_mode"); err != nil {
+	if _, err := client.PatchDevicePorts(ctx, site, seedDevice.ID, []unifi.DevicePortOverridesPatch{
+		{PortIDX: unifi.Set[int64](port1IDX), Name: unifi.Set("seed-one"), PoeMode: unifi.Set("auto")},
+		{PortIDX: unifi.Set[int64](port2IDX), Name: unifi.Set("seed-two"), PoeMode: unifi.Set("auto")},
+	}, nil); err != nil {
 		t.Fatalf("seeding both ports: %v", err)
 	}
 
@@ -291,9 +291,9 @@ func TestAccDeviceFramework_portOverrideNoClobberOnApply(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the device to seed it: %v", err)
 	}
-	if _, err := client.UpdateDevicePortOverrides(ctx, site, seed, []unifi.DevicePortOverrides{
-		{PortIDX: ptrInt64(portIDX), Name: new("seed"), PoeMode: new("auto")},
-	}, "name", "poe_mode"); err != nil {
+	if _, err := client.PatchDevicePorts(ctx, site, seed.ID, []unifi.DevicePortOverridesPatch{
+		{PortIDX: unifi.Set[int64](portIDX), Name: unifi.Set("seed"), PoeMode: unifi.Set("auto")},
+	}, nil); err != nil {
 		t.Fatalf("seeding the port: %v", err)
 	}
 
@@ -357,9 +357,10 @@ func TestAccDeviceFramework_portOverrideDriftSeenOnRefresh(t *testing.T) {
 					if err != nil {
 						t.Fatalf("reading the device before out-of-band mutation: %v", err)
 					}
-					if _, err := client.UpdateDevicePortOverrides(ctx, site, d, []unifi.DevicePortOverrides{
-						{PortIDX: ptrInt64(portIDX), PoeMode: new("off"), FullDuplex: new(true), Speed: ptrInt64(1000)},
-					}, "poe_mode", "full_duplex", "speed"); err != nil {
+					if _, err := client.PatchDevicePorts(ctx, site, d.ID, []unifi.DevicePortOverridesPatch{{
+						PortIDX: unifi.Set[int64](portIDX), PoeMode: unifi.Set("off"),
+						FullDuplex: unifi.Set(true), Speed: unifi.Set[int64](1000),
+					}}, nil); err != nil {
 						t.Fatalf("mutating the port out of band: %v", err)
 					}
 				},
@@ -1433,7 +1434,7 @@ func Test_deviceResource_ListResourceConfigSchema(t *testing.T) {
 // against a live controller: a top-level key present in the body replaces
 // the whole port_overrides array, entry by entry and member by member; a
 // top-level key the body omits leaves the stored device untouched. That is
-// also exactly what unifi.UpdateDevicePortOverrides's own doc comment says the
+// also exactly what unifi.PatchDevicePorts expects of the
 // real controller does.
 type deviceFakePortOverridesController struct {
 	mu    sync.Mutex
@@ -2104,8 +2105,8 @@ func TestAccDeviceFramework_radioTableMergePreservesUndeclared(t *testing.T) {
 	}
 
 	// Seed maxsta -- a member the config below never names -- and wait for it.
-	if _, err := client.UpdateDeviceRadioTable(ctx, site, device,
-		[]unifi.DeviceRadioTable{{Name: new(radioName), Maxsta: ptrInt64(seededMaxsta)}}, "maxsta"); err != nil {
+	if _, err := client.PatchDeviceRadios(ctx, site, device.ID,
+		[]unifi.DeviceRadioTablePatch{{Name: unifi.Set(radioName), Maxsta: unifi.Set[int64](seededMaxsta)}}); err != nil {
 		t.Fatalf("seeding maxsta on %q: %v", radioName, err)
 	}
 	settled(func(r unifi.DeviceRadioTable) bool { return r.Maxsta != nil && *r.Maxsta == seededMaxsta },

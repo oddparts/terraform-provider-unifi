@@ -148,20 +148,15 @@ func testAccSetFirewallPolicyScheduleOutOfBand(resourceName string) resource.Tes
 		if site == "" {
 			site = "default"
 		}
-		policy, err := client.GetFirewallPolicy(ctx, site, rs.Primary.ID)
-		if err != nil {
-			return fmt.Errorf("read firewall policy before schedule update: %w", err)
-		}
-
-		timeAllDay := false
-		policy.Schedule = &ui.FirewallPolicySchedule{
-			Mode:           new("EVERY_WEEK"),
-			RepeatOnDays:   []string{"mon", "wed", "fri"},
-			TimeAllDay:     &timeAllDay,
-			TimeRangeStart: new("09:00"),
-			TimeRangeEnd:   new("17:30"),
-		}
-		if _, err := client.UpdateFirewallPolicy(ctx, site, policy); err != nil {
+		if _, err := client.PatchFirewallPolicy(ctx, site, rs.Primary.ID, &ui.FirewallPolicyPatch{
+			Schedule: ui.Set(ui.FirewallPolicySchedulePatch{
+				Mode:           ui.Set("EVERY_WEEK"),
+				RepeatOnDays:   ui.SetSlice([]string{"mon", "wed", "fri"}),
+				TimeAllDay:     ui.Set(false),
+				TimeRangeStart: ui.Set("09:00"),
+				TimeRangeEnd:   ui.Set("17:30"),
+			}),
+		}); err != nil {
 			return fmt.Errorf("set firewall policy schedule through the API: %w", err)
 		}
 		return nil

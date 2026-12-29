@@ -76,7 +76,7 @@ func (r *natKitResource) Configure(
 	}
 	r.Spec.Backend = natKitBackend(client.ApiClient)
 	r.Spec.Patch = natPatchBackend(client.ApiClient, natAllocatingCreate(natCreate(client.ApiClient), r.Spec.Backend.List,
-		func() (natIndexPolicy, bool) { return natRecordedIndexPolicy(client.Version()) },
+		func() natIndexPolicy { return natRecordedIndexPolicy(client.Version()) },
 		&client.natIndexLocks))
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version

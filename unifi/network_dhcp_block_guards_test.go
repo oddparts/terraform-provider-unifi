@@ -44,13 +44,9 @@ func TestAnUnrelatedApplyDestroysDHCPGuardingServers(t *testing.T) {
 		if networkID == "" {
 			t.Fatal("the network the provider created is not on the controller")
 		}
-		n, err := client.GetNetwork(ctx, site, networkID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		n.DHCPguardEnabled = new(true)
-		n.DHCPDIP1 = new(guard)
-		if _, err := client.UpdateNetwork(ctx, site, n); err != nil {
+		if _, err := client.PatchNetworkLAN(ctx, site, networkID, &ui.LANPatch{
+			Purpose: ui.Set(ui.PurposeCorporate), DHCPguardEnabled: ui.Set(true), DHCPDIP1: ui.Set(guard),
+		}); err != nil {
 			t.Fatalf("setting the guarding server out of band: %v", err)
 		}
 		back, err := client.GetNetwork(ctx, site, networkID)
@@ -118,19 +114,19 @@ func TestAnUnrelatedApplyResetsDHCPRelayAndV6(t *testing.T) {
 		name    string
 		vlan    int
 		subnet  string
-		set     func(*ui.Network)
+		set     func(*ui.LANPatch)
 		inspect func(*ui.Network) map[string]string
 	}
 
 	subjects := []subject{
 		{
 			name: "dhcp_relay", vlan: 74, subnet: "10.74.74.1/24",
-			set: func(n *ui.Network) {
+			set: func(n *ui.LANPatch) {
 				// The controller refuses DhcpServerAndRelayCannotCoexist, so the
 				// server has to go before the relay can be enabled.
-				n.DHCPDEnabled = new(false)
-				n.DHCPRelayEnabled = new(true)
-				n.DHCPRelayServers = []string{"10.74.74.53"}
+				n.DHCPDEnabled = ui.Set(false)
+				n.DHCPRelayEnabled = ui.Set(true)
+				n.DHCPRelayServers = ui.SetSlice([]string{"10.74.74.53"})
 			},
 			inspect: func(n *ui.Network) map[string]string {
 				return map[string]string{
@@ -141,9 +137,9 @@ func TestAnUnrelatedApplyResetsDHCPRelayAndV6(t *testing.T) {
 		},
 		{
 			name: "dhcp_v6_server", vlan: 73, subnet: "10.73.73.1/24",
-			set: func(n *ui.Network) {
-				n.DHCPDV6Enabled = new(true)
-				n.DHCPDV6DNSAuto = new(true)
+			set: func(n *ui.LANPatch) {
+				n.DHCPDV6Enabled = ui.Set(true)
+				n.DHCPDV6DNSAuto = ui.Set(true)
 			},
 			inspect: func(n *ui.Network) map[string]string {
 				return map[string]string{
@@ -176,12 +172,9 @@ func TestAnUnrelatedApplyResetsDHCPRelayAndV6(t *testing.T) {
 				if networkID == "" {
 					t.Fatal("the network the provider created is not on the controller")
 				}
-				n, err := client.GetNetwork(ctx, site, networkID)
-				if err != nil {
-					t.Fatal(err)
-				}
-				s.set(n)
-				if _, err := client.UpdateNetwork(ctx, site, n); err != nil {
+				patch := ui.LANPatch{Purpose: ui.Set(ui.PurposeCorporate)}
+				s.set(&patch)
+				if _, err := client.PatchNetworkLAN(ctx, site, networkID, &patch); err != nil {
 					t.Skipf("the controller refused the fixture for %s (%v); nothing to lose "+
 						"and this would pass vacuously", s.name, err)
 				}

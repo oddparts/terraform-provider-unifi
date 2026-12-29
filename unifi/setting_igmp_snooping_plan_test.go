@@ -207,3 +207,26 @@ func TestIgmpSnoopingPlanRefusesWhatTheReleaseRefuses(t *testing.T) {
 		})
 	}
 }
+
+func TestIGMPSnoopingFactoryMatchesTheSDK(t *testing.T) {
+	fields, ok := sdkMembers("settings.IgmpSnooping")
+	if !ok {
+		t.Fatal("meta has no igmp_snooping")
+	}
+	checked := map[string]bool{}
+	for _, f := range fields {
+		want, ok := igmpSnoopingFactory[f.Wire]
+		for _, m := range f.Measured {
+			if !ok || !m.HasFactoryDefault {
+				continue
+			}
+			checked[f.Wire] = true
+			if m.FactoryDefault != want {
+				t.Errorf("%s is %q on a fresh site, not %q", f.Wire, m.FactoryDefault, want)
+			}
+		}
+	}
+	if len(checked) != len(igmpSnoopingFactory) {
+		t.Errorf("only %v have a measured factory default", checked)
+	}
+}

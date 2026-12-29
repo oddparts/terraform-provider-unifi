@@ -8,7 +8,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	ui "oddparts.dev/go-unifi/unifi"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
+	"oddparts.dev/go-unifi/meta"
 )
 
 // externalSourceTarget is the source matching target that breaks the
@@ -24,28 +25,24 @@ const externalSourceTarget = "EXTERNAL_SOURCE"
 // accepting it. A release go-unifi has not measured is refused too, since a
 // missing measurement is not evidence the bug is fixed.
 func externalSourceRefusal(version string) string {
-	behavior := ui.BehaviorFor(version)
-	measured := version != "" && behavior.Release == version
-	vocabulary := behavior.FieldEnums["FirewallPolicy"]["source.matching_target"]
-	if measured {
-		if _, ok := vocabulary.Accepted[externalSourceTarget]; ok {
-			return ""
-		}
+	return externalSourceRefusalFor(version,
+		slices.Contains(meta.ReleaseNames, version), quirks.For(version).ExternalSourceAccepted)
+}
+
+func externalSourceRefusalFor(version string, measured, accepted bool) string {
+	if measured && accepted {
+		return ""
 	}
 	const breaks = "On UniFi Network 10.6.109 and 11.1.61, creating a policy with " +
 		"source.matching_target = EXTERNAL_SOURCE leaves the controller's " +
 		"firewall-policy list answering HTTP 500 until the policy is removed outside " +
 		"Terraform. Whether removing it restores the list has not been measured. Every " +
 		"unifi_firewall_policy in the site reads through that list, so all of them would fail."
-	switch {
-	case !measured:
+	if !measured {
 		return fmt.Sprintf("%s This controller's release (%q) has not been measured, so the "+
 			"provider refuses the value rather than risk the site's policies.", breaks, version)
-	case slices.Contains(vocabulary.Refused, externalSourceTarget):
-		return fmt.Sprintf("%s go-unifi measured %s refusing it.", breaks, version)
-	default:
-		return fmt.Sprintf("%s go-unifi has not measured %s accepting it.", breaks, version)
 	}
+	return fmt.Sprintf("%s go-unifi has not measured %s accepting it.", breaks, version)
 }
 
 // ModifyPlan runs the kit's own plan checks, plans away a match the
@@ -64,7 +61,7 @@ func (r *firewallPolicyKitResource) ModifyPlan(
 	if r.ControllerVersion != nil {
 		version = r.ControllerVersion()
 	}
-	firewallPolicyPlanMatches(ctx, ui.BehaviorFor(version), req, resp)
+	firewallPolicyPlanMatches(ctx, req, resp)
 	var target types.String
 	at := path.Root("source").AtName("matching_target")
 	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, at, &target)...)
