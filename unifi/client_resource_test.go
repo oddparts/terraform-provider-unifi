@@ -27,8 +27,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // TestClientToModel_DefaultsWhenAPIOmitsFields proves the fix for the spurious

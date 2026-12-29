@@ -115,7 +115,7 @@ func renderSingleton(
 	imports[goUnifiPackage] = "ui"
 	imports["github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"] = "timeouts"
 	schemaPackage := "resource_" + s.name
-	imports["github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/"+schemaPackage] = schemaPackage
+	imports["oddparts.dev/terraform-provider-unifi/internal/generated/"+schemaPackage] = schemaPackage
 
 	return singletonTemplate.Execute(b, struct {
 		Stem, Name, Subject, Model, SDK, Struct, Pascal, SchemaPackage string

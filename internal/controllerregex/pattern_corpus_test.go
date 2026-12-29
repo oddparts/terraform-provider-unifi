@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
+	"oddparts.dev/terraform-provider-unifi/internal/metatest"
 )
 
 // patternCorpusPath is the committed record of what every controller

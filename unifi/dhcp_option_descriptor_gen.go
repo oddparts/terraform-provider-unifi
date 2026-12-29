@@ -7,10 +7,10 @@ import (
 	"context"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dhcp_option"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/resource_dhcp_option"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 type dhcpOptionKitModel struct {

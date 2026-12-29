@@ -70,7 +70,7 @@ func TestShortPolicyCompilesLikeTheFullOne(t *testing.T) {
 						"type":   "timetypes.GoDurationType{}", "value_type": "timetypes.GoDuration",
 					},
 					"validators": []any{customEntry("validators.GoDurationMultipleOf(time.Second)",
-						"github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators", "time")},
+						"oddparts.dev/terraform-provider-unifi/unifi/validators", "time")},
 				},
 			},
 		},

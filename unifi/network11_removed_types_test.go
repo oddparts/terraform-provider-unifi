@@ -11,8 +11,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // removedOnNetwork11 is every registered surface the SDK says Network 11 no

@@ -8,7 +8,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // TestAccFirewallPolicyFramework_matches moves one policy through the matches

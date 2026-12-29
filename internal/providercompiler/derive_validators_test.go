@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
+	"oddparts.dev/terraform-provider-unifi/internal/controllerregex"
 )
 
 // oneOfStructs builds the dns_record structs with one field's
@@ -306,7 +306,7 @@ func TestCompileDerivesRegexMatchesFromConstraint(t *testing.T) {
 	if len(imports) != 1 {
 		t.Fatalf("imports = %v, want exactly 1 (controllerregex)", imports)
 	}
-	wantImport := "github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
+	wantImport := "oddparts.dev/terraform-provider-unifi/internal/controllerregex"
 	if got := jsonString(jsonObject(imports[0])["path"]); got != wantImport {
 		t.Fatalf("imports[0] = %q, want %q", got, wantImport)
 	}
@@ -426,7 +426,7 @@ func TestCompileSkipsAnUncompilablePatternAlreadyCoveredByAHandValidator(t *test
 				map[string]any{
 					"custom": map[string]any{
 						"imports": []any{
-							map[string]any{"path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"},
+							map[string]any{"path": "oddparts.dev/terraform-provider-unifi/unifi/validators"},
 						},
 						"schema_definition": "validators.CIDRValidator()",
 					},
@@ -560,7 +560,7 @@ func TestCompileSkipsPatternDerivationForAGoDurationTypedAttributeWithAHandValid
 				map[string]any{
 					"custom": map[string]any{
 						"imports": []any{
-							map[string]any{"path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"},
+							map[string]any{"path": "oddparts.dev/terraform-provider-unifi/unifi/validators"},
 							map[string]any{"path": "time"},
 						},
 						"schema_definition": "validators.GoDurationBetween(0, 3600*time.Second)",
@@ -920,7 +920,7 @@ func TestCompileDerivesElementValidatorsForCollections(t *testing.T) {
 			wantDefinition: "listvalidator.ValueStringsAre(controllerregex.Matches(`^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$`, \"\"))",
 			wantImports: []string{
 				"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator",
-				"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex",
+				"oddparts.dev/terraform-provider-unifi/internal/controllerregex",
 			},
 		},
 		"list of string length": {
@@ -1034,7 +1034,7 @@ func TestCompileAppendsDerivedElementValidatorBesideAHandOpinionValidator(t *tes
 					"custom": map[string]any{
 						"imports": []any{
 							map[string]any{"path": "github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"},
-							map[string]any{"path": "github.com/ubiquiti-community/terraform-provider-unifi/unifi/validators"},
+							map[string]any{"path": "oddparts.dev/terraform-provider-unifi/unifi/validators"},
 						},
 						"schema_definition": hand,
 					},

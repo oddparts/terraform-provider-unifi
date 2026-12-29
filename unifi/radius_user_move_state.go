@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // Ensure unifi_radius_user advertises move support so practitioners can migrate

@@ -7,9 +7,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	resource_site "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_site"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_site "oddparts.dev/terraform-provider-unifi/internal/generated/resource_site"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // The model stays hand-written: the schema has no site attribute, and the

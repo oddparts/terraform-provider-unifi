@@ -5,8 +5,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // CustomField is a mapping no other kind expresses: one attribute over several

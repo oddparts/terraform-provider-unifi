@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/cmdio"
 	"oddparts.dev/go-unifi/meta"
+	"oddparts.dev/terraform-provider-unifi/internal/cmdio"
 )
 
 // applyPolicyDefaults fills in what a policy leaves out because it is always
@@ -322,7 +322,7 @@ func expressionPackage(name string) string {
 	case "cidrtypes", "hwtypes", "iptypes":
 		return "github.com/hashicorp/terraform-plugin-framework-nettypes/" + name
 	case "planmodifiers", "validators":
-		return "github.com/ubiquiti-community/terraform-provider-unifi/unifi/" + name
+		return "oddparts.dev/terraform-provider-unifi/unifi/" + name
 	}
 	if strings.HasSuffix(name, "planmodifier") {
 		return frameworkPath + "resource/schema/" + name

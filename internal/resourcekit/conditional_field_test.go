@@ -7,7 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // The two additions are tested apart, because they are two ideas.

@@ -14,11 +14,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	resource_device "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_device"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util/retry"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_device "oddparts.dev/terraform-provider-unifi/internal/generated/resource_device"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/terraform-provider-unifi/unifi/util/retry"
 )
 
 // configNetworkToObject and configNetworkFromObject are ObjectField's Decode

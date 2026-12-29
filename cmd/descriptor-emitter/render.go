@@ -129,8 +129,8 @@ func render(
 	}
 
 	imports := map[string]string{
-		"github.com/hashicorp/terraform-plugin-framework/types":                       "types",
-		"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit": "resourcekit",
+		"github.com/hashicorp/terraform-plugin-framework/types":      "types",
+		"oddparts.dev/terraform-provider-unifi/internal/resourcekit": "resourcekit",
 	}
 	if s.section != "" {
 		imports[goUnifiSettingsPackage] = "settings"

@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // Field maps one attribute between the Terraform model M and the SDK struct S.

@@ -10,11 +10,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/action/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/action_device_locate"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/action_device_restart"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/action_device_upgrade"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/action_port_power_cycle"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/action_device_locate"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/action_device_restart"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/action_device_upgrade"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/action_port_power_cycle"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // commandAction sends one device command and returns once the controller has

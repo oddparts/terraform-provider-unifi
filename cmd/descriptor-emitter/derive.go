@@ -15,9 +15,9 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/go-unifi/meta"
+	"oddparts.dev/terraform-provider-unifi/internal/controllerregex"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // mappingField is one entry of a *.mapping.json.

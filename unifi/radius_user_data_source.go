@@ -8,10 +8,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/datasource_radius_user"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/datasource_radius_user"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 var _ datasource.DataSource = &radiusUserDataSource{}

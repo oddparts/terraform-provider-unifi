@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/planmodifiers"
+	"oddparts.dev/terraform-provider-unifi/unifi/planmodifiers"
 )
 
 func ApGroupResourceSchema(ctx context.Context) schema.Schema {

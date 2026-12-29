@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/go-unifi/meta"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // The policies here are synthetic. The real range and unset rule are

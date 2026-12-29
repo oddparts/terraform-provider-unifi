@@ -5,10 +5,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/livetest"
+	"oddparts.dev/terraform-provider-unifi/internal/quirks"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // skipUnlessServed skips an acceptance test whose SDK type the running

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // natDuplicateController answers every NAT create with the controller's

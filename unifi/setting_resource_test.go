@@ -9,10 +9,10 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
+	"oddparts.dev/terraform-provider-unifi/internal/livetest"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 func TestAccSettingResource_mgmt(t *testing.T) {

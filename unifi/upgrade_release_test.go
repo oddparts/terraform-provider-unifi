@@ -23,8 +23,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
 )
 
 // upgradeSources are the releases whose state this build must plan empty

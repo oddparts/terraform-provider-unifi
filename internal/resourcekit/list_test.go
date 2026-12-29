@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 func kitListSchema(context.Context) listschema.Schema {

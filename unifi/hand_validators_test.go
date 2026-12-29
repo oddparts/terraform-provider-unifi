@@ -7,7 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
+	"oddparts.dev/terraform-provider-unifi/internal/metatest"
 )
 
 // The policy spells these validators out by hand, so a new SDK that moves a

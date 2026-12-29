@@ -9,7 +9,7 @@ import (
 	"log"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/unifi"
 )
 
 //go:generate go tool tfplugindocs generate -provider-name unifi

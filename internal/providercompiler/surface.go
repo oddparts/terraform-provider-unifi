@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/cmdio"
+	"oddparts.dev/terraform-provider-unifi/internal/cmdio"
 )
 
 // controllerPolicy states how a managed resource sits on the controller, the

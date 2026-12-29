@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // The acceptance suite runs in one of two lanes, one per release the SDK

@@ -1,4 +1,4 @@
-module github.com/ubiquiti-community/terraform-provider-unifi
+module oddparts.dev/terraform-provider-unifi
 
 go 1.27.4
 

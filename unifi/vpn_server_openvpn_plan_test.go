@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	resource_vpn_server "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_server"
+	resource_vpn_server "oddparts.dev/terraform-provider-unifi/internal/generated/resource_vpn_server"
 )
 
 // openVPNIssuedMembers are the openvpn members the controller issues and the

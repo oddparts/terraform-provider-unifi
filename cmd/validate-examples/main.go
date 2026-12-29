@@ -17,7 +17,7 @@ import (
 	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/unifi"
 )
 
 const (

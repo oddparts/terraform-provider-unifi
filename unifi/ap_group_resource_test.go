@@ -16,8 +16,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
 	"oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
 )
 
 // testAccAPGroupCheckDestroy verifies that every unifi_ap_group in state has

@@ -12,9 +12,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	resource_dns_record "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_dns_record"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	"oddparts.dev/go-unifi/meta"
+	resource_dns_record "oddparts.dev/terraform-provider-unifi/internal/generated/resource_dns_record"
+	"oddparts.dev/terraform-provider-unifi/internal/metatest"
 )
 
 func TestDNSRecordSchemaUsesCompilerOutput(t *testing.T) {

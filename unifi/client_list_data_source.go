@@ -11,11 +11,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/datasource_client_list"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/models"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	gounifi "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/datasource_client_list"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/terraform-provider-unifi/unifi/models"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 var _ datasource.DataSource = &clientListDataSource{}

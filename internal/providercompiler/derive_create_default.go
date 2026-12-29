@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const createDefaultImport = "github.com/ubiquiti-community/terraform-provider-unifi/unifi/createdefault"
+const createDefaultImport = "oddparts.dev/terraform-provider-unifi/unifi/createdefault"
 
 // deriveCreateOnlyDefaults turns every schema default on an optional+computed
 // attribute backed by a controller field into a create-only plan modifier.

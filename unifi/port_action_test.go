@@ -10,8 +10,8 @@ import (
 	fwaction "github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // TestAccPortAction_persistsPoeOverride exercises the action through Terraform,

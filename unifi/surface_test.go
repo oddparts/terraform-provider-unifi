@@ -24,9 +24,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	"github.com/ubiquiti-community/terraform-provider-unifi/surface"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/surface"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 func surfaceResource(t *testing.T, typeName string) surface.Resource {

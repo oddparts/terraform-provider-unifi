@@ -8,7 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/firewallcapability"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/firewallcapability"
 )
 
 // firewallPolicyMatchAlternatives are the two ways to state one target's match.

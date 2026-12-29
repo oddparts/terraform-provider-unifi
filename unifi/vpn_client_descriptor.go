@@ -8,9 +8,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	resource_vpn_client "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_vpn_client"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_vpn_client "oddparts.dev/terraform-provider-unifi/internal/generated/resource_vpn_client"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 func vpnClientKitSpec() resourcekit.Spec[vpnClientKitModel, ui.Network] {

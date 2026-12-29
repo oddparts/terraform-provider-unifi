@@ -6,9 +6,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	resource_firewall_group "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_group"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_firewall_group "oddparts.dev/terraform-provider-unifi/internal/generated/resource_firewall_group"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 type firewallGroupKitResource struct {

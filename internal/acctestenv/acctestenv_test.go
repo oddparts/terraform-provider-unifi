@@ -3,8 +3,8 @@ package acctestenv_test
 import (
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
+	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
+	"oddparts.dev/terraform-provider-unifi/internal/livetest"
 )
 
 // TestTheseNamesMatchTheHarness is the only check that acctestenv's

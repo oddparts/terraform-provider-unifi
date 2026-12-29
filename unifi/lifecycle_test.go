@@ -17,9 +17,9 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	"oddparts.dev/go-unifi/meta"
+	"oddparts.dev/terraform-provider-unifi/internal/controllerregex"
+	"oddparts.dev/terraform-provider-unifi/internal/metatest"
 )
 
 // The lifecycle test walks every registered resource and unifi_setting

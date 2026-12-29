@@ -12,9 +12,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/acctestenv"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // testAccScheduleTaskCheckDestroy verifies every unifi_schedule_task in state

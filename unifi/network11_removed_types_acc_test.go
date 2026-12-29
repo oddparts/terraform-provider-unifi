@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
+	"oddparts.dev/terraform-provider-unifi/internal/livetest"
 )
 
 // TestAccNetwork11RefusesAFirewallRule applies a unifi_firewall_rule to

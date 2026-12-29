@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // TestEveryKitSurfaceWritesTheMembersItNames checks each resource's fields

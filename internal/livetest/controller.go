@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/quirks"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/unifi-containers/testkit"
 )
 

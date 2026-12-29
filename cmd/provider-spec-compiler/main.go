@@ -11,8 +11,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/cmdio"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/providercompiler"
+	"oddparts.dev/terraform-provider-unifi/internal/cmdio"
+	"oddparts.dev/terraform-provider-unifi/internal/providercompiler"
 )
 
 var artifactPrefixPattern = regexp.MustCompile(`^[a-z0-9_]+$`)

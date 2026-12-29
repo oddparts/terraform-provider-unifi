@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	resource_device "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_device"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_device "oddparts.dev/terraform-provider-unifi/internal/generated/resource_device"
 )
 
 // A listed device with no overrides must still say what its overrides are

@@ -10,8 +10,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
+	"oddparts.dev/terraform-provider-unifi/internal/quirks"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 var _ resource.ResourceWithModifyPlan = &settingResource{}

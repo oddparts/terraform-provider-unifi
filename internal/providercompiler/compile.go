@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/cmdio"
 	"oddparts.dev/go-unifi/meta"
+	"oddparts.dev/terraform-provider-unifi/internal/cmdio"
 )
 
 var validDispositions = map[string]struct{}{

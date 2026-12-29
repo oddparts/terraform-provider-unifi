@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/cmdio"
+	"oddparts.dev/terraform-provider-unifi/internal/cmdio"
 )
 
 const frameworkPath = "github.com/hashicorp/terraform-plugin-framework/"

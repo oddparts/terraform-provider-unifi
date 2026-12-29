@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/firewallcapability"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/firewallcapability"
 )
 
 func firewallPolicyCollection() *wireCollection {

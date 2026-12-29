@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/metatest"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/metatest"
 )
 
 func TestWANCreateSendsALoadBalanceTypeOnlyWhereRequired(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/createdefault"
+	"oddparts.dev/terraform-provider-unifi/internal/controllerregex"
+	"oddparts.dev/terraform-provider-unifi/unifi/createdefault"
 )
 
 func RadiusUserResourceSchema(ctx context.Context) schema.Schema {

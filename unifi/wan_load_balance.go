@@ -1,6 +1,6 @@
 package unifi
 
-import "github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
+import "oddparts.dev/terraform-provider-unifi/internal/quirks"
 
 // wanProviderLoadBalanceType is what the provider sends for a WAN created
 // without load_balance.type on a release that refuses the create without

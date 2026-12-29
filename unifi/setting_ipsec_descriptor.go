@@ -5,9 +5,9 @@ import (
 	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 func ipsecKitSpec() resourcekit.Spec[settingIpsecModel, settings.Ipsec] {

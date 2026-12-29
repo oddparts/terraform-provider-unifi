@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
 	"oddparts.dev/go-unifi/meta"
+	"oddparts.dev/terraform-provider-unifi/internal/controllerregex"
 )
 
 // customValidator mirrors one element of a code-spec attribute's
@@ -408,7 +408,7 @@ func regexMatchesSchemaDefinition(owner, terraformType string, constraint *meta.
 	}
 	schemaDefinition = fmt.Sprintf("controllerregex.Matches(%s, \"\")", patternLiteral(constraint.Pattern))
 	imports = []customValidatorImport{
-		{Path: "github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"},
+		{Path: "oddparts.dev/terraform-provider-unifi/internal/controllerregex"},
 	}
 	return schemaDefinition, imports, true, nil
 }

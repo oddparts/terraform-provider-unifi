@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-log/tflogtest"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
+	"oddparts.dev/terraform-provider-unifi/internal/livetest"
 )
 
 func runAcceptanceTests(m *testing.M) int {

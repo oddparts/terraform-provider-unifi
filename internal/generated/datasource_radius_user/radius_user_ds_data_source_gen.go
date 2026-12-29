@@ -8,7 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
+	"oddparts.dev/terraform-provider-unifi/internal/controllerregex"
 )
 
 func RadiusUserDsDataSourceSchema(ctx context.Context) schema.Schema {

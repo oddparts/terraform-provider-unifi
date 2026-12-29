@@ -6,8 +6,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/quirks"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/quirks"
 )
 
 // The controller keys its NAT duplicate check on rule_index alone and counts

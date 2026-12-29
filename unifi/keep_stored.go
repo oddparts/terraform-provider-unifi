@@ -13,10 +13,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 	uitypes "oddparts.dev/go-unifi/unifi/types"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // A write replaces a stored list or nested object whole, and the SDK's structs

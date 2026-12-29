@@ -9,12 +9,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	resource_content_filtering "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_content_filtering"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_firewall_policy"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_nat"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_ospf_router"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_content_filtering "oddparts.dev/terraform-provider-unifi/internal/generated/resource_content_filtering"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/resource_firewall_policy"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/resource_nat"
+	"oddparts.dev/terraform-provider-unifi/internal/generated/resource_ospf_router"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // The encoders for nested objects write the whole object, because a patch

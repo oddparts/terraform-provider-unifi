@@ -28,7 +28,7 @@ import (
 // controllerregex.Matches -- the derived-pattern validator this task's
 // compiler change now emits -- by its concrete type's package path, without
 // needing an exported accessor onto the unexported matchesValidator struct.
-const controllerregexPkgPath = "github.com/ubiquiti-community/terraform-provider-unifi/internal/controllerregex"
+const controllerregexPkgPath = "oddparts.dev/terraform-provider-unifi/internal/controllerregex"
 
 // TestControllerregexShippedValuesAreAccepted is Task 2's step 4: for every
 // attribute whose validator this task's compiler change touched, run every

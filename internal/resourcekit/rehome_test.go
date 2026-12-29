@@ -3,7 +3,7 @@ package resourcekit
 import (
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
+	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 func TestUniqueMatch(t *testing.T) {
