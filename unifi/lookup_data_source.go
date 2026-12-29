@@ -28,9 +28,7 @@ type lookupDataSource[M, S any] struct {
 	// kit builds the resource whose list and read conversion are borrowed.
 	kit func() (resource.ResourceWithConfigure, *resourcekit.Resource[M, S])
 	// keys are the attributes besides id that select the object.
-	keys []lookupKey[S]
-	// keep, when set, drops listed objects that are of another kind.
-	keep   func(*S) bool
+	keys   []lookupKey[S]
 	values func(context.Context, *M, *S) (map[string]attr.Value, diag.Diagnostics)
 }
 
@@ -119,9 +117,6 @@ func (d *lookupDataSource[M, S]) Read(
 	var matches []*S
 next:
 	for i := range objects {
-		if d.keep != nil && !d.keep(&objects[i]) {
-			continue
-		}
 		for _, match := range selected {
 			if !match(&objects[i]) {
 				continue next

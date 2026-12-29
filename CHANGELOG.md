@@ -88,6 +88,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **Listing `unifi_network`, `unifi_vpn_client` or `unifi_vpn_server` with
+  `terraform query` returns only that kind.** Each returned every LAN, WAN and
+  VPN of the site.
 - **`ike_encryption`, `ike_hash` and `ike_dh_group` of
   `unifi_site_to_site_vpn` now take effect on UniFi OS gateways.** Those
   gateways ignored a configured `ike_dh_group` and used group 14, and ignored

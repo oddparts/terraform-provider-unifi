@@ -19,6 +19,15 @@ import (
 // TestListFiltersAndNamesResults reads each of these list resources from a fake
 // controller through one filter.
 func TestListFiltersAndNamesResults(t *testing.T) {
+	networks := wireCollection{path: "/api/s/default/rest/networkconf", v1: true, docs: []map[string]any{
+		{"_id": "net-1", "name": "lan", "purpose": "corporate"},
+		{"_id": "net-2", "name": "guests", "purpose": "guest"},
+		{"_id": "net-3", "name": "tagged", "purpose": "vlan-only"},
+		{"_id": "net-4", "name": "wan", "purpose": "wan"},
+		{"_id": "net-5", "name": "client", "purpose": "vpn-client"},
+		{"_id": "net-6", "name": "server", "purpose": "remote-user-vpn"},
+		{"_id": "net-7", "name": "branch", "purpose": "site-vpn"},
+	}}
 	for _, tc := range []struct {
 		source     func() list.ListResource
 		collection wireCollection
@@ -61,6 +70,9 @@ func TestListFiltersAndNamesResults(t *testing.T) {
 			map[string]string{"name": "week"},
 			[]string{"week"},
 		},
+		{NewNetworkListResource, networks, nil, []string{"lan", "guests", "tagged"}},
+		{NewVPNClientListResource, networks, nil, []string{"client"}},
+		{NewVPNServerListResource, networks, nil, []string{"server"}},
 	} {
 		t.Run(tc.want[0], func(t *testing.T) {
 			ctx := context.Background()

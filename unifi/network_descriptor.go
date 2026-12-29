@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/cidrtypes"
@@ -48,10 +49,19 @@ func networkKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
 			}
 			return client.DeleteNetwork(ctx, site, id, name)
 		},
-		List: func(ctx context.Context, site string) ([]ui.Network, error) {
-			return client.ListNetwork(ctx, site)
-		},
+		List:  networksOf(client, ui.PurposeCorporate, ui.PurposeGuest, ui.PurposeVLANOnly),
 		GetID: func(s *ui.Network) string { return s.ID },
+	}
+}
+
+// networksOf lists the networks of the given purposes. LANs, WANs and VPNs
+// share one collection on the controller.
+func networksOf(client *ui.ApiClient, purposes ...string) func(context.Context, string) ([]ui.Network, error) {
+	return func(ctx context.Context, site string) ([]ui.Network, error) {
+		all, err := client.ListNetwork(ctx, site)
+		return slices.DeleteFunc(all, func(n ui.Network) bool {
+			return !slices.Contains(purposes, util.OrZero(n.Purpose))
+		}), err
 	}
 }
 

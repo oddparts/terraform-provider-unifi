@@ -117,9 +117,7 @@ func vpnClientKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
 			}
 			return client.DeleteNetwork(ctx, site, id, name)
 		},
-		List: func(ctx context.Context, site string) ([]ui.Network, error) {
-			return client.ListNetwork(ctx, site)
-		},
+		List:  networksOf(client, ui.PurposeVPNClient),
 		GetID: func(s *ui.Network) string { return s.ID },
 	}
 }

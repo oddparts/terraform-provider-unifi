@@ -206,8 +206,6 @@ func NewVPNServerDataSource() datasource.DataSource {
 		keys: []lookupKey[ui.Network]{
 			{name: "name", value: func(s *ui.Network) string { return util.OrZero(s.Name) }},
 		},
-		// The resource's list returns every network, so filter here.
-		keep: func(s *ui.Network) bool { return util.OrZero(s.Purpose) == ui.PurposeUserVPN },
 		values: func(
 			_ context.Context, m *vpnServerKitModel, _ *ui.Network,
 		) (map[string]attr.Value, diag.Diagnostics) {
