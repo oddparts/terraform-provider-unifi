@@ -66,6 +66,14 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **`ike_encryption`, `ike_hash` and `ike_dh_group` of
+  `unifi_site_to_site_vpn` now take effect on UniFi OS gateways.** Those
+  gateways ignored a configured `ike_dh_group` and used group 14, and ignored
+  the other two once the tunnel had been saved in the UI. A configured
+  `ike_dh_group` that never took effect is planned once, and applying it changes
+  the tunnel's IKE proposal, so check that the peer accepts it. `ike_encryption`
+  and `ike_hash` may plan a change too, where the gateway was using another value
+  than the configured one. Tunnels that configure none of the three plan nothing.
 - **`unifi_radius_user` and `unifi_account` without a VLAN can be updated.**
   The controller refused every such update with `api.err.InvalidValue`.
 - **State from `ubiquiti-community/unifi` 0.70.2 now loads.** It failed to

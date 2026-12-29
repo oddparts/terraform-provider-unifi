@@ -21,26 +21,11 @@ func siteToSiteVpnGenFields() []resourcekit.Field[siteToSiteVpnKitModel, ui.Netw
 				SDK:   func(s *ui.Network) *bool { return &s.Enabled },
 			}, func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.Enabled }),
 		resourcekit.Patched(
-			resourcekit.Int64PtrField[siteToSiteVpnKitModel, ui.Network]{
-				Wire:     "ipsec_dh_group",
-				Model:    func(m *siteToSiteVpnKitModel) *types.Int64 { return &m.IKEDhGroup },
-				SDK:      func(s *ui.Network) **int64 { return &s.IPSecDhGroup },
-				Elide:    resourcekit.KeepZero,
-				OmitZero: true,
-			}, func(p *ui.SiteVPNPatch) *ui.Opt[int64] { return &p.IPSecDhGroup }),
-		resourcekit.Patched(
 			resourcekit.BoolField[siteToSiteVpnKitModel, ui.Network]{
 				Wire:  "ipsec_dynamic_routing",
 				Model: func(m *siteToSiteVpnKitModel) *types.Bool { return &m.DynamicRouting },
 				SDK:   func(s *ui.Network) **bool { return &s.IPSecDynamicRouting },
 			}, func(p *ui.SiteVPNPatch) *ui.Opt[bool] { return &p.IPSecDynamicRouting }),
-		resourcekit.Patched(
-			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-				Wire:  "ipsec_encryption",
-				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.IKEEncryption },
-				SDK:   func(s *ui.Network) **string { return &s.IPSecEncryption },
-				New:   func(v basetypes.StringValue) types.String { return v },
-			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecEncryption }),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[siteToSiteVpnKitModel, ui.Network]{
 				Wire:     "ipsec_esp_dh_group",
@@ -63,13 +48,6 @@ func siteToSiteVpnGenFields() []resourcekit.Field[siteToSiteVpnKitModel, ui.Netw
 				SDK:   func(s *ui.Network) **string { return &s.IPSecEspHash },
 				New:   func(v basetypes.StringValue) types.String { return v },
 			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecEspHash }),
-		resourcekit.Patched(
-			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
-				Wire:  "ipsec_hash",
-				Model: func(m *siteToSiteVpnKitModel) *types.String { return &m.IKEHash },
-				SDK:   func(s *ui.Network) **string { return &s.IPSecHash },
-				New:   func(v basetypes.StringValue) types.String { return v },
-			}, func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecHash }),
 		resourcekit.Patched(
 			resourcekit.StringLikePtrField[siteToSiteVpnKitModel, ui.Network, types.String]{
 				Wire:  "ipsec_interface",

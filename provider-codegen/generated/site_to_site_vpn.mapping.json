@@ -21,24 +21,10 @@
       "disposition": "managed"
     },
     {
-      "structural_name": "ipsec_dh_group",
-      "terraform_name": "ike_dh_group",
-      "structural_type": "int64",
-      "terraform_type": "int64",
-      "disposition": "managed"
-    },
-    {
       "structural_name": "ipsec_dynamic_routing",
       "terraform_name": "dynamic_routing",
       "structural_type": "bool",
       "terraform_type": "bool",
-      "disposition": "managed"
-    },
-    {
-      "structural_name": "ipsec_encryption",
-      "terraform_name": "ike_encryption",
-      "structural_type": "string",
-      "terraform_type": "string",
       "disposition": "managed"
     },
     {
@@ -66,13 +52,6 @@
       "structural_name": "ipsec_esp_lifetime",
       "terraform_name": "esp_lifetime",
       "structural_type": "int64",
-      "terraform_type": "string",
-      "disposition": "managed"
-    },
-    {
-      "structural_name": "ipsec_hash",
-      "terraform_name": "ike_hash",
-      "structural_type": "string",
       "terraform_type": "string",
       "disposition": "managed"
     },
@@ -152,6 +131,48 @@
       "structural_type": "string",
       "terraform_type": "string",
       "disposition": "managed"
+    },
+    {
+      "structural_name": "ipsec_dh_group",
+      "terraform_name": "ike_dh_group",
+      "structural_type": "int64",
+      "terraform_type": "",
+      "disposition": ""
+    },
+    {
+      "structural_name": "ipsec_ike_dh_group",
+      "terraform_name": "ike_dh_group",
+      "structural_type": "int64",
+      "terraform_type": "",
+      "disposition": ""
+    },
+    {
+      "structural_name": "ipsec_encryption",
+      "terraform_name": "ike_encryption",
+      "structural_type": "string",
+      "terraform_type": "",
+      "disposition": ""
+    },
+    {
+      "structural_name": "ipsec_ike_encryption",
+      "terraform_name": "ike_encryption",
+      "structural_type": "string",
+      "terraform_type": "",
+      "disposition": ""
+    },
+    {
+      "structural_name": "ipsec_hash",
+      "terraform_name": "ike_hash",
+      "structural_type": "string",
+      "terraform_type": "",
+      "disposition": ""
+    },
+    {
+      "structural_name": "ipsec_ike_hash",
+      "terraform_name": "ike_hash",
+      "structural_type": "string",
+      "terraform_type": "",
+      "disposition": ""
     }
   ],
   "provider_owned": [
@@ -174,7 +195,7 @@
   ],
   "omitted_reasons": {
     "absent_on_release": 7,
-    "belongs: unmeasured": 195,
+    "belongs: unmeasured": 192,
     "controller_populates": 3,
     "discarded": 8,
     "envelope": 5,
@@ -581,18 +602,6 @@
         "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual",
         "purpose=wan"
       ]
-    },
-    {
-      "structural_name": "ipsec_ike_dh_group",
-      "reason": "belongs: unmeasured"
-    },
-    {
-      "structural_name": "ipsec_ike_encryption",
-      "reason": "belongs: unmeasured"
-    },
-    {
-      "structural_name": "ipsec_ike_hash",
-      "reason": "belongs: unmeasured"
     },
     {
       "structural_name": "ipsec_local_identifier",

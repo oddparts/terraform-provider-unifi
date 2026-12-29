@@ -70,6 +70,53 @@ resource "unifi_site_to_site_vpn" "test" {
 `, name, peerIP, remoteSubnet)
 }
 
+// TestAccSiteToSiteVPNFramework_ike sets, changes and imports the IKE
+// proposal, each attribute of which is written to two controller fields.
+func TestAccSiteToSiteVPNFramework_ike(t *testing.T) {
+	check := func(encryption, hash, group string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr("unifi_site_to_site_vpn.ike", "ike_encryption", encryption),
+			resource.TestCheckResourceAttr("unifi_site_to_site_vpn.ike", "ike_hash", hash),
+			resource.TestCheckResourceAttr("unifi_site_to_site_vpn.ike", "ike_dh_group", group),
+		)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { preCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSiteToSiteVPNAccConfig_ike("aes256", "sha256", 14),
+				Check:  check("aes256", "sha256", "14"),
+			},
+			{
+				Config: testAccSiteToSiteVPNAccConfig_ike("aes128", "sha1", 19),
+				Check:  check("aes128", "sha1", "19"),
+			},
+			{
+				ResourceName:            "unifi_site_to_site_vpn.ike",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pre_shared_key"},
+			},
+		},
+	})
+}
+
+func testAccSiteToSiteVPNAccConfig_ike(encryption, hash string, group int) string {
+	return fmt.Sprintf(`
+resource "unifi_site_to_site_vpn" "ike" {
+  name           = "tf-acc-s2s-ike"
+  peer_ip        = "203.0.113.60"
+  pre_shared_key = "tf-acc-psk-not-a-real-secret"
+  remote_subnets = ["192.168.60.0/24"]
+  profile        = "customized"
+  ike_encryption = %q
+  ike_hash       = %q
+  ike_dh_group   = %d
+}
+`, encryption, hash, group)
+}
+
 // Network 11 refuses a dynamic-routing tunnel without a site-owned local_ip,
 // such as a static WAN's address. unifi_wan refuses type = "static", so the
 // fixture cannot provide one, and the tests skip on 11.

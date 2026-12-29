@@ -1,4 +1,51 @@
 {
+  "claims": [
+    {
+      "mapping": {
+        "from_api": "siteToSiteVPNReadIKEDhGroup",
+        "kind": "dedicated",
+        "to_api": "siteToSiteVPNWriteIKEDhGroup"
+      },
+      "reason": "one attribute over two observed fields: UniFi OS gateways read the ipsec_ike_* one and the USG the other, so a configured value is written to both",
+      "structural_names": [
+        "ipsec_dh_group",
+        "ipsec_ike_dh_group"
+      ],
+      "terraform_members": [
+        "ike_dh_group"
+      ]
+    },
+    {
+      "mapping": {
+        "from_api": "siteToSiteVPNReadIKEEncryption",
+        "kind": "dedicated",
+        "to_api": "siteToSiteVPNWriteIKEEncryption"
+      },
+      "reason": "one attribute over two observed fields: UniFi OS gateways read the ipsec_ike_* one and the USG the other, so a configured value is written to both",
+      "structural_names": [
+        "ipsec_encryption",
+        "ipsec_ike_encryption"
+      ],
+      "terraform_members": [
+        "ike_encryption"
+      ]
+    },
+    {
+      "mapping": {
+        "from_api": "siteToSiteVPNReadIKEHash",
+        "kind": "dedicated",
+        "to_api": "siteToSiteVPNWriteIKEHash"
+      },
+      "reason": "one attribute over two observed fields: UniFi OS gateways read the ipsec_ike_* one and the USG the other, so a configured value is written to both",
+      "structural_names": [
+        "ipsec_hash",
+        "ipsec_ike_hash"
+      ],
+      "terraform_members": [
+        "ike_hash"
+      ]
+    }
+  ],
   "controller": {
     "endpoint": "rest/networkconf",
     "match": {
@@ -52,7 +99,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`.",
+        "description": "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`. On UniFi OS gateways the default is 14.",
         "plan_modifiers": [
           {
             "custom": {
@@ -64,11 +111,23 @@
               "schema_definition": "int64planmodifier.UseNonNullStateForUnknown()"
             }
           }
+        ],
+        "validators": [
+          {
+            "custom": {
+              "imports": [
+                {
+                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+                }
+              ],
+              "schema_definition": "int64validator.OneOf(2, 5, 14, 15, 16, 19, 20, 21, 25, 26)"
+            }
+          }
         ]
       },
       "disposition": "managed",
-      "structural_name": "ipsec_dh_group",
-      "terraform_name": "ike_dh_group"
+      "terraform_name": "ike_dh_group",
+      "terraform_type": "int64"
     },
     {
       "attribute": {
@@ -106,11 +165,23 @@
               "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
             }
           }
+        ],
+        "validators": [
+          {
+            "custom": {
+              "imports": [
+                {
+                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+                }
+              ],
+              "schema_definition": "stringvalidator.OneOf(\"aes128\", \"aes192\", \"aes256\", \"3des\")"
+            }
+          }
         ]
       },
       "disposition": "managed",
-      "structural_name": "ipsec_encryption",
-      "terraform_name": "ike_encryption"
+      "terraform_name": "ike_encryption",
+      "terraform_type": "string"
     },
     {
       "attribute": {
@@ -247,11 +318,23 @@
               "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
             }
           }
+        ],
+        "validators": [
+          {
+            "custom": {
+              "imports": [
+                {
+                  "path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+                }
+              ],
+              "schema_definition": "stringvalidator.OneOf(\"sha1\", \"md5\", \"sha256\", \"sha384\", \"sha512\")"
+            }
+          }
         ]
       },
       "disposition": "managed",
-      "structural_name": "ipsec_hash",
-      "terraform_name": "ike_hash"
+      "terraform_name": "ike_hash",
+      "terraform_type": "string"
     },
     {
       "attribute": {
@@ -586,9 +669,6 @@
     "internet_access_enabled",
     "ip_aliases",
     "ip_subnet",
-    "ipsec_ike_dh_group",
-    "ipsec_ike_encryption",
-    "ipsec_ike_hash",
     "ipsec_local_identifier",
     "ipsec_local_identifier_enabled",
     "ipsec_remote_identifier",

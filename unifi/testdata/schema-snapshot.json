@@ -11938,7 +11938,7 @@
           "type": "\"number\"",
           "optional": true,
           "computed": true,
-          "description": "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`.",
+          "description": "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`. On UniFi OS gateways the default is 14.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "int64planmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."

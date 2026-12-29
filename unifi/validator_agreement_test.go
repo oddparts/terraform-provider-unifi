@@ -148,6 +148,12 @@ var validatorOpinions = map[string]map[string]string{
 		// pins the served range to those constants.
 		"vlan": "claim member; bounds are the SDK constants by reference",
 	},
+	"site_to_site_vpn": {
+		// Each claim writes one value to an ipsec_* and an ipsec_ike_* key.
+		"ike_encryption": "claim member; both keys accept the same values",
+		"ike_hash":       "claim member; both keys accept the same values",
+		"ike_dh_group":   "claim member; the values ipsec_dh_group accepts, fewer than ipsec_ike_dh_group",
+	},
 	"vpn_client": {
 		// The claim releases the whole peer object; its port carries the
 		// wireguard_client_peer_port bounds as SDK constants by reference.
@@ -180,6 +186,10 @@ var claimConsumedConstrainedWires = map[string][]string{
 		"dhcpd_ip_1", "dhcpd_ip_2", "dhcpd_ip_3", "dhcpd_ntp_1", "dhcpd_ntp_2",
 		"dhcpd_wins_1", "dhcpd_wins_2", "purpose",
 		"wan_dns1", "wan_dns2", "wan_dns3", "wan_dns4",
+	},
+	"site_to_site_vpn": {
+		"ipsec_dh_group", "ipsec_encryption", "ipsec_hash",
+		"ipsec_ike_dh_group", "ipsec_ike_encryption", "ipsec_ike_hash",
 	},
 	"vpn_client": {"wireguard_client_mode", "wireguard_client_peer_port"},
 	"vpn_server": {

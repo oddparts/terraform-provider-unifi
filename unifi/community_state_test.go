@@ -39,8 +39,6 @@ const communityID = "000000000000000000000001"
 
 // communityDiffers lists what still plans a change, which loading cannot settle.
 var communityDiffers = map[string][]string{
-	// 0.70.2 writes ipsec_ike_*; this provider reads ipsec_encryption and its siblings.
-	"site_to_site_vpn": {"ike_dh_group", "ike_encryption", "ike_hash"},
 	// This provider plans "manual" once DHCP is configured; 0.70.2 stored "auto".
 	"network": {"setting_preference"},
 }

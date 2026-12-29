@@ -1,6 +1,12 @@
 package unifi
 
-import "testing"
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"strings"
+	"testing"
+)
 
 // The pre-shared keys are placeholders, not secrets.
 func siteToSiteVPNCollection() *wireCollection {
@@ -159,5 +165,105 @@ func TestSiteToSiteVPNDriftIsSeen(t *testing.T) {
 	col.docs[0]["ipsec_peer_ip"] = "203.0.113.77"
 	if changes := r.changes(t, siteToSiteVPNFull()); len(changes) == 0 {
 		t.Error("a peer_ip changed on the controller plans nothing")
+	}
+}
+
+// The three IKE attributes each have two keys: ipsec_ike_* for UniFi OS
+// gateways and the older name for the USG.
+var siteToSiteVPNIKEReads = []struct {
+	name             string
+	stored           map[string]any
+	encryption, hash any
+	dhGroup          any
+}{
+	{"neither", nil, nil, nil, nil},
+	{"both", map[string]any{
+		"ipsec_encryption": "aes128", "ipsec_hash": "sha1", "ipsec_dh_group": 2,
+		"ipsec_ike_encryption": "aes256", "ipsec_ike_hash": "sha512", "ipsec_ike_dh_group": 19,
+	}, "aes256", "sha512", 19},
+	{"old only", map[string]any{
+		"ipsec_encryption": "aes128", "ipsec_hash": "sha1", "ipsec_dh_group": 2,
+	}, "aes128", "sha1", nil},
+	{"new only", map[string]any{
+		"ipsec_ike_encryption": "aes256", "ipsec_ike_hash": "sha512", "ipsec_ike_dh_group": 19,
+	}, "aes256", "sha512", 19},
+	// A group the old key does not accept must not be copied into it.
+	{"a newer group", map[string]any{"ipsec_ike_dh_group": 31}, nil, nil, 31},
+}
+
+var siteToSiteVPNIKEKeys = []string{
+	"ipsec_encryption", "ipsec_hash", "ipsec_dh_group",
+	"ipsec_ike_encryption", "ipsec_ike_hash", "ipsec_ike_dh_group",
+}
+
+func TestSiteToSiteVPNUnconfiguredIKE(t *testing.T) {
+	for _, c := range siteToSiteVPNIKEReads {
+		t.Run(c.name, func(t *testing.T) {
+			col := siteToSiteVPNCollection()
+			controller := newWireController(t, col)
+			r := newWireResource(t, controller.url, "unifi_site_to_site_vpn")
+			r.apply(t, siteToSiteVPNBase())
+			maps.Copy(col.docs[0], c.stored)
+			r.requireNoChanges(t, siteToSiteVPNBase())
+			r.requireAttr(t, "ike_encryption", c.encryption)
+			r.requireAttr(t, "ike_hash", c.hash)
+			r.requireAttr(t, "ike_dh_group", c.dhGroup)
+
+			controller.takeWrites()
+			config := merged(siteToSiteVPNBase(), map[string]any{"name": "office"})
+			r.apply(t, config)
+			r.requireNoChanges(t, config)
+			for _, write := range controller.takeWrites() {
+				body, err := json.Marshal(write.Body)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, key := range siteToSiteVPNIKEKeys {
+					if strings.Contains(string(body), `"`+key+`"`) {
+						t.Errorf("an unrelated update wrote %s: %s", key, body)
+					}
+				}
+			}
+		})
+	}
+}
+
+// 0.118.3 wrote a configured group to ipsec_dh_group alone, which a UniFi OS
+// gateway never reads, so it plans once and is applied to both keys.
+func TestSiteToSiteVPNGroupStoredUnderOldKey(t *testing.T) {
+	col := siteToSiteVPNCollection()
+	controller := newWireController(t, col)
+	r := newWireResource(t, controller.url, "unifi_site_to_site_vpn")
+	r.apply(t, siteToSiteVPNBase())
+	col.docs[0]["ipsec_dh_group"] = 14
+	config := merged(siteToSiteVPNBase(), map[string]any{"ike_dh_group": 14})
+	requireDiffers(t, r.changes(t, config), []string{"ike_dh_group"})
+	r.apply(t, config)
+	r.requireNoChanges(t, config)
+	for _, key := range []string{"ipsec_dh_group", "ipsec_ike_dh_group"} {
+		if got := fmt.Sprint(col.docs[0][key]); got != "14" {
+			t.Errorf("%s = %s, want 14", key, got)
+		}
+	}
+}
+
+// State as 0.118.3 stored it for a tunnel with nothing configured, holding
+// what it read from the old keys.
+func TestSiteToSiteVPNReleasedStatePlansNothing(t *testing.T) {
+	col := siteToSiteVPNCollection()
+	controller := newWireController(t, col)
+	r := newWireResource(t, controller.url, "unifi_site_to_site_vpn")
+	r.apply(t, siteToSiteVPNBase())
+	maps.Copy(col.docs[0], map[string]any{"ipsec_encryption": "aes128", "ipsec_hash": "sha1", "ipsec_dh_group": 14})
+	controller.takeWrites()
+	loadState(t, r, communityInstance{SchemaVersion: 1, IdentitySchemaVersion: 1, Attributes: json.RawMessage(`{
+		"id": "000000000000000000000001", "site": "default", "name": "branch", "enabled": true,
+		"interface": "wan", "peer_ip": "203.0.113.9", "key_exchange": "ikev2",
+		"remote_subnets": ["10.20.0.0/24"], "dynamic_routing": false, "pfs": false,
+		"ike_encryption": "aes128", "ike_hash": "sha1", "ike_dh_group": 14
+	}`), Identity: json.RawMessage(`{"id": "000000000000000000000001", "site": "default"}`)})
+	r.requireNoChanges(t, siteToSiteVPNBase())
+	if writes := controller.takeWrites(); len(writes) > 0 {
+		t.Errorf("loading the state wrote %v", writes)
 	}
 }

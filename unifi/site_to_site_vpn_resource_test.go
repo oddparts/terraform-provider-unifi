@@ -80,6 +80,9 @@ func TestSiteToSiteVPNModelRoundTrip(t *testing.T) {
 		"ipsec_peer_ip":          "203.0.113.9",
 		"x_ipsec_pre_shared_key": "s3cret-psk",
 		"ipsec_dh_group":         float64(14),
+		"ipsec_ike_dh_group":     float64(14),
+		"ipsec_encryption":       "aes256",
+		"ipsec_ike_encryption":   "aes256",
 		"ipsec_pfs":              true,
 		"remote_vpn_subnets":     []any{"192.0.2.0/24", "198.51.100.0/24"},
 	})

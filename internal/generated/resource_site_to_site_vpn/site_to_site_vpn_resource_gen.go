@@ -105,8 +105,8 @@ func SiteToSiteVpnResourceSchema(ctx context.Context) schema.Schema {
 			"ike_dh_group": schema.Int64Attribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`.",
-				MarkdownDescription: "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`.",
+				Description:         "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`. On UniFi OS gateways the default is 14.",
+				MarkdownDescription: "IKE (phase 1) Diffie-Hellman group. Only used when `profile = customized`. On UniFi OS gateways the default is 14.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseNonNullStateForUnknown(),
 				},

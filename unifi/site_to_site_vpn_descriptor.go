@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	resource_site_to_site_vpn "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_site_to_site_vpn"
@@ -98,6 +99,21 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 				WriteOnly: func(m *s2sModel) *types.String { return &m.PreSharedKeyWO },
 				SDK:       func(s *ui.Network) **string { return &s.IPSecPreSharedKey },
 				Patch:     func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecPreSharedKey },
+			},
+			resourcekit.CustomField[s2sModel, ui.Network, ui.SiteVPNPatch]{
+				Wires: []string{"ipsec_encryption", "ipsec_ike_encryption"},
+				Write: siteToSiteVPNWriteIKEEncryption,
+				Read:  siteToSiteVPNReadIKEEncryption,
+			},
+			resourcekit.CustomField[s2sModel, ui.Network, ui.SiteVPNPatch]{
+				Wires: []string{"ipsec_hash", "ipsec_ike_hash"},
+				Write: siteToSiteVPNWriteIKEHash,
+				Read:  siteToSiteVPNReadIKEHash,
+			},
+			resourcekit.CustomField[s2sModel, ui.Network, ui.SiteVPNPatch]{
+				Wires: []string{"ipsec_dh_group", "ipsec_ike_dh_group"},
+				Write: siteToSiteVPNWriteIKEDhGroup,
+				Read:  siteToSiteVPNReadIKEDhGroup,
 			},
 		}),
 		// Seeded here as well as in siteToSiteVPNKitBackend, because Configure binds
@@ -196,4 +212,66 @@ func siteToSiteVPNPatchBackend(client *ui.ApiClient) resourcekit.Patcher[s2sMode
 			}),
 		Patch: client.PatchNetworkSiteVPN,
 	}
+}
+
+// The IKE writers send only a configured value: the two keys can differ, and
+// the older one refuses some groups the newer one holds.
+
+func siteToSiteVPNWriteIKEEncryption(_ context.Context, c resourcekit.Change[s2sModel], p *ui.SiteVPNPatch) diag.Diagnostics {
+	putConfigured(c.Config.IKEEncryption, c.Plan.IKEEncryption, &p.IPSecIkeEncryption, &p.IPSecEncryption)
+	return nil
+}
+
+func siteToSiteVPNReadIKEEncryption(
+	_ context.Context, sdk *ui.Network, _ resourcekit.Received[s2sModel], model *s2sModel,
+) diag.Diagnostics {
+	model.IKEEncryption = firstString(sdk.IPSecIkeEncryption, sdk.IPSecEncryption)
+	return nil
+}
+
+func siteToSiteVPNWriteIKEHash(_ context.Context, c resourcekit.Change[s2sModel], p *ui.SiteVPNPatch) diag.Diagnostics {
+	putConfigured(c.Config.IKEHash, c.Plan.IKEHash, &p.IPSecIkeHash, &p.IPSecHash)
+	return nil
+}
+
+func siteToSiteVPNReadIKEHash(
+	_ context.Context, sdk *ui.Network, _ resourcekit.Received[s2sModel], model *s2sModel,
+) diag.Diagnostics {
+	model.IKEHash = firstString(sdk.IPSecIkeHash, sdk.IPSecHash)
+	return nil
+}
+
+func siteToSiteVPNWriteIKEDhGroup(_ context.Context, c resourcekit.Change[s2sModel], p *ui.SiteVPNPatch) diag.Diagnostics {
+	if value := c.Plan.IKEDhGroup; known(c.Config.IKEDhGroup) && known(value) {
+		p.IPSecIkeDhGroup, p.IPSecDhGroup = ui.Set(value.ValueInt64()), ui.Set(value.ValueInt64())
+	}
+	return nil
+}
+
+// No fallback: a UniFi OS gateway never reads ipsec_dh_group, so a group
+// stored only there has not taken effect.
+func siteToSiteVPNReadIKEDhGroup(
+	_ context.Context, sdk *ui.Network, _ resourcekit.Received[s2sModel], model *s2sModel,
+) diag.Diagnostics {
+	model.IKEDhGroup = types.Int64Null()
+	if group := util.OrZero(sdk.IPSecIkeDhGroup); group != 0 {
+		model.IKEDhGroup = types.Int64Value(group)
+	}
+	return nil
+}
+
+func putConfigured(config, plan types.String, to ...*ui.Opt[string]) {
+	if known(config) && known(plan) {
+		for _, member := range to {
+			*member = ui.Set(plan.ValueString())
+		}
+	}
+}
+
+// firstString is current, or old where the controller holds no current one.
+func firstString(current, old *string) types.String {
+	if util.OrZero(current) == "" {
+		current = old
+	}
+	return types.StringPointerValue(current)
 }
