@@ -1,0 +1,153 @@
+[
+  {
+    "step": "adopt four sections",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/country",
+        "body": {
+          "code": 554,
+          "key": "country"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ntp",
+        "body": {
+          "key": "ntp",
+          "ntp_server_1": "a.example"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "enabled": true,
+          "key": "igmp_snooping"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/locale",
+        "body": {
+          "key": "locale",
+          "timezone": "Pacific/Auckland"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a section and change another",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/country",
+        "body": {
+          "code": 554,
+          "key": "country"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ntp",
+        "body": {
+          "key": "ntp",
+          "ntp_server_1": "a.example",
+          "ntp_server_2": "",
+          "ntp_server_3": "",
+          "ntp_server_4": ""
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "enabled": true,
+          "key": "igmp_snooping",
+          "network_ids": []
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/locale",
+        "body": {
+          "key": "locale",
+          "timezone": "Europe/London"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a section with a required member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/country",
+        "body": {
+          "code": 554,
+          "key": "country"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ntp",
+        "body": {
+          "key": "ntp",
+          "ntp_server_1": "a.example",
+          "ntp_server_2": "",
+          "ntp_server_3": "",
+          "ntp_server_4": ""
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "enabled": true,
+          "key": "igmp_snooping",
+          "network_ids": []
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/locale",
+        "body": {
+          "key": "locale",
+          "timezone": "Etc/UTC"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a section that is not computed",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/country",
+        "body": {
+          "code": 554,
+          "key": "country"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ntp",
+        "body": {
+          "key": "ntp",
+          "ntp_server_1": "a.example",
+          "ntp_server_2": "",
+          "ntp_server_3": "",
+          "ntp_server_4": ""
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/locale",
+        "body": {
+          "key": "locale",
+          "timezone": "Europe/Paris"
+        }
+      }
+    ]
+  }
+]
