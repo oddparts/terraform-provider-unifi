@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllertest"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
 )
 
 // TestAccNetwork11RefusesAFirewallRule applies a unifi_firewall_rule to
@@ -15,11 +15,11 @@ import (
 // stop with the removal and its replacement rather than reach the controller.
 // Runs only in the UniFi OS lane (UNIFI_TEST_LANE=uos).
 func TestAccNetwork11RefusesAFirewallRule(t *testing.T) {
-	lane, err := controllertest.LaneFromEnv()
+	lane, err := livetest.LaneFromEnv()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lane != controllertest.LaneUOS {
+	if lane != livetest.LaneUOS {
 		t.Skip("set UNIFI_TEST_LANE=uos: the refusal is for Network 11")
 	}
 	resource.Test(t, resource.TestCase{

@@ -1,17 +1,14 @@
-package controllertest
+package livetest
 
 import (
 	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"reflect"
 	"regexp"
 	"strings"
 	"testing"
 
-	dockerspec "github.com/moby/docker-image-spec/specs-go/v1"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -23,35 +20,6 @@ type fakeLogger struct {
 
 func (f *fakeLogger) Printf(format string, v ...any) {
 	f.lines = append(f.lines, fmt.Sprintf(format, v...))
-}
-
-func TestRemoveControllerImagesIsOptIn(t *testing.T) {
-	t.Setenv(envRemoveControllerImages, "")
-	if removeControllerImages() {
-		t.Fatal("controller images are removed without an explicit opt-in")
-	}
-
-	t.Setenv(envRemoveControllerImages, "true")
-	if !removeControllerImages() {
-		t.Fatal("controller images are preserved after explicit removal opt-in")
-	}
-}
-
-func TestComposeControllerImageComesFromTheHarnessNotALiteral(t *testing.T) {
-	data, err := os.ReadFile("../../docker-compose.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	contents := string(data)
-	if !strings.Contains(contents, "${UNIFI_TEST_CONTROLLER_IMAGE:?") {
-		t.Error("docker-compose.yaml must require UNIFI_TEST_CONTROLLER_IMAGE (the harness sets it from unifi.FloorVersion); a :- default would let a literal version drift from the SDK")
-	}
-	if regexp.MustCompile(`unifi-network:[0-9]+\.[0-9]+\.[0-9]+`).MatchString(contents) {
-		t.Error("docker-compose.yaml names a controller version literally; the SDK owns that fact")
-	}
-	if !strings.Contains(contents, "${UNIFI_TEST_CONTROLLER_PULL_POLICY:-missing}") {
-		t.Error("docker-compose.yaml must keep the offline-friendly pull policy")
-	}
 }
 
 func TestEffectiveControllerImageHonoursTheOverride(t *testing.T) {
@@ -83,43 +51,6 @@ func TestDefaultControllerImageRefusesAnUnpinnedFloor(t *testing.T) {
 		}
 	}()
 	DefaultControllerImage()
-}
-
-// TestComposeEnv guards the collision fixed after Task 5 shipped: WithOsEnv
-// already forwards an exported UNIFI_TEST_CONTROLLER_IMAGE into compose's
-// environment, and WithEnv errors if asked to set a key already there, so
-// composeEnv must back off rather than restate the override.
-func TestComposeEnv(t *testing.T) {
-	want := map[string]string{"UNIFI_TEST_CONTROLLER_IMAGE": DefaultControllerImage()}
-	cases := map[string]struct {
-		envValue string
-		want     map[string]string
-	}{
-		"unset fills the default for WithOsEnv to carry":                 {envValue: "", want: want},
-		"an explicit override is left for WithOsEnv alone, not restated": {envValue: "example.test/pinned:1", want: nil},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Setenv("UNIFI_TEST_CONTROLLER_IMAGE", tc.envValue)
-			if got := composeEnv(); !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("composeEnv() = %#v, want %#v", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestComposePublishesControllerOnEphemeralHostPort(t *testing.T) {
-	data, err := os.ReadFile("../../docker-compose.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	contents := string(data)
-	if !strings.Contains(contents, `- "0:8443"`) {
-		t.Fatal("docker-compose.yaml does not allocate an ephemeral API port")
-	}
-	if strings.Contains(contents, "- 8443:8443") {
-		t.Fatal("docker-compose.yaml still reserves host port 8443")
-	}
 }
 
 // TestVerifyControllerVersion guards the rider a sibling project's incident
@@ -267,13 +198,11 @@ func TestDeclaredRelease(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			config := &dockerspec.DockerOCIImageConfig{}
-			config.Labels = tc.labels
 			labels := standaloneReleaseLabels
 			if tc.uos {
 				labels = uosReleaseLabels
 			}
-			if got := declaredRelease(config, labels); got != tc.want {
+			if got := declaredRelease(tc.labels, labels); got != tc.want {
 				t.Errorf("declaredRelease() = %q, want %q", got, tc.want)
 			}
 		})
@@ -353,7 +282,7 @@ func TestHarnessClientMigratesAStandaloneController(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	client, err := newAPIClient(context.Background(), apiCredentials{
-		endpoint: server.URL, user: controllerUser, password: controllerPassword,
+		endpoint: server.URL, user: "admin", password: "admin",
 	})
 	if err != nil {
 		t.Fatalf("newAPIClient: %v", err)
@@ -363,29 +292,5 @@ func TestHarnessClientMigratesAStandaloneController(t *testing.T) {
 	}
 	if migrates != 1 || logins != 1 {
 		t.Errorf("migrates = %d, logins = %d, want one each", migrates, logins)
-	}
-}
-
-func TestLogControllerFileTailsPrefixesEachLineWithItsFile(t *testing.T) {
-	c := &fakeExecer{
-		outputs: map[string]string{"tail": "line one\nline two\n"},
-		fail:    map[string]error{},
-	}
-	logger := &fakeLogger{}
-	logControllerFileTails(logger, c)
-	if len(c.ran) != 2 {
-		t.Fatalf("ran %d commands, want 2: %v", len(c.ran), c.ran)
-	}
-	if got := strings.Join(c.ran[0], " "); got != "tail -n 200 /usr/lib/unifi/logs/server.log" {
-		t.Errorf("first command %q", got)
-	}
-	if got := strings.Join(c.ran[1], " "); got != "tail -n 50 /usr/lib/unifi/logs/mongod.log" {
-		t.Errorf("second command %q", got)
-	}
-	text := strings.Join(logger.lines, "\n")
-	for _, want := range []string{"server.log: line one", "server.log: line two", "mongod.log: line one"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("missing %q in:\n%s", want, text)
-		}
 	}
 }

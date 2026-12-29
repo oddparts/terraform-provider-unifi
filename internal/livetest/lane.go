@@ -1,6 +1,7 @@
-package controllertest
+package livetest
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -73,14 +74,6 @@ var uosFixtureDevices = []struct {
 	{Type: "usw", Env: EnvAccDeviceMAC},
 	{Type: "uap", Env: EnvAccAPMAC},
 }
-
-// The owner account the seeded console provisions. The provider authenticates
-// with the console's minted API key; the login is exported only for the
-// acceptance tests that build a raw client from it.
-const (
-	uosOwnerUser     = "admin"
-	uosOwnerPassword = "admin"
-)
 
 // LaneFromEnv reads UNIFI_TEST_LANE. Unset means the standalone lane.
 func LaneFromEnv() (string, error) {
@@ -158,29 +151,27 @@ func StartUOSLane(ctx context.Context, logger Logger) (*UOSLane, error) {
 	if err != nil {
 		return &UOSLane{}, err
 	}
-	logger.Printf("UniFi OS console image: %s", fixture.image)
-	console, err := StartUOSConsole(ctx, fixture.image)
+	name := cmp.Or(strings.ToLower(os.Getenv(envUOSFixture)), UOSFixtureSeeded)
+	logger.Printf("UniFi OS console fixture %s: %s", name, fixture.image)
+	console, err := StartUOSConsole(ctx, logger.Printf, fixture.image)
 	lane := &UOSLane{console: console}
 	if err != nil {
 		return lane, err
 	}
-	logSessionEvidence(ctx, logger, console.container)
+	logSessionEvidence(ctx, logger, console.booted.Container)
 	logger.Printf("UniFi OS console endpoint: %s", console.APIURL)
 	credentials := apiCredentials{
 		endpoint: console.APIURL,
-		user:     uosOwnerUser,
-		password: uosOwnerPassword,
+		user:     console.booted.Username,
+		password: console.booted.Password,
 		apiKey:   console.APIKey,
 	}
 	client, err := waitForAPI(ctx, logger, credentials)
 	if err != nil {
 		return lane, err
 	}
-	config, err := imageConfig(ctx, fixture.image)
-	if err != nil {
-		return lane, err
-	}
-	if err := verifyControllerVersion(logger, fixture.image, declaredRelease(config, uosReleaseLabels), client.Version()); err != nil {
+	declared := declaredRelease(console.booted.Labels, uosReleaseLabels)
+	if err := verifyControllerVersion(logger, fixture.image, declared, client.Version()); err != nil {
 		return lane, err
 	}
 	if err := exportControllerVersion(client.Version()); err != nil {

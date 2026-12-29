@@ -34,27 +34,25 @@ jobs:
       matrix:
         include:
           - name: standalone
-            controller_image: ghcr.io/oddparts/unifi-network:10.6.109-sim@sha256:a02e0a01da9868895efdeff6398f31e9110f91eaeacf3dd6a3f14a93c724e002
-            marker: "UniFi controller image: ghcr.io/oddparts/unifi-network:10.6.109-sim@sha256:a02e0a01da9868895efdeff6398f31e9110f91eaeacf3dd6a3f14a93c724e002"
+            marker: "UniFi controller image: ghcr.io/oddparts/unifi-network:10.6.109-sim@"
           - name: uos-seeded
             lane: uos
             fixture: seeded
-            uos_image: ghcr.io/oddparts/unifi-os-server:11.1.61-uos6.0.24-seeded@sha256:56199c44b76d9f2139602271b013cfd17fdb5cc1b7698e3632a53dc942f0fa50
+            marker: "UniFi OS console fixture seeded: ghcr.io/oddparts/unifi-os-server:11.1.61-"
           - name: uos-migrated
             lane: uos
             fixture: migrated
-            uos_image: ghcr.io/oddparts/unifi-os-server:11.1.61-uos6.0.24-migrated@sha256:e7d63d3f90e7a3354ea29c8740afe5c999e3e28be532e8ce6c9b20e2841f4e1c
+            marker: "UniFi OS console fixture migrated: ghcr.io/oddparts/unifi-os-server:11.1.61-"
           - name: uos-migrated-zbf
             lane: uos
             fixture: migrated-zbf
-            uos_image: ghcr.io/oddparts/unifi-os-server:11.1.61-uos6.0.24-migrated-zbf@sha256:3a5bd97a41d3bf0d8d7db5360e48045e67ed09766043cada7da09ffb74a4abc7
+            marker: "UniFi OS console fixture migrated-zbf: ghcr.io/oddparts/unifi-os-server:11.1.61-"
           # The in-place 10.6 to 11 upgrade. The test boots its own console,
           # so the lane runs that one test.
           - name: uos-upgrade
             upgrade: "1"
             make_args: TEST=./unifi TESTARGS=-run=TestAccNetwork11UpgradeRehomesEveryObject
             marker: '"Test":"TestAccNetwork11UpgradeRehomesEveryObject"'
-            uos_image: ghcr.io/oddparts/unifi-os-server:11.1.61-uos6.0.24-upgrade@sha256:8daca7ad434b30487857389b4667c1a93b5cc5f0a74fc326c3cbeb86c1f5d3df
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -85,16 +83,6 @@ jobs:
             | tar -xz --strip-components=1 -C /usr/local/bin docker/docker
           docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'
 
-      # The harness reads the console's runtime contract from the image's
-      # labels before starting it, so the image must already be local, and
-      # the standalone controller starts only if missing, so a builder's cache
-      # would otherwise decide its build. These refs copy
-      # internal/controllertest; when it repins, the lane check fails on the
-      # marker.
-      - name: Pull the controller image
-        if: matrix.uos_image != '' || matrix.controller_image != ''
-        run: docker pull "${{ matrix.uos_image || matrix.controller_image }}"
-
       # The acceptance tests sometimes timeout for some unknown reason.
       - name: TF acceptance tests
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4
@@ -117,7 +105,7 @@ jobs:
       # tree without that lane quietly starts the standalone controller.
       - name: Fail a lane that tested nothing
         env:
-          MARKER: "${{ matrix.marker || format('UniFi OS console image: {0}', matrix.uos_image) }}"
+          MARKER: ${{ matrix.marker }}
         # gotestsum leaves skipped off the root element, so count the cases.
         run: |
           root=$(grep -m1 '<testsuites ' junit.xml) || { echo "::error::no junit.xml report"; exit 1; }

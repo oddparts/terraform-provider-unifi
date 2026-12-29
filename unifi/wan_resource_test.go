@@ -79,7 +79,7 @@ func testAccRestoreDefaultWAN(t *testing.T) {
 				return
 			}
 		}
-		// The network internal/controllertest seeds at startup.
+		// The network internal/livetest seeds at startup.
 		if _, err := client.CreateNetwork(ctx, "default", &unifi.Network{
 			Name:            util.Ptr("Internet 1"),
 			Purpose:         unifi.PurposeWAN,

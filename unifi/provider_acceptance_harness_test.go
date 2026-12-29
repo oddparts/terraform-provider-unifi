@@ -2,7 +2,7 @@
 
 package unifi
 
-// Only acceptance-tagged files may import internal/controllertest: that edge
+// Only acceptance-tagged files may import internal/livetest: that edge
 // pulls testcontainers and its whole dependency tree into every
 // `go test ./unifi`, which is why it sits behind the acceptance build tag.
 // This file and network11_upgrade_acc_test.go are the two.
@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-log/tflogtest"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllertest"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
 )
 
 func runAcceptanceTests(m *testing.M) int {
@@ -24,18 +24,18 @@ func runAcceptanceTests(m *testing.M) int {
 
 	logger := NewLogger(ctx)
 
-	lane, err := controllertest.LaneFromEnv()
+	lane, err := livetest.LaneFromEnv()
 	if err != nil {
 		panic(err)
 	}
 	// Start returns a usable handle even when it fails partway, and whatever
 	// it did bring up still has to come down, so stop runs either way.
 	var stop func() error
-	if lane == controllertest.LaneUOS {
-		console, startErr := controllertest.StartUOSLane(ctx, logger)
+	if lane == livetest.LaneUOS {
+		console, startErr := livetest.StartUOSLane(ctx, logger)
 		stop, err = func() error { return console.Stop(logger) }, startErr
 	} else {
-		controller, startErr := controllertest.Start(ctx, logger, "../docker-compose.yaml")
+		controller, startErr := livetest.Start(ctx, logger)
 		stop, err = func() error { return controller.Stop(logger) }, startErr
 	}
 	if err != nil {
@@ -53,7 +53,7 @@ func runAcceptanceTests(m *testing.M) int {
 		code = 1
 	}
 	// After teardown, so anything found is something teardown missed.
-	if err := controllertest.CheckLeaks(ctx); err != nil {
+	if err := livetest.CheckLeaks(ctx); err != nil {
 		logger.Printf("FAIL: %v", err)
 		return 1
 	}

@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllertest"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
 )
 
 // The objects a Network 11 upgrade re-keys, each through a different path:
@@ -86,7 +86,7 @@ resource "unifi_wireguard_peer" "b" {
 // recorded for it, with a plan that changes nothing afterwards.
 //
 // Opt in with UNIFI_TEST_UOS_UPGRADE=1: it boots a UniFi OS console (a
-// multi-GB image, pulled beforehand) and runs for several minutes.
+// multi-GB image) and runs for several minutes.
 // UNIFI_TEST_UOS_UPGRADE_IMAGE overrides the pinned image.
 func TestAccNetwork11UpgradeRehomesEveryObject(t *testing.T) {
 	if os.Getenv("UNIFI_TEST_UOS_UPGRADE") != "1" {
@@ -94,16 +94,12 @@ func TestAccNetwork11UpgradeRehomesEveryObject(t *testing.T) {
 	}
 	image := os.Getenv("UNIFI_TEST_UOS_UPGRADE_IMAGE")
 	if image == "" {
-		image = controllertest.DefaultUOSUpgradeImage
-	}
-	boot, err := controllertest.UOSStartupBudget(context.Background(), image)
-	if err != nil {
-		t.Fatal(err)
+		image = livetest.DefaultUOSUpgradeImage
 	}
 	// The boot, then the upgrade and both applies.
-	ctx, cancel := context.WithTimeout(context.Background(), boot+30*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.UOSBoot+30*time.Minute)
 	defer cancel()
-	console, err := controllertest.StartUOSConsole(ctx, image)
+	console, err := livetest.StartUOSConsole(ctx, t.Logf, image)
 	t.Cleanup(func() {
 		if err := console.Stop(context.Background()); err != nil {
 			t.Errorf("stopping the console: %v", err)

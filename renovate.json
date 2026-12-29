@@ -10,7 +10,7 @@
   },
   "packageRules": [
     {
-      "description": "Our own SDK: propose each go-unifi release in its own pull request, never automerged, so it goes through controllertest before it ships in a provider release.",
+      "description": "Our own SDK: propose each go-unifi release in its own pull request, never automerged, so it goes through the acceptance tests before it ships in a provider release.",
       "matchPackageNames": ["oddparts.dev/go-unifi"],
       "groupName": "go-unifi",
       "automerge": false

@@ -1,4 +1,4 @@
-package controllertest
+package livetest
 
 import (
 	"context"
@@ -9,53 +9,6 @@ import (
 
 	"oddparts.dev/unifi-emu/herder"
 )
-
-func TestInformEndpoint(t *testing.T) {
-	t.Run("single attachment yields the canonical IPv4 inform URL", func(t *testing.T) {
-		network, informURL, err := informEndpoint(map[string]string{"acc_default": "172.28.0.2"})
-		if err != nil {
-			t.Fatalf("informEndpoint() error = %v", err)
-		}
-		if network != "acc_default" {
-			t.Errorf("network = %q, want acc_default", network)
-		}
-		if informURL != "http://172.28.0.2:8080/inform" {
-			t.Errorf("informURL = %q, want http://172.28.0.2:8080/inform", informURL)
-		}
-	})
-
-	// A second attachment means the controller has more than one address to
-	// choose from, and the one it advertises after adoption need not be the
-	// one the devices were pointed at. Devices would adopt and then stall, so
-	// the ambiguity is refused here rather than debugged there.
-	t.Run("two attachments are ambiguous", func(t *testing.T) {
-		_, _, err := informEndpoint(map[string]string{
-			"acc_default": "172.28.0.2",
-			"acc_extra":   "172.29.0.2",
-		})
-		if err == nil {
-			t.Fatal("informEndpoint() error = nil, want an ambiguity error")
-		}
-		if !strings.Contains(err.Error(), "acc_default") ||
-			!strings.Contains(err.Error(), "acc_extra") {
-			t.Errorf("error %q should name both networks", err)
-		}
-	})
-
-	t.Run("no attachment is an error", func(t *testing.T) {
-		if _, _, err := informEndpoint(nil); err == nil {
-			t.Fatal("informEndpoint() error = nil, want an error")
-		}
-	})
-
-	t.Run("an address that is not IPv4 is an error", func(t *testing.T) {
-		for _, address := range []string{"", "fd00::2", "not-an-ip"} {
-			if _, _, err := informEndpoint(map[string]string{"acc_default": address}); err == nil {
-				t.Errorf("informEndpoint(%q) error = nil, want an error", address)
-			}
-		}
-	})
-}
 
 func TestFleetDevicesKeysByRequestOrder(t *testing.T) {
 	fleet := []herderFleetMember{
@@ -231,8 +184,8 @@ func TestFleetStopRecordsOnceAndRepeatsItsVerdict(t *testing.T) {
 	}
 }
 
-// A fleet that fails after ready fails teardown, and Compose is not reached
-// on a controller that has no stack.
+// A fleet that fails after ready fails teardown, even on a controller that
+// never booted.
 func TestControllerStopReturnsAFleetFailure(t *testing.T) {
 	recordedRuns(t)
 	failed := &herder.FailedError{

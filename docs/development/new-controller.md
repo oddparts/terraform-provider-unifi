@@ -114,8 +114,9 @@ go test ./unifi ./internal/resourcekit
 ```
 
 A controller bump also needs a new controller image. The acceptance suite runs
-against a pinned, emulated controller instead of a live one. The harness takes
-the image tag from the SDK (`internal/controllertest.DefaultControllerImage`,
+against a pinned, emulated controller instead of a live one, booted by
+`oddparts.dev/unifi-containers/testkit`. The harness takes
+the image tag from the SDK (`internal/livetest.DefaultControllerImage`,
 `ghcr.io/oddparts/unifi-network:<unifi.FloorVersion>-sim`), pinned by
 the digest in `controllerImageDigests`. A floor release with no digest
 fails the run, and `UNIFI_TEST_CONTROLLER_IMAGE` overrides it. CI
@@ -142,7 +143,7 @@ never pulls in a container runtime. Without the tag, `TF_ACC=1 go test ./unifi`
 refuses to run instead of silently skipping every acceptance test
 (`unifi/provider_acceptance_stub_test.go`). To validate against a controller
 you started yourself (real hardware, or a manually run instance of the new
-image) instead of the harness's own docker-compose lifecycle, set
+image) instead of one the harness boots, set
 `UNIFI_SKIP_CONTAINER=1` alongside `UNIFI_USERNAME`, `UNIFI_PASSWORD`, and
 `UNIFI_API` pointing at it (`unifi/provider_test.go`).
 

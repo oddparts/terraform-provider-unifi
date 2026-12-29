@@ -1,9 +1,9 @@
 // Package acctestenv names the environment variables the acceptance fleet
 // publishes to the tests. It exists to have no dependencies: importing
-// internal/controllertest for these two strings would pull testcontainers,
-// and through it docker, compose and moby, into every ordinary `go test`.
+// internal/livetest for these two strings would pull testcontainers,
+// and through it moby, into every ordinary `go test`.
 //
-// Duplicated in controllertest on purpose: that package is grafted onto
+// Duplicated in livetest on purpose: that package is grafted onto
 // released trees for comparison, so importing it here would break older ones.
 package acctestenv
 

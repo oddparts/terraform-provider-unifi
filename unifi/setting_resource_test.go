@@ -16,7 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllertest"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -1385,11 +1385,11 @@ resource "unifi_setting" "test" {
 // write with api.err.NoEdit on 10.6 and 11 alike, so on that lane the test
 // expects the provider's explanation instead.
 func TestAccSettingResource_locale(t *testing.T) {
-	lane, err := controllertest.LaneFromEnv()
+	lane, err := livetest.LaneFromEnv()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lane == controllertest.LaneUOS {
+	if lane == livetest.LaneUOS {
 		resource.Test(t, resource.TestCase{
 			PreCheck:                 func() { preCheck(t) },
 			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

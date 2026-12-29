@@ -549,7 +549,7 @@ honest:
   take on faith; a third surface joining that list is a decision someone has
   to state. Update needs no such check: every kit surface's `Backend` has only
   `UpdateFields` to set.
-- **The acceptance suite** (`internal/controllertest`, and every
+- **The acceptance suite** (`internal/livetest`, and every
   `_test.go` behind the `acceptance` build tag) runs the real provider against
   a pinned, emulated UniFi controller. It is the only layer that can observe
   what the controller actually does with a given write, and so the only one

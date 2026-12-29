@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/ubiquiti-community/terraform-provider-unifi/internal/controllertest"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 )
@@ -24,10 +24,10 @@ func skipUnlessServed(t *testing.T, sdkType string) {
 	if os.Getenv("TF_ACC") == "" {
 		return // resource.Test skips on its own
 	}
-	version := os.Getenv(controllertest.ControllerVersionEnv)
+	version := os.Getenv(livetest.ControllerVersionEnv)
 	if version == "" {
 		t.Fatalf("%s is unset: the acceptance harness did not export the controller's version",
-			controllertest.ControllerVersionEnv)
+			livetest.ControllerVersionEnv)
 	}
 	if observed, gone := ui.BehaviorFor(version).NotServed[sdkType]; gone {
 		t.Skipf("UniFi Network %s does not serve %s (%s)", version, sdkType, observed)
@@ -42,10 +42,10 @@ func skipOnNetwork11(t *testing.T, reason string) {
 	if os.Getenv("TF_ACC") == "" {
 		return // resource.Test skips on its own
 	}
-	version := os.Getenv(controllertest.ControllerVersionEnv)
+	version := os.Getenv(livetest.ControllerVersionEnv)
 	if version == "" {
 		t.Fatalf("%s is unset: the acceptance harness did not export the controller's version",
-			controllertest.ControllerVersionEnv)
+			livetest.ControllerVersionEnv)
 	}
 	if resourcekit.ControllerMajor(version) >= 11 {
 		t.Skipf("UniFi Network %s: %s", version, reason)
@@ -61,7 +61,7 @@ func TestSkipOnNetwork11FollowsTheExportedRelease(t *testing.T) {
 		{ui.FloorVersion, false},
 		{ui.UnifiVersion, true},
 	} {
-		t.Setenv(controllertest.ControllerVersionEnv, testCase.version)
+		t.Setenv(livetest.ControllerVersionEnv, testCase.version)
 		var inner *testing.T
 		t.Run(testCase.version, func(t *testing.T) {
 			inner = t
@@ -82,7 +82,7 @@ func TestSkipUnlessServedFollowsTheExportedRelease(t *testing.T) {
 		{ui.FloorVersion, false},
 		{ui.UnifiVersion, true},
 	} {
-		t.Setenv(controllertest.ControllerVersionEnv, testCase.version)
+		t.Setenv(livetest.ControllerVersionEnv, testCase.version)
 		var inner *testing.T
 		t.Run(testCase.version, func(t *testing.T) {
 			inner = t

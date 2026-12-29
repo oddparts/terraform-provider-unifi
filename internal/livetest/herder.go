@@ -1,18 +1,14 @@
-package controllertest
+package livetest
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
-	"net"
 	"os"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 
-	"github.com/testcontainers/testcontainers-go"
 	"oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/unifi-emu/herder"
 )
@@ -81,10 +77,6 @@ var herderFleet = []herderFleetMember{
 	},
 }
 
-// controllerInformPort is the port devices inform the controller on. The
-// Compose controller reports it as inform_port and publishes it.
-const controllerInformPort = 8080
-
 // herderRun is the part of *herder.Run the harness drives, so the glue
 // around it can be tested without a herder process.
 type herderRun interface {
@@ -107,20 +99,11 @@ type deviceFleet struct {
 	stopErr  error
 }
 
-// StartDevices starts the herder against the Compose controller and
+// StartDevices starts the herder on the controller's network and
 // blocks until its ready event names every device in the fleet. A missing
 // herder binary is fatal, not a skip: the controller starts with no devices,
 // so a suite without one would go green having tested nothing.
-func StartDevices(
-	ctx context.Context,
-	logger Logger,
-	controller *testcontainers.DockerContainer,
-) (*deviceFleet, error) {
-	network, informURL, err := controllerInformEndpoint(ctx, controller)
-	if err != nil {
-		return nil, err
-	}
-
+func StartDevices(ctx context.Context, logger Logger, network, informURL string) (*deviceFleet, error) {
 	requested := make([]herder.RequestDevice, len(herderFleet))
 	models := make([]string, len(herderFleet))
 	for i, member := range herderFleet {
@@ -199,7 +182,7 @@ func (f *deviceFleet) watch(logger Logger) {
 	logger.Printf("FAIL: the herder's fleet ended before teardown: %v", f.run.Err())
 }
 
-// stop ends the run and records its id for the leak check. Compose
+// stop ends the run and records its id for the leak check. Controller
 // teardown must not start until this returns: removing the network first
 // would pull it out from under the device containers.
 //
@@ -221,54 +204,6 @@ func (f *deviceFleet) stop(logger Logger) error {
 		}
 	})
 	return f.stopErr
-}
-
-// controllerInformEndpoint reads the Compose network the controller is on and
-// the canonical IPv4 inform URL to point devices at.
-func controllerInformEndpoint(
-	ctx context.Context,
-	controller *testcontainers.DockerContainer,
-) (network, informURL string, err error) {
-	inspect, err := controller.Inspect(ctx)
-	if err != nil {
-		return "", "", fmt.Errorf("inspect the controller container: %w", err)
-	}
-	addresses := make(map[string]string, len(inspect.NetworkSettings.Networks))
-	for name, endpoint := range inspect.NetworkSettings.Networks {
-		addresses[name] = endpoint.IPAddress.String()
-	}
-	return informEndpoint(addresses)
-}
-
-// informEndpoint turns the controller's network attachments into the network
-// name to start devices on and the inform URL to point them at.
-//
-// The URL must be exactly http://<canonical-IPv4-literal>:<port>/inform: a
-// device container resolves nothing, and the controller rejects an inform
-// whose host is not an address it recognizes. It also has to be the address
-// the controller advertises for inform after adoption, or devices adopt and
-// then stall. A controller on exactly one network has exactly one address to
-// advertise, so that is the one requirement checked here; more than one
-// attachment makes the advertised address a guess and is refused.
-func informEndpoint(addresses map[string]string) (network, informURL string, err error) {
-	names := slices.Sorted(maps.Keys(addresses))
-	if len(names) != 1 {
-		return "", "", fmt.Errorf(
-			"the controller container is attached to %d networks (%s), so the address it "+
-				"advertises for inform is ambiguous; it must be on exactly one",
-			len(names), strings.Join(names, ", "),
-		)
-	}
-
-	name := names[0]
-	ip := net.ParseIP(addresses[name])
-	if ip == nil || ip.To4() == nil {
-		return "", "", fmt.Errorf(
-			"the controller address %q on network %s is not an IPv4 literal",
-			addresses[name], name,
-		)
-	}
-	return name, fmt.Sprintf("http://%s:%d/inform", ip.To4(), controllerInformPort), nil
 }
 
 // fleetDevices keys the ready devices by the variable each fleet member
