@@ -123,3 +123,17 @@ Read-Only:
 - `organization_id` (String) The organization ID.
 - `revision_id` (String) The template revision ID.
 - `template_id` (String) The template ID.
+
+## Import
+
+Import is supported using the following syntax:
+
+The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
+
+```shell
+# DNS records can be imported using the ID.
+terraform import unifi_dns_record.host_a 5f3e9b2c4ee8cb0f1f4a1234
+
+# For a non-default site, prefix the ID with the site name and a colon.
+terraform import unifi_dns_record.host_a my-site:5f3e9b2c4ee8cb0f1f4a1234
+```

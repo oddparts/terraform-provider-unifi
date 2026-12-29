@@ -1,16 +1,22 @@
-// Command validate-examples validates every directory under examples/ against
-// the provider built from this tree.
+// Command validate-examples validates examples/ against the provider built from
+// this tree and requires an example and import command per importable resource.
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/ubiquiti-community/terraform-provider-unifi/unifi"
 )
 
 const (
@@ -57,7 +63,7 @@ func run(ctx context.Context, tofu, terraform string) error {
 	}
 	dirs = append(dirs, "examples/provider")
 
-	var failures []error
+	failures := missing(ctx)
 	validated := 0
 	for _, dir := range dirs {
 		if info, err := os.Stat(dir); err != nil {
@@ -97,4 +103,36 @@ func run(ctx context.Context, tofu, terraform string) error {
 	}
 	log.Printf("%d example directories are valid", validated)
 	return nil
+}
+
+// missing reports importable resources without an example or an import command.
+func missing(ctx context.Context) []error {
+	var problems []error
+	for _, newResource := range unifi.New().Resources(ctx) {
+		r := newResource()
+		if _, ok := r.(resource.ResourceWithImportState); !ok {
+			continue
+		}
+		var meta resource.MetadataResponse
+		r.Metadata(ctx, resource.MetadataRequest{ProviderTypeName: "unifi"}, &meta)
+		dir := filepath.Join("examples/resources", meta.TypeName)
+
+		if _, err := os.Stat(filepath.Join(dir, "resource.tf")); errors.Is(err, fs.ErrNotExist) {
+			problems = append(problems, fmt.Errorf("%s: no resource.tf", dir))
+		}
+		config, _ := os.ReadFile(filepath.Join(dir, "resource.tf"))
+		script, _ := os.ReadFile(filepath.Join(dir, "import.sh"))
+		command := regexp.MustCompile(`(?m)^terraform import ` + meta.TypeName + `\.(\w+) \S`)
+		commands := command.FindAllSubmatch(script, -1)
+		if len(commands) == 0 {
+			problems = append(problems, fmt.Errorf("%s: no import.sh with a terraform import %s command", dir, meta.TypeName))
+		}
+		for _, match := range commands {
+			declaration := fmt.Sprintf("resource %q %q", meta.TypeName, match[1])
+			if !bytes.Contains(config, []byte(declaration)) {
+				problems = append(problems, fmt.Errorf("%s: import.sh imports %s, which resource.tf does not declare", dir, match[1]))
+			}
+		}
+	}
+	return problems
 }

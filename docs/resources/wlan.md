@@ -190,8 +190,8 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 # import from provider configured site
-terraform import unifi_wlan.mywlan 5dc28e5e9106d105bdc87217
+terraform import unifi_wlan.wifi 5dc28e5e9106d105bdc87217
 
 # import from another site
-terraform import unifi_wlan.mywlan bfa2l6i7:5dc28e5e9106d105bdc87217
+terraform import unifi_wlan.wifi bfa2l6i7:5dc28e5e9106d105bdc87217
 ```

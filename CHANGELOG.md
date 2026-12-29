@@ -16,6 +16,8 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **The documented `name=` import of `unifi_vpn_server` never worked** and
+  is gone from the docs. Import a VPN server by ID.
 - **A view-only login no longer plans to set every secret again.** The
   controller leaves secret fields out of its answers to such a login, and a
   refresh wrote them to state as empty. A refresh now keeps the value state

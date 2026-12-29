@@ -41,7 +41,9 @@ make validate-examples
 
 It builds the provider and validates every directory under `examples/`, so it
 needs `tofu` and `terraform` on `PATH`. Terraform is used only for list
-resources and actions, which OpenTofu does not support.
+resources and actions, which OpenTofu does not support. An importable resource
+also needs a `resource.tf` and an `import.sh` whose commands name a resource
+that file declares.
 
 ## Acceptance tests
 
