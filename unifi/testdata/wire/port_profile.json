@@ -1,0 +1,164 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/portconf",
+        "body": {
+          "autoneg": true,
+          "dot1x_ctrl": "force_authorized",
+          "eee_enabled": false,
+          "egress_rate_limit_kbps_enabled": false,
+          "flow_control_enabled": false,
+          "full_duplex": false,
+          "isolation": false,
+          "ld_status": false,
+          "link_debounce_auto": false,
+          "lldpmed_enabled": true,
+          "lldpmed_notify_enabled": false,
+          "name": "desk",
+          "op_mode": "switch",
+          "port_keepalive_enabled": false,
+          "port_security_enabled": false,
+          "precision_time_protocol_enabled": false,
+          "stable_port_enabled": false,
+          "stormctrl_bcast_enabled": false,
+          "stormctrl_mcast_enabled": false,
+          "stormctrl_ucast_enabled": false,
+          "stp_bpdu_guard_enabled": false,
+          "stp_port_mode": false,
+          "stp_uplink": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "change the name",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "autoneg": true,
+          "dot1x_ctrl": "force_authorized",
+          "egress_rate_limit_kbps_enabled": false,
+          "excluded_networkconf_ids": [],
+          "forward": "native",
+          "full_duplex": false,
+          "isolation": false,
+          "lldpmed_enabled": true,
+          "name": "desk-2",
+          "native_networkconf_id": "",
+          "op_mode": "switch",
+          "port_keepalive_enabled": false,
+          "port_security_enabled": false,
+          "stormctrl_bcast_enabled": false,
+          "stormctrl_mcast_enabled": false,
+          "stormctrl_ucast_enabled": false,
+          "stp_port_mode": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "autoneg": true,
+          "dot1x_ctrl": "mac_based",
+          "dot1x_idle_timeout": 300,
+          "egress_rate_limit_kbps": 5000,
+          "egress_rate_limit_kbps_enabled": true,
+          "excluded_networkconf_ids": [],
+          "fec_mode": "rs-fec",
+          "forward": "native",
+          "full_duplex": true,
+          "isolation": true,
+          "lldpmed_enabled": true,
+          "lldpmed_notify_enabled": true,
+          "multicast_router_networkconf_ids": [
+            "0000000000000000000000a1"
+          ],
+          "name": "desk",
+          "native_networkconf_id": "0000000000000000000000a1",
+          "op_mode": "switch",
+          "poe_mode": "auto",
+          "port_keepalive_enabled": true,
+          "port_security_enabled": true,
+          "port_security_mac_address": [
+            "00:11:22:33:44:55",
+            "00:11:22:33:44:66"
+          ],
+          "priority_queue1_level": 10,
+          "priority_queue2_level": 20,
+          "priority_queue3_level": 30,
+          "priority_queue4_level": 40,
+          "setting_preference": "manual",
+          "speed": 1000,
+          "stormctrl_bcast_enabled": true,
+          "stormctrl_bcast_level": 11,
+          "stormctrl_mcast_enabled": true,
+          "stormctrl_mcast_level": 12,
+          "stormctrl_type": "level",
+          "stormctrl_ucast_enabled": true,
+          "stormctrl_ucast_level": 13,
+          "stp_port_mode": true,
+          "voice_networkconf_id": "0000000000000000000000a2"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "autoneg": false,
+          "dot1x_ctrl": "force_unauthorized",
+          "dot1x_idle_timeout": 0,
+          "egress_rate_limit_kbps": 5000,
+          "egress_rate_limit_kbps_enabled": false,
+          "excluded_networkconf_ids": [],
+          "fec_mode": "disabled",
+          "forward": "native",
+          "full_duplex": false,
+          "isolation": false,
+          "lldpmed_enabled": false,
+          "lldpmed_notify_enabled": false,
+          "multicast_router_networkconf_ids": [],
+          "name": "desk",
+          "native_networkconf_id": "0000000000000000000000a1",
+          "op_mode": "switch",
+          "poe_mode": "off",
+          "port_keepalive_enabled": false,
+          "port_security_enabled": false,
+          "port_security_mac_address": [],
+          "priority_queue1_level": 0,
+          "priority_queue2_level": 0,
+          "priority_queue3_level": 0,
+          "priority_queue4_level": 0,
+          "setting_preference": "auto",
+          "speed": 10,
+          "stormctrl_bcast_enabled": false,
+          "stormctrl_bcast_level": 0,
+          "stormctrl_mcast_enabled": false,
+          "stormctrl_mcast_level": 0,
+          "stormctrl_type": "level",
+          "stormctrl_ucast_enabled": false,
+          "stormctrl_ucast_level": 0,
+          "stp_port_mode": false,
+          "voice_networkconf_id": "0000000000000000000000a2"
+        }
+      }
+    ]
+  }
+]
