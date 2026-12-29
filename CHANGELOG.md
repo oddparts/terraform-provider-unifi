@@ -30,6 +30,8 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **`netflow.engine_id = 0` in `unifi_setting` no longer fails the apply**
+  with "Provider produced inconsistent result".
 - **Importing a `unifi_device` now reads its `port_override` blocks.** They
   came back empty and stayed so, and a port edited in the UniFi UI never
   showed as drift. An imported device now follows every override the

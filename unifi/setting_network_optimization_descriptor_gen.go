@@ -36,11 +36,12 @@ func networkOptimizationNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingNetworkOptimizationGenFields() []resourcekit.Field[settingNetworkOptimizationModel, settings.NetworkOptimization] {
 	return []resourcekit.Field[settingNetworkOptimizationModel, settings.NetworkOptimization]{
-		resourcekit.BoolField[settingNetworkOptimizationModel, settings.NetworkOptimization]{
-			Wire:  "enabled",
-			Model: func(m *settingNetworkOptimizationModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.NetworkOptimization) *bool { return &s.Enabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingNetworkOptimizationModel, settings.NetworkOptimization]{
+				Wire:  "enabled",
+				Model: func(m *settingNetworkOptimizationModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.NetworkOptimization) *bool { return &s.Enabled },
+			}, func(p *settings.NetworkOptimizationPatch) *ui.Opt[bool] { return &p.Enabled }),
 	}
 }
 
@@ -52,12 +53,11 @@ func networkOptimizationKitSpec() resourcekit.Spec[settingNetworkOptimizationMod
 		Subject:  "Network Optimization Setting",
 		New:      func() *settings.NetworkOptimization { return &settings.NetworkOptimization{} },
 		Fields:   settingNetworkOptimizationGenFields(),
+		Patch:    settingPatcher[settingNetworkOptimizationModel, settings.NetworkOptimization, settings.NetworkOptimizationPatch](nil),
 	}
 }
 
-// networkOptimizationKitBackend binds networkOptimizationKitSpec to a client: Read is
-// GetSetting[*settings.NetworkOptimization], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// networkOptimizationKitBackend reads the section; the Spec's Patch writes it.
 func networkOptimizationKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.NetworkOptimization] {
 	return resourcekit.Backend[settings.NetworkOptimization]{
 		Read: func(ctx context.Context, site, _ string) (*settings.NetworkOptimization, error) {
@@ -67,14 +67,6 @@ func networkOptimizationKitBackend(client *ui.ApiClient) resourcekit.Backend[set
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.NetworkOptimization, fields ...string,
-		) (*settings.NetworkOptimization, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -83,6 +75,7 @@ func networkOptimizationKitBackend(client *ui.ApiClient) resourcekit.Backend[set
 func networkOptimizationKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := networkOptimizationKitSpec()
 	spec.Backend = networkOptimizationKitBackend(client)
+	spec.Patch = settingPatcher[settingNetworkOptimizationModel, settings.NetworkOptimization, settings.NetworkOptimizationPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingNetworkOptimizationModel, settings.NetworkOptimization]{
 		SectionName: "network_optimization",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.NetworkOptimization },

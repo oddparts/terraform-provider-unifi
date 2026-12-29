@@ -54,12 +54,11 @@ func globalNetworkKitSpec() resourcekit.Spec[settingGlobalNetworkModel, settings
 		Subject:  "Global Network Setting",
 		New:      func() *settings.GlobalNetwork { return &settings.GlobalNetwork{} },
 		Fields:   settingGlobalNetworkGenFields(),
+		Patch:    settingPatcher[settingGlobalNetworkModel, settings.GlobalNetwork, settings.GlobalNetworkPatch](nil),
 	}
 }
 
-// globalNetworkKitBackend binds globalNetworkKitSpec to a client: Read is
-// GetSetting[*settings.GlobalNetwork], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// globalNetworkKitBackend reads the section; the Spec's Patch writes it.
 func globalNetworkKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GlobalNetwork] {
 	return resourcekit.Backend[settings.GlobalNetwork]{
 		Read: func(ctx context.Context, site, _ string) (*settings.GlobalNetwork, error) {
@@ -69,14 +68,6 @@ func globalNetworkKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.GlobalNetwork, fields ...string,
-		) (*settings.GlobalNetwork, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -85,6 +76,7 @@ func globalNetworkKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.
 func globalNetworkKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := globalNetworkKitSpec()
 	spec.Backend = globalNetworkKitBackend(client)
+	spec.Patch = settingPatcher[settingGlobalNetworkModel, settings.GlobalNetwork, settings.GlobalNetworkPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingGlobalNetworkModel, settings.GlobalNetwork]{
 		SectionName: "global_network",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.GlobalNetwork },

@@ -38,17 +38,19 @@ func teleportNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingTeleportGenFields() []resourcekit.Field[settingTeleportModel, settings.Teleport] {
 	return []resourcekit.Field[settingTeleportModel, settings.Teleport]{
-		resourcekit.BoolField[settingTeleportModel, settings.Teleport]{
-			Wire:  "enabled",
-			Model: func(m *settingTeleportModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.Teleport) *bool { return &s.Enabled },
-		},
-		resourcekit.StringField[settingTeleportModel, settings.Teleport]{
-			Wire:  "subnet_cidr",
-			Model: func(m *settingTeleportModel) *types.String { return &m.SubnetCidr },
-			SDK:   func(s *settings.Teleport) *string { return &s.SubnetCidr },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingTeleportModel, settings.Teleport]{
+				Wire:  "enabled",
+				Model: func(m *settingTeleportModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.Teleport) *bool { return &s.Enabled },
+			}, func(p *settings.TeleportPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingTeleportModel, settings.Teleport]{
+				Wire:  "subnet_cidr",
+				Model: func(m *settingTeleportModel) *types.String { return &m.SubnetCidr },
+				SDK:   func(s *settings.Teleport) *string { return &s.SubnetCidr },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.TeleportPatch) *ui.Opt[string] { return &p.SubnetCidr }),
 	}
 }
 
@@ -60,12 +62,11 @@ func teleportKitSpec() resourcekit.Spec[settingTeleportModel, settings.Teleport]
 		Subject:  "Teleport Setting",
 		New:      func() *settings.Teleport { return &settings.Teleport{} },
 		Fields:   settingTeleportGenFields(),
+		Patch:    settingPatcher[settingTeleportModel, settings.Teleport, settings.TeleportPatch](nil),
 	}
 }
 
-// teleportKitBackend binds teleportKitSpec to a client: Read is
-// GetSetting[*settings.Teleport], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// teleportKitBackend reads the section; the Spec's Patch writes it.
 func teleportKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Teleport] {
 	return resourcekit.Backend[settings.Teleport]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Teleport, error) {
@@ -75,14 +76,6 @@ func teleportKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Telep
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Teleport, fields ...string,
-		) (*settings.Teleport, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -91,6 +84,7 @@ func teleportKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Telep
 func teleportKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := teleportKitSpec()
 	spec.Backend = teleportKitBackend(client)
+	spec.Patch = settingPatcher[settingTeleportModel, settings.Teleport, settings.TeleportPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingTeleportModel, settings.Teleport]{
 		SectionName: "teleport",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Teleport },

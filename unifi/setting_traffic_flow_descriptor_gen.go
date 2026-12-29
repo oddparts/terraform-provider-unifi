@@ -42,26 +42,30 @@ func trafficFlowNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingTrafficFlowGenFields() []resourcekit.Field[settingTrafficFlowModel, settings.TrafficFlow] {
 	return []resourcekit.Field[settingTrafficFlowModel, settings.TrafficFlow]{
-		resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
-			Wire:  "enabled_allowed_traffic",
-			Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.EnabledAllowedTraffic },
-			SDK:   func(s *settings.TrafficFlow) *bool { return &s.EnabledAllowedTraffic },
-		},
-		resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
-			Wire:  "gateway_dns_enabled",
-			Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.GatewayDNSEnabled },
-			SDK:   func(s *settings.TrafficFlow) *bool { return &s.GatewayDNSEnabled },
-		},
-		resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
-			Wire:  "unifi_device_management_enabled",
-			Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.UnifiDeviceManagementEnabled },
-			SDK:   func(s *settings.TrafficFlow) *bool { return &s.UnifiDeviceManagementEnabled },
-		},
-		resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
-			Wire:  "unifi_services_enabled",
-			Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.UnifiServicesEnabled },
-			SDK:   func(s *settings.TrafficFlow) *bool { return &s.UnifiServicesEnabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
+				Wire:  "enabled_allowed_traffic",
+				Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.EnabledAllowedTraffic },
+				SDK:   func(s *settings.TrafficFlow) *bool { return &s.EnabledAllowedTraffic },
+			}, func(p *settings.TrafficFlowPatch) *ui.Opt[bool] { return &p.EnabledAllowedTraffic }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
+				Wire:  "gateway_dns_enabled",
+				Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.GatewayDNSEnabled },
+				SDK:   func(s *settings.TrafficFlow) *bool { return &s.GatewayDNSEnabled },
+			}, func(p *settings.TrafficFlowPatch) *ui.Opt[bool] { return &p.GatewayDNSEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
+				Wire:  "unifi_device_management_enabled",
+				Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.UnifiDeviceManagementEnabled },
+				SDK:   func(s *settings.TrafficFlow) *bool { return &s.UnifiDeviceManagementEnabled },
+			}, func(p *settings.TrafficFlowPatch) *ui.Opt[bool] { return &p.UnifiDeviceManagementEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingTrafficFlowModel, settings.TrafficFlow]{
+				Wire:  "unifi_services_enabled",
+				Model: func(m *settingTrafficFlowModel) *types.Bool { return &m.UnifiServicesEnabled },
+				SDK:   func(s *settings.TrafficFlow) *bool { return &s.UnifiServicesEnabled },
+			}, func(p *settings.TrafficFlowPatch) *ui.Opt[bool] { return &p.UnifiServicesEnabled }),
 	}
 }
 
@@ -73,12 +77,11 @@ func trafficFlowKitSpec() resourcekit.Spec[settingTrafficFlowModel, settings.Tra
 		Subject:  "Traffic Flow Setting",
 		New:      func() *settings.TrafficFlow { return &settings.TrafficFlow{} },
 		Fields:   settingTrafficFlowGenFields(),
+		Patch:    settingPatcher[settingTrafficFlowModel, settings.TrafficFlow, settings.TrafficFlowPatch](nil),
 	}
 }
 
-// trafficFlowKitBackend binds trafficFlowKitSpec to a client: Read is
-// GetSetting[*settings.TrafficFlow], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// trafficFlowKitBackend reads the section; the Spec's Patch writes it.
 func trafficFlowKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.TrafficFlow] {
 	return resourcekit.Backend[settings.TrafficFlow]{
 		Read: func(ctx context.Context, site, _ string) (*settings.TrafficFlow, error) {
@@ -88,14 +91,6 @@ func trafficFlowKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Tr
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.TrafficFlow, fields ...string,
-		) (*settings.TrafficFlow, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -104,6 +99,7 @@ func trafficFlowKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Tr
 func trafficFlowKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := trafficFlowKitSpec()
 	spec.Backend = trafficFlowKitBackend(client)
+	spec.Patch = settingPatcher[settingTrafficFlowModel, settings.TrafficFlow, settings.TrafficFlowPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingTrafficFlowModel, settings.TrafficFlow]{
 		SectionName: "traffic_flow",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.TrafficFlow },

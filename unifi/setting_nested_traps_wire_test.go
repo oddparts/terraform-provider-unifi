@@ -85,7 +85,6 @@ func TestSettingZeroValueIsKept(t *testing.T) {
 	}{
 		{
 			section: "netflow", member: "engine_id", value: 0,
-			known: "a zero engine_id is not sent, and the apply fails as an inconsistent result",
 		},
 		{
 			section: "mgmt", member: "ssh_keys", value: []any{},

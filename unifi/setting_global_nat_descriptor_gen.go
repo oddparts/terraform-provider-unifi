@@ -38,18 +38,20 @@ func globalNatNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingGlobalNatGenFields() []resourcekit.Field[settingGlobalNatModel, settings.GlobalNat] {
 	return []resourcekit.Field[settingGlobalNatModel, settings.GlobalNat]{
-		resourcekit.StringListField[settingGlobalNatModel, settings.GlobalNat]{
-			Wire:  "excluded_network_ids",
-			Model: func(m *settingGlobalNatModel) *types.List { return &m.ExcludedNetworkIDs },
-			SDK:   func(s *settings.GlobalNat) *[]string { return &s.ExcludedNetworkIDs },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingGlobalNatModel, settings.GlobalNat]{
-			Wire:  "mode",
-			Model: func(m *settingGlobalNatModel) *types.String { return &m.Mode },
-			SDK:   func(s *settings.GlobalNat) *string { return &s.Mode },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[settingGlobalNatModel, settings.GlobalNat]{
+				Wire:  "excluded_network_ids",
+				Model: func(m *settingGlobalNatModel) *types.List { return &m.ExcludedNetworkIDs },
+				SDK:   func(s *settings.GlobalNat) *[]string { return &s.ExcludedNetworkIDs },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.GlobalNatPatch) *ui.OptSlice[string] { return &p.ExcludedNetworkIDs }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingGlobalNatModel, settings.GlobalNat]{
+				Wire:  "mode",
+				Model: func(m *settingGlobalNatModel) *types.String { return &m.Mode },
+				SDK:   func(s *settings.GlobalNat) *string { return &s.Mode },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.GlobalNatPatch) *ui.Opt[string] { return &p.Mode }),
 	}
 }
 
@@ -61,12 +63,11 @@ func globalNatKitSpec() resourcekit.Spec[settingGlobalNatModel, settings.GlobalN
 		Subject:  "Global NAT Setting",
 		New:      func() *settings.GlobalNat { return &settings.GlobalNat{} },
 		Fields:   settingGlobalNatGenFields(),
+		Patch:    settingPatcher[settingGlobalNatModel, settings.GlobalNat, settings.GlobalNatPatch](nil),
 	}
 }
 
-// globalNatKitBackend binds globalNatKitSpec to a client: Read is
-// GetSetting[*settings.GlobalNat], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// globalNatKitBackend reads the section; the Spec's Patch writes it.
 func globalNatKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GlobalNat] {
 	return resourcekit.Backend[settings.GlobalNat]{
 		Read: func(ctx context.Context, site, _ string) (*settings.GlobalNat, error) {
@@ -76,14 +77,6 @@ func globalNatKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Glob
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.GlobalNat, fields ...string,
-		) (*settings.GlobalNat, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -92,6 +85,7 @@ func globalNatKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Glob
 func globalNatKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := globalNatKitSpec()
 	spec.Backend = globalNatKitBackend(client)
+	spec.Patch = settingPatcher[settingGlobalNatModel, settings.GlobalNat, settings.GlobalNatPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingGlobalNatModel, settings.GlobalNat]{
 		SectionName: "global_nat",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.GlobalNat },

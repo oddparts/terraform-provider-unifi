@@ -56,74 +56,85 @@ func netflowNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingNetflowGenFields() []resourcekit.Field[settingNetflowModel, settings.Netflow] {
 	return []resourcekit.Field[settingNetflowModel, settings.Netflow]{
-		resourcekit.BoolField[settingNetflowModel, settings.Netflow]{
-			Wire:  "auto_engine_id_enabled",
-			Model: func(m *settingNetflowModel) *types.Bool { return &m.AutoEngineIDEnabled },
-			SDK:   func(s *settings.Netflow) *bool { return &s.AutoEngineIDEnabled },
-		},
-		resourcekit.BoolField[settingNetflowModel, settings.Netflow]{
-			Wire:  "enabled",
-			Model: func(m *settingNetflowModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.Netflow) *bool { return &s.Enabled },
-		},
-		resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
-			Wire:     "engine_id",
-			Model:    func(m *settingNetflowModel) *types.Int64 { return &m.EngineID },
-			SDK:      func(s *settings.Netflow) **int64 { return &s.EngineID },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
-			Wire:  "export_frequency",
-			Model: func(m *settingNetflowModel) *types.Int64 { return &m.ExportFrequency },
-			SDK:   func(s *settings.Netflow) **int64 { return &s.ExportFrequency },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringListField[settingNetflowModel, settings.Netflow]{
-			Wire:  "network_ids",
-			Model: func(m *settingNetflowModel) *types.List { return &m.NetworkIDs },
-			SDK:   func(s *settings.Netflow) *[]string { return &s.NetworkIDs },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
-			Wire:     "port",
-			Model:    func(m *settingNetflowModel) *types.Int64 { return &m.Port },
-			SDK:      func(s *settings.Netflow) **int64 { return &s.Port },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
-			Wire:  "refresh_rate",
-			Model: func(m *settingNetflowModel) *types.Int64 { return &m.RefreshRate },
-			SDK:   func(s *settings.Netflow) **int64 { return &s.RefreshRate },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingNetflowModel, settings.Netflow]{
-			Wire:  "sampling_mode",
-			Model: func(m *settingNetflowModel) *types.String { return &m.SamplingMode },
-			SDK:   func(s *settings.Netflow) *string { return &s.SamplingMode },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
-			Wire:     "sampling_rate",
-			Model:    func(m *settingNetflowModel) *types.Int64 { return &m.SamplingRate },
-			SDK:      func(s *settings.Netflow) **int64 { return &s.SamplingRate },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.StringField[settingNetflowModel, settings.Netflow]{
-			Wire:  "server",
-			Model: func(m *settingNetflowModel) *types.String { return &m.Server },
-			SDK:   func(s *settings.Netflow) *string { return &s.Server },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
-			Wire:     "version",
-			Model:    func(m *settingNetflowModel) *types.Int64 { return &m.Version },
-			SDK:      func(s *settings.Netflow) **int64 { return &s.Version },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingNetflowModel, settings.Netflow]{
+				Wire:  "auto_engine_id_enabled",
+				Model: func(m *settingNetflowModel) *types.Bool { return &m.AutoEngineIDEnabled },
+				SDK:   func(s *settings.Netflow) *bool { return &s.AutoEngineIDEnabled },
+			}, func(p *settings.NetflowPatch) *ui.Opt[bool] { return &p.AutoEngineIDEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingNetflowModel, settings.Netflow]{
+				Wire:  "enabled",
+				Model: func(m *settingNetflowModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.Netflow) *bool { return &s.Enabled },
+			}, func(p *settings.NetflowPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
+				Wire:     "engine_id",
+				Model:    func(m *settingNetflowModel) *types.Int64 { return &m.EngineID },
+				SDK:      func(s *settings.Netflow) **int64 { return &s.EngineID },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.NetflowPatch) *ui.Opt[int64] { return &p.EngineID }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
+				Wire:  "export_frequency",
+				Model: func(m *settingNetflowModel) *types.Int64 { return &m.ExportFrequency },
+				SDK:   func(s *settings.Netflow) **int64 { return &s.ExportFrequency },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.NetflowPatch) *ui.Opt[int64] { return &p.ExportFrequency }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[settingNetflowModel, settings.Netflow]{
+				Wire:  "network_ids",
+				Model: func(m *settingNetflowModel) *types.List { return &m.NetworkIDs },
+				SDK:   func(s *settings.Netflow) *[]string { return &s.NetworkIDs },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.NetflowPatch) *ui.OptSlice[string] { return &p.NetworkIDs }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
+				Wire:     "port",
+				Model:    func(m *settingNetflowModel) *types.Int64 { return &m.Port },
+				SDK:      func(s *settings.Netflow) **int64 { return &s.Port },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.NetflowPatch) *ui.Opt[int64] { return &p.Port }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
+				Wire:  "refresh_rate",
+				Model: func(m *settingNetflowModel) *types.Int64 { return &m.RefreshRate },
+				SDK:   func(s *settings.Netflow) **int64 { return &s.RefreshRate },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.NetflowPatch) *ui.Opt[int64] { return &p.RefreshRate }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingNetflowModel, settings.Netflow]{
+				Wire:  "sampling_mode",
+				Model: func(m *settingNetflowModel) *types.String { return &m.SamplingMode },
+				SDK:   func(s *settings.Netflow) *string { return &s.SamplingMode },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.NetflowPatch) *ui.Opt[string] { return &p.SamplingMode }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
+				Wire:     "sampling_rate",
+				Model:    func(m *settingNetflowModel) *types.Int64 { return &m.SamplingRate },
+				SDK:      func(s *settings.Netflow) **int64 { return &s.SamplingRate },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.NetflowPatch) *ui.Opt[int64] { return &p.SamplingRate }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingNetflowModel, settings.Netflow]{
+				Wire:  "server",
+				Model: func(m *settingNetflowModel) *types.String { return &m.Server },
+				SDK:   func(s *settings.Netflow) *string { return &s.Server },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.NetflowPatch) *ui.Opt[string] { return &p.Server }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingNetflowModel, settings.Netflow]{
+				Wire:     "version",
+				Model:    func(m *settingNetflowModel) *types.Int64 { return &m.Version },
+				SDK:      func(s *settings.Netflow) **int64 { return &s.Version },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.NetflowPatch) *ui.Opt[int64] { return &p.Version }),
 	}
 }
 
@@ -135,12 +146,11 @@ func netflowKitSpec() resourcekit.Spec[settingNetflowModel, settings.Netflow] {
 		Subject:  "NetFlow Setting",
 		New:      func() *settings.Netflow { return &settings.Netflow{} },
 		Fields:   settingNetflowGenFields(),
+		Patch:    settingPatcher[settingNetflowModel, settings.Netflow, settings.NetflowPatch](nil),
 	}
 }
 
-// netflowKitBackend binds netflowKitSpec to a client: Read is
-// GetSetting[*settings.Netflow], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// netflowKitBackend reads the section; the Spec's Patch writes it.
 func netflowKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Netflow] {
 	return resourcekit.Backend[settings.Netflow]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Netflow, error) {
@@ -150,14 +160,6 @@ func netflowKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Netflo
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Netflow, fields ...string,
-		) (*settings.Netflow, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -166,6 +168,7 @@ func netflowKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Netflo
 func netflowKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := netflowKitSpec()
 	spec.Backend = netflowKitBackend(client)
+	spec.Patch = settingPatcher[settingNetflowModel, settings.Netflow, settings.NetflowPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingNetflowModel, settings.Netflow]{
 		SectionName: "netflow",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Netflow },

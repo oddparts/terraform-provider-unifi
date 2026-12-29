@@ -44,33 +44,38 @@ func connectivityNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingConnectivityGenFields() []resourcekit.Field[settingConnectivityModel, settings.Connectivity] {
 	return []resourcekit.Field[settingConnectivityModel, settings.Connectivity]{
-		resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
-			Wire:  "enable_isolated_wlan",
-			Model: func(m *settingConnectivityModel) *types.Bool { return &m.EnableIsolatedWLAN },
-			SDK:   func(s *settings.Connectivity) *bool { return &s.EnableIsolatedWLAN },
-		},
-		resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
-			Wire:  "enabled",
-			Model: func(m *settingConnectivityModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.Connectivity) *bool { return &s.Enabled },
-		},
-		resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
-			Wire:  "mlo_mesh_enabled",
-			Model: func(m *settingConnectivityModel) *types.Bool { return &m.MloMeshEnabled },
-			SDK:   func(s *settings.Connectivity) *bool { return &s.MloMeshEnabled },
-		},
-		resourcekit.StringField[settingConnectivityModel, settings.Connectivity]{
-			Wire:  "uplink_host",
-			Model: func(m *settingConnectivityModel) *types.String { return &m.UplinkHost },
-			SDK:   func(s *settings.Connectivity) *string { return &s.UplinkHost },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingConnectivityModel, settings.Connectivity]{
-			Wire:  "uplink_type",
-			Model: func(m *settingConnectivityModel) *types.String { return &m.UplinkType },
-			SDK:   func(s *settings.Connectivity) *string { return &s.UplinkType },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
+				Wire:  "enable_isolated_wlan",
+				Model: func(m *settingConnectivityModel) *types.Bool { return &m.EnableIsolatedWLAN },
+				SDK:   func(s *settings.Connectivity) *bool { return &s.EnableIsolatedWLAN },
+			}, func(p *settings.ConnectivityPatch) *ui.Opt[bool] { return &p.EnableIsolatedWLAN }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
+				Wire:  "enabled",
+				Model: func(m *settingConnectivityModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.Connectivity) *bool { return &s.Enabled },
+			}, func(p *settings.ConnectivityPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingConnectivityModel, settings.Connectivity]{
+				Wire:  "mlo_mesh_enabled",
+				Model: func(m *settingConnectivityModel) *types.Bool { return &m.MloMeshEnabled },
+				SDK:   func(s *settings.Connectivity) *bool { return &s.MloMeshEnabled },
+			}, func(p *settings.ConnectivityPatch) *ui.Opt[bool] { return &p.MloMeshEnabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingConnectivityModel, settings.Connectivity]{
+				Wire:  "uplink_host",
+				Model: func(m *settingConnectivityModel) *types.String { return &m.UplinkHost },
+				SDK:   func(s *settings.Connectivity) *string { return &s.UplinkHost },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.ConnectivityPatch) *ui.Opt[string] { return &p.UplinkHost }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingConnectivityModel, settings.Connectivity]{
+				Wire:  "uplink_type",
+				Model: func(m *settingConnectivityModel) *types.String { return &m.UplinkType },
+				SDK:   func(s *settings.Connectivity) *string { return &s.UplinkType },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.ConnectivityPatch) *ui.Opt[string] { return &p.UplinkType }),
 	}
 }
 
@@ -82,12 +87,11 @@ func connectivityKitSpec() resourcekit.Spec[settingConnectivityModel, settings.C
 		Subject:  "Connectivity Setting",
 		New:      func() *settings.Connectivity { return &settings.Connectivity{} },
 		Fields:   settingConnectivityGenFields(),
+		Patch:    settingPatcher[settingConnectivityModel, settings.Connectivity, settings.ConnectivityPatch](nil),
 	}
 }
 
-// connectivityKitBackend binds connectivityKitSpec to a client: Read is
-// GetSetting[*settings.Connectivity], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// connectivityKitBackend reads the section; the Spec's Patch writes it.
 func connectivityKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Connectivity] {
 	return resourcekit.Backend[settings.Connectivity]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Connectivity, error) {
@@ -97,14 +101,6 @@ func connectivityKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.C
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Connectivity, fields ...string,
-		) (*settings.Connectivity, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -113,6 +109,7 @@ func connectivityKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.C
 func connectivityKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := connectivityKitSpec()
 	spec.Backend = connectivityKitBackend(client)
+	spec.Patch = settingPatcher[settingConnectivityModel, settings.Connectivity, settings.ConnectivityPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingConnectivityModel, settings.Connectivity]{
 		SectionName: "connectivity",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Connectivity },

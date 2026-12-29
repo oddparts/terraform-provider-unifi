@@ -44,35 +44,40 @@ func lcmNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingLcmGenFields() []resourcekit.Field[settingLcmModel, settings.Lcm] {
 	return []resourcekit.Field[settingLcmModel, settings.Lcm]{
-		resourcekit.Int64PtrField[settingLcmModel, settings.Lcm]{
-			Wire:     "brightness",
-			Model:    func(m *settingLcmModel) *types.Int64 { return &m.Brightness },
-			SDK:      func(s *settings.Lcm) **int64 { return &s.Brightness },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.BoolField[settingLcmModel, settings.Lcm]{
-			Wire:  "enabled",
-			Model: func(m *settingLcmModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.Lcm) *bool { return &s.Enabled },
-		},
-		resourcekit.Int64PtrField[settingLcmModel, settings.Lcm]{
-			Wire:     "idle_timeout",
-			Model:    func(m *settingLcmModel) *types.Int64 { return &m.IdleTimeout },
-			SDK:      func(s *settings.Lcm) **int64 { return &s.IDleTimeout },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.BoolField[settingLcmModel, settings.Lcm]{
-			Wire:  "sync",
-			Model: func(m *settingLcmModel) *types.Bool { return &m.Sync },
-			SDK:   func(s *settings.Lcm) *bool { return &s.Sync },
-		},
-		resourcekit.BoolField[settingLcmModel, settings.Lcm]{
-			Wire:  "touch_event",
-			Model: func(m *settingLcmModel) *types.Bool { return &m.TouchEvent },
-			SDK:   func(s *settings.Lcm) *bool { return &s.TouchEvent },
-		},
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingLcmModel, settings.Lcm]{
+				Wire:     "brightness",
+				Model:    func(m *settingLcmModel) *types.Int64 { return &m.Brightness },
+				SDK:      func(s *settings.Lcm) **int64 { return &s.Brightness },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.LcmPatch) *ui.Opt[int64] { return &p.Brightness }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingLcmModel, settings.Lcm]{
+				Wire:  "enabled",
+				Model: func(m *settingLcmModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.Lcm) *bool { return &s.Enabled },
+			}, func(p *settings.LcmPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingLcmModel, settings.Lcm]{
+				Wire:     "idle_timeout",
+				Model:    func(m *settingLcmModel) *types.Int64 { return &m.IdleTimeout },
+				SDK:      func(s *settings.Lcm) **int64 { return &s.IDleTimeout },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.LcmPatch) *ui.Opt[int64] { return &p.IDleTimeout }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingLcmModel, settings.Lcm]{
+				Wire:  "sync",
+				Model: func(m *settingLcmModel) *types.Bool { return &m.Sync },
+				SDK:   func(s *settings.Lcm) *bool { return &s.Sync },
+			}, func(p *settings.LcmPatch) *ui.Opt[bool] { return &p.Sync }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingLcmModel, settings.Lcm]{
+				Wire:  "touch_event",
+				Model: func(m *settingLcmModel) *types.Bool { return &m.TouchEvent },
+				SDK:   func(s *settings.Lcm) *bool { return &s.TouchEvent },
+			}, func(p *settings.LcmPatch) *ui.Opt[bool] { return &p.TouchEvent }),
 	}
 }
 
@@ -84,12 +89,11 @@ func lcmKitSpec() resourcekit.Spec[settingLcmModel, settings.Lcm] {
 		Subject:  "LCM Setting",
 		New:      func() *settings.Lcm { return &settings.Lcm{} },
 		Fields:   settingLcmGenFields(),
+		Patch:    settingPatcher[settingLcmModel, settings.Lcm, settings.LcmPatch](nil),
 	}
 }
 
-// lcmKitBackend binds lcmKitSpec to a client: Read is
-// GetSetting[*settings.Lcm], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// lcmKitBackend reads the section; the Spec's Patch writes it.
 func lcmKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Lcm] {
 	return resourcekit.Backend[settings.Lcm]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Lcm, error) {
@@ -99,14 +103,6 @@ func lcmKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Lcm] {
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Lcm, fields ...string,
-		) (*settings.Lcm, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -115,6 +111,7 @@ func lcmKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Lcm] {
 func lcmKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := lcmKitSpec()
 	spec.Backend = lcmKitBackend(client)
+	spec.Patch = settingPatcher[settingLcmModel, settings.Lcm, settings.LcmPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingLcmModel, settings.Lcm]{
 		SectionName: "lcm",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Lcm },

@@ -2,17 +2,10 @@ package unifi
 
 import (
 	"context"
-	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	resource_setting "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_setting"
-	ui "oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // TestSyslogSettingRoundTrip ports the deleted TestSettingBlocksRoundTrip's
@@ -91,120 +84,6 @@ func TestSyslogSpecOmitsAnUnsetPort(t *testing.T) {
 	}
 	if sdk.Port != nil {
 		t.Errorf("unknown port must be omitted, got %d", *sdk.Port)
-	}
-}
-
-// TestSyslogSpecKeyIsRsyslogd pins the controller key settings.Rsyslogd's
-// own GetSettingKey answers: "rsyslogd", not "syslog". syslogKitBackend
-// reads and writes through the SDK's generic GetSetting/UpdateSettingFields,
-// which derive the key from the Go type alone, so a wrong assumption here
-// would silently address the wrong document -- an httptest server records
-// the GET path and the PUT body's own "key" field, rather than trusting the
-// Go type switch by inspection.
-func TestSyslogSpecKeyIsRsyslogd(t *testing.T) {
-	var gotGetPath string
-	var putBody map[string]json.RawMessage
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.URL.Path == "/proxy/network/status" {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		switch req.Method {
-		case http.MethodGet:
-			gotGetPath = req.URL.Path
-			_, _ = w.Write([]byte(
-				`{"meta":{},"data":[{"key":"rsyslogd","enabled":true}]}`,
-			))
-		case http.MethodPut:
-			raw, _ := io.ReadAll(req.Body)
-			if err := json.Unmarshal(raw, &putBody); err != nil {
-				t.Errorf("the provider sent a body that is not an object: %v", err)
-			}
-			_, _ = w.Write(append(append([]byte(`{"data":[`), raw...), []byte(`]}`)...))
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
-	}
-	backend := syslogKitBackend(api)
-
-	if _, err := backend.Read(context.Background(), "default", ""); err != nil {
-		t.Fatalf("Read: %v", err)
-	}
-	const wantSuffix = "/api/s/default/get/setting/rsyslogd"
-	if !strings.HasSuffix(gotGetPath, wantSuffix) {
-		t.Errorf("GET path = %q, want a path ending %q", gotGetPath, wantSuffix)
-	}
-
-	sdk := &settings.Rsyslogd{Enabled: true}
-	if _, err := backend.UpdateFields(context.Background(), "default", sdk, "enabled"); err != nil {
-		t.Fatalf("UpdateFields: %v", err)
-	}
-	raw, ok := putBody["key"]
-	if !ok {
-		t.Fatal(`PUT body has no "key" field`)
-	}
-	if string(raw) != `"rsyslogd"` {
-		t.Errorf(`PUT body "key" = %s, want "rsyslogd"`, raw)
-	}
-}
-
-// TestSyslogBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey is the unit
-// half of syslog's masked-write gate, shaped exactly like
-// TestMgmtBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey
-// (setting_mgmt_descriptor_test.go): it runs syslogKitBackend's UpdateFields
-// closure -- the same one Configure wires into the live resource -- against
-// an httptest server that keeps the raw, undecoded PUT body, and asserts it
-// carries exactly the field the mask named plus "key": no force-emitted
-// sibling (debug, which carries no omitempty on settings.Rsyslogd).
-func TestSyslogBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey(t *testing.T) {
-	var body map[string]json.RawMessage
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.URL.Path == "/proxy/network/status" {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
-			return
-		}
-		raw, _ := io.ReadAll(req.Body)
-		if err := json.Unmarshal(raw, &body); err != nil {
-			t.Errorf("the provider sent a body that is not an object: %v", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(append(append([]byte(`{"data":[`), raw...), []byte(`]}`)...))
-	}))
-	t.Cleanup(server.Close)
-
-	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
-	if err != nil {
-		t.Fatalf("create the API client: %v", err)
-	}
-
-	backend := syslogKitBackend(api)
-	sdk := &settings.Rsyslogd{Enabled: true, Debug: true}
-	if _, err := backend.UpdateFields(context.Background(), "default", sdk, "enabled"); err != nil {
-		t.Fatalf("UpdateFields: %v", err)
-	}
-
-	want := map[string]bool{"key": true, "enabled": true}
-	if len(body) != len(want) {
-		t.Fatalf("PUT body has %d key(s) %v, want exactly %v", len(body), keysOf(body), want)
-	}
-	for name := range want {
-		if _, ok := body[name]; !ok {
-			t.Errorf("PUT body is missing %q; got %v", name, keysOf(body))
-		}
-	}
-	// debug has no omitempty on settings.Rsyslogd -- an unmasked encode
-	// would always carry it. Its absence here is the assertion this test
-	// exists for.
-	if _, ok := body["debug"]; ok {
-		t.Error(`PUT body carries "debug", which the mask never named; ` +
-			"the masked write is supposed to leave it out")
 	}
 }
 

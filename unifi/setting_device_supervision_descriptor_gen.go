@@ -42,32 +42,36 @@ func deviceSupervisionNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingDeviceSupervisionGenFields() []resourcekit.Field[settingDeviceSupervisionModel, settings.DeviceSupervision] {
 	return []resourcekit.Field[settingDeviceSupervisionModel, settings.DeviceSupervision]{
-		resourcekit.BoolField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
-			Wire:  "global_supervision_enabled",
-			Model: func(m *settingDeviceSupervisionModel) *types.Bool { return &m.GlobalSupervisionEnabled },
-			SDK:   func(s *settings.DeviceSupervision) *bool { return &s.GlobalSupervisionEnabled },
-		},
-		resourcekit.Int64PtrField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
-			Wire:     "heartbeat_interval_seconds",
-			Model:    func(m *settingDeviceSupervisionModel) *types.Int64 { return &m.HeartbeatIntervalSeconds },
-			SDK:      func(s *settings.DeviceSupervision) **int64 { return &s.HeartbeatIntervalSeconds },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
-			Wire:     "power_off_duration_seconds",
-			Model:    func(m *settingDeviceSupervisionModel) *types.Int64 { return &m.PowerOffDurationSeconds },
-			SDK:      func(s *settings.DeviceSupervision) **int64 { return &s.PowerOffDurationSeconds },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
-			Wire:     "silence_threshold_seconds",
-			Model:    func(m *settingDeviceSupervisionModel) *types.Int64 { return &m.SilenceThresholdSeconds },
-			SDK:      func(s *settings.DeviceSupervision) **int64 { return &s.SilenceThresholdSeconds },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
+				Wire:  "global_supervision_enabled",
+				Model: func(m *settingDeviceSupervisionModel) *types.Bool { return &m.GlobalSupervisionEnabled },
+				SDK:   func(s *settings.DeviceSupervision) *bool { return &s.GlobalSupervisionEnabled },
+			}, func(p *settings.DeviceSupervisionPatch) *ui.Opt[bool] { return &p.GlobalSupervisionEnabled }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
+				Wire:     "heartbeat_interval_seconds",
+				Model:    func(m *settingDeviceSupervisionModel) *types.Int64 { return &m.HeartbeatIntervalSeconds },
+				SDK:      func(s *settings.DeviceSupervision) **int64 { return &s.HeartbeatIntervalSeconds },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.DeviceSupervisionPatch) *ui.Opt[int64] { return &p.HeartbeatIntervalSeconds }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
+				Wire:     "power_off_duration_seconds",
+				Model:    func(m *settingDeviceSupervisionModel) *types.Int64 { return &m.PowerOffDurationSeconds },
+				SDK:      func(s *settings.DeviceSupervision) **int64 { return &s.PowerOffDurationSeconds },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.DeviceSupervisionPatch) *ui.Opt[int64] { return &p.PowerOffDurationSeconds }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingDeviceSupervisionModel, settings.DeviceSupervision]{
+				Wire:     "silence_threshold_seconds",
+				Model:    func(m *settingDeviceSupervisionModel) *types.Int64 { return &m.SilenceThresholdSeconds },
+				SDK:      func(s *settings.DeviceSupervision) **int64 { return &s.SilenceThresholdSeconds },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.DeviceSupervisionPatch) *ui.Opt[int64] { return &p.SilenceThresholdSeconds }),
 	}
 }
 
@@ -79,12 +83,11 @@ func deviceSupervisionKitSpec() resourcekit.Spec[settingDeviceSupervisionModel, 
 		Subject:  "Device Supervision Setting",
 		New:      func() *settings.DeviceSupervision { return &settings.DeviceSupervision{} },
 		Fields:   settingDeviceSupervisionGenFields(),
+		Patch:    settingPatcher[settingDeviceSupervisionModel, settings.DeviceSupervision, settings.DeviceSupervisionPatch](nil),
 	}
 }
 
-// deviceSupervisionKitBackend binds deviceSupervisionKitSpec to a client: Read is
-// GetSetting[*settings.DeviceSupervision], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// deviceSupervisionKitBackend reads the section; the Spec's Patch writes it.
 func deviceSupervisionKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.DeviceSupervision] {
 	return resourcekit.Backend[settings.DeviceSupervision]{
 		Read: func(ctx context.Context, site, _ string) (*settings.DeviceSupervision, error) {
@@ -94,14 +97,6 @@ func deviceSupervisionKitBackend(client *ui.ApiClient) resourcekit.Backend[setti
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.DeviceSupervision, fields ...string,
-		) (*settings.DeviceSupervision, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -110,6 +105,7 @@ func deviceSupervisionKitBackend(client *ui.ApiClient) resourcekit.Backend[setti
 func deviceSupervisionKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := deviceSupervisionKitSpec()
 	spec.Backend = deviceSupervisionKitBackend(client)
+	spec.Patch = settingPatcher[settingDeviceSupervisionModel, settings.DeviceSupervision, settings.DeviceSupervisionPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingDeviceSupervisionModel, settings.DeviceSupervision]{
 		SectionName: "device_supervision",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.DeviceSupervision },

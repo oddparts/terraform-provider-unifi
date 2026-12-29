@@ -48,50 +48,57 @@ func globalApNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingGlobalApGenFields() []resourcekit.Field[settingGlobalApModel, settings.GlobalAp] {
 	return []resourcekit.Field[settingGlobalApModel, settings.GlobalAp]{
-		resourcekit.StringListField[settingGlobalApModel, settings.GlobalAp]{
-			Wire:  "ap_exclusions",
-			Model: func(m *settingGlobalApModel) *types.List { return &m.APExclusions },
-			SDK:   func(s *settings.GlobalAp) *[]string { return &s.ApExclusions },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.Int64PtrField[settingGlobalApModel, settings.GlobalAp]{
-			Wire:     "na_channel_size",
-			Model:    func(m *settingGlobalApModel) *types.Int64 { return &m.NaChannelSize },
-			SDK:      func(s *settings.GlobalAp) **int64 { return &s.NaChannelSize },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[settingGlobalApModel, settings.GlobalAp]{
-			Wire:  "na_tx_power",
-			Model: func(m *settingGlobalApModel) *types.Int64 { return &m.NaTxPower },
-			SDK:   func(s *settings.GlobalAp) **int64 { return &s.NaTxPower },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingGlobalApModel, settings.GlobalAp]{
-			Wire:  "na_tx_power_mode",
-			Model: func(m *settingGlobalApModel) *types.String { return &m.NaTxPowerMode },
-			SDK:   func(s *settings.GlobalAp) *string { return &s.NaTxPowerMode },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64PtrField[settingGlobalApModel, settings.GlobalAp]{
-			Wire:     "ng_channel_size",
-			Model:    func(m *settingGlobalApModel) *types.Int64 { return &m.NgChannelSize },
-			SDK:      func(s *settings.GlobalAp) **int64 { return &s.NgChannelSize },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[settingGlobalApModel, settings.GlobalAp]{
-			Wire:  "ng_tx_power",
-			Model: func(m *settingGlobalApModel) *types.Int64 { return &m.NgTxPower },
-			SDK:   func(s *settings.GlobalAp) **int64 { return &s.NgTxPower },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingGlobalApModel, settings.GlobalAp]{
-			Wire:  "ng_tx_power_mode",
-			Model: func(m *settingGlobalApModel) *types.String { return &m.NgTxPowerMode },
-			SDK:   func(s *settings.GlobalAp) *string { return &s.NgTxPowerMode },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[settingGlobalApModel, settings.GlobalAp]{
+				Wire:  "ap_exclusions",
+				Model: func(m *settingGlobalApModel) *types.List { return &m.APExclusions },
+				SDK:   func(s *settings.GlobalAp) *[]string { return &s.ApExclusions },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.GlobalApPatch) *ui.OptSlice[string] { return &p.ApExclusions }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingGlobalApModel, settings.GlobalAp]{
+				Wire:     "na_channel_size",
+				Model:    func(m *settingGlobalApModel) *types.Int64 { return &m.NaChannelSize },
+				SDK:      func(s *settings.GlobalAp) **int64 { return &s.NaChannelSize },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.GlobalApPatch) *ui.Opt[int64] { return &p.NaChannelSize }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingGlobalApModel, settings.GlobalAp]{
+				Wire:  "na_tx_power",
+				Model: func(m *settingGlobalApModel) *types.Int64 { return &m.NaTxPower },
+				SDK:   func(s *settings.GlobalAp) **int64 { return &s.NaTxPower },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.GlobalApPatch) *ui.Opt[int64] { return &p.NaTxPower }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingGlobalApModel, settings.GlobalAp]{
+				Wire:  "na_tx_power_mode",
+				Model: func(m *settingGlobalApModel) *types.String { return &m.NaTxPowerMode },
+				SDK:   func(s *settings.GlobalAp) *string { return &s.NaTxPowerMode },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.GlobalApPatch) *ui.Opt[string] { return &p.NaTxPowerMode }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingGlobalApModel, settings.GlobalAp]{
+				Wire:     "ng_channel_size",
+				Model:    func(m *settingGlobalApModel) *types.Int64 { return &m.NgChannelSize },
+				SDK:      func(s *settings.GlobalAp) **int64 { return &s.NgChannelSize },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *settings.GlobalApPatch) *ui.Opt[int64] { return &p.NgChannelSize }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingGlobalApModel, settings.GlobalAp]{
+				Wire:  "ng_tx_power",
+				Model: func(m *settingGlobalApModel) *types.Int64 { return &m.NgTxPower },
+				SDK:   func(s *settings.GlobalAp) **int64 { return &s.NgTxPower },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.GlobalApPatch) *ui.Opt[int64] { return &p.NgTxPower }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingGlobalApModel, settings.GlobalAp]{
+				Wire:  "ng_tx_power_mode",
+				Model: func(m *settingGlobalApModel) *types.String { return &m.NgTxPowerMode },
+				SDK:   func(s *settings.GlobalAp) *string { return &s.NgTxPowerMode },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.GlobalApPatch) *ui.Opt[string] { return &p.NgTxPowerMode }),
 	}
 }
 
@@ -103,12 +110,11 @@ func globalApKitSpec() resourcekit.Spec[settingGlobalApModel, settings.GlobalAp]
 		Subject:  "Global AP Setting",
 		New:      func() *settings.GlobalAp { return &settings.GlobalAp{} },
 		Fields:   settingGlobalApGenFields(),
+		Patch:    settingPatcher[settingGlobalApModel, settings.GlobalAp, settings.GlobalApPatch](nil),
 	}
 }
 
-// globalApKitBackend binds globalApKitSpec to a client: Read is
-// GetSetting[*settings.GlobalAp], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// globalApKitBackend reads the section; the Spec's Patch writes it.
 func globalApKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GlobalAp] {
 	return resourcekit.Backend[settings.GlobalAp]{
 		Read: func(ctx context.Context, site, _ string) (*settings.GlobalAp, error) {
@@ -118,14 +124,6 @@ func globalApKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Globa
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.GlobalAp, fields ...string,
-		) (*settings.GlobalAp, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -134,6 +132,7 @@ func globalApKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Globa
 func globalApKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := globalApKitSpec()
 	spec.Backend = globalApKitBackend(client)
+	spec.Patch = settingPatcher[settingGlobalApModel, settings.GlobalAp, settings.GlobalApPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingGlobalApModel, settings.GlobalAp]{
 		SectionName: "global_ap",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.GlobalAp },

@@ -38,16 +38,18 @@ func dpiNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingDpiGenFields() []resourcekit.Field[settingDpiModel, settings.Dpi] {
 	return []resourcekit.Field[settingDpiModel, settings.Dpi]{
-		resourcekit.BoolField[settingDpiModel, settings.Dpi]{
-			Wire:  "enabled",
-			Model: func(m *settingDpiModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.Dpi) *bool { return &s.Enabled },
-		},
-		resourcekit.BoolField[settingDpiModel, settings.Dpi]{
-			Wire:  "fingerprintingEnabled",
-			Model: func(m *settingDpiModel) *types.Bool { return &m.FingerprintingEnabled },
-			SDK:   func(s *settings.Dpi) *bool { return &s.FingerprintingEnabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingDpiModel, settings.Dpi]{
+				Wire:  "enabled",
+				Model: func(m *settingDpiModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.Dpi) *bool { return &s.Enabled },
+			}, func(p *settings.DpiPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingDpiModel, settings.Dpi]{
+				Wire:  "fingerprintingEnabled",
+				Model: func(m *settingDpiModel) *types.Bool { return &m.FingerprintingEnabled },
+				SDK:   func(s *settings.Dpi) *bool { return &s.FingerprintingEnabled },
+			}, func(p *settings.DpiPatch) *ui.Opt[bool] { return &p.FingerprintingEnabled }),
 	}
 }
 
@@ -59,12 +61,11 @@ func dpiKitSpec() resourcekit.Spec[settingDpiModel, settings.Dpi] {
 		Subject:  "DPI Setting",
 		New:      func() *settings.Dpi { return &settings.Dpi{} },
 		Fields:   settingDpiGenFields(),
+		Patch:    settingPatcher[settingDpiModel, settings.Dpi, settings.DpiPatch](nil),
 	}
 }
 
-// dpiKitBackend binds dpiKitSpec to a client: Read is
-// GetSetting[*settings.Dpi], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// dpiKitBackend reads the section; the Spec's Patch writes it.
 func dpiKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Dpi] {
 	return resourcekit.Backend[settings.Dpi]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Dpi, error) {
@@ -74,14 +75,6 @@ func dpiKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Dpi] {
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Dpi, fields ...string,
-		) (*settings.Dpi, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -90,6 +83,7 @@ func dpiKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Dpi] {
 func dpiKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := dpiKitSpec()
 	spec.Backend = dpiKitBackend(client)
+	spec.Patch = settingPatcher[settingDpiModel, settings.Dpi, settings.DpiPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingDpiModel, settings.Dpi]{
 		SectionName: "dpi",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Dpi },

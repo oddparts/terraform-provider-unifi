@@ -36,12 +36,13 @@ func sslInspectionNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingSslInspectionGenFields() []resourcekit.Field[settingSslInspectionModel, settings.SslInspection] {
 	return []resourcekit.Field[settingSslInspectionModel, settings.SslInspection]{
-		resourcekit.StringField[settingSslInspectionModel, settings.SslInspection]{
-			Wire:  "state",
-			Model: func(m *settingSslInspectionModel) *types.String { return &m.State },
-			SDK:   func(s *settings.SslInspection) *string { return &s.State },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[settingSslInspectionModel, settings.SslInspection]{
+				Wire:  "state",
+				Model: func(m *settingSslInspectionModel) *types.String { return &m.State },
+				SDK:   func(s *settings.SslInspection) *string { return &s.State },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.SslInspectionPatch) *ui.Opt[string] { return &p.State }),
 	}
 }
 
@@ -53,12 +54,11 @@ func sslInspectionKitSpec() resourcekit.Spec[settingSslInspectionModel, settings
 		Subject:  "SSL Inspection Setting",
 		New:      func() *settings.SslInspection { return &settings.SslInspection{} },
 		Fields:   settingSslInspectionGenFields(),
+		Patch:    settingPatcher[settingSslInspectionModel, settings.SslInspection, settings.SslInspectionPatch](nil),
 	}
 }
 
-// sslInspectionKitBackend binds sslInspectionKitSpec to a client: Read is
-// GetSetting[*settings.SslInspection], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// sslInspectionKitBackend reads the section; the Spec's Patch writes it.
 func sslInspectionKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.SslInspection] {
 	return resourcekit.Backend[settings.SslInspection]{
 		Read: func(ctx context.Context, site, _ string) (*settings.SslInspection, error) {
@@ -68,14 +68,6 @@ func sslInspectionKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.SslInspection, fields ...string,
-		) (*settings.SslInspection, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -84,6 +76,7 @@ func sslInspectionKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.
 func sslInspectionKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := sslInspectionKitSpec()
 	spec.Backend = sslInspectionKitBackend(client)
+	spec.Patch = settingPatcher[settingSslInspectionModel, settings.SslInspection, settings.SslInspectionPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingSslInspectionModel, settings.SslInspection]{
 		SectionName: "ssl_inspection",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.SslInspection },

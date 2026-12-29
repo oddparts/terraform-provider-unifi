@@ -36,12 +36,13 @@ func countryNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingCountryGenFields() []resourcekit.Field[settingCountryModel, settings.Country] {
 	return []resourcekit.Field[settingCountryModel, settings.Country]{
-		resourcekit.Int64PtrField[settingCountryModel, settings.Country]{
-			Wire:  "code",
-			Model: func(m *settingCountryModel) *types.Int64 { return &m.Code },
-			SDK:   func(s *settings.Country) **int64 { return &s.Code },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[settingCountryModel, settings.Country]{
+				Wire:  "code",
+				Model: func(m *settingCountryModel) *types.Int64 { return &m.Code },
+				SDK:   func(s *settings.Country) **int64 { return &s.Code },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.CountryPatch) *ui.Opt[int64] { return &p.Code }),
 	}
 }
 
@@ -53,12 +54,11 @@ func countryKitSpec() resourcekit.Spec[settingCountryModel, settings.Country] {
 		Subject:  "Country Setting",
 		New:      func() *settings.Country { return &settings.Country{} },
 		Fields:   settingCountryGenFields(),
+		Patch:    settingPatcher[settingCountryModel, settings.Country, settings.CountryPatch](nil),
 	}
 }
 
-// countryKitBackend binds countryKitSpec to a client: Read is
-// GetSetting[*settings.Country], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// countryKitBackend reads the section; the Spec's Patch writes it.
 func countryKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Country] {
 	return resourcekit.Backend[settings.Country]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Country, error) {
@@ -68,14 +68,6 @@ func countryKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Countr
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Country, fields ...string,
-		) (*settings.Country, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -84,6 +76,7 @@ func countryKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Countr
 func countryKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := countryKitSpec()
 	spec.Backend = countryKitBackend(client)
+	spec.Patch = settingPatcher[settingCountryModel, settings.Country, settings.CountryPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingCountryModel, settings.Country]{
 		SectionName: "country",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Country },

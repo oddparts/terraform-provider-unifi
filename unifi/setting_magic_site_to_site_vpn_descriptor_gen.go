@@ -36,11 +36,12 @@ func magicSiteToSiteVpnNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingMagicSiteToSiteVpnGenFields() []resourcekit.Field[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn] {
 	return []resourcekit.Field[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn]{
-		resourcekit.BoolField[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn]{
-			Wire:  "enabled",
-			Model: func(m *settingMagicSiteToSiteVpnModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.MagicSiteToSiteVpn) *bool { return &s.Enabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn]{
+				Wire:  "enabled",
+				Model: func(m *settingMagicSiteToSiteVpnModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.MagicSiteToSiteVpn) *bool { return &s.Enabled },
+			}, func(p *settings.MagicSiteToSiteVpnPatch) *ui.Opt[bool] { return &p.Enabled }),
 	}
 }
 
@@ -52,12 +53,11 @@ func magicSiteToSiteVpnKitSpec() resourcekit.Spec[settingMagicSiteToSiteVpnModel
 		Subject:  "Magic Site-to-Site VPN Setting",
 		New:      func() *settings.MagicSiteToSiteVpn { return &settings.MagicSiteToSiteVpn{} },
 		Fields:   settingMagicSiteToSiteVpnGenFields(),
+		Patch:    settingPatcher[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn, settings.MagicSiteToSiteVpnPatch](nil),
 	}
 }
 
-// magicSiteToSiteVpnKitBackend binds magicSiteToSiteVpnKitSpec to a client: Read is
-// GetSetting[*settings.MagicSiteToSiteVpn], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// magicSiteToSiteVpnKitBackend reads the section; the Spec's Patch writes it.
 func magicSiteToSiteVpnKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.MagicSiteToSiteVpn] {
 	return resourcekit.Backend[settings.MagicSiteToSiteVpn]{
 		Read: func(ctx context.Context, site, _ string) (*settings.MagicSiteToSiteVpn, error) {
@@ -67,14 +67,6 @@ func magicSiteToSiteVpnKitBackend(client *ui.ApiClient) resourcekit.Backend[sett
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.MagicSiteToSiteVpn, fields ...string,
-		) (*settings.MagicSiteToSiteVpn, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -83,6 +75,7 @@ func magicSiteToSiteVpnKitBackend(client *ui.ApiClient) resourcekit.Backend[sett
 func magicSiteToSiteVpnKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := magicSiteToSiteVpnKitSpec()
 	spec.Backend = magicSiteToSiteVpnKitBackend(client)
+	spec.Patch = settingPatcher[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn, settings.MagicSiteToSiteVpnPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn]{
 		SectionName: "magic_site_to_site_vpn",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.MagicSiteToSiteVpn },

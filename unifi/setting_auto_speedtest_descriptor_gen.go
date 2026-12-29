@@ -38,17 +38,19 @@ func autoSpeedtestNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingAutoSpeedtestGenFields() []resourcekit.Field[settingAutoSpeedtestModel, settings.AutoSpeedtest] {
 	return []resourcekit.Field[settingAutoSpeedtestModel, settings.AutoSpeedtest]{
-		resourcekit.StringField[settingAutoSpeedtestModel, settings.AutoSpeedtest]{
-			Wire:  "cron_expr",
-			Model: func(m *settingAutoSpeedtestModel) *types.String { return &m.CronExpr },
-			SDK:   func(s *settings.AutoSpeedtest) *string { return &s.CronExpr },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[settingAutoSpeedtestModel, settings.AutoSpeedtest]{
-			Wire:  "enabled",
-			Model: func(m *settingAutoSpeedtestModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *settings.AutoSpeedtest) *bool { return &s.Enabled },
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[settingAutoSpeedtestModel, settings.AutoSpeedtest]{
+				Wire:  "cron_expr",
+				Model: func(m *settingAutoSpeedtestModel) *types.String { return &m.CronExpr },
+				SDK:   func(s *settings.AutoSpeedtest) *string { return &s.CronExpr },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.AutoSpeedtestPatch) *ui.Opt[string] { return &p.CronExpr }),
+		resourcekit.Patched(
+			resourcekit.BoolField[settingAutoSpeedtestModel, settings.AutoSpeedtest]{
+				Wire:  "enabled",
+				Model: func(m *settingAutoSpeedtestModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *settings.AutoSpeedtest) *bool { return &s.Enabled },
+			}, func(p *settings.AutoSpeedtestPatch) *ui.Opt[bool] { return &p.Enabled }),
 	}
 }
 
@@ -60,12 +62,11 @@ func autoSpeedtestKitSpec() resourcekit.Spec[settingAutoSpeedtestModel, settings
 		Subject:  "Auto Speedtest Setting",
 		New:      func() *settings.AutoSpeedtest { return &settings.AutoSpeedtest{} },
 		Fields:   settingAutoSpeedtestGenFields(),
+		Patch:    settingPatcher[settingAutoSpeedtestModel, settings.AutoSpeedtest, settings.AutoSpeedtestPatch](nil),
 	}
 }
 
-// autoSpeedtestKitBackend binds autoSpeedtestKitSpec to a client: Read is
-// GetSetting[*settings.AutoSpeedtest], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// autoSpeedtestKitBackend reads the section; the Spec's Patch writes it.
 func autoSpeedtestKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.AutoSpeedtest] {
 	return resourcekit.Backend[settings.AutoSpeedtest]{
 		Read: func(ctx context.Context, site, _ string) (*settings.AutoSpeedtest, error) {
@@ -75,14 +76,6 @@ func autoSpeedtestKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.AutoSpeedtest, fields ...string,
-		) (*settings.AutoSpeedtest, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -91,6 +84,7 @@ func autoSpeedtestKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.
 func autoSpeedtestKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := autoSpeedtestKitSpec()
 	spec.Backend = autoSpeedtestKitBackend(client)
+	spec.Patch = settingPatcher[settingAutoSpeedtestModel, settings.AutoSpeedtest, settings.AutoSpeedtestPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingAutoSpeedtestModel, settings.AutoSpeedtest]{
 		SectionName: "auto_speedtest",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.AutoSpeedtest },

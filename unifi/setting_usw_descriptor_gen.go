@@ -36,11 +36,12 @@ func uswNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingUswGenFields() []resourcekit.Field[settingUswModel, settings.Usw] {
 	return []resourcekit.Field[settingUswModel, settings.Usw]{
-		resourcekit.BoolField[settingUswModel, settings.Usw]{
-			Wire:  "dhcp_snoop",
-			Model: func(m *settingUswModel) *types.Bool { return &m.DHCPSnoop },
-			SDK:   func(s *settings.Usw) *bool { return &s.DHCPSnoop },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[settingUswModel, settings.Usw]{
+				Wire:  "dhcp_snoop",
+				Model: func(m *settingUswModel) *types.Bool { return &m.DHCPSnoop },
+				SDK:   func(s *settings.Usw) *bool { return &s.DHCPSnoop },
+			}, func(p *settings.UswPatch) *ui.Opt[bool] { return &p.DHCPSnoop }),
 	}
 }
 
@@ -52,12 +53,11 @@ func uswKitSpec() resourcekit.Spec[settingUswModel, settings.Usw] {
 		Subject:  "USW Setting",
 		New:      func() *settings.Usw { return &settings.Usw{} },
 		Fields:   settingUswGenFields(),
+		Patch:    settingPatcher[settingUswModel, settings.Usw, settings.UswPatch](nil),
 	}
 }
 
-// uswKitBackend binds uswKitSpec to a client: Read is
-// GetSetting[*settings.Usw], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// uswKitBackend reads the section; the Spec's Patch writes it.
 func uswKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Usw] {
 	return resourcekit.Backend[settings.Usw]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Usw, error) {
@@ -67,14 +67,6 @@ func uswKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Usw] {
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Usw, fields ...string,
-		) (*settings.Usw, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -83,6 +75,7 @@ func uswKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Usw] {
 func uswKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := uswKitSpec()
 	spec.Backend = uswKitBackend(client)
+	spec.Patch = settingPatcher[settingUswModel, settings.Usw, settings.UswPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingUswModel, settings.Usw]{
 		SectionName: "usw",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Usw },
