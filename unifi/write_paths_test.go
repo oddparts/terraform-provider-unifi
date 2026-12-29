@@ -35,6 +35,7 @@ func TestEveryKitSurfaceWritesTheMembersItNames(t *testing.T) {
 		patchedSurface(t, portForwardKitSpec()),
 		patchedSurface(t, portProfileKitSpec()),
 		patchedSurface(t, powerSupervisorKitSpec()),
+		patchedSurface(t, qosRuleKitSpec()),
 		patchedSurface(t, radiusProfileKitSpec()),
 		patchedSurface(t, radiusUserKitSpec()),
 		patchedSurface(t, scheduleTaskKitSpec()),

@@ -29,6 +29,7 @@ import (
 	resource_port_forward "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_forward"
 	resource_port_profile "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_profile"
 	resource_power_supervisor "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_power_supervisor"
+	resource_qos_rule "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_qos_rule"
 	resource_radius_profile "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_radius_profile"
 	resource_radius_user "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_radius_user"
 	resource_schedule_task "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_schedule_task"
@@ -162,6 +163,7 @@ var surfaces = []surface{
 	// shape no generated field kind covers, so the hand descriptor lays a
 	// resourcekit.Float64Field over each with resourcekit.Override.
 	{name: "hotspot_package", schema: resource_hotspot_package.HotspotPackageResourceSchema, clearZero: []string{"charged_as", "index", "limit_down", "limit_quota", "limit_up"}},
+	{name: "qos_rule", schema: resource_qos_rule.QosRuleResourceSchema, replaces: true},
 	{name: "radius_user", schema: resource_radius_user.RadiusUserResourceSchema, clearZero: []string{"networkconf_id"}},
 	{name: "schedule_task", schema: resource_schedule_task.ScheduleTaskResourceSchema},
 	{name: "setting_auto_speedtest", section: "auto_speedtest", mirror: true, subject: "Auto Speedtest Setting"},

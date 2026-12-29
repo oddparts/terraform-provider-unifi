@@ -25,6 +25,11 @@ All notable changes to this project will be documented in this file.
   `unifi_device_upgrade` and `unifi_port_power_cycle`** send one command to an
   adopted device. Each command is sent once and the action returns when the
   controller accepts it.
+- **New resource `unifi_qos_rule`** manages QoS rules: which clients or
+  networks and which traffic a rule covers, its limits in kilobits per second
+  or its priority, the WAN or VPN it applies to and a schedule. The controller
+  puts a new rule last and `index` is read-only. It needs a gateway that
+  supports QoS rules.
 
 ### 🔄 Changed
 
@@ -1718,7 +1723,6 @@ landed this release:
 
 ---
 
-
 ## [v0.101.1] - 2026-08-02
 
 ### 🐛 Bug Fixes
@@ -1730,7 +1734,6 @@ landed this release:
 - **A schema test now pins every `Optional + Computed` attribute that also carries a `Default`.** That combination is what caused the bug above and #323 before it: `Computed` says the controller may own the value, and a `Default` overrides it. The inventory lives in `unifi/testdata/optional_computed_defaults.txt` (166 attributes), and a new one fails the build until it is added deliberately. The list is a record of what still needs checking against a live controller, not a set of approved patterns.
 
 ---
-
 
 ## [v0.101.0] - 2026-08-01
 
@@ -1774,7 +1777,6 @@ landed this release:
 
 ---
 
-
 ## [v0.55.0] - 2026-07-10
 
 ### ✨ Features
@@ -1790,7 +1792,6 @@ landed this release:
 
 ---
 
-
 ## [v0.54.1] - 2026-07-05
 
 ### 🐛 Bug Fixes
@@ -1798,7 +1799,6 @@ landed this release:
 - **`unifi_radius_profile`: make `auth_server` / `acct_server` `ip` optional so the default profile can be imported.** The controller-managed default RADIUS profile (created when a gateway RADIUS/VPN service is enabled, with `use_usg_auth_server = true`) returns a server entry without an IP. `ip` was `Required`, so re-declaring an imported profile failed with `The argument "ip" is required`, and an empty IP read back as `""` instead of null. `ip` is now `Optional` and an absent IP maps to null, so the default profile round-trips cleanly (#356)
 
 ---
-
 
 ## [v0.54.0] - 2026-07-02
 
@@ -1820,7 +1820,6 @@ landed this release:
 
 ---
 
-
 ## [v0.53.0] - 2026-06-24
 
 ### ✨ Features
@@ -1839,7 +1838,6 @@ landed this release:
 
 ---
 
-
 ## [v0.52.4] - 2026-06-17
 
 ### 🐛 Bug Fixes
@@ -1852,7 +1850,6 @@ landed this release:
 
 ---
 
-
 ## [v0.52.3] - 2026-06-17
 
 ### 🐛 Bug Fixes
@@ -1860,7 +1857,6 @@ landed this release:
 - Fix operation timeouts for the list resources, and add acceptance tests for them
 
 ---
-
 
 ## [v0.52.2] - 2026-06-16
 

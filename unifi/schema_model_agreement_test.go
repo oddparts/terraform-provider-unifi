@@ -34,7 +34,7 @@ type nestedAttribute struct {
 // correctly.
 func TestServedSchemaAgreesWithItsRuntimeModel(t *testing.T) {
 	const cloudTemplateModels = "contentFilteringCloudTemplateModel dnsRecordCloudTemplateModel firewallZoneCloudTemplateModel"
-	const scheduleModels = "contentFilteringScheduleModel firewallPolicyScheduleAttrTypes() firewallPolicyScheduleModel"
+	const scheduleModels = "contentFilteringScheduleModel firewallPolicyScheduleAttrTypes() firewallPolicyScheduleModel qosRuleScheduleModel"
 
 	ctx := context.Background()
 	index, err := schemamodel.IndexModels(".", "models")
@@ -134,10 +134,11 @@ func TestServedSchemaAgreesWithItsRuntimeModel(t *testing.T) {
 		"unifi_traffic_route.cloud_template":      cloudTemplateModels,
 		"data.unifi_dns_record.cloud_template":    cloudTemplateModels,
 		"data.unifi_firewall_zone.cloud_template": cloudTemplateModels,
-		// A content filtering schedule now carries the firewall policy
-		// schedule's members.
+		// A content filtering schedule and a QoS rule's carry the firewall
+		// policy schedule's members.
 		"unifi_content_filtering.schedule": scheduleModels,
 		"unifi_firewall_policy.schedule":   scheduleModels,
+		"unifi_qos_rule.schedule":          scheduleModels,
 	}
 	for path, candidates := range ambiguous {
 		declared, ok := declaredAmbiguous[path]

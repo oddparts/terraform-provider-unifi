@@ -50,6 +50,7 @@ var FrozenTypeNames = map[string]string{
 	"portProfileDataSource":          "unifi_port_profile",
 	"portProfileKitResource":         "unifi_port_profile",
 	"powerSupervisorKitResource":     "unifi_power_supervisor",
+	"qosRuleKitResource":             "unifi_qos_rule",
 	"radiusProfileDataSource":        "unifi_radius_profile",
 	"radiusProfileKitResource":       "unifi_radius_profile",
 	"radiusUserDataSource":           "unifi_radius_user",

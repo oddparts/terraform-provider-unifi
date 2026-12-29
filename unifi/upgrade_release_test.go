@@ -327,6 +327,14 @@ resource "unifi_port_profile" "test" {
   autoneg = true
   op_mode = "switch"
 }`},
+	{name: "qos_rule", unreleased: true, before: `"tfacc-up-qosrule"`, after: `"tfacc-up-qosrule-2"`, config: `
+resource "unifi_qos_rule" "test" {
+  name                = %s
+  objective           = "LIMIT"
+  download_limit_kbps = 10000
+  source              = { matching_target = "ANY" }
+  destination         = { matching_target = "ANY" }
+}`},
 	{name: "radius_profile", before: `"tfacc-up-radius"`, after: `"tfacc-up-radius-2"`, config: `
 resource "unifi_radius_profile" "test" {
   name = %s

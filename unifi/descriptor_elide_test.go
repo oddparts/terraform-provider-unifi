@@ -32,6 +32,7 @@ import (
 	resource_port_forward "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_forward"
 	resource_port_profile "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_port_profile"
 	resource_power_supervisor "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_power_supervisor"
+	resource_qos_rule "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_qos_rule"
 	resource_radius_profile "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_radius_profile"
 	resource_radius_user "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_radius_user"
 	resource_schedule_task "github.com/ubiquiti-community/terraform-provider-unifi/internal/generated/resource_schedule_task"
@@ -379,6 +380,16 @@ func TestEveryDescriptorAgreesWithItsSchemaAndItsSDK(t *testing.T) {
 			}
 			problems := resourcekit.ElideProblems(
 				contentFilteringKitSpec(), resource_content_filtering.ContentFilteringResourceSchema(ctx))
+			for _, problem := range problems {
+				t.Error(problem)
+			}
+		},
+		"qos_rule": func(t *testing.T) {
+			for _, problem := range resourcekit.WireNameProblems(qosRuleKitSpec()) {
+				t.Error(problem)
+			}
+			problems := resourcekit.ElideProblems(
+				qosRuleKitSpec(), resource_qos_rule.QosRuleResourceSchema(ctx))
 			for _, problem := range problems {
 				t.Error(problem)
 			}

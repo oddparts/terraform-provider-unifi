@@ -7855,6 +7855,352 @@
         }
       }
     },
+    "unifi_qos_rule": {
+      "version": 0,
+      "description": "Manages a QoS rule, which limits the bandwidth of matching traffic, gives it priority, or both. The rules are in the policy table under Settings in the UniFi UI. The gateway applies them, so the site needs one that supports QoS rules.",
+      "description_kind": "markdown",
+      "attributes": {
+        "destination": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "required": true,
+          "description": "Which traffic the rule applies to.",
+          "description_kind": "markdown"
+        },
+        "destination.app_category_ids": {
+          "kind": "attribute",
+          "type": "[\"list\",\"number\"]",
+          "optional": true,
+          "description": "IDs of the application categories to match. Required when `matching_target` is `APP_CATEGORY`, and only used then.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "destination.app_ids": {
+          "kind": "attribute",
+          "type": "[\"list\",\"number\"]",
+          "optional": true,
+          "description": "IDs of the applications to match. Required when `matching_target` is `APP`, and only used then.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "destination.iid": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The IPv6 interface identifier to match when `matching_target` is `IID`, with its mask, for example `::10/::ffff:ffff:ffff:ffff`.",
+          "description_kind": "markdown"
+        },
+        "destination.ip_group_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The ID of a `unifi_firewall_group` of addresses to match when `matching_target` is `IP`. Set this or `ips`.",
+          "description_kind": "markdown"
+        },
+        "destination.ips": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "IP addresses and subnets to match when `matching_target` is `IP`. Set this or `ip_group_id`.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "destination.matching_target": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "What to match: `ANY`, `APP`, `APP_CATEGORY`, `IP`, `IID`, `REGION` or `WEB`.",
+          "description_kind": "markdown"
+        },
+        "destination.port": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "Port or ports to match: one port (`443`), or a comma-separated list of ports and ranges (`80,443,8000-8100`). Conflicts with `port_group_id`. Leave both unset to match any port.",
+          "description_kind": "markdown"
+        },
+        "destination.port_group_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The ID of a `unifi_firewall_group` of ports to match. Conflicts with `port`.",
+          "description_kind": "markdown"
+        },
+        "destination.regions": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "Countries to match, as two-letter codes such as `NZ`. Required when `matching_target` is `REGION`, and only used then.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "destination.web_domains": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "Domains to match when `matching_target` is `WEB`. Set this or `web_group_id`.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "destination.web_group_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The ID of a group of domains to match when `matching_target` is `WEB`. Set this or `web_domains`.",
+          "description_kind": "markdown"
+        },
+        "download_burst": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "Whether downloads may briefly go over the limit: `OFF`, `SHORT` or `LONG`. `OFF` when unset.",
+          "description_kind": "markdown"
+        },
+        "download_limit_kbps": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "description": "Download limit in kilobits per second. Not allowed when `objective` is `PRIORITIZE`.",
+          "description_kind": "markdown"
+        },
+        "enabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "optional": true,
+          "computed": true,
+          "description": "Whether the rule is enabled. Defaults to `true`.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "createdefault.boolModifier: Defaults to true when the resource is created; otherwise keeps the state's value."
+          ]
+        },
+        "id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "computed": true,
+          "description": "The ID of the QoS rule.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "index": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "computed": true,
+          "description": "The rule's position among the site's QoS rules, assigned by the controller. **Read-only:** the controller puts a new rule last and ignores an index sent to it. To create rules in a given order, chain them with `depends_on`; to move an existing rule, reorder the rules in the UniFi UI.",
+          "description_kind": "markdown"
+        },
+        "name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the rule.",
+          "description_kind": "markdown"
+        },
+        "objective": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "What the rule does with matching traffic: `LIMIT`, `PRIORITIZE` or `LIMIT_AND_PRIORITIZE`.",
+          "description_kind": "markdown"
+        },
+        "schedule": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description": "When the rule is in force. A rule without a schedule is always in force.",
+          "description_kind": "markdown"
+        },
+        "schedule.date": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The date a `ONE_TIME_ONLY` schedule runs on, as `YYYY-MM-DD`.",
+          "description_kind": "markdown"
+        },
+        "schedule.date_end": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "Last date a `CUSTOM` schedule is in force, as `YYYY-MM-DD`.",
+          "description_kind": "markdown"
+        },
+        "schedule.date_start": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "First date a `CUSTOM` schedule is in force, as `YYYY-MM-DD`.",
+          "description_kind": "markdown"
+        },
+        "schedule.mode": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "How the schedule repeats: `ALWAYS`, `EVERY_DAY`, `EVERY_WEEK`, `ONE_TIME_ONLY` or `CUSTOM`.",
+          "description_kind": "markdown"
+        },
+        "schedule.repeat_on_days": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "Days an `EVERY_WEEK` or `CUSTOM` schedule runs on: `sun`, `mon`, `tue`, `wed`, `thu`, `fri` or `sat`.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "schedule.time_all_day": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "optional": true,
+          "computed": true,
+          "description": "Whether an `EVERY_WEEK` or `CUSTOM` schedule covers the whole day. The controller then ignores the time range. `false` when unset.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "planmodifiers.FalseWhenUnset: Plans false when the configuration leaves the value out."
+          ]
+        },
+        "schedule.time_range_end": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "End of the daily time range, as `HH:MM` on a 24-hour clock. `24:00` is the end of the day.",
+          "description_kind": "markdown"
+        },
+        "schedule.time_range_start": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "Start of the daily time range, as `HH:MM` on a 24-hour clock.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "computed": true,
+          "description": "The name of the UniFi site. Defaults to the site configured in the provider.",
+          "description_kind": "markdown",
+          "plan_modifiers": [
+            "stringplanmodifier.requiresReplaceIfModifier: If the value of this attribute changes, Terraform will destroy and recreate the resource.",
+            "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
+          ]
+        },
+        "source": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "required": true,
+          "description": "Which clients or networks the rule applies to.",
+          "description_kind": "markdown"
+        },
+        "source.client_macs": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "MAC addresses of the clients to match. Required when `matching_target` is `CLIENT`, and only used then.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "source.matching_target": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "What to match: `ANY`, `CLIENT` or `NETWORK`.",
+          "description_kind": "markdown"
+        },
+        "source.network_ids": {
+          "kind": "attribute",
+          "type": "[\"list\",\"string\"]",
+          "optional": true,
+          "description": "IDs of the networks to match. Required when `matching_target` is `NETWORK`, and only used then.",
+          "description_kind": "markdown",
+          "validators": [
+            "listvalidator.sizeAtLeastValidator: list must contain at least 1 elements"
+          ]
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.create": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.delete": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours). Setting a timeout for a Delete operation is only applicable if changes are saved into state before the destroy operation occurs.",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.read": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours). Read operations occur during any refresh or planning operation when refresh is enabled.",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "timeouts.update": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "upload_burst": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "Whether uploads may briefly go over the limit: `OFF`, `SHORT` or `LONG`. `OFF` when unset.",
+          "description_kind": "markdown"
+        },
+        "upload_limit_kbps": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "optional": true,
+          "description": "Upload limit in kilobits per second. Not allowed when `objective` is `PRIORITIZE`.",
+          "description_kind": "markdown"
+        },
+        "wan_or_vpn_network_id": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The ID of the WAN, VPN client or site-to-site VPN network whose traffic the rule applies to. Leave unset for all of them.",
+          "description_kind": "markdown"
+        }
+      }
+    },
     "unifi_radius_profile": {
       "version": 3,
       "description": "Manages RADIUS profiles.",
@@ -21518,6 +21864,39 @@
           "type": "\"string\"",
           "optional": true,
           "description": "The name of the site to list power supervisors from.",
+          "description_kind": "markdown"
+        }
+      }
+    },
+    "unifi_qos_rule": {
+      "version": 0,
+      "description": "List QoS rules in a site.",
+      "description_kind": "markdown",
+      "attributes": {
+        "filter": {
+          "kind": "block",
+          "nesting_mode": "list",
+          "description_kind": "plain"
+        },
+        "filter.name": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The name of the filter to apply. Supported values are: `name`, `objective`, `enabled`.",
+          "description_kind": "markdown"
+        },
+        "filter.value": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "The value to filter by.",
+          "description_kind": "markdown"
+        },
+        "site": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "The name of the site to list QoS rules from.",
           "description_kind": "markdown"
         }
       }

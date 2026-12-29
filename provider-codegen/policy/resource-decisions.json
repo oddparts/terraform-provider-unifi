@@ -269,6 +269,19 @@
       },
       "schema_version": 1
     },
+    "unifi_qos_rule": {
+      "sdk_type": "QOSRule",
+      "duration_units": {},
+      "list": {
+        "display_field": "Name",
+        "filters": [
+          "name",
+          "objective",
+          "enabled"
+        ]
+      },
+      "schema_version": 0
+    },
     "unifi_radius_profile": {
       "sdk_type": "RADIUSProfile",
       "duration_units": {

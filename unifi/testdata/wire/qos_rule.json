@@ -1,0 +1,505 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/qos-rules",
+        "body": {
+          "destination": {
+            "matching_target": "ANY",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": true,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "ANY",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 15000,
+          "enabled": true,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "ips": [
+              "203.0.113.10",
+              "198.51.100.0/24"
+            ],
+            "matching_target": "IP",
+            "matching_target_type": "SPECIFIC",
+            "port": "80,443",
+            "port_matching_type": "SPECIFIC"
+          },
+          "download_burst": "SHORT",
+          "download_limit_kbps": 20000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT_AND_PRIORITIZE",
+          "predefined": false,
+          "schedule": {
+            "date_end": "2030-02-01",
+            "date_start": "2030-01-01",
+            "mode": "CUSTOM",
+            "repeat_on_days": [
+              "mon",
+              "fri"
+            ],
+            "time_all_day": false,
+            "time_range_end": "24:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "matching_target": "NETWORK",
+            "network_ids": [
+              "net1",
+              "net2"
+            ]
+          },
+          "upload_burst": "LONG",
+          "upload_limit_kbps": 5000,
+          "wan_or_vpn_network": "wan1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "ANY",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "zero and false values",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "ANY",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 0,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF",
+          "upload_limit_kbps": 0
+        }
+      }
+    ]
+  },
+  {
+    "step": "prioritize clients on some days",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "ANY",
+            "port_group_id": "group1",
+            "port_matching_type": "OBJECT"
+          },
+          "download_burst": "OFF",
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "PRIORITIZE",
+          "predefined": false,
+          "schedule": {
+            "mode": "EVERY_WEEK",
+            "repeat_on_days": [
+              "sat"
+            ],
+            "time_all_day": true
+          },
+          "source": {
+            "client_macs": [
+              "00:00:5e:00:53:01"
+            ],
+            "matching_target": "CLIENT"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "run once",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "ANY",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "date": "2030-01-01",
+            "mode": "ONE_TIME_ONLY",
+            "time_all_day": false,
+            "time_range_end": "17:00",
+            "time_range_start": "09:00"
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match applications",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "app_ids": [
+              589885,
+              1310919
+            ],
+            "matching_target": "APP",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match application categories",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "app_category_ids": [
+              4
+            ],
+            "matching_target": "APP_CATEGORY",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match an address group",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "ip_group_id": "group2",
+            "matching_target": "IP",
+            "matching_target_type": "OBJECT",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match an interface identifier",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "iid": "::10/::ffff:ffff:ffff:ffff",
+            "matching_target": "IID",
+            "matching_target_type": "SPECIFIC",
+            "port": "443",
+            "port_matching_type": "SPECIFIC"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match regions",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "REGION",
+            "port_matching_type": "ANY",
+            "regions": [
+              "NZ",
+              "AU"
+            ]
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match domains",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "WEB",
+            "matching_target_type": "SPECIFIC",
+            "port_matching_type": "ANY",
+            "web_domains": [
+              "example.com"
+            ],
+            "web_matching_type": "CUSTOM"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match a domain group",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "WEB",
+            "matching_target_type": "OBJECT",
+            "port_matching_type": "ANY",
+            "web_group_id": "group3",
+            "web_matching_type": "CUSTOM"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  },
+  {
+    "step": "match anything again",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/qos-rules/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination": {
+            "matching_target": "ANY",
+            "port_matching_type": "ANY"
+          },
+          "download_burst": "OFF",
+          "download_limit_kbps": 10000,
+          "enabled": false,
+          "name": "guest limit",
+          "objective": "LIMIT",
+          "predefined": false,
+          "schedule": {
+            "mode": "ALWAYS",
+            "time_all_day": false
+          },
+          "source": {
+            "matching_target": "ANY"
+          },
+          "upload_burst": "OFF"
+        }
+      }
+    ]
+  }
+]
