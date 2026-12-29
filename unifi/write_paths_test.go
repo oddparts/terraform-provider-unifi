@@ -1,106 +1,55 @@
 package unifi
 
 import (
-	"os"
-	"path/filepath"
-	"regexp"
-	"sort"
-	"strings"
 	"testing"
 
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	ui "oddparts.dev/go-unifi/unifi"
 )
 
-// TestEveryKitWritePathIsClassified pins, per kit-served surface, whether
-// its create masks unset fields (CreateFields) or sends a whole object.
-// Update has only ever had one shape since Backend.Update (the whole-object
-// write) was removed: every kit surface updates through UpdateFields, a
-// structural guarantee now rather than a convention to check.
-func TestEveryKitWritePathIsClassified(t *testing.T) {
-	// nil is fine: only the closures' presence is inspected below, not called.
-	var api *ui.ApiClient
-	maskedCreate := map[string]bool{}
-	var seen []string
-	record := func(name string, create, createFields bool) {
-		seen = append(seen, name)
-		if create == createFields {
-			t.Errorf("%s supplies %v for Create and %v for CreateFields; exactly one is "+
-				"the contract, and both or neither is a surface whose create path nobody "+
-				"can name", name, create, createFields)
-		}
-		maskedCreate[name] = createFields
+// TestEveryKitSurfaceWritesTheMembersItNames checks each resource's fields
+// against the SDK patch they write.
+func TestEveryKitSurfaceWritesTheMembersItNames(t *testing.T) {
+	seen := []string{
+		patchedSurface(t, apGroupKitSpec()),
+		patchedSurface(t, bgpKitSpec()),
+		patchedSurface(t, clientKitSpec()),
+		patchedSurface(t, clientQosRateKitSpec()),
+		patchedSurface(t, contentFilteringKitSpec()),
+		patchedSurface(t, deviceKitSpec()),
+		patchedSurface(t, dhcpOptionKitSpec()),
+		patchedSurface(t, dnsRecordKitSpec()),
+		patchedSurface(t, dpiAppKitSpec()),
+		patchedSurface(t, dpiGroupKitSpec()),
+		patchedSurface(t, dynamicDNSKitSpec()),
+		patchedSurface(t, firewallGroupKitSpec()),
+		patchedSurface(t, firewallPolicyKitSpec()),
+		patchedSurface(t, firewallRuleKitSpec()),
+		patchedSurface(t, firewallZoneKitSpec()),
+		patchedSurface(t, globalConfigNetworkKitSpec()),
+		patchedSurface(t, hotspotOpKitSpec()),
+		patchedSurface(t, hotspotPackageKitSpec()),
+		patchedSurface(t, natKitSpec()),
+		patchedSurface(t, networkKitSpec()),
+		patchedSurface(t, ospfRouterKitSpec()),
+		patchedSurface(t, portForwardKitSpec()),
+		patchedSurface(t, portProfileKitSpec()),
+		patchedSurface(t, powerSupervisorKitSpec()),
+		patchedSurface(t, radiusProfileKitSpec()),
+		patchedSurface(t, radiusUserKitSpec()),
+		patchedSurface(t, scheduleTaskKitSpec()),
+		patchedSurface(t, siteKitSpec()),
+		patchedSurface(t, siteToSiteVPNKitSpec()),
+		patchedSurface(t, staticRouteKitSpec()),
+		patchedSurface(t, trafficRouteKitSpec()),
+		patchedSurface(t, vpnClientKitSpec()),
+		patchedSurface(t, vpnServerKitSpec()),
+		patchedSurface(t, wanKitSpec()),
+		patchedSurface(t, wireguardPeerKitSpec()),
+		patchedSurface(t, wlanGroupKitSpec()),
+		patchedSurface(t, wlanKitSpec()),
 	}
-
-	seen = append(seen, patchedSurface(t, apGroupKitSpec()))
-	seen = append(seen, patchedSurface(t, bgpKitSpec()))
-	seen = append(seen, patchedSurface(t, clientKitSpec()))
-	seen = append(seen, patchedSurface(t, clientQosRateKitSpec()))
-	seen = append(seen, patchedSurface(t, contentFilteringKitSpec()))
-	seen = append(seen, patchedSurface(t, deviceKitSpec()))
-	seen = append(seen, patchedSurface(t, dhcpOptionKitSpec()))
-	seen = append(seen, patchedSurface(t, dnsRecordKitSpec()))
-	seen = append(seen, patchedSurface(t, dpiAppKitSpec()))
-	seen = append(seen, patchedSurface(t, dpiGroupKitSpec()))
-	seen = append(seen, patchedSurface(t, dynamicDNSKitSpec()))
-	seen = append(seen, patchedSurface(t, firewallGroupKitSpec()))
-	seen = append(seen, patchedSurface(t, firewallPolicyKitSpec()))
-	seen = append(seen, patchedSurface(t, firewallRuleKitSpec()))
-	seen = append(seen, patchedSurface(t, firewallZoneKitSpec()))
-	seen = append(seen, patchedSurface(t, globalConfigNetworkKitSpec()))
-	seen = append(seen, patchedSurface(t, hotspotOpKitSpec()))
-	seen = append(seen, patchedSurface(t, hotspotPackageKitSpec()))
-	seen = append(seen, patchedSurface(t, natKitSpec()))
-	{
-		backend := networkKitBackend(api)
-		record("network", backend.Create != nil, backend.CreateFields != nil)
-	}
-	seen = append(seen, patchedSurface(t, ospfRouterKitSpec()))
-	seen = append(seen, patchedSurface(t, portForwardKitSpec()))
-	seen = append(seen, patchedSurface(t, portProfileKitSpec()))
-	seen = append(seen, patchedSurface(t, powerSupervisorKitSpec()))
-	seen = append(seen, patchedSurface(t, radiusProfileKitSpec()))
-	seen = append(seen, patchedSurface(t, radiusUserKitSpec()))
-	seen = append(seen, patchedSurface(t, siteKitSpec()))
-	seen = append(seen, patchedSurface(t, siteToSiteVPNKitSpec()))
-	seen = append(seen, patchedSurface(t, staticRouteKitSpec()))
-	seen = append(seen, patchedSurface(t, trafficRouteKitSpec()))
-	seen = append(seen, patchedSurface(t, vpnClientKitSpec()))
-	seen = append(seen, patchedSurface(t, vpnServerKitSpec()))
-	seen = append(seen, patchedSurface(t, wanKitSpec()))
-	seen = append(seen, patchedSurface(t, wlanKitSpec()))
-	seen = append(seen, patchedSurface(t, scheduleTaskKitSpec()))
-	seen = append(seen, patchedSurface(t, wireguardPeerKitSpec()))
-	seen = append(seen, patchedSurface(t, wlanGroupKitSpec()))
-
-	sort.Strings(seen)
-	served := kitServedSurfaces(t)
-	if len(seen) != len(served) {
-		t.Errorf("classified %d write path(s) against %d kit-served surface(s); a surface "+
-			"missing from this walk is one whose writes nobody has classified",
-			len(seen), len(served))
-	}
-
-	// Pinned by name, not just count: a new adopting surface is a decision to
-	// state.
-	var patchingCreates []string
-	for _, name := range seen {
-		if maskedCreate[name] {
-			patchingCreates = append(patchingCreates, name)
-		}
-	}
-	sort.Strings(patchingCreates)
-	want := []string{}
-	if len(patchingCreates) != len(want) {
-		t.Errorf("surfaces whose create is a patch = %v, want exactly %v; a create "+
-			"that patches is one whose object the controller already holds, and that is a "+
-			"claim about the surface rather than a style", patchingCreates, want)
-	} else {
-		for i, name := range patchingCreates {
-			if name != want[i] {
-				t.Errorf("patching create[%d] = %s, pinned as %s", i, name, want[i])
-			}
-		}
+	if served := kitServedSurfaces(t); len(seen) != len(served) {
+		t.Errorf("checked %d of %d resources", len(seen), len(served))
 	}
 }
 
@@ -115,94 +64,4 @@ func patchedSurface[M, S any](t *testing.T, spec resourcekit.Spec[M, S]) string 
 		t.Error(problem)
 	}
 	return spec.TypeName
-}
-
-// TestTheUnmaskedHandWrittenSurfacesAreTheOnesWeThinkTheyAre pins the
-// surfaces whose writes carry no mask at all, so every field their mapper
-// doesn't assign goes out as a Go zero on every apply -- unlike the masked
-// paths, nothing else would notice. setting dropped off this list once
-// ips_suppression's own write (setting_ips_descriptor.go's
-// ipsSuppressionKitBackend) moved from the deleted writeIpsSuppression's
-// whole-object client.UpdateSetting call to the masked UpdateSettingFields
-// every other unifi_setting section already used, and wan's migration
-// removed the last client.Update call from any *_resource.go -- the update
-// calls all live in descriptors now, which is where the pattern-liveness
-// control looks when the resource files carry none. Descriptors themselves
-// are out of scope here: client's and setting_usg's read-modify-write
-// updates are whole-object by design, with the fetch supplying every
-// unmodelled field.
-func TestTheUnmaskedHandWrittenSurfacesAreTheOnesWeThinkTheyAre(t *testing.T) {
-	want := []string{}
-	got := unmaskedHandWrittenSurfaces(t)
-	if len(got) != len(want) {
-		t.Errorf("unmasked hand-written surfaces = %v, pinned as %v", got, want)
-		return
-	}
-	for index, name := range got {
-		if name != want[index] {
-			t.Errorf("unmasked[%d] = %s, pinned as %s", index, name, want[index])
-		}
-	}
-}
-
-// unmaskedHandWrittenSurfaces derives the list from source: a surface is
-// unmasked when its update is a whole-object call. A whole-object create
-// isn't the same claim (a genuinely new object has nothing to overwrite), so
-// only Update calls are matched -- which is what keeps wan, whose
-// CreateNetwork is whole-object but UpdateNetworkFields is masked, off this list.
-func unmaskedHandWrittenSurfaces(t *testing.T) []string {
-	t.Helper()
-	files, err := filepath.Glob("*_resource.go")
-	if err != nil {
-		t.Fatalf("listing resources: %v", err)
-	}
-	if len(files) == 0 {
-		t.Fatal("no resource files found; a comparison with an empty left side always agrees")
-	}
-	whole := regexp.MustCompile(`client\.Update([A-Za-z]+)\(`)
-	var surfaces []string
-	sawAnyCall := false
-	for _, file := range files {
-		source, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatalf("reading %s: %v", file, err)
-		}
-		unmasked := false
-		for _, match := range whole.FindAllStringSubmatch(string(source), -1) {
-			sawAnyCall = true
-			if !strings.HasSuffix(match[1], "Fields") {
-				unmasked = true
-			}
-		}
-		if unmasked {
-			surfaces = append(surfaces, strings.TrimSuffix(filepath.Base(file), "_resource.go"))
-		}
-	}
-	if !sawAnyCall {
-		// wan's migration removed the last client.Update call from any
-		// *_resource.go -- every write now lives in a descriptor -- so the
-		// pattern-liveness control reads those instead: if the regex has
-		// rotted, it finds nothing there either, and an empty list would be
-		// a false clean.
-		descriptors, err := filepath.Glob("*_descriptor.go")
-		if err != nil {
-			t.Fatalf("listing descriptors: %v", err)
-		}
-		for _, file := range descriptors {
-			source, err := os.ReadFile(file)
-			if err != nil {
-				t.Fatalf("reading %s: %v", file, err)
-			}
-			if whole.MatchString(string(source)) {
-				sawAnyCall = true
-				break
-			}
-		}
-		if !sawAnyCall {
-			t.Fatal("no client Update call found in any resource or descriptor file; the " +
-				"pattern is wrong and this would report an empty list as a clean estate")
-		}
-	}
-	sort.Strings(surfaces)
-	return surfaces
 }

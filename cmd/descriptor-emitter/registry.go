@@ -122,7 +122,7 @@ var surfaces = []surface{
 	// descriptor lays ObjectListField encode/decode over them.
 	{name: "firewall_rule", schema: resource_firewall_rule.FirewallRuleResourceSchema, patch: true, clearZero: []string{"dst_address", "dst_address_ipv6", "dst_firewallgroup_ids", "dst_networkconf_id", "dst_port", "icmp_typename", "icmpv6_typename", "ipsec", "protocol", "protocol_v6", "src_address", "src_address_ipv6", "src_firewallgroup_ids", "src_networkconf_id", "src_port"}},
 	{name: "ospf_router", schema: resource_ospf_router.OspfRouterResourceSchema, patch: true, replaces: true},
-	{name: "network", schema: resource_network.NetworkResourceSchema, handNested: true},
+	{name: "network", schema: resource_network.NetworkResourceSchema, handNested: true, patch: true, patchType: "ui.LANPatch"},
 	{name: "port_forward", schema: resource_port_forward.PortForwardResourceSchema, patch: true},
 	{name: "port_profile", schema: resource_port_profile.PortProfileResourceSchema, patch: true, clearZero: []string{
 		"name", "port_security_mac_address", "priority_queue1_level", "priority_queue2_level",

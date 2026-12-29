@@ -66,7 +66,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": true,
           "dhcp_relay_servers": [
@@ -122,7 +121,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": false,
           "dhcp_relay_servers": [],
@@ -176,7 +174,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": true,
           "dhcpd_boot_enabled": false,
@@ -229,7 +226,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": true,
           "dhcpd_boot_enabled": false,
@@ -285,7 +281,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": true,
           "dhcpd_boot_enabled": false,
@@ -298,6 +293,8 @@
           "dhcpd_enabled": false,
           "dhcpd_gateway_enabled": false,
           "dhcpd_ip_1": "10.20.0.4",
+          "dhcpd_ip_2": "",
+          "dhcpd_ip_3": "",
           "dhcpd_ntp_1": "",
           "dhcpd_ntp_2": "",
           "dhcpd_ntp_enabled": false,
@@ -339,7 +336,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": true,
           "dhcpd_boot_enabled": false,
@@ -392,7 +388,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": true,
           "dhcpd_boot_enabled": false,
@@ -445,7 +440,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": true,
           "dhcpd_boot_enabled": false,
@@ -458,8 +452,6 @@
           "dhcpd_enabled": false,
           "dhcpd_gateway_enabled": false,
           "dhcpd_ip_1": "10.20.0.4",
-          "dhcpd_ip_2": "10.20.0.2",
-          "dhcpd_ip_3": "10.20.0.3",
           "dhcpd_ntp_1": "",
           "dhcpd_ntp_2": "",
           "dhcpd_ntp_enabled": false,

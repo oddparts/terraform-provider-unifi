@@ -70,7 +70,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "dhcpguard_enabled": false,
           "enabled": true,
           "igmp_snooping": false,

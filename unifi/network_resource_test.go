@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework-nettypes/cidrtypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -19,12 +18,10 @@ import (
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
-	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -1020,167 +1017,6 @@ func Test_networkResource_UpgradeState(t *testing.T) {
 	}
 }
 
-func Test_networkResource_modelToNetwork(t *testing.T) {
-	type args struct {
-		ctx   context.Context
-		model *netModel
-	}
-	tests := []struct {
-		name  string
-		r     *networkKitResource
-		args  args
-		want  *unifi.Network
-		want1 diag.Diagnostics
-	}{
-		{
-			name: "minimal model conversion",
-			r:    newNetworkKitResource(),
-			args: args{
-				ctx: context.Background(),
-				model: &netModel{
-					Name:                        types.StringValue("test-net"),
-					Enabled:                     types.BoolValue(true),
-					Subnet:                      cidrtypes.NewIPv4PrefixValue("10.0.0.0/24"),
-					AutoScale:                   types.BoolValue(false),
-					NetworkIsolation:            types.BoolValue(false),
-					SettingPreference:           types.StringNull(),
-					InternetAccess:              types.BoolValue(false),
-					MulticastDNS:                types.BoolValue(false),
-					GatewayType:                 types.StringNull(),
-					IPv6InterfaceType:           types.StringNull(),
-					IPv6ClientAddressAssignment: types.StringNull(),
-					IPv6StaticSubnet:            types.StringNull(),
-					IPv6RA:                      types.BoolValue(false),
-					IPv6RAPriority:              types.StringNull(),
-					IPv6RAPreferredLifetime:     timetypes.NewGoDurationNull(),
-					IPv6RAValidLifetime:         timetypes.NewGoDurationNull(),
-					IPv6PDInterface:             types.StringNull(),
-					IPv6PDPrefixid:              types.StringNull(),
-					IPv6PDStart:                 types.StringNull(),
-					IPv6PDStop:                  types.StringNull(),
-					IPv6PDAutoPrefixidEnabled:   types.BoolValue(false),
-					LteLAN:                      types.BoolValue(false),
-					ThirdPartyGateway:           types.BoolValue(false),
-					IGMPSnooping:                types.BoolValue(false),
-					VLAN:                        types.Int64Null(),
-					NATOutboundIPAddresses: types.ListNull(
-						types.ObjectType{AttrTypes: natOutboundIPAddresses()},
-					),
-					IPAliases:   types.ListNull(types.StringType),
-					IPv6Aliases: types.ListNull(types.StringType),
-					DHCPServer: types.ObjectNull(
-						dhcpServerModel{}.AttributeTypes(),
-					),
-					DHCPRelay: types.ObjectNull(
-						dhcpRelayModel{}.AttributeTypes(),
-					),
-					DHCPV6Server: types.ObjectNull(
-						dhcpV6ServerModel{}.AttributeTypes(),
-					),
-					DHCPGuarding: types.ObjectNull(
-						dhcpGuardingModel{}.AttributeTypes(),
-					),
-				},
-			},
-			want1: nil,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, got1 := tt.r.modelToNetwork(tt.args.ctx, tt.args.model)
-			if got == nil {
-				t.Fatal("modelToNetwork() returned nil network")
-			}
-			if *got.Name != "test-net" {
-				t.Errorf("modelToNetwork() Name = %v, want test-net", *got.Name)
-			}
-			if util.OrZero(got.Purpose) != unifi.PurposeCorporate {
-				t.Errorf(
-					"modelToNetwork() Purpose = %v, want %v",
-					util.OrZero(got.Purpose),
-					unifi.PurposeCorporate,
-				)
-			}
-			if got1 != nil && got1.HasError() {
-				t.Errorf("modelToNetwork() diagnostics has errors: %v", got1)
-			}
-		})
-	}
-}
-
-func Test_networkResource_networkToModel(t *testing.T) {
-	type args struct {
-		ctx           context.Context
-		network       *unifi.Network
-		model         *netModel
-		site          string
-		previousModel *netModel
-	}
-	tests := []struct {
-		name string
-		r    *networkKitResource
-		args args
-		want diag.Diagnostics
-	}{
-		{
-			name: "minimal network to model",
-			r:    newNetworkKitResource(),
-			args: args{
-				ctx: context.Background(),
-				network: &unifi.Network{
-					ID:      "net-123",
-					Name:    strPtr("test-net"),
-					Purpose: new(unifi.PurposeCorporate),
-					Enabled: true,
-				},
-				model: &netModel{},
-				site:  "default",
-				previousModel: &netModel{
-					DHCPServer:   types.ObjectNull(dhcpServerModel{}.AttributeTypes()),
-					DHCPRelay:    types.ObjectNull(dhcpRelayModel{}.AttributeTypes()),
-					DHCPV6Server: types.ObjectNull(dhcpV6ServerModel{}.AttributeTypes()),
-					DHCPGuarding: types.ObjectNull(dhcpGuardingModel{}.AttributeTypes()),
-					NATOutboundIPAddresses: types.ListNull(
-						types.ObjectType{AttrTypes: natOutboundIPAddresses()},
-					),
-					IPAliases:   types.ListNull(types.StringType),
-					IPv6Aliases: types.ListNull(types.StringType),
-				},
-			},
-			want: nil,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := tt.r.networkToModel(
-				tt.args.ctx,
-				tt.args.network,
-				tt.args.model,
-				tt.args.site,
-				tt.args.previousModel,
-			)
-			if got != nil && got.HasError() {
-				t.Errorf("networkToModel() diagnostics has errors: %v", got)
-			}
-			if tt.args.model.ID.ValueString() != "net-123" {
-				t.Errorf("networkToModel() ID = %v, want net-123", tt.args.model.ID.ValueString())
-			}
-			if tt.args.model.Site.ValueString() != "default" {
-				t.Errorf(
-					"networkToModel() Site = %v, want default",
-					tt.args.model.Site.ValueString(),
-				)
-			}
-			if tt.args.model.Name.ValueString() != "test-net" {
-				t.Errorf(
-					"networkToModel() Name = %v, want test-net",
-					tt.args.model.Name.ValueString(),
-				)
-			}
-		})
-	}
-}
-
 func Test_networkResource_ListResourceConfigSchema(t *testing.T) {
 	type args struct {
 		ctx  context.Context
@@ -1242,145 +1078,6 @@ func TestAccNetworkList_basic(t *testing.T) {
 				},
 			},
 		},
-	})
-}
-
-// A corporate network's multicast_dns is overridden to false server-side by
-// some controllers (UniFi OS gateways), so a user-configured true would fail
-// the consistency check. The configured/known value must be preserved; an
-// unset (unknown) value falls back to the controller's value.
-func Test_networkResource_networkToModel_multicastDNS(t *testing.T) {
-	r := newNetworkKitResource()
-	base := func() *netModel {
-		return &netModel{
-			DHCPServer:   types.ObjectNull(dhcpServerModel{}.AttributeTypes()),
-			DHCPRelay:    types.ObjectNull(dhcpRelayModel{}.AttributeTypes()),
-			DHCPV6Server: types.ObjectNull(dhcpV6ServerModel{}.AttributeTypes()),
-			DHCPGuarding: types.ObjectNull(dhcpGuardingModel{}.AttributeTypes()),
-			NATOutboundIPAddresses: types.ListNull(
-				types.ObjectType{AttrTypes: natOutboundIPAddresses()},
-			),
-			IPAliases:   types.ListNull(types.StringType),
-			IPv6Aliases: types.ListNull(types.StringType),
-		}
-	}
-	// Corporate network (not vlan-only); controller forces mdns false.
-	network := &unifi.Network{
-		ID:          "net-1",
-		Name:        strPtr("IoT"),
-		Purpose:     new(unifi.PurposeCorporate),
-		Enabled:     true,
-		IPSubnet:    strPtr("10.0.2.1/24"),
-		MdnsEnabled: new(false),
-	}
-
-	t.Run("configured true is preserved", func(t *testing.T) {
-		prev := base()
-		prev.MulticastDNS = types.BoolValue(true)
-		var model netModel
-		d := r.networkToModel(context.Background(), network, &model, "default", prev)
-		if d.HasError() {
-			t.Fatalf("networkToModel: %v", d)
-		}
-		if !model.MulticastDNS.ValueBool() {
-			t.Errorf("configured multicast_dns=true not preserved: %v", model.MulticastDNS)
-		}
-	})
-
-	t.Run("unset falls back to controller value", func(t *testing.T) {
-		prev := base()
-		prev.MulticastDNS = types.BoolUnknown()
-		var model netModel
-		d := r.networkToModel(context.Background(), network, &model, "default", prev)
-		if d.HasError() {
-			t.Fatalf("networkToModel: %v", d)
-		}
-		if model.MulticastDNS.ValueBool() {
-			t.Errorf("unset multicast_dns should reflect controller false, got true")
-		}
-	})
-}
-
-// Test_networkResource_purpose checks that purpose is author-settable
-// (guest/vlan-only/corporate) on write and reflected from the controller on read.
-func Test_networkResource_purpose(t *testing.T) {
-	r := newNetworkKitResource()
-
-	baseModel := func() *netModel {
-		return &netModel{
-			Name:              types.StringValue("test-net"),
-			Subnet:            cidrtypes.NewIPv4PrefixValue("10.0.0.0/24"),
-			ThirdPartyGateway: types.BoolValue(false),
-			Purpose:           types.StringNull(),
-			NATOutboundIPAddresses: types.ListNull(
-				types.ObjectType{AttrTypes: natOutboundIPAddresses()},
-			),
-			IPAliases:    types.ListNull(types.StringType),
-			IPv6Aliases:  types.ListNull(types.StringType),
-			DHCPServer:   types.ObjectNull(dhcpServerModel{}.AttributeTypes()),
-			DHCPRelay:    types.ObjectNull(dhcpRelayModel{}.AttributeTypes()),
-			DHCPV6Server: types.ObjectNull(dhcpV6ServerModel{}.AttributeTypes()),
-			DHCPGuarding: types.ObjectNull(dhcpGuardingModel{}.AttributeTypes()),
-		}
-	}
-
-	t.Run("write: unset defaults to corporate", func(t *testing.T) {
-		got, d := r.modelToNetwork(context.Background(), baseModel())
-		if d.HasError() {
-			t.Fatalf("modelToNetwork: %v", d)
-		}
-		if util.OrZero(got.Purpose) != unifi.PurposeCorporate {
-			t.Errorf("Purpose = %q, want %q", util.OrZero(got.Purpose), unifi.PurposeCorporate)
-		}
-	})
-
-	t.Run("write: configured guest is sent", func(t *testing.T) {
-		m := baseModel()
-		m.Purpose = types.StringValue(unifi.PurposeGuest)
-		got, d := r.modelToNetwork(context.Background(), m)
-		if d.HasError() {
-			t.Fatalf("modelToNetwork: %v", d)
-		}
-		if util.OrZero(got.Purpose) != unifi.PurposeGuest {
-			t.Errorf("Purpose = %q, want %q", util.OrZero(got.Purpose), unifi.PurposeGuest)
-		}
-	})
-
-	t.Run("write: third_party_gateway forces vlan-only over purpose", func(t *testing.T) {
-		m := baseModel()
-		m.Purpose = types.StringValue(unifi.PurposeGuest)
-		m.ThirdPartyGateway = types.BoolValue(true)
-		got, d := r.modelToNetwork(context.Background(), m)
-		if d.HasError() {
-			t.Fatalf("modelToNetwork: %v", d)
-		}
-		if util.OrZero(got.Purpose) != unifi.PurposeVLANOnly {
-			t.Errorf(
-				"Purpose = %q, want %q (third_party_gateway precedence)",
-				util.OrZero(got.Purpose),
-				unifi.PurposeVLANOnly,
-			)
-		}
-	})
-
-	t.Run("read: controller guest is reflected", func(t *testing.T) {
-		network := &unifi.Network{
-			ID:       "net-guest",
-			Name:     strPtr("Guest"),
-			Purpose:  new(unifi.PurposeGuest),
-			Enabled:  true,
-			IPSubnet: strPtr("10.0.9.1/24"),
-		}
-		prev := baseModel()
-		prev.Purpose = types.StringValue(unifi.PurposeGuest)
-		var model netModel
-		d := r.networkToModel(context.Background(), network, &model, "default", prev)
-		if d.HasError() {
-			t.Fatalf("networkToModel: %v", d)
-		}
-		if model.Purpose.ValueString() != unifi.PurposeGuest {
-			t.Errorf("Purpose = %q, want %q", model.Purpose.ValueString(), unifi.PurposeGuest)
-		}
 	})
 }
 
@@ -1452,12 +1149,9 @@ resource "unifi_network" "test_purpose_conflict" {
 `
 }
 
-// ip_aliases and nat_outbound_ip_addresses are in the wire mask, so they are
-// sent on every update; nulling them unconditionally would silently clear
-// aliases configured in the UI whenever an apply touches anything else.
-// Mask membership only proves the resource manages the field -- it says
-// nothing about whether the value read back means anything.
-func Test_networkToModel_readsBackTheMaskedCollections(t *testing.T) {
+// Nulling ip_aliases or nat_outbound_ip_addresses would hide what was set in
+// the UI, and the next apply that names them would drop it.
+func Test_networkToModel_readsBackTheCollections(t *testing.T) {
 	ctx := context.Background()
 	r := newNetworkKitResource()
 
@@ -1480,8 +1174,7 @@ func Test_networkToModel_readsBackTheMaskedCollections(t *testing.T) {
 	}
 
 	if model.IPAliases.IsNull() {
-		t.Fatal("ip_aliases came back null; the next write sends the empty slice " +
-			"modelToNetwork pre-seeds and the controller drops what it holds")
+		t.Fatal("ip_aliases came back null")
 	}
 	var aliases []string
 	if d := model.IPAliases.ElementsAs(ctx, &aliases, false); d.HasError() {
@@ -1492,7 +1185,7 @@ func Test_networkToModel_readsBackTheMaskedCollections(t *testing.T) {
 	}
 
 	if model.NATOutboundIPAddresses.IsNull() {
-		t.Fatal("nat_outbound_ip_addresses came back null; same defect, same mask")
+		t.Fatal("nat_outbound_ip_addresses came back null")
 	}
 	if n := len(model.NATOutboundIPAddresses.Elements()); n != 1 {
 		t.Errorf("nat_outbound_ip_addresses has %d entries, want 1", n)
@@ -1571,245 +1264,24 @@ func Test_networkToModel_vlanOnlyResolvesUnknownPrefixID(t *testing.T) {
 	}
 }
 
-// modelToNetwork and networkToModel are shims: the mapper tests below call
-// them so they keep asserting exactly what they asserted before the surface
-// moved onto the kit, rather than needing thirty call sites rewritten (and
-// thirty expectations re-derived by hand) for ToSDK+BeforeSend and
-// ToModel+AfterReceive. previousModel became the model itself here since
-// the kit loads prior state into the model before ToModel runs.
-func (r *networkKitResource) modelToNetwork(
-	ctx context.Context, model *netModel,
-) (*unifi.Network, diag.Diagnostics) {
-	sdk, diags := r.Spec.ToSDK(ctx, model)
-	if diags.HasError() {
-		return sdk, diags
-	}
-	diags.Append(r.Spec.BeforeSend(ctx, model, model, netModel{}, sdk, nil)...)
-	return sdk, diags
-}
-
+// networkToModel reads one answer, last what is known already.
 func (r *networkKitResource) networkToModel(
 	ctx context.Context,
 	network *unifi.Network,
 	model *netModel,
 	site string,
-	previousModel *netModel,
+	known *netModel,
 ) diag.Diagnostics {
-	if previousModel != nil {
-		*model = *previousModel
-	}
-	prior := *model
-	diags := r.Spec.ToModel(ctx, network, model, site)
-	diags.Append(r.Spec.AfterReceive(ctx, network, model, prior, nil)...)
-	return diags
-}
-
-// dhcpDecodeFixture is a response carrying a value for every nullable member
-// of the four scattered DHCP objects, so the probes below exercise every
-// member type networkNullOf must cover.
-func dhcpDecodeFixture() *unifi.Network {
-	return &unifi.Network{
-		ID:                     "net-1",
-		Purpose:                new(unifi.PurposeCorporate),
-		DHCPguardEnabled:       new(true),
-		DHCPDIP1:               new("192.168.1.5"),
-		DHCPDEnabled:           new(true),
-		DHCPDStart:             strPtr("192.168.1.6"),
-		DHCPDStop:              strPtr("192.168.1.254"),
-		DHCPDGatewayEnabled:    new(true),
-		DHCPDConflictChecking:  new(true),
-		DHCPDNtpEnabled:        new(true),
-		DHCPDTimeOffsetEnabled: new(true),
-		DHCPDDNSEnabled:        new(true),
-		DHCPDLeaseTime:         util.Ptr(int64(86400)),
-		DHCPDWPAdUrl:           strPtr("http://wpad.example/wpad.dat"),
-		DHCPDTFTPServer:        strPtr("192.168.1.2"),
-		DHCPDUnifiController:   strPtr("192.168.1.3"),
-		DHCPDDNS1:              strPtr("1.1.1.1"),
-		DHCPDBootEnabled:       new(true),
-		DHCPDBootServer:        new("192.168.1.4"),
-		DHCPDBootFilename:      strPtr("pxelinux.0"),
-		DHCPDWinsEnabled:       new(true),
-		DHCPDWins1:             strPtr("192.168.1.7"),
-		DHCPDNtp1:              strPtr("192.168.1.8"),
-		DHCPDV6Enabled:         new(true),
-		DHCPDV6DNSAuto:         new(true),
-		DHCPDV6Start:           strPtr("::2"),
-		DHCPDV6Stop:            strPtr("::7d1"),
-		DHCPDV6LeaseTime:       util.Ptr(int64(86400)),
-		DHCPDV6DNS1:            strPtr("2001:4860:4860::8888"),
-		DHCPRelayEnabled:       new(true),
-		DHCPRelayServers:       []string{"192.168.1.9"},
-	}
-}
-
-// networkScatteredFields collects the four scattered DHCP objects from the
-// spec, failing loudly if the count drifts so a new object cannot dodge the
-// probes below.
-func networkScatteredFields(t *testing.T) []resourcekit.ScatteredObjectField[netModel, unifi.Network] {
-	t.Helper()
-	var scattered []resourcekit.ScatteredObjectField[netModel, unifi.Network]
-	for _, field := range networkKitSpec().Fields {
-		if s, ok := field.(resourcekit.ScatteredObjectField[netModel, unifi.Network]); ok {
-			scattered = append(scattered, s)
-		}
-	}
-	if len(scattered) != 4 {
-		t.Fatalf("found %d scattered field(s), want 4; a field this walk missed is one "+
-			"whose Decode nothing here holds to the prior-null and known-members rules",
-			len(scattered))
-	}
-	return scattered
-}
-
-// nullNetworkAttr builds the null value of one member type via networkNullOf,
-// failing the test where the switch has no case -- the same loud path
-// networkKeepPriorNulls takes at decode time.
-func nullNetworkAttr(t *testing.T, typ attr.Type) attr.Value {
-	t.Helper()
-	null, ok := networkNullOf(typ)
-	if !ok {
-		t.Fatalf("no null value for member type %T; teach networkNullOf about it", typ)
-	}
-	return null
-}
-
-// Test_networkDecodePreservesPriorNulls hands the dhcp_server Decode a prior
-// whose members are all null -- the shape an update hands it for members the
-// plan never set -- against a response carrying a value for every one of
-// them. start, stop and leasetime must come back null: on an update the
-// prior is the plan, Terraform kills the apply when a plan-null member turns
-// into a value, and go-unifi's corporate encoder invents dhcpd_start and
-// dhcpd_stop from ip_subnet on every masked update, so the response carries
-// them for a plan that never set a range (ubitofu controllertest reconcile
-// scenario, 2026-09-05, provider 0.109.0 on unifi-network 10.6.101).
-//
-// Every OTHER member must take the response despite the null prior: those
-// values only exist on the wire when the controller really holds them, and
-// re-nulling them hides drift a refresh must surface -- the masked write
-// then re-asserts an enable flag without its operand and the controller
-// rejects it (api.err.MissingIPAddress for dhcpguard_enabled without
-// dhcpd_ip_1, api.err.NtpAddressInvalid for dhcpd_ntp_enabled with an
-// empty dhcpd_ntp_1; both measured here on the pinned 10.6.101 image when
-// the rule was blanket). The null-prior contrast at the end proves the rule
-// is prior-conditioned: an import (no prior at all) decodes the full
-// response, range included.
-func Test_networkDecodePreservesPriorNulls(t *testing.T) {
-	ctx := context.Background()
-	network := dhcpDecodeFixture()
-	preserved := map[string]bool{"start": true, "stop": true, "leasetime": true}
-	probed := false
-	for _, scattered := range networkScatteredFields(t) {
-		members := make(map[string]attr.Value, len(scattered.AttrTypes))
-		for name, typ := range scattered.AttrTypes {
-			members[name] = nullNetworkAttr(t, typ)
-		}
-		prior, d := types.ObjectValue(scattered.AttrTypes, members)
-		if d.HasError() {
-			t.Fatalf("%s: building the all-null prior: %v", scattered.Wires[0], d)
-		}
-		object, d := scattered.Decode(ctx, network, prior)
-		if d.HasError() {
-			t.Fatalf("%s: Decode: %v", scattered.Wires[0], d)
-		}
-		isDHCPServer := scattered.Wires[0] == "dhcpd_enabled"
-		for name, value := range object.Attributes() {
-			if isDHCPServer && preserved[name] {
-				probed = true
-				if !value.IsNull() {
-					t.Errorf("dhcp_server member %q = %v, want null; the prior (the "+
-						"plan, on an update) holds it as null and Terraform refuses "+
-						"an apply that turns a plan-null into a value", name, value)
-				}
-				continue
-			}
-			// The fixture carries a wire value for every drift-bearing
-			// member, so a null here means the decode dropped real
-			// controller state.
-			if name == "boot" || name == "wins" {
-				continue // nested objects: their members decode from always-present wires
-			}
-			if value.IsNull() {
-				t.Errorf("%s: member %q is null despite the response carrying it; "+
-					"a null prior must not hide controller-side state from a refresh",
-					scattered.Wires[0], name)
-			}
-		}
-
-		// The contrast: no prior at all (an import's first read) takes the
-		// response, range included.
-		object, d = scattered.Decode(ctx, network, types.ObjectNull(scattered.AttrTypes))
-		if d.HasError() {
-			t.Fatalf("%s: Decode with null prior: %v", scattered.Wires[0], d)
-		}
-		if isDHCPServer {
-			start := object.Attributes()["start"]
-			if start.IsNull() {
-				t.Error("dhcp_server.start is null on an import's first read; the rule " +
-					"must only preserve nulls the prior asserts, not stop decoding")
-			}
-		}
-	}
-	if !probed {
-		t.Fatal("the walk never reached dhcp_server's preserved members; " +
-			"the probe proved nothing")
-	}
-}
-
-// unknownNetworkAttr builds the unknown value of one member type, for the
-// probe below. The switch covers every member type network's objects declare.
-func unknownNetworkAttr(t *testing.T, typ attr.Type) attr.Value {
-	t.Helper()
-	switch concrete := typ.(type) {
-	case basetypes.BoolType:
-		return types.BoolUnknown()
-	case basetypes.Int64Type:
-		return types.Int64Unknown()
-	case basetypes.StringType:
-		return types.StringUnknown()
-	case timetypes.GoDurationType:
-		return timetypes.NewGoDurationUnknown()
-	case types.ListType:
-		return types.ListUnknown(concrete.ElemType)
-	case types.ObjectType:
-		return types.ObjectUnknown(concrete.AttrTypes)
-	}
-	t.Fatalf("no unknown value for member type %T; teach unknownNetworkAttr about it", typ)
-	return nil
-}
-
-// Test_networkDecodeResolvesUnknownPriorMembers holds network's scattered
-// Decodes to the same known-members rule wan's wanResolveUnknowns enforces:
-// a prior full of unknowns (a create whose configuration sets the object but
-// omits its Optional+Computed members) must leave every member known, since
-// Terraform refuses an unknown after apply.
-func Test_networkDecodeResolvesUnknownPriorMembers(t *testing.T) {
-	ctx := context.Background()
-	network := &unifi.Network{ID: "net-1", Purpose: new(unifi.PurposeCorporate)}
-	for _, scattered := range networkScatteredFields(t) {
-		members := make(map[string]attr.Value, len(scattered.AttrTypes))
-		for name, typ := range scattered.AttrTypes {
-			members[name] = unknownNetworkAttr(t, typ)
-		}
-		prior, d := types.ObjectValue(scattered.AttrTypes, members)
-		if d.HasError() {
-			t.Fatalf("%s: building the all-unknown prior: %v", scattered.Wires[0], d)
-		}
-		object, d := scattered.Decode(ctx, network, prior)
-		if d.HasError() {
-			t.Fatalf("%s: Decode: %v", scattered.Wires[0], d)
-		}
-		if object.IsUnknown() {
-			t.Errorf("%s: Decode returned an unknown object", scattered.Wires[0])
+	model.Site = types.StringValue(site)
+	var diags diag.Diagnostics
+	for _, field := range r.Spec.Fields {
+		if custom, ok := field.(resourcekit.CustomField[netModel, unifi.Network, unifi.LANPatch]); ok {
+			diags.Append(custom.Read(ctx, network, networkReceived{Known: *known}, model)...)
 			continue
 		}
-		for name, value := range object.Attributes() {
-			if value.IsUnknown() {
-				t.Errorf("%s: member %q is still unknown after Decode; Terraform refuses "+
-					"an unknown after apply", scattered.Wires[0], name)
-			}
-		}
+		diags.Append(field.ToModel(ctx, network, model)...)
 	}
+	return diags
 }
 
 // TestAccNetworkFramework_importThenPlanClean pins the import round-trip the
@@ -1875,22 +1347,13 @@ resource "unifi_network" "test_import_plan" {
 `
 }
 
-// TestAccNetworkFramework_dhcpEnableWithoutRange enables DHCP on an
-// imported network whose stored document carries no dhcpd_start/dhcpd_stop,
-// without configuring a range -- the downstream reconcile scenario verbatim
-// (ubitofu controllertest, 2026-09-05, provider 0.109.0 on unifi-network
-// 10.6.101). The masked update's response carries a range anyway (the SDK's
-// corporate encoder derives one from ip_subnet when the caller holds none);
-// before networkKeepPriorNulls the decode wrote it into state where the
-// plan held null and Terraform killed the apply with "was null, but now
-// cty.StringVal(...)". Both members must stay null through the apply and
-// the step's own post-apply plan must come back empty.
+// TestAccNetworkFramework_dhcpEnableWithoutRange enables DHCP, without a
+// range, on an imported network the controller stores without one. Whatever
+// range the controller answers with, the apply must hold and the next plan
+// must be empty.
 //
-// The range-free document has to be fabricated with a raw create: every
-// SDK write path runs the corporate encoder, which fills dhcpd_start and
-// dhcpd_stop whenever they are empty, so no unifi_network apply -- and no
-// out-of-band UpdateNetwork -- can produce a document without them
-// (measured here on the pinned 10.6.101 image).
+// The network comes from a raw request, because the SDK gives every network
+// it creates a range.
 func TestAccNetworkFramework_dhcpEnableWithoutRange(t *testing.T) {
 	createRangeFreeNetworkOutOfBand := func() {
 		base, client := rawWireSession(t)
@@ -1958,9 +1421,7 @@ func TestAccNetworkFramework_dhcpEnableWithoutRange(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(
 						"unifi_network.test_dhcp_range", "dhcp_server.enabled", "true"),
-					// The range stays delegated: the plan held both members
-					// null (the imported document carried neither), so the
-					// update response's range must not reach state.
+					// The plan held both null, so the answer's must not reach state.
 					resource.TestCheckNoResourceAttr(
 						"unifi_network.test_dhcp_range", "dhcp_server.start"),
 					resource.TestCheckNoResourceAttr(

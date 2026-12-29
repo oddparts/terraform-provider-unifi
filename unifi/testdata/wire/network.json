@@ -69,7 +69,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": false,
           "dhcpd_boot_enabled": false,
@@ -122,7 +121,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": false,
           "dhcp_relay_enabled": false,
           "dhcpd_boot_enabled": false,
@@ -184,7 +182,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": false,
           "dhcp_relay_enabled": false,
           "dhcpd_boot_enabled": false,
@@ -242,7 +239,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": false,
           "dhcpd_boot_enabled": false,
@@ -300,7 +296,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": false,
           "dhcpd_boot_enabled": false,
@@ -358,7 +353,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "auto_scale_enabled": true,
           "dhcp_relay_enabled": false,
           "dhcpd_boot_enabled": false,

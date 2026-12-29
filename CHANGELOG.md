@@ -34,14 +34,14 @@ All notable changes to this project will be documented in this file.
   `unifi_dhcp_option`, `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dynamic_dns`,
   `unifi_firewall_group`, `unifi_firewall_policy`, `unifi_firewall_rule`,
   `unifi_firewall_zone`, `unifi_hotspot_op`, `unifi_hotspot_package`,
-  `unifi_nat`, `unifi_ospf_router`, `unifi_port_forward`, `unifi_port_profile`,
-  `unifi_power_supervisor`, `unifi_radius_profile`, `unifi_radius_user`,
-  `unifi_schedule_task`, `unifi_site`, `unifi_site_to_site_vpn`,
-  `unifi_static_route`, `unifi_traffic_route`, `unifi_vpn_client`,
-  `unifi_vpn_server`, `unifi_wan`, `unifi_wireguard_peer` and
-  `unifi_wlan_group`. Removing an optional attribute the provider cannot
-  clear is reported the same way, by name, where it failed with "Provider
-  produced inconsistent result".
+  `unifi_nat`, `unifi_network`, `unifi_ospf_router`, `unifi_port_forward`,
+  `unifi_port_profile`, `unifi_power_supervisor`, `unifi_radius_profile`,
+  `unifi_radius_user`, `unifi_schedule_task`, `unifi_site`,
+  `unifi_site_to_site_vpn`, `unifi_static_route`, `unifi_traffic_route`,
+  `unifi_vpn_client`, `unifi_vpn_server`, `unifi_wan`,
+  `unifi_wireguard_peer` and `unifi_wlan_group`. Removing an optional
+  attribute the provider cannot clear is reported the same way, by name,
+  where it failed with "Provider produced inconsistent result".
 - **`unifi_site_to_site_vpn` reads `pre_shared_key` back.** A key changed on
   the controller is now shown as a change, and an import finds the key.
   With `pre_shared_key_wo`, the first apply after an import takes the key
@@ -102,6 +102,18 @@ All notable changes to this project will be documented in this file.
   when the login may see them, so the next plan does not set them again.
 - **Empty strings, lists and blocks in `unifi_traffic_route`, ranges listed
   before addresses, and spaces in a range no longer fail the apply.**
+- **A `unifi_network` can stop being `vlan-only`.** Changing `purpose`, or
+  turning `third_party_gateway` off, wrote `vlan-only` again unless the
+  configuration set both. The plan now shows both attributes change.
+- **Removing an address list or string from a `unifi_network` now clears it
+  on the controller**: `dns_servers`, `wpad_url`, `tftp_server` and
+  `unifi_controller` of `dhcp_server`, `dns_servers` and `lease` of
+  `dhcp_v6_server`, and `servers` of `dhcp_relay`. Shortening `dns_servers`
+  of `dhcp_v6_server` or `servers` of `dhcp_guarding` now drops the rest,
+  which used to stay.
+- **`nat_outbound_ip_addresses` on a `unifi_network` now works.** Setting it
+  failed the apply, and so did updating a network that had such addresses
+  from the UniFi UI.
 - **`mac_override_enabled` and `single_network_lan` on a `unifi_wan` are now
   sent.** The provider warned about both and dropped them.
 - **Setting one member of a `unifi_wan`'s `provider_capabilities` no longer

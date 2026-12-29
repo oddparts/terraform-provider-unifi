@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
@@ -11,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -87,10 +87,10 @@ func (m dhcpServerModel) AttributeTypes() map[string]attr.Type {
 }
 
 type natOutboundIPAddressesModel struct {
-	IPAddress       types.String `tfsdk:"ip_address"`                  // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
-	IPAddressPool   types.List   `tfsdk:"ip_address_pool,omitempty"`   // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])-(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
-	Mode            types.String `tfsdk:"mode,omitempty"`              // all|ip_address|ip_address_pool
-	WANNetworkGroup types.String `tfsdk:"wan_network_group,omitempty"` // WAN[2-9]?
+	IPAddress       types.String `tfsdk:"ip_address"`        // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
+	IPAddressPool   types.List   `tfsdk:"ip_address_pool"`   // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])-(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
+	Mode            types.String `tfsdk:"mode"`              // all|ip_address|ip_address_pool
+	WANNetworkGroup types.String `tfsdk:"wan_network_group"` // WAN[2-9]?
 }
 
 func (d natOutboundIPAddressesModel) AttributeTypes() map[string]attr.Type {
@@ -236,6 +236,9 @@ func (r *networkKitResource) ModifyPlan(
 	if req.Plan.Raw.IsNull() {
 		return // resource is being destroyed
 	}
+	r.planPurpose(ctx, req, resp)
+	// planGuestZone has to see the purpose that will be written.
+	req.Plan = resp.Plan
 	r.planGuestZone(ctx, req, resp)
 	if resp.Diagnostics.HasError() {
 		return
@@ -272,31 +275,37 @@ func (r *networkKitResource) ModifyPlan(
 		)...)
 }
 
-// networkVLANToNetwork writes vlan into both the observed number and its enable
-// flag -- vlan_enabled derives from whether vlan is configured, so neither field alone is the attribute's source.
-func networkVLANToNetwork(vlan types.Int64, network *ui.Network) {
-	network.VLAN = vlan.ValueInt64Pointer()
-	network.VLANEnabled = new(!vlan.IsNull() && !vlan.IsUnknown())
-}
-
-// networkVLANFromNetwork reads the vlan number back. vlan_enabled is not read:
-// a network with no vlan reports a null number, which is the same thing.
-func networkVLANFromNetwork(network *ui.Network) types.Int64 {
-	return types.Int64PointerValue(network.VLAN)
-}
-
-// networkPurposeToNetwork writes two released attributes onto one observed
-// field: purpose is honored when configured, then overwritten to vlan-only when third_party_gateway is true (the legacy way to ask for it).
-func networkPurposeToNetwork(
-	purpose types.String,
-	thirdPartyGateway types.Bool,
-	network *ui.Network,
+// planPurpose makes the attribute the configuration leaves out follow the
+// other: purpose and third_party_gateway are one member on the controller.
+func (r *networkKitResource) planPurpose(
+	ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse,
 ) {
-	if !purpose.IsNull() && !purpose.IsUnknown() && purpose.ValueString() != "" {
-		network.Purpose = new(purpose.ValueString())
+	var config, plan netModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
-	if thirdPartyGateway.ValueBool() {
-		network.Purpose = new(ui.PurposeVLANOnly)
+	purpose, thirdParty := config.Purpose, config.ThirdPartyGateway
+	switch {
+	case !purpose.IsNull() && thirdParty.IsNull():
+		thirdParty = types.BoolValue(purpose.ValueString() == ui.PurposeVLANOnly)
+		if purpose.IsUnknown() {
+			thirdParty = types.BoolUnknown()
+		}
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("third_party_gateway"), thirdParty)...)
+	case purpose.IsNull() && !thirdParty.IsNull():
+		switch {
+		case thirdParty.IsUnknown():
+			purpose = types.StringUnknown()
+		case thirdParty.ValueBool():
+			purpose = types.StringValue(ui.PurposeVLANOnly)
+		case plan.Purpose.ValueString() == ui.PurposeVLANOnly:
+			purpose = types.StringValue(ui.PurposeCorporate)
+		default:
+			return
+		}
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("purpose"), purpose)...)
 	}
 }
 
@@ -308,33 +317,6 @@ func networkPurposeFromNetwork(network *ui.Network) (types.String, types.Bool) {
 		purpose = types.StringValue(util.OrZero(network.Purpose))
 	}
 	return purpose, types.BoolValue(util.OrZero(network.Purpose) == ui.PurposeVLANOnly)
-}
-
-// networkDHCPGuardingServersToNetwork distributes servers positionally into the
-// three observed slots but does NOT clear unused ones (unlike the DNS write below), so a shorter list leaves whatever was there.
-func networkDHCPGuardingServersToNetwork(
-	ctx context.Context,
-	diags *diag.Diagnostics,
-	servers types.List,
-	network *ui.Network,
-) {
-	if servers.IsNull() || servers.IsUnknown() {
-		return
-	}
-	var values []string
-	diags.Append(servers.ElementsAs(ctx, &values, false)...)
-	if diags.HasError() {
-		return
-	}
-	if len(values) > 0 {
-		network.DHCPDIP1 = new(values[0])
-	}
-	if len(values) > 1 {
-		network.DHCPDIP2 = new(values[1])
-	}
-	if len(values) > 2 {
-		network.DHCPDIP3 = new(values[2])
-	}
 }
 
 // networkDHCPGuardingServersFromNetwork collects the three observed slots back
@@ -349,41 +331,8 @@ func networkDHCPGuardingServersFromNetwork(
 	))
 }
 
-// networkDHCPServerDNSToNetwork distributes dns_servers positionally into the
-// four observed slots, clearing unused trailing ones. A fifth server never
-// reaches here (schema validation already rejects it); pairing with the From
-// half below compacts, so a gap arriving from elsewhere shifts a value's slot on a round trip.
-func networkDHCPServerDNSToNetwork(
-	ctx context.Context,
-	diags *diag.Diagnostics,
-	dnsServers types.List,
-	network *ui.Network,
-) {
-	slots := []**string{
-		&network.DHCPDDNS1, &network.DHCPDDNS2, &network.DHCPDDNS3, &network.DHCPDDNS4,
-	}
-	if dnsServers.IsNull() || dnsServers.IsUnknown() {
-		for _, slot := range slots {
-			*slot = util.Ptr("")
-		}
-		return
-	}
-	var values []string
-	diags.Append(dnsServers.ElementsAs(ctx, &values, false)...)
-	if diags.HasError() {
-		return
-	}
-	for i, slot := range slots {
-		if i < len(values) {
-			*slot = util.Ptr(values[i])
-			continue
-		}
-		*slot = util.Ptr("")
-	}
-}
-
 // networkDHCPServerDNSFromNetwork collects the four observed slots back into
-// the one released list, keeping only the non-empty ones (compacted -- see the write half).
+// the one released list, keeping only the non-empty ones (compacted).
 func networkDHCPServerDNSFromNetwork(
 	ctx context.Context,
 	diags *diag.Diagnostics,
@@ -392,38 +341,6 @@ func networkDHCPServerDNSFromNetwork(
 	return stringListOrNull(ctx, diags, collectNonEmptyStringPointers(
 		network.DHCPDDNS1, network.DHCPDDNS2, network.DHCPDDNS3, network.DHCPDDNS4,
 	))
-}
-
-// networkDHCPV6ServerDNSToNetwork distributes dns_servers positionally into the
-// four observed slots, clearing the trailing ones; the same fifth-server truncation as the v4 slots applies.
-func networkDHCPV6ServerDNSToNetwork(
-	ctx context.Context,
-	diags *diag.Diagnostics,
-	dnsServers types.List,
-	network *ui.Network,
-) {
-	slots := []**string{
-		&network.DHCPDV6DNS1, &network.DHCPDV6DNS2,
-		&network.DHCPDV6DNS3, &network.DHCPDV6DNS4,
-	}
-	if dnsServers.IsNull() || dnsServers.IsUnknown() {
-		for _, slot := range slots {
-			*slot = util.Ptr("")
-		}
-		return
-	}
-	var values []string
-	diags.Append(dnsServers.ElementsAs(ctx, &values, false)...)
-	if diags.HasError() {
-		return
-	}
-	for i, slot := range slots {
-		if i < len(values) {
-			*slot = util.Ptr(values[i])
-			continue
-		}
-		*slot = util.Ptr("")
-	}
 }
 
 // networkDHCPV6ServerDNSFromNetwork collects the four observed slots back into
@@ -439,37 +356,6 @@ func networkDHCPV6ServerDNSFromNetwork(
 	))
 }
 
-// networkNTPServersToNetwork distributes ntp_servers positionally into the two
-// observed slots, clearing the trailing one it does not use; SDK wire defect
-// noted at the call site -- nilIfEmpty in the encoder still squashes an
-// explicit clear to omitted, same class as dns_servers (#448/7150ba56).
-func networkNTPServersToNetwork(
-	ctx context.Context,
-	diags *diag.Diagnostics,
-	ntpServers types.List,
-	network *ui.Network,
-) {
-	slots := []**string{&network.DHCPDNtp1, &network.DHCPDNtp2}
-	if ntpServers.IsNull() || ntpServers.IsUnknown() {
-		for _, slot := range slots {
-			*slot = util.Ptr("")
-		}
-		return
-	}
-	var values []string
-	diags.Append(ntpServers.ElementsAs(ctx, &values, false)...)
-	if diags.HasError() {
-		return
-	}
-	for i, slot := range slots {
-		if i < len(values) {
-			*slot = util.Ptr(values[i])
-			continue
-		}
-		*slot = util.Ptr("")
-	}
-}
-
 // networkNTPServersFromNetwork collects the two observed slots back into the
 // one released list, keeping only the non-empty ones (compacted).
 func networkNTPServersFromNetwork(
@@ -480,49 +366,6 @@ func networkNTPServersFromNetwork(
 	return stringListOrNull(ctx, diags, collectNonEmptyStringPointers(
 		network.DHCPDNtp1, network.DHCPDNtp2,
 	))
-}
-
-// networkWINSToNetwork writes wins over an enable flag and two address slots,
-// positionally, trailing one cleared; an absent block disables it and clears both slots.
-func networkWINSToNetwork(
-	ctx context.Context,
-	diags *diag.Diagnostics,
-	winsObject types.Object,
-	network *ui.Network,
-) {
-	if winsObject.IsNull() || winsObject.IsUnknown() {
-		network.DHCPDWinsEnabled = new(false)
-		network.DHCPDWins1 = util.Ptr("")
-		network.DHCPDWins2 = util.Ptr("")
-		return
-	}
-
-	var wins winsModel
-	diags.Append(winsObject.As(ctx, &wins, basetypes.ObjectAsOptions{})...)
-	if diags.HasError() {
-		return
-	}
-	network.DHCPDWinsEnabled = new(wins.Enabled.ValueBool())
-
-	slots := []**string{&network.DHCPDWins1, &network.DHCPDWins2}
-	if wins.Addresses.IsNull() || wins.Addresses.IsUnknown() {
-		for _, slot := range slots {
-			*slot = util.Ptr("")
-		}
-		return
-	}
-	var addresses []string
-	diags.Append(wins.Addresses.ElementsAs(ctx, &addresses, false)...)
-	if diags.HasError() {
-		return
-	}
-	for i, slot := range slots {
-		if i < len(addresses) {
-			*slot = util.Ptr(addresses[i])
-			continue
-		}
-		*slot = util.Ptr("")
-	}
 }
 
 // networkWINSFromNetwork reads dhcp_server.wins back from the enable flag and
@@ -541,39 +384,6 @@ func networkWINSFromNetwork(
 	object, d := types.ObjectValueFrom(ctx, value.AttributeTypes(), value)
 	diags.Append(d...)
 	return object
-}
-
-// networkBootToNetwork writes boot over the three flat observed fields the wire
-// keeps apart; an absent block disables it and empties both strings.
-func networkBootToNetwork(
-	ctx context.Context,
-	diags *diag.Diagnostics,
-	bootObject types.Object,
-	network *ui.Network,
-) {
-	if bootObject.IsNull() || bootObject.IsUnknown() {
-		network.DHCPDBootEnabled = new(false)
-		network.DHCPDBootServer = new("")
-		network.DHCPDBootFilename = util.Ptr("")
-		return
-	}
-
-	var boot dhcpBootModel
-	diags.Append(bootObject.As(ctx, &boot, basetypes.ObjectAsOptions{})...)
-	if diags.HasError() {
-		return
-	}
-	network.DHCPDBootEnabled = new(boot.Enabled.ValueBool())
-	if boot.Server.IsNull() || boot.Server.IsUnknown() {
-		network.DHCPDBootServer = new("")
-	} else {
-		network.DHCPDBootServer = new(boot.Server.ValueString())
-	}
-	if boot.Filename.IsNull() || boot.Filename.IsUnknown() {
-		network.DHCPDBootFilename = util.Ptr("")
-	} else {
-		network.DHCPDBootFilename = boot.Filename.ValueStringPointer()
-	}
 }
 
 // networkBootFromNetwork groups the three flat observed fields back into
@@ -616,13 +426,11 @@ func (r *networkKitResource) ValidateConfig(
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	network, diags := r.Spec.ToSDK(ctx, &model)
-	if diags.HasError() || network == nil {
+	body, diags := r.Spec.PatchBody(ctx, &model, nil)
+	raw, err := json.Marshal(body)
+	var network ui.Network
+	if diags.HasError() || err != nil || json.Unmarshal(raw, &network) != nil {
 		return
 	}
-	// ToSDK doesn't derive purpose (BeforeSend does, and hasn't run yet), so the
-	// same derivation happens here -- otherwise the warning names " network" and hides which purpose dropped what.
-	network.Purpose = new(ui.PurposeCorporate)
-	networkPurposeToNetwork(model.Purpose, model.ThirdPartyGateway, network)
-	resp.Diagnostics.Append(droppedOnWrite(util.OrZero(network.Purpose)+" network", network)...)
+	resp.Diagnostics.Append(droppedOnWrite(util.OrZero(network.Purpose)+" network", &network)...)
 }

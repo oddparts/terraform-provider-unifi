@@ -1,10 +1,12 @@
 package unifi
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 func networkCollection() *wireCollection {
@@ -238,15 +240,26 @@ func networkStatedPurposeSteps() []wireStep {
 }
 
 const (
-	networkKeepsRemoved       = "removing an optional attribute leaves its value on the controller"
-	networkIgnoresEmpty       = "an empty string or list is accepted but never stored, so the plan repeats"
-	networkKeepsGuardingSlots = "a shorter dhcp_guarding.servers leaves the old servers in the later slots"
-	networkStaysVLANOnly      = "a purpose other than vlan-only is overruled by the third_party_gateway in state"
-	networkStaysThirdParty    = "third_party_gateway = false is overruled by the vlan-only purpose in state"
-	networkKeepsDHCPv6Slots   = "a shorter dhcp_v6_server.dns_servers leaves the old servers in the later slots"
-	networkNATTags            = "nat_outbound_ip_addresses cannot be encoded: its model has invalid tfsdk tags"
-	networkVLANOnlyZone       = "firewall_zone_id on a vlan-only network is never sent"
+	networkRefusesClear  = "the controller refuses to clear it, so the apply reports it"
+	networkClearsUnknown = "nobody has measured how the controller clears it, so the apply reports it"
+	networkVLANOnlyZone  = "firewall_zone_id on a vlan-only network is never sent, and validation warns"
 )
+
+func networkNATSteps() []wireStep {
+	nat := func(entries ...any) map[string]any {
+		return networkWith(map[string]any{"nat_outbound_ip_addresses": entries})
+	}
+	return []wireStep{
+		{"create with an address and a pool", nat(
+			map[string]any{"mode": "ip_address", "ip_address": "198.51.100.5", "wan_network_group": "WAN"},
+			map[string]any{"mode": "ip_address_pool", "ip_address_pool": []any{"198.51.100.6-198.51.100.9"}, "wan_network_group": "WAN2"},
+		)},
+		{"change them", nat(map[string]any{
+			"mode": "all", "ip_address": "", "ip_address_pool": []any{}, "wan_network_group": "WAN",
+		})},
+		{"remove them all", nat()},
+	}
+}
 
 // networkPreferenceSteps turns on, one at a time, each flag that makes the
 // provider plan setting_preference = "manual" by itself.
@@ -277,30 +290,24 @@ func networkPreferenceSteps() []wireStep {
 func networkScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
 		"network": {networkCorporateSteps(), map[string]string{
-			"remove the VLAN": networkKeepsRemoved, "empty strings": networkIgnoresEmpty,
+			"remove the VLAN": networkRefusesClear, "empty strings": networkClearsUnknown,
 		}},
 		"network_ipv6": {networkIPv6Steps(), map[string]string{
-			"shorten its DNS servers and zero its lease":      networkKeepsDHCPv6Slots,
-			"empty its strings and its DNS servers":           networkIgnoresEmpty,
-			"empty the delegated range and the static subnet": networkIgnoresEmpty,
-			"no IPv6": networkKeepsRemoved,
+			"empty its strings and its DNS servers":           networkClearsUnknown,
+			"empty the delegated range and the static subnet": networkClearsUnknown,
+			"no IPv6": networkClearsUnknown,
 		}},
 		"network_dhcp": {networkDHCPSteps(), map[string]string{
-			"empty every list and string":    networkIgnoresEmpty,
-			"disable every DHCP server flag": networkKeepsRemoved,
+			"empty every list and string": networkClearsUnknown,
 		}},
 		"network_guarding_relay": {networkGuardingAndRelaySteps(), map[string]string{
-			"empty the relay servers":            networkIgnoresEmpty,
-			"guarding with one server":           networkKeepsGuardingSlots,
-			"guarding with an empty server list": networkIgnoresEmpty,
-			"guarding off":                       networkKeepsRemoved,
+			"guarding with an empty server list": networkRefusesClear,
+			"guarding off":                       networkRefusesClear,
 		}},
 		"network_guest":     {steps: networkGuestSteps()},
 		"network_vlan_only": {steps: networkVLANOnlySteps()},
-		"network_purpose": {networkPurposeSteps(), map[string]string{
-			"vlan-only to corporate": networkStaysVLANOnly,
-			"vlan-only to guest":     networkStaysVLANOnly,
-		}},
+		"network_nat":       {steps: networkNATSteps()},
+		"network_purpose":   {steps: networkPurposeSteps()},
 		"network_purpose_guest": {steps: []wireStep{
 			{"create guest", networkWith(map[string]any{"vlan": 50, "purpose": "guest"})},
 			{"guest to vlan-only", networkWith(map[string]any{"vlan": 50, "purpose": "vlan-only"})},
@@ -320,11 +327,6 @@ func TestNetworkWire(t *testing.T) {
 
 func TestNetworkWireCoverage(t *testing.T) {
 	requireWireCoverage(t, "unifi_network", map[string]string{
-		"nat_outbound_ip_addresses":                   networkNATTags,
-		"nat_outbound_ip_addresses.ip_address":        networkNATTags,
-		"nat_outbound_ip_addresses.ip_address_pool":   networkNATTags,
-		"nat_outbound_ip_addresses.mode":              networkNATTags,
-		"nat_outbound_ip_addresses.wan_network_group": networkNATTags,
 		`site=""`: "an empty site is the provider's own site, as if unset",
 	}, networkScenarios())
 }
@@ -346,50 +348,50 @@ func TestNetworkTraps(t *testing.T) {
 	}
 	pair := func(before, after map[string]any) []map[string]any { return []map[string]any{before, after} }
 	runWireTraps(t, "unifi_network", networkCollections, map[string]wireTrap{
-		"vlan removed":   {networkKeepsRemoved, pair(networkWith(map[string]any{"vlan": 20}), networkBase())},
-		"subnet removed": {networkKeepsRemoved, pair(networkBase(), map[string]any{"name": "lab"})},
-		"ipv6_pd_interface removed": {networkKeepsRemoved, pair(
+		"vlan removed":   {networkRefusesClear, pair(networkWith(map[string]any{"vlan": 20}), networkBase())},
+		"subnet removed": {networkRefusesClear, pair(networkBase(), map[string]any{"name": "lab"})},
+		"ipv6_pd_interface removed": {networkClearsUnknown, pair(
 			networkWith(map[string]any{"ipv6_interface_type": "pd", "ipv6_pd_interface": "wan2"}),
 			networkWith(map[string]any{"ipv6_interface_type": "none"}))},
-		"dns_servers removed": {networkKeepsRemoved, pair(
+		"dns_servers removed": {"", pair(
 			server(map[string]any{"dns_enabled": true, "dns_servers": []any{"10.20.0.2"}}), server(nil))},
-		"ntp_servers removed": {networkKeepsRemoved, pair(
+		"ntp_servers removed": {networkRefusesClear, pair(
 			server(map[string]any{"ntp_enabled": true, "ntp_servers": []any{"10.20.0.2"}}), server(nil))},
-		"wpad_url removed":    {networkKeepsRemoved, pair(server(map[string]any{"wpad_url": "http://wpad.example/"}), server(nil))},
-		"tftp_server removed": {networkKeepsRemoved, pair(server(map[string]any{"tftp_server": "tftp.example"}), server(nil))},
-		"unifi_controller removed": {networkKeepsRemoved, pair(
+		"wpad_url removed":    {"", pair(server(map[string]any{"wpad_url": "http://wpad.example/"}), server(nil))},
+		"tftp_server removed": {"", pair(server(map[string]any{"tftp_server": "tftp.example"}), server(nil))},
+		"unifi_controller removed": {"", pair(
 			server(map[string]any{"unifi_controller": "10.20.0.8"}), server(nil))},
 		"wins addresses removed": {"", pair(
 			server(map[string]any{"wins": map[string]any{"enabled": true, "addresses": []any{"10.20.0.10"}}}),
 			server(map[string]any{"wins": map[string]any{"enabled": false}}))},
-		"DHCPv6 dns_servers removed": {networkKeepsRemoved, pair(v6(map[string]any{"dns_servers": []any{"fd00:20::2"}}), v6(nil))},
-		"DHCPv6 lease removed":       {networkKeepsRemoved, pair(v6(map[string]any{"lease": 600}), v6(nil))},
-		"relay servers removed": {networkKeepsRemoved, pair(
+		"DHCPv6 dns_servers removed": {"", pair(v6(map[string]any{"dns_servers": []any{"fd00:20::2"}}), v6(nil))},
+		"DHCPv6 lease removed":       {"", pair(v6(map[string]any{"lease": 600}), v6(nil))},
+		"relay servers removed": {"", pair(
 			block("dhcp_relay", map[string]any{"enabled": true, "servers": []any{"10.30.0.1"}}),
 			block("dhcp_relay", map[string]any{"enabled": false}))},
-		"guarding servers removed": {networkKeepsRemoved, pair(
+		"guarding servers removed": {networkRefusesClear, pair(
 			block("dhcp_guarding", map[string]any{"enabled": true, "servers": []any{"10.20.0.1"}}),
 			block("dhcp_guarding", map[string]any{"enabled": false}))},
-		"guarding servers shortened": {networkKeepsGuardingSlots, pair(
+		"guarding servers shortened": {"", pair(
 			block("dhcp_guarding", map[string]any{"enabled": true, "servers": []any{"10.20.0.1", "10.20.0.2"}}),
 			block("dhcp_guarding", map[string]any{"enabled": true, "servers": []any{"10.20.0.1"}}))},
-		"domain_name emptied": {networkIgnoresEmpty, pair(
+		"domain_name emptied": {networkClearsUnknown, pair(
 			networkWith(map[string]any{"domain_name": "lab.example"}), networkWith(map[string]any{"domain_name": ""}))},
-		"empty dns_servers":   {networkIgnoresEmpty, pair(networkBase(), server(map[string]any{"dns_servers": []any{}}))},
-		"empty relay servers": {networkIgnoresEmpty, pair(networkBase(), block("dhcp_relay", map[string]any{"enabled": false, "servers": []any{}}))},
-		"vlan-only to corporate": {networkStaysVLANOnly, pair(
+		"empty dns_servers":   {"", pair(networkBase(), server(map[string]any{"dns_servers": []any{}}))},
+		"empty relay servers": {"", pair(networkBase(), block("dhcp_relay", map[string]any{"enabled": false, "servers": []any{}}))},
+		"vlan-only to corporate": {"", pair(
 			networkWith(map[string]any{"vlan": 50, "purpose": "vlan-only"}),
 			networkWith(map[string]any{"vlan": 50, "purpose": "corporate"}))},
-		"vlan-only to guest": {networkStaysVLANOnly, pair(
+		"vlan-only to guest": {"", pair(
 			networkWith(map[string]any{"vlan": 50, "purpose": "vlan-only"}),
 			networkWith(map[string]any{"vlan": 50, "purpose": "guest"}))},
-		"DHCPv6 dns_servers shortened": {networkKeepsDHCPv6Slots, pair(
+		"DHCPv6 dns_servers shortened": {"", pair(
 			v6(map[string]any{"dns_servers": []any{"fd00:20::2", "fd00:20::3"}}),
 			v6(map[string]any{"dns_servers": []any{"fd00:20::2"}}))},
-		"third_party_gateway turned off": {networkStaysThirdParty, pair(
+		"third_party_gateway turned off": {"", pair(
 			networkWith(map[string]any{"vlan": 50, "third_party_gateway": true}),
 			networkWith(map[string]any{"vlan": 50, "third_party_gateway": false}))},
-		"nat_outbound_ip_addresses set": {networkNATTags, []map[string]any{networkWith(map[string]any{
+		"nat_outbound_ip_addresses set": {"", []map[string]any{networkWith(map[string]any{
 			"nat_outbound_ip_addresses": []any{map[string]any{"mode": "ip_address", "ip_address": "10.99.0.5", "wan_network_group": "WAN"}},
 		})}},
 		"firewall_zone_id on vlan-only": {networkVLANOnlyZone, []map[string]any{{
@@ -425,13 +427,59 @@ func TestNetworkImportThenEmptyPlan(t *testing.T) {
 	}
 }
 
+// purpose and third_party_gateway are one member, so whichever the
+// configuration leaves out has to follow the other in the plan.
+func TestNetworkPlansPurposeAndGatewayTogether(t *testing.T) {
+	vlanOnly := map[string]any{"purpose": "vlan-only", "third_party_gateway": true}
+	corporate := map[string]any{"purpose": "corporate", "third_party_gateway": false}
+	for name, tc := range map[string]struct{ stored, config, want map[string]any }{
+		"purpose changed":     {vlanOnly, map[string]any{"purpose": "corporate"}, corporate},
+		"purpose unknown":     {vlanOnly, map[string]any{"purpose": tftypes.UnknownValue}, map[string]any{"third_party_gateway": tftypes.UnknownValue}},
+		"gateway turned on":   {corporate, map[string]any{"third_party_gateway": true}, vlanOnly},
+		"gateway turned off":  {vlanOnly, map[string]any{"third_party_gateway": false}, corporate},
+		"gateway unknown":     {corporate, map[string]any{"third_party_gateway": tftypes.UnknownValue}, map[string]any{"purpose": tftypes.UnknownValue}},
+		"both left out":       {vlanOnly, nil, vlanOnly},
+		"gateway off a guest": {map[string]any{"purpose": "guest"}, map[string]any{"third_party_gateway": false}, map[string]any{"purpose": "guest"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, r := networkFixture(networkWith(merged(map[string]any{"vlan": 50}, tc.stored))).apply(t)
+			config := members(t, r.config(t, networkWith(map[string]any{"vlan": 50})))
+			for attribute, value := range tc.config {
+				config[attribute] = tftypes.NewValue(config[attribute].Type(), value)
+			}
+			planned, _ := r.plan(t, tftypes.NewValue(r.typ, config))
+			for attribute, value := range tc.want {
+				got := members(t, planned)[attribute]
+				if want := tftypes.NewValue(got.Type(), value); !got.Equal(want) {
+					t.Errorf("planned %s = %s, want %s", attribute, got, want)
+				}
+			}
+		})
+	}
+}
+
 // NAT addresses made in the UniFi UI must not stop the network being updated.
 func TestNetworkUpdateBesideStoredNATAddresses(t *testing.T) {
-	skipKnown(t, networkNATTags)
 	col, _, r := networkFixture(networkBase()).apply(t)
 	col.docs[0]["nat_outbound_ip_addresses"] = []any{map[string]any{"mode": "all", "ip_address": ""}}
 	r.refresh(t)
 	r.apply(t, networkWith(map[string]any{"name": "lab-2"}))
+}
+
+// What the controller will not clear fails the update and names the attribute.
+func TestNetworkRemovalIsReported(t *testing.T) {
+	network := networkFixture(networkWith(map[string]any{"vlan": 20}))
+	network.requireRemovalReported(t, "vlan")
+	network.requireRemovalReported(t, "subnet")
+	server := map[string]any{"ntp_enabled": true, "ntp_servers": []any{"10.20.0.2"}}
+	guarding := map[string]any{"enabled": true, "servers": []any{"10.20.0.1"}}
+	for block, attribute := range map[string]string{"dhcp_server": "ntp_servers", "dhcp_guarding": "servers"} {
+		_, _, r := networkFixture(networkWith(map[string]any{"dhcp_server": server, "dhcp_guarding": guarding})).apply(t)
+		diags, _ := r.tryApply(t, r.config(t, networkWith(map[string]any{block: map[string]any{"enabled": false}})))
+		if got := protoErrorText(diags); !slices.ContainsFunc(diags, notStored) || !strings.Contains(got, block+"."+attribute) {
+			t.Errorf("removing %s.%s is not reported: %q", block, attribute, got)
+		}
+	}
 }
 
 func TestNetworkUnmodelledKeySurvives(t *testing.T) {
