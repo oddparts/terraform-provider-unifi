@@ -129,13 +129,6 @@
               "name": "other",
               "poe_mode": "auto",
               "port_idx": 3
-            },
-            {
-              "full_duplex": true,
-              "name": "new",
-              "poe_mode": "auto",
-              "port_idx": 4,
-              "speed": 1000
             }
           ]
         }
@@ -155,6 +148,25 @@
   {
     "step": "a block that names only its port",
     "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            }
+          ]
+        }
+      },
       {
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",

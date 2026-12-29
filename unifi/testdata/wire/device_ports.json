@@ -204,6 +204,31 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "future_key": "kept",
+              "name": "uplink2",
+              "poe_mode": "auto",
+              "port_idx": 1
+            },
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
@@ -215,6 +240,25 @@
   {
     "step": "no block",
     "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "name": "printer",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3
+            }
+          ]
+        }
+      },
       {
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",

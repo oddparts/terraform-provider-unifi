@@ -144,11 +144,6 @@
               "op_mode": "switch",
               "poe_mode": "auto",
               "port_idx": 5
-            },
-            {
-              "autoneg": false,
-              "isolation": true,
-              "port_idx": 6
             }
           ]
         }
@@ -175,17 +170,6 @@
           "_id": "6b088ab956be2b5725b73ba0",
           "port_overrides": [
             {
-              "aggregate_members": [
-                1,
-                2
-              ],
-              "future_key": "kept",
-              "name": "uplink",
-              "op_mode": "routed",
-              "poe_mode": "auto",
-              "port_idx": 1
-            },
-            {
               "name": "printer",
               "poe_mode": "auto",
               "port_idx": 2,
@@ -201,21 +185,6 @@
               "stormctrl_bcast_rate": 0,
               "stormctrl_mcast_rate": 0,
               "stormctrl_ucast_rate": 0
-            },
-            {
-              "aggregate_members": [
-                5
-              ],
-              "mirror_port_idx": 7,
-              "name": "mirror",
-              "op_mode": "switch",
-              "poe_mode": "auto",
-              "port_idx": 5
-            },
-            {
-              "autoneg": false,
-              "isolation": true,
-              "port_idx": 6
             }
           ]
         }
@@ -239,6 +208,23 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "name": "other",
+              "poe_mode": "auto",
+              "port_idx": 3,
+              "stormctrl_bcast_rate": 0,
+              "stormctrl_mcast_rate": 0,
+              "stormctrl_ucast_rate": 0
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
           "mesh_sta_vap_enabled": false,
           "outlet_overrides": [],
           "switch_vlan_enabled": false,
@@ -257,48 +243,9 @@
           "_id": "6b088ab956be2b5725b73ba0",
           "port_overrides": [
             {
-              "aggregate_members": [
-                1,
-                2
-              ],
-              "future_key": "kept",
-              "name": "uplink",
-              "op_mode": "routed",
-              "poe_mode": "auto",
-              "port_idx": 1
-            },
-            {
               "name": "second",
-              "poe_mode": "auto",
               "port_idx": 2,
-              "speed": 100,
-              "stormctrl_bcast_rate": 100,
-              "stormctrl_mcast_rate": 200,
-              "stormctrl_type": "rate",
-              "stormctrl_ucast_rate": 300
-            },
-            {
-              "name": "other",
-              "poe_mode": "auto",
-              "port_idx": 3,
-              "stormctrl_bcast_rate": 0,
-              "stormctrl_mcast_rate": 0,
-              "stormctrl_ucast_rate": 0
-            },
-            {
-              "aggregate_members": [
-                5
-              ],
-              "mirror_port_idx": 7,
-              "name": "mirror",
-              "op_mode": "switch",
-              "poe_mode": "auto",
-              "port_idx": 5
-            },
-            {
-              "autoneg": false,
-              "isolation": true,
-              "port_idx": 6
+              "speed": 100
             }
           ]
         }
@@ -326,44 +273,7 @@
           "port_overrides": [
             {
               "aggregate_members": [],
-              "future_key": "kept",
-              "name": "uplink",
-              "op_mode": "routed",
-              "poe_mode": "auto",
               "port_idx": 1
-            },
-            {
-              "name": "second",
-              "poe_mode": "auto",
-              "port_idx": 2,
-              "speed": 100,
-              "stormctrl_bcast_rate": 100,
-              "stormctrl_mcast_rate": 200,
-              "stormctrl_type": "rate",
-              "stormctrl_ucast_rate": 300
-            },
-            {
-              "name": "other",
-              "poe_mode": "auto",
-              "port_idx": 3,
-              "stormctrl_bcast_rate": 0,
-              "stormctrl_mcast_rate": 0,
-              "stormctrl_ucast_rate": 0
-            },
-            {
-              "aggregate_members": [
-                5
-              ],
-              "mirror_port_idx": 7,
-              "name": "mirror",
-              "op_mode": "switch",
-              "poe_mode": "auto",
-              "port_idx": 5
-            },
-            {
-              "autoneg": false,
-              "isolation": true,
-              "port_idx": 6
             }
           ]
         }

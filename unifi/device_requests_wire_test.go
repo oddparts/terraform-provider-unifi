@@ -344,6 +344,7 @@ func TestDevicePortTraps(t *testing.T) {
 		"every member but the name removed": {"", pair(deviceDeclaring(full), deviceDeclaring(map[string]any{"index": 1, "name": "phone"}))},
 		"every block removed":               {"", pair(deviceDeclaring(portBlock(1, "a")), deviceWith(nil))},
 		"two blocks for a port":             {deviceTwoPortBlocks, pair(deviceWith(nil), deviceDeclaring(portBlock(2, "first"), portBlock(2, "second")))},
+		"a new port that sets nothing":      {"", pair(deviceDeclaring(map[string]any{"index": 7}), deviceDeclaring(map[string]any{"index": 7}, map[string]any{"index": 8, "op_mode": "switch"}))},
 		"levels to rates": {"", pair(deviceDeclaring(full), deviceDeclaring(map[string]any{
 			"index": 1, "stormctrl_type": "rate", "stormctrl_bcast_rate": 100,
 		}))},
@@ -509,6 +510,85 @@ func TestDeviceRadioImportThenEmptyPlan(t *testing.T) {
 	wireFixture{"unifi_device", deviceAP, deviceRadios(map[string]any{"name": "wifi0", "channel": "auto"})}.requireImport(t, deviceID)
 }
 
+func devicePortsStored(col *wireCollection) map[int]string {
+	names := map[int]string{}
+	stored, _ := col.docs[0]["port_overrides"].([]any)
+	for _, element := range stored {
+		port, _ := element.(map[string]any)
+		index, ok := port["port_idx"].(float64)
+		if seeded, isInt := port["port_idx"].(int); isInt {
+			index, ok = float64(seeded), true
+		}
+		if name, _ := port["name"].(string); ok {
+			names[int(index)] = name
+		}
+	}
+	return names
+}
+
+func requirePortsStored(t *testing.T, col *wireCollection, want map[int]string) {
+	t.Helper()
+	if got := devicePortsStored(col); !maps.Equal(got, want) {
+		t.Errorf("the device holds %v, want %v", got, want)
+	}
+}
+
+// Port 3 is on the device and in no configuration.
+func TestDeviceRemovedPortBlockRemovesTheOverride(t *testing.T) {
+	col, _, r := wireFixture{"unifi_device", deviceSwitchWithPorts, deviceDeclaring(portBlock(1, "a"), portBlock(2, "b"))}.apply(t)
+	r.apply(t, deviceDeclaring(portBlock(1, "a")))
+	requirePortsStored(t, col, map[int]string{1: "a", 3: "other"})
+	r.requireNoChanges(t, deviceDeclaring(portBlock(1, "a")))
+	r.apply(t, deviceWith(nil))
+	requirePortsStored(t, col, map[int]string{3: "other"})
+}
+
+// Network 11 keeps what it has when it is sent an empty list.
+func TestDeviceLastPortBlockRemoved(t *testing.T) {
+	collections := deviceSwitch()
+	collections[0].store = func(body map[string]any) {
+		if ports, ok := body["port_overrides"].([]any); ok && len(ports) == 0 {
+			delete(body, "port_overrides")
+		}
+	}
+	c := newWireController(t, collections...)
+	r := newWireResource(t, c.url, "unifi_device")
+	r.apply(t, deviceDeclaring(portBlock(4, "a")))
+	r.apply(t, deviceWith(nil))
+	requirePortsStored(t, collections[0], map[int]string{4: ""})
+	r.requireNoChanges(t, deviceWith(nil))
+}
+
+// An import puts ports in state that no configuration has named. Only an apply
+// that declares a port makes it ours to remove.
+func TestDeviceImportedPortsStayUntilApplied(t *testing.T) {
+	all := []any{portBlock(1, "uplink"), portBlock(2, "printer"), portBlock(3, "other")}
+	stored := map[int]string{1: "uplink", 2: "printer", 3: "other"}
+	imported := func(t *testing.T) (*wireCollection, *wireResource) {
+		collections := deviceSwitchWithPorts()
+		r := newWireResource(t, newWireController(t, collections...).url, "unifi_device")
+		r.importID(t, deviceID)
+		return collections[0], r
+	}
+	t.Run("never declared", func(t *testing.T) {
+		col, r := imported(t)
+		r.apply(t, deviceDeclaring(all[0]))
+		requirePortsStored(t, col, stored)
+		r.apply(t, deviceWith(nil))
+		requirePortsStored(t, col, map[int]string{2: "printer", 3: "other"})
+	})
+	t.Run("declared by an apply", func(t *testing.T) {
+		col, r := imported(t)
+		r.apply(t, merged(deviceDeclaring(all...), map[string]any{"locked": true}))
+		requirePortsStored(t, col, stored)
+		held, _ := col.docs[0]["port_overrides"].([]any)
+		col.docs[0]["port_overrides"] = append(slices.Clone(held), port(4, "from the UI"))
+		r.refresh(t)
+		r.apply(t, merged(deviceDeclaring(all[0], all[1]), map[string]any{"locked": true}))
+		requirePortsStored(t, col, map[int]string{1: "uplink", 2: "printer", 4: "from the UI"})
+	})
+}
+
 func TestDeviceUnmodelledKeysSurvive(t *testing.T) {
 	config := merged(deviceDeclaring(portBlock(1, "uplink")), deviceRadios(map[string]any{"name": "wifi0", "channel": "1"}))
 	collections := func() []*wireCollection {
@@ -558,6 +638,29 @@ func TestDevicePortDriftIsSeen(t *testing.T) {
 		stored[wire] = value
 		requireChangeOf(t, r.changes(t, deviceDeclaring(devicePortFull(1, nil))), "port_override")
 	}
+}
+
+func TestDevicePortOverrideDeletedOutsideIsSeen(t *testing.T) {
+	config := deviceDeclaring(portBlock(1, "a"), portBlock(2, "b"))
+	col, _, r := wireFixture{"unifi_device", deviceSwitchWithPorts, config}.apply(t)
+	stored, _ := col.docs[0]["port_overrides"].([]any)
+	col.docs[0]["port_overrides"] = stored[1:]
+	requireChangeOf(t, r.changes(t, config), "port_override")
+	r.apply(t, config)
+	requirePortsStored(t, col, map[int]string{1: "a", 2: "b", 3: "other"})
+	r.requireNoChanges(t, config)
+}
+
+// A controller that keeps none of the overrides is reported by the apply.
+func TestDeviceUnstoredPortIsReported(t *testing.T) {
+	collections := deviceSwitch()
+	collections[0].store = func(body map[string]any) { delete(body, "port_overrides") }
+	r := newWireResource(t, newWireController(t, collections...).url, "unifi_device")
+	diags, problems := r.tryApply(t, r.config(t, deviceDeclaring(portBlock(1, "a"))))
+	if protoErrorText(diags) != "" || len(problems) > 0 || !slices.ContainsFunc(diags, notStored) {
+		t.Errorf("the create answers %v and %v, want one warning", diags, problems)
+	}
+	requireChangeOf(t, r.changes(t, deviceDeclaring(portBlock(1, "a"))), "port_override")
 }
 
 func TestDeviceRadioDriftIsSeen(t *testing.T) {

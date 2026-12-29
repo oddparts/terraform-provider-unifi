@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -23,6 +26,8 @@ type devicePatch struct {
 	ui.DevicePatch
 	Ports  []ui.DevicePortOverridesPatch `json:"port_overrides,omitempty"`
 	Radios []ui.DeviceRadioTablePatch    `json:"radio_table,omitempty"`
+	// RemovedPorts are the ports whose override goes.
+	RemovedPorts []int64 `json:"-"`
 }
 
 type deviceChange = resourcekit.Change[deviceKitModel]
@@ -51,18 +56,8 @@ func devicePatchBackend(client *ui.ApiClient) resourcekit.Patcher[deviceKitModel
 }
 
 func writeDevice(ctx context.Context, client *ui.ApiClient, site, id string, p *devicePatch) (*ui.Device, error) {
-	ports := p.Ports
-	if deviceNamesSwitchMode(ports) {
-		stored, err := client.GetDevice(ctx, site, id)
-		if err != nil {
-			return nil, err
-		}
-		ports = deviceDropSwitchMode(ports, stored.PortOverrides)
-	}
-	if len(ports) > 0 {
-		if _, err := client.PatchDevicePorts(ctx, site, id, ports, nil); err != nil {
-			return nil, fmt.Errorf("could not update the port overrides: %w", err)
-		}
+	if err := writeDevicePorts(ctx, client, site, id, p); err != nil {
+		return nil, fmt.Errorf("could not update the port overrides: %w", err)
 	}
 	if len(p.Radios) > 0 {
 		if _, err := client.PatchDeviceRadios(ctx, site, id, p.Radios); err != nil {
@@ -70,6 +65,31 @@ func writeDevice(ctx context.Context, client *ui.ApiClient, site, id string, p *
 		}
 	}
 	return client.PatchDevice(ctx, site, id, &p.DevicePatch)
+}
+
+func writeDevicePorts(ctx context.Context, client *ui.ApiClient, site, id string, p *devicePatch) error {
+	ports := p.Ports
+	if deviceNamesSwitchMode(ports) || len(p.RemovedPorts) > 0 {
+		device, err := client.GetDevice(ctx, site, id)
+		if err != nil {
+			return err
+		}
+		stored := device.PortOverrides
+		ports = deviceDropSwitchMode(ports, stored)
+		if len(ports) == 0 && len(stored) > 0 && !slices.ContainsFunc(stored, func(port ui.DevicePortOverrides) bool {
+			return port.PortIDX == nil || !slices.Contains(p.RemovedPorts, *port.PortIDX)
+		}) {
+			// Network 11 ignores an empty list, so one override that sets nothing stays.
+			return client.Do(ctx, http.MethodPut,
+				"api/s/"+url.PathEscape(site)+"/rest/device/"+url.PathEscape(id),
+				map[string]any{"port_overrides": []any{map[string]any{"port_idx": stored[0].PortIDX}}}, nil)
+		}
+	}
+	if len(ports) == 0 && len(p.RemovedPorts) == 0 {
+		return nil
+	}
+	_, err := client.PatchDevicePorts(ctx, site, id, ports, p.RemovedPorts)
+	return err
 }
 
 // deviceAdopt finds the planned device by its MAC, adopts it if need be, and
@@ -183,11 +203,17 @@ func putAll[E any](ctx context.Context, to *ui.OptSlice[E], v interface {
 // deviceWritePorts writes one patch per port, the last block for it winning. It
 // reads the configuration, as the plan also holds what a read filled in.
 func deviceWritePorts(ctx context.Context, c deviceChange, p *devicePatch) diag.Diagnostics {
-	if !known(c.Config.PortOverride) {
+	if c.Config.PortOverride.IsUnknown() {
 		return nil
 	}
 	var blocks []portOverrideModel
-	diags := c.Config.PortOverride.ElementsAs(ctx, &blocks, false)
+	var diags diag.Diagnostics
+	if !c.Config.PortOverride.IsNull() {
+		diags = c.Config.PortOverride.ElementsAs(ctx, &blocks, false)
+	}
+	removed, d := deviceRemovedPorts(ctx, c, blocks)
+	diags.Append(d...)
+	p.RemovedPorts = removed
 	at := map[int64]int{}
 	for _, m := range blocks {
 		port, d := devicePortPatch(ctx, m)
@@ -205,6 +231,30 @@ func deviceWritePorts(ctx context.Context, c deviceChange, p *devicePatch) diag.
 		p.Ports = append(p.Ports, port)
 	}
 	return diags
+}
+
+// deviceRemovedPorts is every port an apply declared and blocks no longer do.
+// A port that only an import put in state is not among them.
+func deviceRemovedPorts(ctx context.Context, c deviceChange, blocks []portOverrideModel) ([]int64, diag.Diagnostics) {
+	declared := make([]int64, 0, len(blocks))
+	for _, block := range blocks {
+		if block.Index.IsUnknown() {
+			return nil, nil
+		}
+		declared = append(declared, block.Index.ValueInt64())
+	}
+	var was []int64
+	var diags diag.Diagnostics
+	if ports, _ := ctx.Value(devicePortsContext{}).(*devicePorts); ports != nil && ports.imported {
+		was, ports.applied = ports.applied, declared
+	} else if c.Prior != nil && known(c.Prior.PortOverride) {
+		var prior []portOverrideModel
+		diags = c.Prior.PortOverride.ElementsAs(ctx, &prior, false)
+		for _, block := range prior {
+			was = append(was, block.Index.ValueInt64())
+		}
+	}
+	return slices.DeleteFunc(was, func(port int64) bool { return slices.Contains(declared, port) }), diags
 }
 
 // devicePortPatch leaves out tagged_networkconf_ids: the controller accepts it,

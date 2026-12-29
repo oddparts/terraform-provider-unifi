@@ -246,11 +246,7 @@ func deviceReconcilePortOverrides(
 	for _, pm := range priorModels {
 		idx := pm.Index.ValueInt64()
 		apiPO, found := apiByIndex[idx]
-		if !found {
-			// Port not in API response — keep prior value unchanged.
-			objVal, objDiags := types.ObjectValueFrom(ctx, pm.AttributeTypes(), pm)
-			diags.Append(objDiags...)
-			elements = append(elements, objVal)
+		if !found && devicePortSetsSomething(ctx, pm) {
 			continue
 		}
 
@@ -351,10 +347,30 @@ func deviceReconcilePortOverrides(
 	return setValue, diags
 }
 
+// devicePortSetsSomething reports a block whose loss on the controller is
+// drift. The controller has nothing to lose for one that sets nothing.
+func devicePortSetsSomething(ctx context.Context, m portOverrideModel) bool {
+	object, _ := types.ObjectValueFrom(ctx, m.AttributeTypes(), m)
+	for name, value := range object.Attributes() {
+		switch name {
+		case "index", "tagged_networkconf_ids":
+			continue
+		case "op_mode":
+			if m.OpMode.ValueString() == "switch" {
+				continue
+			}
+		}
+		if known(value) && !resourcekit.IsZero(ctx, value) {
+			return true
+		}
+	}
+	return false
+}
+
 // devicePortsKey is the private-state key recording that port_override mirrors
-// every override the controller holds. An import sets it; an apply whose
-// configuration covers less clears it, and from then on state follows only the
-// declared ports. State without the key does the same.
+// every override the controller holds. An import sets it to true; an apply sets
+// it to the ports it declared, or clears it when they are not all of them. From
+// then on state holds only declared ports, as state without the key does.
 const devicePortsKey = "all_ports"
 
 // devicePorts carries that record between the wrappers in
@@ -362,6 +378,10 @@ const devicePortsKey = "all_ports"
 type devicePorts struct {
 	mirror bool // read every override
 	whole  bool // set after a write: state holds every override
+	// imported marks a write to a mirrored state, and applied the ports the
+	// last apply declared there: the rest of that state is not ours to remove.
+	imported bool
+	applied  []int64
 }
 
 type devicePortsContext struct{}

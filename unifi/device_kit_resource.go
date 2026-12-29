@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"regexp"
 	"strings"
@@ -259,11 +260,19 @@ func (r *deviceKitResource) Update(
 ) {
 	mirror, diags := req.Private.GetKey(ctx, devicePortsKey)
 	resp.Diagnostics.Append(diags...)
-	ports := &devicePorts{}
-	r.Resource.Update(context.WithValue(ctx, devicePortsContext{}, ports), req, resp)
-	if len(mirror) > 0 && !ports.whole && !resp.Diagnostics.HasError() {
-		resp.Diagnostics.Append(resp.Private.SetKey(ctx, devicePortsKey, nil)...)
+	ports := &devicePorts{imported: len(mirror) > 0}
+	if ports.imported && json.Unmarshal(mirror, &ports.applied) != nil {
+		ports.applied = nil // only imported so far
 	}
+	r.Resource.Update(context.WithValue(ctx, devicePortsContext{}, ports), req, resp)
+	if !ports.imported || resp.Diagnostics.HasError() {
+		return
+	}
+	var applied []byte
+	if ports.whole {
+		applied, _ = json.Marshal(ports.applied)
+	}
+	resp.Diagnostics.Append(resp.Private.SetKey(ctx, devicePortsKey, applied)...)
 }
 
 // deviceRehome finds a device Network 11 re-keyed by the MAC in state. The

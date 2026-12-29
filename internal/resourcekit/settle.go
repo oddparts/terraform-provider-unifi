@@ -143,13 +143,13 @@ func reconcileValue(ctx context.Context, known, answer attr.Value, nested bool) 
 	if known.IsNull() {
 		// Only inside an object: at the top level the field's own Elide says
 		// what an empty answer means.
-		if nested && isZero(ctx, answer) {
+		if nested && IsZero(ctx, answer) {
 			return known
 		}
 		return answer
 	}
 	if answer.IsNull() {
-		if isZero(ctx, known) {
+		if IsZero(ctx, known) {
 			return known
 		}
 		return answer
@@ -180,8 +180,8 @@ func reconcileValue(ctx context.Context, known, answer attr.Value, nested bool) 
 	return answer
 }
 
-// isZero reports the values a controller also expresses by leaving a key out.
-func isZero(ctx context.Context, value attr.Value) bool {
+// IsZero reports the values a controller also expresses by leaving a key out.
+func IsZero(ctx context.Context, value attr.Value) bool {
 	switch value := value.(type) {
 	case types.Bool:
 		return !value.ValueBool()

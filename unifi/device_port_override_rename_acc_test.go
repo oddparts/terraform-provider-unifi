@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,7 +19,7 @@ import (
 type testPort struct {
 	index                          int64
 	name, profile, native, forward string
-	poe                            string
+	poe, tagged                    string
 }
 
 // TestAccDeviceFramework_portOverrideRenameMixedPorts renames a native-network
@@ -61,17 +62,7 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 		})
 	}
 	// Registered last so it runs first, releasing the network and profiles.
-	t.Cleanup(func() {
-		device, err := client.GetDeviceByMAC(ctx, site, mac)
-		if err == nil {
-			// Network 11 keeps the entries after an empty list; one bare entry replaces them.
-			err = client.Do(ctx, "PUT", "api/s/"+site+"/rest/device/"+device.ID,
-				map[string]any{"port_overrides": []any{map[string]any{"port_idx": 1}}}, nil)
-		}
-		if err != nil {
-			t.Errorf("clear the port overrides: %v", err)
-		}
-	})
+	testAccClearPortOverrides(t, client, site, mac)
 
 	a, b := profiles[0], profiles[1]
 	ports := func(label, lastProfile string) []testPort {
@@ -95,6 +86,12 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 					}
 					stored := indexOverrides(device.PortOverrides)
 					var wrong []string
+					for index, port := range stored {
+						if util.OrZero(port.Name) != "" &&
+							!slices.ContainsFunc(want, func(p testPort) bool { return p.index == index }) {
+							wrong = append(wrong, fmt.Sprintf("port %d has no block and is still named %q", index, *port.Name))
+						}
+					}
 					for _, p := range want {
 						got := stored[p.index]
 						if util.OrZero(got.Name) != p.name ||
@@ -135,6 +132,95 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 	})
 }
 
+// testAccClearPortOverrides leaves the device without port settings when the
+// test ends.
+func testAccClearPortOverrides(t *testing.T, client *unifi.ApiClient, site, mac string) {
+	t.Helper()
+	ctx := context.Background()
+	t.Cleanup(func() {
+		device, err := client.GetDeviceByMAC(ctx, site, mac)
+		if err == nil {
+			// Network 11 keeps the entries after an empty list; one bare entry replaces them.
+			err = client.Do(ctx, "PUT", "api/s/"+site+"/rest/device/"+device.ID,
+				map[string]any{"port_overrides": []any{map[string]any{"port_idx": 1}}}, nil)
+		}
+		if err != nil {
+			t.Errorf("clear the port overrides: %v", err)
+		}
+	})
+}
+
+// TestAccDeviceFramework_portOverrideRemoval loses an override outside
+// Terraform, then removes the blocks one by one. A port that no block ever
+// named keeps its override throughout.
+func TestAccDeviceFramework_portOverrideRemoval(t *testing.T) {
+	mac := os.Getenv(acctestenv.EnvAccDeviceMAC)
+	if mac == "" {
+		t.Skipf("%s not set; skipping device acceptance test", acctestenv.EnvAccDeviceMAC)
+	}
+	preCheck(t)
+	client := testAccRawDeviceClient(t)
+	site := testAccDeviceSite()
+	ctx := context.Background()
+	patchPorts := func(entries []unifi.DevicePortOverridesPatch, remove []int64) {
+		t.Helper()
+		device, err := client.GetDeviceByMAC(ctx, site, mac)
+		if err == nil {
+			_, err = client.PatchDevicePorts(ctx, site, device.ID, entries, remove)
+		}
+		if err != nil {
+			t.Fatalf("change the port overrides outside Terraform: %v", err)
+		}
+	}
+	const foreign = 6
+	patchPorts([]unifi.DevicePortOverridesPatch{
+		{PortIDX: unifi.Set[int64](foreign), Name: unifi.Set("tfacc-foreign")},
+	}, nil)
+	testAccClearPortOverrides(t, client, site, mac)
+
+	names := func(want map[int64]string) resource.TestCheckFunc {
+		return func(*terraform.State) error {
+			device, err := client.GetDeviceByMAC(ctx, site, mac)
+			if err != nil {
+				return err
+			}
+			stored := indexOverrides(device.PortOverrides)
+			for index := range int64(foreign + 1) {
+				if got := util.OrZero(stored[index].Name); got != want[index] {
+					return fmt.Errorf("port %d is named %q, want %q", index, got, want[index])
+				}
+			}
+			return nil
+		}
+	}
+	one := testPort{index: 1, name: "tfacc-one"}
+	// Not stored by the controller, and must not come back as a change.
+	two := testPort{index: 2, name: "tfacc-two", tagged: "5f0000000000000000000001"}
+	both := testAccDevicePortsConfig(mac, []testPort{one, two})
+	bothStored := names(map[int64]string{1: one.name, 2: two.name, foreign: "tfacc-foreign"})
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: both, Check: bothStored},
+			{
+				PreConfig:          func() { patchPorts(nil, []int64{two.index}) },
+				RefreshState:       true,
+				ExpectNonEmptyPlan: true,
+			},
+			{Config: both, Check: bothStored},
+			{
+				Config: testAccDevicePortsConfig(mac, []testPort{one}),
+				Check:  names(map[int64]string{1: one.name, foreign: "tfacc-foreign"}),
+			},
+			{
+				Config: testAccDevicePortsConfig(mac, nil),
+				Check:  names(map[int64]string{foreign: "tfacc-foreign"}),
+			},
+		},
+	})
+}
+
 func testAccDevicePortsConfig(mac string, ports []testPort) string {
 	var blocks strings.Builder
 	for _, p := range ports {
@@ -149,6 +235,9 @@ func testAccDevicePortsConfig(mac string, ports []testPort) string {
 			if member[1] != "" {
 				fmt.Fprintf(&blocks, "\t\t%s = %q\n", member[0], member[1])
 			}
+		}
+		if p.tagged != "" {
+			fmt.Fprintf(&blocks, "\t\ttagged_networkconf_ids = [%q]\n", p.tagged)
 		}
 		blocks.WriteString("\t}\n")
 	}

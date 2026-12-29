@@ -125,7 +125,7 @@ func (f patched[M, S, P, T, O]) Apply(ctx context.Context, c Change[M], p *P) di
 		// A zero that WriteWhen holds back is one the controller refuses, so it
 		// is cleared as a removed value is.
 		value := f.value.held(c.Plan)
-		if !value.IsUnknown() && (value.IsNull() || isZero(ctx, value)) && !f.value.held(c.Prior).IsNull() {
+		if !value.IsUnknown() && (value.IsNull() || IsZero(ctx, value)) && !f.value.held(c.Prior).IsNull() {
 			f.unset(p)
 		}
 		return nil
