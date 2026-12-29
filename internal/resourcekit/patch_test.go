@@ -105,7 +105,8 @@ func TestPatchedWrites(t *testing.T) {
 		"unknown on an update":   {patchedText(ClearNull), &patchModel{Text: types.StringUnknown()}, &patchModel{Text: types.StringValue("a")}, `{}`},
 		"unknown on a create":    {patchedText(), &patchModel{Text: types.StringUnknown()}, nil, `{}`},
 		"a zero":                 {patchedCount(false), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{"count":0}`},
-		"a zero that is refused": {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{"count":null}`},
+		"a zero that is refused": {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{Count: types.Int64Value(5)}, `{"count":null}`},
+		"refused over nothing":   {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{}`},
 		"refused on a create":    {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, nil, `{}`},
 		"a set":                  {patchedTags(), &patchModel{Tags: tagSet("a")}, &patchModel{Tags: noTags}, `{"tags":["a"]}`},
 		"an empty set":           {patchedTags(), &patchModel{Tags: tagSet()}, &patchModel{Tags: tagSet("a")}, `{"tags":[]}`},
@@ -365,5 +366,38 @@ func TestSpecDocumentWritesThePatch(t *testing.T) {
 	diags := write(&patchModel{Count: types.Int64Value(1)}, &state)
 	if len(diags) != 1 || diags[0].Summary() != "absent" {
 		t.Errorf("a section that does not exist gave %v, want the document's own diagnostics", diags)
+	}
+}
+
+// A section keeps a configured zero the controller reports by leaving it out.
+func TestSpecSectionKeepsAZeroReportedAsAbsent(t *testing.T) {
+	type counted struct {
+		Count types.Int64 `tfsdk:"count"`
+	}
+	type whole struct{ Section types.Object }
+	attrTypes := map[string]attr.Type{"count": types.Int64Type}
+	section := SpecSection[whole, counted, patchSDK]{
+		Get:       func(w *whole) *types.Object { return &w.Section },
+		Set:       func(w *whole, o types.Object) { w.Section = o },
+		AttrTypes: attrTypes,
+		Spec: Spec[counted, patchSDK]{
+			Fields: []Field[counted, patchSDK]{Int64PtrField[counted, patchSDK]{
+				Wire:  "count",
+				Model: func(m *counted) *types.Int64 { return &m.Count },
+				SDK:   func(s *patchSDK) **int64 { return &s.Count },
+			}},
+			Patch: PatchBackend[counted, patchSDK, patchBody]{},
+			Backend: Backend[patchSDK]{
+				Read: func(context.Context, string, string) (*patchSDK, error) { return &patchSDK{}, nil },
+			},
+		},
+	}
+	plan := whole{types.ObjectValueMust(attrTypes, map[string]attr.Value{"count": types.Int64Value(0)})}
+	var out whole
+	if diags := section.Read(t.Context(), "default", &plan, &out); diags.HasError() {
+		t.Fatal(diags)
+	}
+	if got := out.Section.Attributes()["count"]; !got.Equal(types.Int64Value(0)) {
+		t.Errorf("count = %s, want 0", got)
 	}
 }

@@ -131,9 +131,9 @@ func (f patched[M, S, P, T, O]) Apply(ctx context.Context, c Change[M], p *P) di
 	switch {
 	case value != nil && (planned || optional):
 		*f.to(p) = f.opt.set(*value)
-	case planned && c.Prior != nil:
+	case planned && c.Prior != nil && !f.value.held(c.Prior).IsNull():
 		// OmitZero left the member absent: a zero the controller's validator
-		// refuses is written as null.
+		// refuses is written as null over a stored value.
 		*f.to(p) = f.opt.null()
 	}
 	return diags

@@ -241,6 +241,14 @@ func (s SpecSection[M, SM, S]) runAfterReceive(
 	return s.AfterReceive(ctx, sdk, model, prior)
 }
 
+// reconcile keeps the known spelling of a zero the controller reports as
+// absent, on the patch path as a resource does.
+func (s SpecSection[M, SM, S]) reconcile(ctx context.Context, known, model *SM) {
+	if s.Spec.Patch != nil {
+		eachAttribute(known, model, reconcile(ctx))
+	}
+}
+
 // primaryReadNotFoundText is the primary's own OnReadNotFound: it
 // reproduces the plain "Error Reading <Subject>" diagnostic the primary
 // has always reported on any error, so routing its Read through the same
@@ -317,6 +325,7 @@ func (s SpecSection[M, SM, S]) Write(
 	// any document wrote (planModel, decoded above) as prior -- never fresh,
 	// which by now carries every document's response.
 	diags.Append(s.runAfterReceive(ctx, updated, &fresh, planModel)...)
+	s.reconcile(ctx, &planModel, &fresh)
 	if diags.HasError() {
 		return diags
 	}
@@ -366,6 +375,7 @@ func (s SpecSection[M, SM, S]) Read(
 	}
 
 	diags.Append(s.runAfterReceive(ctx, sdk, &model, planModel)...)
+	s.reconcile(ctx, &planModel, &model)
 	if diags.HasError() {
 		return diags
 	}
