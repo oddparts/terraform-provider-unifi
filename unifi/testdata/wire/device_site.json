@@ -25,9 +25,7 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "locked": true,
-          "outlet_overrides": [],
-          "x_baresip_password": ""
+          "locked": true
         }
       }
     ]

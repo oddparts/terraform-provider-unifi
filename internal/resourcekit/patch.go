@@ -192,6 +192,8 @@ type Patcher[M, S any] interface {
 type PatchBackend[M, S, P any] struct {
 	Create func(ctx context.Context, site string, c Change[M], p *P) (*S, error)
 	Patch  func(ctx context.Context, site, id string, p *P) (*S, error)
+	// Trim, when set, takes members back out of a patch before it is sent.
+	Trim func(c Change[M], p *P)
 }
 
 func (b PatchBackend[M, S, P]) create(
@@ -225,6 +227,9 @@ func (b PatchBackend[M, S, P]) patch(
 		if writer, ok := field.(PatchField[M, S, P]); ok {
 			diags.Append(writer.Apply(ctx, c, p)...)
 		}
+	}
+	if b.Trim != nil {
+		b.Trim(c, p)
 	}
 	return p, diags
 }

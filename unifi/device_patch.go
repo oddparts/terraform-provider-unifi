@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"reflect"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -52,6 +53,24 @@ func devicePatchBackend(client *ui.ApiClient) resourcekit.Patcher[deviceKitModel
 		Patch: func(ctx context.Context, site, id string, p *devicePatch) (*ui.Device, error) {
 			return writeDevice(ctx, client, site, id, p)
 		},
+		Trim: deviceOnlyConfigured,
+	}
+}
+
+// deviceOnlyConfigured drops what the plan merely carried over from state. An
+// attribute has the name of the member it writes.
+func deviceOnlyConfigured(c deviceChange, p *devicePatch) {
+	config, patch := reflect.ValueOf(c.Config).Elem(), reflect.ValueOf(&p.DevicePatch).Elem()
+	unset := map[string]bool{}
+	for i := range config.NumField() {
+		if value, ok := config.Field(i).Interface().(attr.Value); ok {
+			unset[config.Type().Field(i).Tag.Get("tfsdk")] = value.IsNull()
+		}
+	}
+	for i := range patch.NumField() {
+		if name, _, _ := strings.Cut(patch.Type().Field(i).Tag.Get("json"), ","); unset[name] {
+			patch.Field(i).SetZero()
+		}
 	}
 }
 

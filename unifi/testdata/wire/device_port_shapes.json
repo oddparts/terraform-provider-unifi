@@ -92,14 +92,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
-        }
       }
     ]
   },
@@ -145,14 +137,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
-        }
       }
     ]
   },
@@ -184,14 +168,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
-        }
       }
     ]
   },
@@ -214,14 +190,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
-        }
       }
     ]
   },
@@ -239,14 +207,6 @@
               "port_idx": 1
             }
           ]
-        }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
         }
       }
     ]

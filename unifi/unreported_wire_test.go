@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -69,7 +70,42 @@ func TestDeviceUnreportedMembersAreNotSent(t *testing.T) {
 	}
 	requireUnreportedNotSent(t, "unifi_device", deviceAP,
 		merged(radio("1"), map[string]any{"name": "hall"}), merged(radio("6"), map[string]any{"name": "attic"}),
-		"mgmt_network_id", "bandsteering_mode", "switch_vlan_enabled", "mesh_sta_vap_enabled")
+		"mgmt_network_id", "bandsteering_mode", "switch_vlan_enabled", "mesh_sta_vap_enabled",
+		"outlet_overrides", "x_baresip_password")
+}
+
+// The device reports a value for every attribute, outlets among them, and the
+// configuration names only one.
+func TestDeviceUpdateSendsOnlyWhatIsConfigured(t *testing.T) {
+	reported := merged(deviceFull(), map[string]any{"lcm_idle_timeout": 300})
+	delete(reported, "allow_adoption")
+	delete(reported, "forget_on_destroy")
+	c := newWireController(t, deviceStored("default", reported)...)
+	r := newWireResource(t, c.url, "unifi_device")
+	r.importID(t, deviceID)
+	last := func(config map[string]any) map[string]any {
+		t.Helper()
+		c.takeWrites()
+		r.apply(t, config)
+		r.requireNoChanges(t, config)
+		writes := c.takeWrites()
+		if len(writes) != 1 {
+			t.Fatalf("%d writes, want one", len(writes))
+		}
+		return writes[0].Body
+	}
+	for _, step := range []struct{ config, want map[string]any }{
+		{map[string]any{"name": "hall"}, map[string]any{"name": "hall"}},
+		{
+			map[string]any{"outlet_overrides": []any{}, "x_baresip_password": ""},
+			map[string]any{"outlet_overrides": []any{}, "x_baresip_password": ""},
+		},
+		{map[string]any{"name": "attic"}, map[string]any{"name": "attic"}},
+	} {
+		if got := last(deviceWith(step.config)); !reflect.DeepEqual(got, step.want) {
+			t.Errorf("sent %v, want %v", got, step.want)
+		}
+	}
 }
 
 func TestWANUnsetDNSIsNotSent(t *testing.T) {

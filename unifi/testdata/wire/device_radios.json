@@ -46,14 +46,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
-        }
       }
     ]
   },
@@ -84,14 +76,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
-        }
       }
     ]
   },
@@ -115,14 +99,6 @@
               "name": "wifi1"
             }
           ]
-        }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
         }
       }
     ]
@@ -150,14 +126,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "outlet_overrides": [],
-          "x_baresip_password": ""
-        }
       }
     ]
   },
@@ -176,24 +144,6 @@
             }
           ]
         }
-      },
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "disabled": false,
-          "flowctrl_enabled": false,
-          "jumboframe_enabled": false,
-          "lcm_brightness_override": false,
-          "lcm_idle_timeout_override": false,
-          "lcm_night_mode_begins": "",
-          "lcm_night_mode_ends": "",
-          "locked": false,
-          "name": "ap",
-          "outlet_enabled": false,
-          "outlet_overrides": [],
-          "x_baresip_password": ""
-        }
       }
     ]
   },
@@ -204,9 +154,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "name": "hall",
-          "outlet_overrides": [],
-          "x_baresip_password": ""
+          "name": "hall"
         }
       }
     ]
@@ -218,9 +166,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "name": "attic",
-          "outlet_overrides": [],
-          "x_baresip_password": ""
+          "name": "attic"
         }
       }
     ]

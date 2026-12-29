@@ -40,8 +40,7 @@
               "index": 1,
               "relay_state": true
             }
-          ],
-          "x_baresip_password": ""
+          ]
         }
       }
     ]
@@ -63,8 +62,7 @@
               "name": "lamp",
               "relay_state": true
             }
-          ],
-          "x_baresip_password": ""
+          ]
         }
       }
     ]
@@ -82,8 +80,7 @@
               "name": "lamp",
               "relay_state": true
             }
-          ],
-          "x_baresip_password": ""
+          ]
         }
       }
     ]
@@ -104,8 +101,7 @@
             {
               "index": 3
             }
-          ],
-          "x_baresip_password": ""
+          ]
         }
       }
     ]
@@ -117,18 +113,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
         "body": {
-          "name": "core",
-          "outlet_overrides": [
-            {
-              "index": 2,
-              "name": "desk lamp",
-              "relay_state": true
-            },
-            {
-              "index": 3
-            }
-          ],
-          "x_baresip_password": ""
+          "name": "core"
         }
       }
     ]
