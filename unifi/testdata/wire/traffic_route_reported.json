@@ -1,0 +1,59 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/trafficroutes",
+        "body": {
+          "enabled": true,
+          "kill_switch_enabled": false,
+          "matching_target": "INTERNET",
+          "network_id": "0000000000000000000000b1",
+          "predefined": false,
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "cloud_template": {
+            "allow_overrides": true,
+            "config_id": "config-1",
+            "detached": false,
+            "orchestration_id": "orchestration-1",
+            "order": 3,
+            "organization_id": "organization-1",
+            "revision_id": "revision-1"
+          },
+          "enabled": false,
+          "hidden_id": "hidden-1",
+          "kill_switch_enabled": false,
+          "matching_target": "INTERNET",
+          "network_id": "0000000000000000000000b1",
+          "origin_id": "origin-1",
+          "origin_type": "TEMPLATE",
+          "predefined": true,
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

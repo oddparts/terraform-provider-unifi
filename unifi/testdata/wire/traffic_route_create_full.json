@@ -1,0 +1,43 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/trafficroutes",
+        "body": {
+          "description": "stream",
+          "domains": [
+            {
+              "domain": "example.com"
+            },
+            {
+              "domain": "example.net"
+            }
+          ],
+          "enabled": true,
+          "kill_switch_enabled": true,
+          "matching_target": "DOMAIN",
+          "network_id": "0000000000000000000000b2",
+          "next_hop": "10.0.0.254",
+          "predefined": false,
+          "target_devices": [
+            {
+              "network_id": "0000000000000000000000c1",
+              "type": "NETWORK"
+            },
+            {
+              "network_id": "0000000000000000000000c2",
+              "type": "NETWORK"
+            },
+            {
+              "client_mac": "00:11:22:33:44:55",
+              "network_id": "",
+              "type": "CLIENT"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

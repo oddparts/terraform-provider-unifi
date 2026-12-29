@@ -1,0 +1,59 @@
+[
+  {
+    "step": "create",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/trafficroutes",
+        "body": {
+          "description": "stream",
+          "enabled": true,
+          "kill_switch_enabled": false,
+          "matching_target": "REGION",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL",
+            "DE"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "fewer",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "REGION",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "DE"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

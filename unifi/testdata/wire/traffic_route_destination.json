@@ -1,0 +1,328 @@
+[
+  {
+    "step": "create for addresses",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/trafficroutes",
+        "body": {
+          "description": "stream",
+          "enabled": true,
+          "ip_addresses": [
+            {
+              "ip_or_subnet": "10.20.0.1",
+              "ip_version": "v4"
+            },
+            {
+              "ip_or_subnet": "10.20.1.0/24",
+              "ip_version": "v4",
+              "port_ranges": [
+                {
+                  "port_start": 8000,
+                  "port_stop": 8080
+                }
+              ],
+              "ports": [
+                443
+              ]
+            },
+            {
+              "ip_or_subnet": "2001:db8::1",
+              "ip_version": "v6",
+              "ports": [
+                53
+              ]
+            }
+          ],
+          "ip_ranges": [
+            {
+              "ip_start": "10.20.2.1",
+              "ip_stop": "10.20.2.9",
+              "ip_version": "v4"
+            },
+            {
+              "ip_start": "2001:db8::10",
+              "ip_stop": "2001:db8::1f",
+              "ip_version": "v6"
+            }
+          ],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "fewer addresses, no ports",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [
+            {
+              "ip_or_subnet": "10.20.1.0/24",
+              "ip_version": "v4"
+            }
+          ],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "only a range",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [
+            {
+              "ip_start": "10.20.2.1",
+              "ip_stop": "10.20.2.9",
+              "ip_version": "v4"
+            }
+          ],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "to regions",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [
+            {
+              "ip_start": "10.20.2.1",
+              "ip_stop": "10.20.2.9",
+              "ip_version": "v4"
+            }
+          ],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL",
+            "DE"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "fewer regions",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [
+            {
+              "ip_start": "10.20.2.1",
+              "ip_stop": "10.20.2.9",
+              "ip_version": "v4"
+            }
+          ],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "to domains",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [
+            {
+              "domain": "example.com"
+            },
+            {
+              "domain": "example.net"
+            }
+          ],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [
+            {
+              "ip_start": "10.20.2.1",
+              "ip_stop": "10.20.2.9",
+              "ip_version": "v4"
+            }
+          ],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "fewer domains",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [
+            {
+              "domain": "example.net"
+            }
+          ],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [
+            {
+              "ip_start": "10.20.2.1",
+              "ip_stop": "10.20.2.9",
+              "ip_version": "v4"
+            }
+          ],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "back to addresses",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [
+            {
+              "domain": "example.net"
+            }
+          ],
+          "enabled": true,
+          "ip_addresses": [
+            {
+              "ip_or_subnet": "10.20.0.1",
+              "ip_version": "v4",
+              "ports": [
+                443
+              ]
+            }
+          ],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

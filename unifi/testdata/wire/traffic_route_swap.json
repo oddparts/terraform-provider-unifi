@@ -1,0 +1,148 @@
+[
+  {
+    "step": "create for a domain",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/trafficroutes",
+        "body": {
+          "description": "stream",
+          "domains": [
+            {
+              "domain": "example.com"
+            }
+          ],
+          "enabled": true,
+          "kill_switch_enabled": false,
+          "matching_target": "DOMAIN",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "to a region",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [
+            {
+              "domain": "example.com"
+            }
+          ],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "REGION",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "to an address",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [
+            {
+              "domain": "example.com"
+            }
+          ],
+          "enabled": true,
+          "ip_addresses": [
+            {
+              "ip_or_subnet": "10.20.0.1",
+              "ip_version": "v4",
+              "ports": [
+                443
+              ]
+            }
+          ],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "back to the domain",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [
+            {
+              "domain": "example.com"
+            }
+          ],
+          "enabled": true,
+          "ip_addresses": [
+            {
+              "ip_or_subnet": "10.20.0.1",
+              "ip_version": "v4",
+              "ports": [
+                443
+              ]
+            }
+          ],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [
+            "NL"
+          ],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

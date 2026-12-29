@@ -1,0 +1,88 @@
+[
+  {
+    "step": "create for a network",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/trafficroutes",
+        "body": {
+          "description": "stream",
+          "enabled": true,
+          "kill_switch_enabled": false,
+          "matching_target": "INTERNET",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "target_devices": [
+            {
+              "network_id": "0000000000000000000000c1",
+              "type": "NETWORK"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "to clients",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "enabled": true,
+          "kill_switch_enabled": false,
+          "matching_target": "INTERNET",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "target_devices": [
+            {
+              "network_id": "0000000000000000000000c1",
+              "type": "NETWORK"
+            },
+            {
+              "client_mac": "00:11:22:33:44:55",
+              "network_id": "",
+              "type": "CLIENT"
+            },
+            {
+              "client_mac": "00:11:22:33:44:66",
+              "network_id": "",
+              "type": "CLIENT"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "both",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "enabled": true,
+          "kill_switch_enabled": false,
+          "matching_target": "INTERNET",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "target_devices": [
+            {
+              "network_id": "0000000000000000000000c1",
+              "type": "NETWORK"
+            },
+            {
+              "client_mac": "00:11:22:33:44:55",
+              "network_id": "",
+              "type": "CLIENT"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

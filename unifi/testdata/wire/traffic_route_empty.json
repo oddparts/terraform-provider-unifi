@@ -1,0 +1,172 @@
+[
+  {
+    "step": "create with empty strings",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/trafficroutes",
+        "body": {
+          "enabled": true,
+          "kill_switch_enabled": false,
+          "matching_target": "INTERNET",
+          "network_id": "0000000000000000000000b1",
+          "predefined": false,
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "no domain",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "DOMAIN",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "no region",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "REGION",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "no address",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "no source",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "INTERNET",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "ALL_CLIENTS"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/trafficroutes/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "description": "stream",
+          "domains": [],
+          "enabled": true,
+          "ip_addresses": [
+            {
+              "ip_version": "v4"
+            }
+          ],
+          "ip_ranges": [],
+          "kill_switch_enabled": false,
+          "matching_target": "IP",
+          "network_id": "0000000000000000000000b2",
+          "predefined": false,
+          "regions": [],
+          "target_devices": [
+            {
+              "network_id": "",
+              "type": "NETWORK"
+            },
+            {
+              "network_id": "",
+              "type": "CLIENT"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]
