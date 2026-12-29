@@ -1,0 +1,221 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/user",
+        "body": {
+          "blocked": false,
+          "fixed_ap_enabled": false,
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "use_fixedip": false,
+          "virtual_network_override_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": false,
+          "display_name": "",
+          "fixed_ap_enabled": false,
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "printer",
+          "network_members_group_ids": [],
+          "note": "",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": false,
+          "virtual_network_override_id": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "set the attributes outside the blocks",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": true,
+          "display_name": "Printer",
+          "fixed_ap_enabled": true,
+          "fixed_ap_mac": "00:11:22:33:44:66",
+          "fixed_ip": "10.0.0.9",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "printer.example",
+          "local_dns_record_enabled": true,
+          "mac": "00:11:22:33:44:55",
+          "name": "printer",
+          "network_members_group_ids": [],
+          "note": "second floor",
+          "use_fixedip": true,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": true,
+          "virtual_network_override_id": "net1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "unblock and take the other defaults",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": false,
+          "display_name": "Printer",
+          "fixed_ap_enabled": true,
+          "fixed_ap_mac": "00:11:22:33:44:66",
+          "fixed_ip": "10.0.0.9",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "printer.example",
+          "local_dns_record_enabled": true,
+          "mac": "00:11:22:33:44:55",
+          "name": "printer",
+          "network_members_group_ids": [],
+          "note": "second floor",
+          "use_fixedip": true,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": true,
+          "virtual_network_override_id": "net1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change every companion's value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": true,
+          "display_name": "Printer",
+          "fixed_ap_enabled": true,
+          "fixed_ap_mac": "AA:BB:CC:DD:EE:FF",
+          "fixed_ip": "10.0.0.10",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "p.example",
+          "local_dns_record_enabled": true,
+          "mac": "00:11:22:33:44:55",
+          "name": "printer",
+          "network_members_group_ids": [],
+          "note": "second floor",
+          "use_fixedip": true,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": true,
+          "virtual_network_override_id": "net2"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the fixed address and the DNS record",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": true,
+          "display_name": "Printer",
+          "fixed_ap_enabled": true,
+          "fixed_ap_mac": "00:11:22:33:44:66",
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "printer",
+          "network_members_group_ids": [],
+          "note": "second floor",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": true,
+          "virtual_network_override_id": "net1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove everything",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": true,
+          "display_name": "Printer",
+          "fixed_ap_enabled": true,
+          "fixed_ap_mac": "00:11:22:33:44:66",
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "printer",
+          "network_members_group_ids": [],
+          "note": "second floor",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": true,
+          "virtual_network_override_id": "net1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty every other string",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": true,
+          "display_name": "",
+          "fixed_ap_enabled": true,
+          "fixed_ap_mac": "00:11:22:33:44:66",
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "",
+          "network_members_group_ids": [],
+          "note": "",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": false,
+          "virtual_network_override_id": ""
+        }
+      }
+    ]
+  }
+]

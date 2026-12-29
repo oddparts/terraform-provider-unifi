@@ -1,0 +1,258 @@
+package unifi
+
+import (
+	"net/http"
+	"slices"
+	"testing"
+)
+
+const clientMAC = "00:11:22:33:44:55"
+
+func clientSiteCollections(site string) []*wireCollection {
+	members := &wireCollection{
+		path:   "/v2/api/site/" + site + "/network-members-groups",
+		writes: "/v2/api/site/" + site + "/network-members-group",
+		docs: []map[string]any{
+			{"_id": "eeeeeeeeeeeeeeeeeeeeeee1", "name": "cameras", "members": []any{}, "type": "CLIENTS"},
+			{"_id": "eeeeeeeeeeeeeeeeeeeeeee2", "name": "printers", "members": []any{}, "type": "CLIENTS"},
+		},
+	}
+	members.answer = func(doc map[string]any) { doc["id"] = doc["_id"] }
+	return []*wireCollection{
+		{path: "/api/s/" + site + "/rest/user", v1: true},
+		{path: "/api/s/" + site + "/rest/usergroup", v1: true, docs: []map[string]any{
+			{"_id": "fffffffffffffffffffffff1", "name": "Default", "qos_rate_max_up": -1, "qos_rate_max_down": -1},
+			{"_id": "fffffffffffffffffffffff2", "name": "slow", "qos_rate_max_up": 500, "qos_rate_max_down": 1000},
+		}},
+		members,
+		{path: "/api/s/" + site + "/cmd/stamgr", v1: true},
+	}
+}
+
+func clientCollections() []*wireCollection {
+	return append(clientSiteCollections("default"), clientSiteCollections("branch")...)
+}
+
+func clientWith(extra map[string]any) map[string]any {
+	return merged(map[string]any{"mac": clientMAC}, extra)
+}
+
+func clientFull(extra map[string]any) map[string]any {
+	return clientWith(merged(map[string]any{
+		"name": "printer", "display_name": "Printer", "note": "second floor", "blocked": true,
+		"fixed_ip": "10.0.0.9", "fixed_ap_mac": "00:11:22:33:44:66", "local_dns_record": "printer.example",
+		"network_id": "net1", "allow_existing": false, "skip_forget_on_destroy": true,
+	}, extra))
+}
+
+func clientSteps() []wireStep {
+	return []wireStep{
+		{"create with only the required attributes", clientWith(nil)},
+		{"change one attribute", clientWith(map[string]any{"name": "printer"})},
+		{"set the attributes outside the blocks", clientFull(nil)},
+		{"unblock and take the other defaults", clientFull(map[string]any{
+			"blocked": false, "allow_existing": true, "skip_forget_on_destroy": false,
+		})},
+		{"change every companion's value", clientFull(map[string]any{
+			"fixed_ip": "10.0.0.10", "fixed_ap_mac": "AA:BB:CC:DD:EE:FF", "local_dns_record": "p.example", "network_id": "net2",
+		})},
+		{"empty the fixed address and the DNS record", clientFull(map[string]any{"fixed_ip": "", "local_dns_record": ""})},
+		{"remove everything", clientWith(nil)},
+		{"empty every other string", clientWith(map[string]any{
+			"name": "", "display_name": "", "note": "", "network_id": "",
+		})},
+	}
+}
+
+func clientQoSSteps() []wireStep {
+	rate := func(block map[string]any) map[string]any { return clientWith(map[string]any{"qos_rate": block}) }
+	return []wireStep{
+		{"create with a group that exists", rate(map[string]any{"name": "slow"})},
+		{"re-rate that group", rate(map[string]any{"name": "slow", "max_up": 600, "max_down": 1200})},
+		{"re-rate one direction", rate(map[string]any{"name": "slow", "max_up": 700, "max_down": 1200})},
+		{"name a group that does not exist", rate(map[string]any{"name": "fast", "max_up": 9000, "max_down": 90000})},
+		{"rates without a name", rate(map[string]any{"max_up": 100, "max_down": 200})},
+		{"zero rates", rate(map[string]any{"name": "zero", "max_up": 0, "max_down": 0})},
+		{"a group by id", rate(map[string]any{"id": "fffffffffffffffffffffff1"})},
+		{"an empty id and name", rate(map[string]any{"id": "", "name": "", "max_up": 100, "max_down": 200})},
+		{"remove the block", clientWith(nil)},
+	}
+}
+
+func clientGroupsSteps() []wireStep {
+	groups := func(names ...any) map[string]any { return clientWith(map[string]any{"groups": names}) }
+	return []wireStep{
+		{"create with a group that exists", groups("cameras")},
+		{"add one that exists", groups("cameras", "printers")},
+		{"add two that do not", groups("cameras", "tablets", "phones")},
+		{"keep one", groups("tablets")},
+		{"remove the attribute", clientWith(nil)},
+		{"empty the list", groups()},
+	}
+}
+
+const (
+	clientEmptyQoSName = "an empty qos_rate id or name is replaced by the group's own and planned again"
+	clientEmptyGroups  = "groups = [] is stored, read back as null and planned again"
+	clientNoAdoption   = "allow_existing is documented and never read: a create for a known MAC fails"
+)
+
+func TestClientTraps(t *testing.T) {
+	runWireTraps(t, "unifi_client", clientCollections, map[string]wireTrap{
+		"groups emptied": {clientEmptyGroups, []map[string]any{
+			clientWith(map[string]any{"groups": []any{"cameras"}}), clientWith(map[string]any{"groups": []any{}}),
+		}},
+		"qos_rate with an empty name": {clientEmptyQoSName, []map[string]any{
+			clientWith(map[string]any{"qos_rate": map[string]any{"name": "", "max_up": 100}}),
+		}},
+		"qos_rate for an empty block": {"", []map[string]any{clientWith(map[string]any{"qos_rate": map[string]any{}})}},
+	})
+}
+
+func clientScenarios() map[string]wireScenario {
+	return map[string]wireScenario{
+		"client":        {steps: clientSteps()},
+		"client_qos":    {clientQoSSteps(), map[string]string{"an empty id and name": clientEmptyQoSName}},
+		"client_groups": {clientGroupsSteps(), map[string]string{"empty the list": clientEmptyGroups}},
+		"client_create_full": {steps: []wireStep{
+			{"create with everything", clientFull(map[string]any{
+				"groups":   []any{"cameras", "tablets"},
+				"qos_rate": map[string]any{"name": "fast", "max_up": 9000, "max_down": 90000},
+			})},
+		}},
+		"client_site": {steps: []wireStep{
+			{"create in another site with new groups", clientWith(map[string]any{
+				"site": "branch", "groups": []any{"tablets"}, "qos_rate": map[string]any{"max_up": 100},
+			})},
+			{"change one attribute", clientWith(map[string]any{
+				"site": "branch", "groups": []any{"tablets"}, "qos_rate": map[string]any{"max_up": 100}, "name": "tablet",
+			})},
+		}},
+	}
+}
+
+func TestClientWire(t *testing.T) {
+	runWireScenarios(t, "unifi_client", clientCollections, clientScenarios())
+}
+
+func TestClientWireCoverage(t *testing.T) {
+	requireWireCoverage(t, "unifi_client", map[string]string{
+		`site=""`: "an empty site is the provider's own site, as if unset",
+	}, clientScenarios())
+}
+
+// The host name and last address are the controller's to report, and an update
+// writes them back.
+func TestClientReportedAttributesWire(t *testing.T) {
+	collections := clientCollections()
+	c := newWireController(t, collections...)
+	r := newWireResource(t, c.url, "unifi_client")
+	r.apply(t, clientWith(nil))
+	c.takeWrites()
+	collections[0].docs[0]["hostname"], collections[0].docs[0]["last_ip"] = "desk-pc", "10.0.0.77"
+	r.refresh(t)
+	requireWire(t, "client_reported", c, r, []wireStep{
+		{"change one attribute", clientWith(map[string]any{"name": "printer"})},
+	})
+}
+
+func clientFixture(config map[string]any) wireFixture {
+	return wireFixture{"unifi_client", clientCollections, config}
+}
+
+func TestClientImportThenEmptyPlan(t *testing.T) {
+	for name, config := range map[string]map[string]any{
+		"bare": clientWith(nil),
+		"everything": clientFull(map[string]any{
+			"groups": []any{"cameras"}, "qos_rate": map[string]any{"name": "slow", "max_up": 500, "max_down": 1000},
+			"allow_existing": true, "skip_forget_on_destroy": false,
+		}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, handle := range []string{networkID, "default:" + networkID, clientMAC, "00:11:22:33:44:55"} {
+				clientFixture(config).requireImport(t, handle)
+			}
+		})
+	}
+}
+
+func TestClientUnmodelledKeySurvives(t *testing.T) {
+	clientFixture(clientWith(nil)).requireUnmodelledKeySurvives(t, map[string]any{"name": "printer"})
+}
+
+func TestClientDriftIsSeen(t *testing.T) {
+	client := clientFixture(clientFull(map[string]any{
+		"groups": []any{"cameras"}, "qos_rate": map[string]any{"name": "slow", "max_up": 500, "max_down": 1000},
+	}))
+	for attribute, change := range map[string]map[string]any{
+		"name": {"name": "other"}, "blocked": {"blocked": false}, "fixed_ip": {"use_fixedip": false},
+		"local_dns_record": {"local_dns_record_enabled": false}, "network_id": {"virtual_network_override_id": "net9"},
+		"groups":   {"network_members_group_ids": []any{"eeeeeeeeeeeeeeeeeeeeeee2"}},
+		"qos_rate": {"usergroup_id": "fffffffffffffffffffffff1"},
+	} {
+		client.requireDriftSeen(t, attribute, change)
+	}
+}
+
+func TestClientDroppedValueIsSeen(t *testing.T) {
+	client := clientFixture(clientFull(nil))
+	client.requireDroppedValueSeen(t, "note", "note")
+	client.requireDroppedValueSeen(t, "fixed_ip", "use_fixedip", "fixed_ip")
+}
+
+// A controller that leaves out blocked reports a client that is not blocked,
+// and one that answers groups in its own order changed nothing.
+func TestClientQuietAnswers(t *testing.T) {
+	client := clientFixture(clientWith(map[string]any{"blocked": false, "groups": []any{"printers", "cameras"}}))
+	col, _, r := client.apply(t)
+	col.answer = func(doc map[string]any) {
+		delete(doc, "blocked")
+		doc["network_members_group_ids"] = []any{"eeeeeeeeeeeeeeeeeeeeeee1", "eeeeeeeeeeeeeeeeeeeeeee2"}
+	}
+	r.requireNoChanges(t, client.config)
+	r.requireAttr(t, "blocked", false)
+	r.requireAttr(t, "groups", []any{"printers", "cameras"})
+}
+
+// A group the site no longer lists shows up by id instead of vanishing.
+func TestClientGroupWithoutAName(t *testing.T) {
+	col, _, r := clientFixture(clientWith(nil)).apply(t)
+	col.docs[0]["network_members_group_ids"] = []any{"eeeeeeeeeeeeeeeeeeeeeee9"}
+	r.refresh(t)
+	r.requireAttr(t, "groups", []any{"eeeeeeeeeeeeeeeeeeeeeee9"})
+}
+
+func TestClientDestroyWire(t *testing.T) {
+	_, c, r := clientFixture(clientWith(nil)).apply(t)
+	r.destroy(t)
+	writes := c.takeWrites()
+	if len(writes) != 1 || writes[0].Path != "/api/s/default/cmd/stamgr" || writes[0].Body["cmd"] != "forget-sta" ||
+		!slices.Equal(writes[0].Body["macs"].([]any), []any{clientMAC}) {
+		t.Errorf("the destroy sent %v, want one forget-sta for %s", writes, clientMAC)
+	}
+	_, c, r = clientFixture(clientWith(map[string]any{"skip_forget_on_destroy": true})).apply(t)
+	r.destroy(t)
+	if writes := c.takeWrites(); len(writes) != 0 {
+		t.Errorf("skip_forget_on_destroy still sent %v", writes)
+	}
+}
+
+// The controller knows every device that ever connected, and refuses to
+// create one it knows. allow_existing promises to take that client over.
+func TestClientCreateAdoptsAKnownClient(t *testing.T) {
+	skipKnown(t, clientNoAdoption)
+	collections := clientCollections()
+	collections[0].docs = []map[string]any{{"_id": "abababababababababababab", "mac": clientMAC, "note": "kept"}}
+	collections[0].refuse = func(method string, _ map[string]any) string {
+		if method == http.MethodPost {
+			return "api.err.MacUsed"
+		}
+		return ""
+	}
+	c := newWireController(t, collections...)
+	r := newWireResource(t, c.url, "unifi_client")
+	r.apply(t, clientWith(map[string]any{"name": "printer", "allow_existing": true}))
+	if got := collections[0].docs[0]; got["name"] != "printer" || got["note"] != "kept" {
+		t.Errorf("the known client is %v, want it renamed and otherwise untouched", got)
+	}
+}

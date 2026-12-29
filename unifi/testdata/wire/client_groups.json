@@ -1,0 +1,191 @@
+[
+  {
+    "step": "create with a group that exists",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/user",
+        "body": {
+          "blocked": false,
+          "fixed_ap_enabled": false,
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "network_members_group_ids": [
+            "eeeeeeeeeeeeeeeeeeeeeee1"
+          ],
+          "use_fixedip": false,
+          "virtual_network_override_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "add one that exists",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": false,
+          "display_name": "",
+          "fixed_ap_enabled": false,
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "",
+          "network_members_group_ids": [
+            "eeeeeeeeeeeeeeeeeeeeeee1",
+            "eeeeeeeeeeeeeeeeeeeeeee2"
+          ],
+          "note": "",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": false,
+          "virtual_network_override_id": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "add two that do not",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/network-members-group",
+        "body": {
+          "members": [],
+          "name": "tablets",
+          "type": "CLIENTS"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/network-members-group",
+        "body": {
+          "members": [],
+          "name": "phones",
+          "type": "CLIENTS"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": false,
+          "display_name": "",
+          "fixed_ap_enabled": false,
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "",
+          "network_members_group_ids": [
+            "eeeeeeeeeeeeeeeeeeeeeee1",
+            "000000000000000000000003",
+            "000000000000000000000004"
+          ],
+          "note": "",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": false,
+          "virtual_network_override_id": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "keep one",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": false,
+          "display_name": "",
+          "fixed_ap_enabled": false,
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "",
+          "network_members_group_ids": [
+            "000000000000000000000003"
+          ],
+          "note": "",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": false,
+          "virtual_network_override_id": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove the attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": false,
+          "display_name": "",
+          "fixed_ap_enabled": false,
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "",
+          "network_members_group_ids": [
+            "000000000000000000000003"
+          ],
+          "note": "",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": false,
+          "virtual_network_override_id": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": false,
+          "display_name": "",
+          "fixed_ap_enabled": false,
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "",
+          "network_members_group_ids": [],
+          "note": "",
+          "use_fixedip": false,
+          "usergroup_id": "",
+          "virtual_network_override_enabled": false,
+          "virtual_network_override_id": ""
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "step": "create in another site with new groups",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/usergroup",
+        "body": {
+          "name": "qos-up100-down-1",
+          "qos_rate_max_up": 100
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v2/api/site/branch/network-members-group",
+        "body": {
+          "members": [],
+          "name": "tablets",
+          "type": "CLIENTS"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/user",
+        "body": {
+          "blocked": false,
+          "fixed_ap_enabled": false,
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "network_members_group_ids": [
+            "000000000000000000000003"
+          ],
+          "use_fixedip": false,
+          "usergroup_id": "000000000000000000000003",
+          "virtual_network_override_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/user/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": false,
+          "display_name": "",
+          "fixed_ap_enabled": false,
+          "fixed_ip": "",
+          "hostname": "",
+          "last_ip": "",
+          "local_dns_record": "",
+          "local_dns_record_enabled": false,
+          "mac": "00:11:22:33:44:55",
+          "name": "tablet",
+          "network_members_group_ids": [
+            "000000000000000000000003"
+          ],
+          "note": "",
+          "use_fixedip": false,
+          "usergroup_id": "000000000000000000000003",
+          "virtual_network_override_enabled": false,
+          "virtual_network_override_id": ""
+        }
+      }
+    ]
+  }
+]

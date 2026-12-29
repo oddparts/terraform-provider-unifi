@@ -1,0 +1,49 @@
+[
+  {
+    "step": "create with everything",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/usergroup",
+        "body": {
+          "name": "fast",
+          "qos_rate_max_down": 90000,
+          "qos_rate_max_up": 9000
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/network-members-group",
+        "body": {
+          "members": [],
+          "name": "tablets",
+          "type": "CLIENTS"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/user",
+        "body": {
+          "blocked": true,
+          "display_name": "Printer",
+          "fixed_ap_enabled": true,
+          "fixed_ap_mac": "00:11:22:33:44:66",
+          "fixed_ip": "10.0.0.9",
+          "local_dns_record": "printer.example",
+          "local_dns_record_enabled": true,
+          "mac": "00:11:22:33:44:55",
+          "name": "printer",
+          "network_members_group_ids": [
+            "eeeeeeeeeeeeeeeeeeeeeee1",
+            "000000000000000000000003"
+          ],
+          "note": "second floor",
+          "use_fixedip": true,
+          "usergroup_id": "000000000000000000000003",
+          "virtual_network_override_enabled": true,
+          "virtual_network_override_id": "net1"
+        }
+      }
+    ]
+  }
+]
