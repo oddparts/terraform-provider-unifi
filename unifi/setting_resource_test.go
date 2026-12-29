@@ -695,15 +695,22 @@ resource "unifi_setting" "test" {
 // legacy code first; a future regression in the migrated section fails one
 // of these instead of shipping silently.
 
-func TestAccSettingResource_autoSpeedtest(t *testing.T) {
-	// auto_speedtest requires a real WAN uplink: the simulation controller has
-	// none, so it answers api.err.SpeedTestNotSupported (400) on the write.
-	if os.Getenv("UNIFI_SKIP_CONTAINER") == "" {
-		t.Skip("auto speedtest requires a real controller with a WAN uplink; set UNIFI_SKIP_CONTAINER to run")
+// skipOnRefusal skips the test only when the controller answers with code,
+// the way it says it cannot take the setting.
+func skipOnRefusal(t *testing.T, code string) resource.ErrorCheckFunc {
+	return func(err error) error {
+		if err != nil && strings.Contains(err.Error(), code) {
+			t.Skipf("the controller refuses this setting: %s", code)
+		}
+		return err
 	}
+}
 
+func TestAccSettingResource_autoSpeedtest(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { preCheck(t) },
+		PreCheck: func() { preCheck(t) },
+		// A site with no adopted gateway has nothing to run a speed test.
+		ErrorCheck:               skipOnRefusal(t, "api.err.SpeedTestNotSupported"),
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
