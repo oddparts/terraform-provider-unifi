@@ -50,6 +50,7 @@ func (r *powerSupervisorKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = powerSupervisorKitBackend(client.ApiClient)
+	r.Spec.Patch = powerSupervisorPatchBackend(client.ApiClient)
 	r.Spec.Rehome = powerSupervisorRehome(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version

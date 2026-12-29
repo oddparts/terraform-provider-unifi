@@ -28,6 +28,8 @@ All notable changes to this project will be documented in this file.
   same way, by name, where it failed with "Provider produced inconsistent
   result".
 - **The same now holds for `unifi_firewall_zone` and `unifi_ap_group`.**
+- **The same now holds for `unifi_firewall_zone`, `unifi_ap_group`,
+  `unifi_content_filtering`, `unifi_nat` and `unifi_power_supervisor`.**
 
 ### 🔒 Fixed
 
@@ -80,6 +82,19 @@ All notable changes to this project will be documented in this file.
 - **A `unifi_radius_profile` server without an `ip`, or a zero
   `interim_update_interval` the controller leaves out, no longer plans a
   change forever.**
+- **Removing a list from a `unifi_content_filtering`, or `out_interface`,
+  `port` or `type` from a `unifi_nat`, now removes it from the
+  controller.** The apply failed with "Provider produced inconsistent
+  result".
+- **An empty list in a `unifi_content_filtering`, its `schedule` or a
+  `unifi_nat` filter no longer plans a change forever.** State held null
+  for it.
+- **`in_interface` and `ip_address` of a `unifi_nat` can be changed to
+  `""`, and a `MASQUERADE` rule may have an `ip_address`.** Both failed the
+  apply. The address of a masquerade rule is kept in state only.
+- **An update of a `unifi_nat` or `unifi_power_supervisor` no longer drops
+  settings the provider does not know** from inside a filter or the
+  supervisor's timings.
 - **Importing a `unifi_wlan` now reads its passphrase**, so the next plan is
   empty for a configuration that sets `passphrase`. With `passphrase_wo`,
   the first apply after the import takes the passphrase back out of state;

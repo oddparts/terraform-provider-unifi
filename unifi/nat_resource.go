@@ -33,7 +33,7 @@ func NewNatResource() resource.Resource { return newNatKitResource() }
 // natFilterModel is the shape of both source_filter and destination_filter,
 // which the SDK carries as two identical-but-distinct structs. The
 // controller-internal iid member is left unmodeled (omitted in the policy),
-// so it round-trips as the SDK zero.
+// and a write leaves the stored one alone.
 type natFilterModel struct {
 	Address             types.String `tfsdk:"address"`
 	AddressMatchingType types.String `tfsdk:"address_matching_type"`
@@ -67,11 +67,10 @@ func (r *natKitResource) Configure(
 	if !ok {
 		return
 	}
-	backend := natKitBackend(client.ApiClient)
-	backend.Create = natAllocatingCreate(backend.Create, backend.List,
+	r.Spec.Backend = natKitBackend(client.ApiClient)
+	r.Spec.Patch = natPatchBackend(client.ApiClient, natAllocatingCreate(natCreate(client.ApiClient), r.Spec.Backend.List,
 		func() (natIndexPolicy, bool) { return natRecordedIndexPolicy(client.Version()) },
-		&client.natIndexLocks)
-	r.Spec.Backend = backend
+		&client.natIndexLocks))
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

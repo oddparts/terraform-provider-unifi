@@ -37,78 +37,74 @@ type natKitModel struct {
 // over these with resourcekit.Override.
 func natGenFields() []resourcekit.Field[natKitModel, ui.Nat] {
 	return []resourcekit.Field[natKitModel, ui.Nat]{
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:  "description",
-			Model: func(m *natKitModel) *types.String { return &m.Description },
-			SDK:   func(s *ui.Nat) *string { return &s.Description },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[natKitModel, ui.Nat]{
-			Wire:  "enabled",
-			Model: func(m *natKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.Nat) *bool { return &s.Enabled },
-		},
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:      "in_interface",
-			Model:     func(m *natKitModel) *types.String { return &m.InInterface },
-			SDK:       func(s *ui.Nat) *string { return &s.InInterface },
-			Elide:     resourcekit.KeepZero,
-			WriteWhen: func(m *natKitModel) bool { return !m.InInterface.IsNull() && m.InInterface.ValueString() != "" },
-		},
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:  "ip_address",
-			Model: func(m *natKitModel) *types.String { return &m.IPAddress },
-			SDK:   func(s *ui.Nat) *string { return &s.IPAddress },
-			Elide: resourcekit.KeepZero,
-			WriteWhen: func(m *natKitModel) bool {
-				switch m.Type.ValueString() {
-				case "MASQUERADE":
-					return false
-				default:
-					return true
-				}
-			},
-		},
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:  "ip_version",
-			Model: func(m *natKitModel) *types.String { return &m.IPVersion },
-			SDK:   func(s *ui.Nat) *string { return &s.Version },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[natKitModel, ui.Nat]{
-			Wire:  "logging",
-			Model: func(m *natKitModel) *types.Bool { return &m.Logging },
-			SDK:   func(s *ui.Nat) *bool { return &s.Logging },
-		},
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:  "out_interface",
-			Model: func(m *natKitModel) *types.String { return &m.OutInterface },
-			SDK:   func(s *ui.Nat) *string { return &s.OutInterface },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:  "port",
-			Model: func(m *natKitModel) *types.String { return &m.Port },
-			SDK:   func(s *ui.Nat) *string { return &s.Port },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:  "protocol",
-			Model: func(m *natKitModel) *types.String { return &m.Protocol },
-			SDK:   func(s *ui.Nat) *string { return &s.Protocol },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:  "setting_preference",
-			Model: func(m *natKitModel) *types.String { return &m.SettingPreference },
-			SDK:   func(s *ui.Nat) *string { return &s.SettingPreference },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[natKitModel, ui.Nat]{
-			Wire:  "type",
-			Model: func(m *natKitModel) *types.String { return &m.Type },
-			SDK:   func(s *ui.Nat) *string { return &s.Type },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:  "description",
+				Model: func(m *natKitModel) *types.String { return &m.Description },
+				SDK:   func(s *ui.Nat) *string { return &s.Description },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.Description }),
+		resourcekit.Patched(
+			resourcekit.BoolField[natKitModel, ui.Nat]{
+				Wire:  "enabled",
+				Model: func(m *natKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.Nat) *bool { return &s.Enabled },
+			}, func(p *ui.NatPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:      "in_interface",
+				Model:     func(m *natKitModel) *types.String { return &m.InInterface },
+				SDK:       func(s *ui.Nat) *string { return &s.InInterface },
+				Elide:     resourcekit.KeepZero,
+				WriteWhen: func(m *natKitModel) bool { return !m.InInterface.IsNull() && m.InInterface.ValueString() != "" },
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.InInterface }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:  "ip_version",
+				Model: func(m *natKitModel) *types.String { return &m.IPVersion },
+				SDK:   func(s *ui.Nat) *string { return &s.Version },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.Version }),
+		resourcekit.Patched(
+			resourcekit.BoolField[natKitModel, ui.Nat]{
+				Wire:  "logging",
+				Model: func(m *natKitModel) *types.Bool { return &m.Logging },
+				SDK:   func(s *ui.Nat) *bool { return &s.Logging },
+			}, func(p *ui.NatPatch) *ui.Opt[bool] { return &p.Logging }),
+		resourcekit.Patched(
+			resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:  "out_interface",
+				Model: func(m *natKitModel) *types.String { return &m.OutInterface },
+				SDK:   func(s *ui.Nat) *string { return &s.OutInterface },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.OutInterface }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:  "port",
+				Model: func(m *natKitModel) *types.String { return &m.Port },
+				SDK:   func(s *ui.Nat) *string { return &s.Port },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.Port }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:  "protocol",
+				Model: func(m *natKitModel) *types.String { return &m.Protocol },
+				SDK:   func(s *ui.Nat) *string { return &s.Protocol },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.Protocol }),
+		resourcekit.Patched(
+			resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:  "setting_preference",
+				Model: func(m *natKitModel) *types.String { return &m.SettingPreference },
+				SDK:   func(s *ui.Nat) *string { return &s.SettingPreference },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.SettingPreference }),
+		resourcekit.Patched(
+			resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:  "type",
+				Model: func(m *natKitModel) *types.String { return &m.Type },
+				SDK:   func(s *ui.Nat) *string { return &s.Type },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.Type }, resourcekit.ClearDelete),
 	}
 }

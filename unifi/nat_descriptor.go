@@ -34,11 +34,10 @@ import (
 // behaviour artifact's writes.Nat.required_on_create, cross-checked against the
 // SDK struct.
 //
-// in_interface and ip_address suppress an empty write -- the behaviour
-// artifact records both as EMPTY-REJECTED with OMIT-CLEARS, so a rule that
-// carries neither must omit rather than send "". That WriteWhen is no longer
-// hand-authored here: the compiler reads the artifact's empty family and the
-// descriptor emitter emits it into nat_descriptor_gen.go.
+// in_interface suppresses an empty write -- the behaviour artifact records it
+// as EMPTY-REJECTED with OMIT-CLEARS, so a rule without one must omit rather
+// than send "". The compiler reads that from the artifact and the descriptor
+// emitter writes the WriteWhen into nat_descriptor_gen.go.
 
 // natFilterValues is the member set both SDK filter types share, converted
 // separately since Go cannot reach a struct field generically.
@@ -134,14 +133,24 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 			// The controller never assigns rule_index, yet treats a missing
 			// one as a value in its duplicate check, so it is the
 			// practitioner's (or natAllocatingCreate's) to send.
-			resourcekit.Int64PtrField[natKitModel, ui.Nat]{
+			resourcekit.Patched(resourcekit.Int64PtrField[natKitModel, ui.Nat]{
 				Wire:        "rule_index",
 				Model:       func(m *natKitModel) *types.Int64 { return &m.RuleIndex },
 				SDK:         func(s *ui.Nat) **int64 { return &s.RuleIndex },
 				Elide:       resourcekit.KeepZero,
 				OmitUnknown: true,
-			},
-			resourcekit.ObjectField[natKitModel, ui.Nat, ui.NatSourceFilter]{
+			}, func(p *ui.NatPatch) *ui.Opt[int64] { return &p.RuleIndex }),
+			// A masquerade rule has no use for an address, so a configured one
+			// is not sent and only state holds it. "" is refused everywhere.
+			resourcekit.Extend(resourcekit.Patched(resourcekit.StringField[natKitModel, ui.Nat]{
+				Wire:      "ip_address",
+				Model:     func(m *natKitModel) *types.String { return &m.IPAddress },
+				SDK:       func(s *ui.Nat) *string { return &s.IPAddress },
+				Elide:     resourcekit.KeepZero,
+				WriteWhen: func(m *natKitModel) bool { return m.Type.ValueString() != "MASQUERADE" },
+			}, func(p *ui.NatPatch) *ui.Opt[string] { return &p.IPAddress }, resourcekit.ClearDelete),
+				nil, natKeepUnsentAddress),
+			resourcekit.PatchedAs(resourcekit.ObjectField[natKitModel, ui.Nat, ui.NatSourceFilter]{
 				Wire:      "source_filter",
 				Model:     func(m *natKitModel) *types.Object { return &m.SourceFilter },
 				SDK:       func(s *ui.Nat) **ui.NatSourceFilter { return &s.SourceFilter },
@@ -175,8 +184,20 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 					})
 				},
 				Elide: resourcekit.KeepZero,
-			},
-			resourcekit.ObjectField[natKitModel, ui.Nat, ui.NatDestinationFilter]{
+			}, func(p *ui.NatPatch) *ui.Opt[ui.NatSourceFilterPatch] { return &p.SourceFilter },
+				func(f ui.NatSourceFilter) ui.NatSourceFilterPatch {
+					return ui.NatSourceFilterPatch{
+						Address:             setOrDelete(f.Address),
+						AddressMatchingType: setOrDelete(f.AddressMatchingType),
+						FilterType:          setOrDelete(f.FilterType),
+						FirewallGroupIDs:    setOrDeleteSlice(f.FirewallGroupIDs),
+						InvertAddress:       ui.Set(f.InvertAddress),
+						InvertPort:          ui.Set(f.InvertPort),
+						NetworkConfID:       setOrDelete(f.NetworkConfID),
+						Port:                setOrDelete(f.Port),
+					}
+				}),
+			resourcekit.PatchedAs(resourcekit.ObjectField[natKitModel, ui.Nat, ui.NatDestinationFilter]{
 				Wire:      "destination_filter",
 				Model:     func(m *natKitModel) *types.Object { return &m.DestinationFilter },
 				SDK:       func(s *ui.Nat) **ui.NatDestinationFilter { return &s.DestinationFilter },
@@ -210,8 +231,21 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 					})
 				},
 				Elide: resourcekit.KeepZero,
-			},
+			}, func(p *ui.NatPatch) *ui.Opt[ui.NatDestinationFilterPatch] { return &p.DestinationFilter },
+				func(f ui.NatDestinationFilter) ui.NatDestinationFilterPatch {
+					return ui.NatDestinationFilterPatch{
+						Address:             setOrDelete(f.Address),
+						AddressMatchingType: setOrDelete(f.AddressMatchingType),
+						FilterType:          setOrDelete(f.FilterType),
+						FirewallGroupIDs:    setOrDeleteSlice(f.FirewallGroupIDs),
+						InvertAddress:       ui.Set(f.InvertAddress),
+						InvertPort:          ui.Set(f.InvertPort),
+						NetworkConfID:       setOrDelete(f.NetworkConfID),
+						Port:                setOrDelete(f.Port),
+					}
+				}),
 		}),
+		Patch: natPatchBackend(nil, nil),
 		// Seeded here as well as in natKitBackend, because Configure binds the
 		// real Backend and a unit test calling ToModel on an unconfigured spec
 		// would otherwise dereference nil.
@@ -220,6 +254,15 @@ func natKitSpec() resourcekit.Spec[natKitModel, ui.Nat] {
 			SetID: func(s *ui.Nat, id string) { s.ID = id },
 		},
 	}
+}
+
+func natKeepUnsentAddress(
+	_ context.Context, sdk *ui.Nat, in resourcekit.Received[natKitModel], model *natKitModel,
+) diag.Diagnostics {
+	if sdk.Type == "MASQUERADE" && in.Known.IPAddress.ValueString() != "" {
+		model.IPAddress = in.Known.IPAddress
+	}
+	return nil
 }
 
 func natKitSchema() resourcekit.SchemaSpec {
@@ -281,18 +324,8 @@ func natNumberToString(object map[string]any, key string) {
 
 func natKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Nat] {
 	return resourcekit.Backend[ui.Nat]{
-		Create: func(ctx context.Context, site string, in *ui.Nat) (*ui.Nat, error) {
-			created, err := client.CreateNat(ctx, site, in)
-			return created, natDuplicateIndexError(err, site, in.RuleIndex)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.Nat, error) {
 			return client.GetNat(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.Nat, fields ...string,
-		) (*ui.Nat, error) {
-			updated, err := client.UpdateNatFields(ctx, site, in, fields...)
-			return updated, natDuplicateIndexError(err, site, in.RuleIndex)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteNat(ctx, site, id)
@@ -302,5 +335,28 @@ func natKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Nat] {
 		},
 		GetID: func(s *ui.Nat) string { return s.ID },
 		SetID: func(s *ui.Nat, id string) { s.ID = id },
+	}
+}
+
+func natCreate(client *ui.ApiClient) func(context.Context, string, *ui.Nat) (*ui.Nat, error) {
+	return func(ctx context.Context, site string, in *ui.Nat) (*ui.Nat, error) {
+		created, err := client.CreateNat(ctx, site, in)
+		return created, natDuplicateIndexError(err, site, in.RuleIndex)
+	}
+}
+
+func natPatchBackend(
+	client *ui.ApiClient, create func(context.Context, string, *ui.Nat) (*ui.Nat, error),
+) resourcekit.Patcher[natKitModel, ui.Nat] {
+	return resourcekit.PatchBackend[natKitModel, ui.Nat, ui.NatPatch]{
+		Create: resourcekit.CreateFrom[natKitModel, ui.Nat, ui.NatPatch](create),
+		Patch: func(ctx context.Context, site, id string, p *ui.NatPatch) (*ui.Nat, error) {
+			updated, err := client.PatchNat(ctx, site, id, p)
+			var sent *int64
+			if index, ok := p.RuleIndex.Get(); ok {
+				sent = &index
+			}
+			return updated, natDuplicateIndexError(err, site, sent)
+		},
 	}
 }

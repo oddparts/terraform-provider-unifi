@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -40,41 +41,35 @@ list "unifi_power_supervisor" "test" {
 	})
 }
 
-// powerSupervisorTestToSDK builds the SDK object the way the engine does:
-// every field's ToSDK, then BeforeSend, which carries the settings document
-// and the empty power_sources slice.
+// powerSupervisorTestToSDK is the object a create sends for model.
 func powerSupervisorTestToSDK(
 	t *testing.T, model *powerSupervisorKitModel,
 ) *unifi.PowerSupervisor {
 	t.Helper()
-	ctx := context.Background()
-	spec := powerSupervisorKitSpec()
-	sdk, diags := spec.ToSDK(ctx, model)
+	body, diags := powerSupervisorKitSpec().PatchBody(context.Background(), model, nil)
 	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
+		t.Fatal(diags)
 	}
-	var prior powerSupervisorKitModel
-	if d := spec.BeforeSend(ctx, model, model, prior, sdk, nil); d.HasError() {
-		t.Fatalf("BeforeSend: %v", d)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sdk := &unifi.PowerSupervisor{}
+	if err := json.Unmarshal(raw, sdk); err != nil {
+		t.Fatal(err)
 	}
 	return sdk
 }
 
-// powerSupervisorTestToModel reads the SDK object back the way the engine
-// does: every field's ToModel, then AfterReceive for the settings durations
-// and consecutive_failures.
 func powerSupervisorTestToModel(
 	t *testing.T, sdk *unifi.PowerSupervisor, site string,
 ) powerSupervisorKitModel {
 	t.Helper()
 	ctx := context.Background()
 	spec := powerSupervisorKitSpec()
-	var model, prior powerSupervisorKitModel
+	var model powerSupervisorKitModel
 	if d := spec.ToModel(ctx, sdk, &model, site); d.HasError() {
 		t.Fatalf("ToModel: %v", d)
-	}
-	if d := spec.AfterReceive(ctx, sdk, &model, prior, nil); d.HasError() {
-		t.Fatalf("AfterReceive: %v", d)
 	}
 	return model
 }
@@ -104,8 +99,8 @@ func TestPowerSupervisorModelRoundTrip(t *testing.T) {
 		api.Settings.PowerOffDuration != 90 {
 		t.Errorf("settings not mapped: %+v", api.Settings)
 	}
-	if api.PowerSources == nil {
-		t.Errorf("PowerSources should be non-nil (sent empty), got nil")
+	if api.PowerSources != nil {
+		t.Errorf("PowerSources = %v, want them left to the controller", api.PowerSources)
 	}
 
 	// Simulate the controller's resting response and read it back.
@@ -246,9 +241,6 @@ func Test_powerSupervisorDescriptor_toSDK(t *testing.T) {
 		}
 		if got.Settings.PowerOffDuration != 120 {
 			t.Errorf("PowerOffDuration = %d, want 120", got.Settings.PowerOffDuration)
-		}
-		if got.PowerSources == nil {
-			t.Error("PowerSources should be non-nil empty slice")
 		}
 	})
 

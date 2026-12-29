@@ -30,10 +30,8 @@ import (
 // not). That is an SDK client fact -- CreateContentFiltering already dials
 // it -- not something this descriptor encodes.
 
-// contentFilteringScheduleToAPI encodes the schedule object. A mask names
-// top-level keys only, so the whole schedule is written on every update that
-// carries it: every member goes out, the Computed-only ones included. Their
-// plan value is the prior state's (UseNonNullStateForUnknown), so a date or
+// contentFilteringScheduleToAPI encodes the schedule object. Every member goes
+// out on every update, the Computed-only ones included. Their plan value is the prior state's (UseNonNullStateForUnknown), so a date or
 // time range set in the controller's UI is sent back unchanged rather than
 // cleared.
 func contentFilteringScheduleToAPI(
@@ -58,6 +56,19 @@ func contentFilteringScheduleToAPI(
 		diags.Append(m.RepeatOnDays.ElementsAs(ctx, &out.RepeatOnDays, false)...)
 	}
 	return out, diags
+}
+
+func contentFilteringSchedulePatch(s ui.ContentFilteringSchedule) ui.ContentFilteringSchedulePatch {
+	return ui.ContentFilteringSchedulePatch{
+		Date:           setOrDelete(s.Date),
+		DateEnd:        setOrDelete(s.DateEnd),
+		DateStart:      setOrDelete(s.DateStart),
+		Mode:           setOrDelete(s.Mode),
+		RepeatOnDays:   setOrDeleteSlice(s.RepeatOnDays),
+		TimeAllDay:     ui.Set(s.TimeAllDay),
+		TimeRangeEnd:   setOrDelete(s.TimeRangeEnd),
+		TimeRangeStart: setOrDelete(s.TimeRangeStart),
+	}
 }
 
 // contentFilteringScheduleFromAPI decodes the schedule object. Every string
@@ -114,7 +125,7 @@ func contentFilteringKitSpec() resourcekit.Spec[contentFilteringKitModel, ui.Con
 					},
 					Elide: resourcekit.KeepZero,
 				}),
-			resourcekit.ObjectField[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringSchedule]{
+			resourcekit.PatchedAs(resourcekit.ObjectField[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringSchedule]{
 				Wire:      "schedule",
 				Model:     func(m *contentFilteringKitModel) *types.Object { return &m.Schedule },
 				SDK:       func(s *ui.ContentFiltering) **ui.ContentFilteringSchedule { return &s.Schedule },
@@ -122,7 +133,8 @@ func contentFilteringKitSpec() resourcekit.Spec[contentFilteringKitModel, ui.Con
 				Encode:    contentFilteringScheduleToAPI,
 				Decode:    contentFilteringScheduleFromAPI,
 				Elide:     resourcekit.KeepZero,
-			},
+			}, func(p *ui.ContentFilteringPatch) *ui.Opt[ui.ContentFilteringSchedulePatch] { return &p.Schedule },
+				contentFilteringSchedulePatch),
 		}),
 		// Seeded here as well as in contentFilteringKitBackend, because
 		// Configure binds the real Backend and a unit test calling ToModel on
@@ -131,6 +143,7 @@ func contentFilteringKitSpec() resourcekit.Spec[contentFilteringKitModel, ui.Con
 			GetID: func(s *ui.ContentFiltering) string { return s.ID },
 			SetID: func(s *ui.ContentFiltering, id string) { s.ID = id },
 		},
+		Patch: contentFilteringPatchBackend(nil),
 	}
 }
 
@@ -143,16 +156,8 @@ func contentFilteringKitSchema() resourcekit.SchemaSpec {
 
 func contentFilteringKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.ContentFiltering] {
 	return resourcekit.Backend[ui.ContentFiltering]{
-		Create: func(ctx context.Context, site string, in *ui.ContentFiltering) (*ui.ContentFiltering, error) {
-			return client.CreateContentFiltering(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.ContentFiltering, error) {
 			return client.GetContentFiltering(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.ContentFiltering, fields ...string,
-		) (*ui.ContentFiltering, error) {
-			return client.UpdateContentFilteringFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteContentFiltering(ctx, site, id)
@@ -162,5 +167,12 @@ func contentFilteringKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Con
 		},
 		GetID: func(s *ui.ContentFiltering) string { return s.ID },
 		SetID: func(s *ui.ContentFiltering, id string) { s.ID = id },
+	}
+}
+
+func contentFilteringPatchBackend(client *ui.ApiClient) resourcekit.Patcher[contentFilteringKitModel, ui.ContentFiltering] {
+	return resourcekit.PatchBackend[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringPatch]{
+		Create: resourcekit.CreateFrom[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringPatch](client.CreateContentFiltering),
+		Patch:  client.PatchContentFiltering,
 	}
 }

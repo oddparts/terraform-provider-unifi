@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -38,7 +39,7 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 		Site:     func(m *powerSupervisorKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *powerSupervisorKitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: resourcekit.Override(powerSupervisorGenFields(), []resourcekit.Field[powerSupervisorKitModel, ui.PowerSupervisor]{
-			resourcekit.StringLikeField[powerSupervisorKitModel, ui.PowerSupervisor, hwtypes.MACAddress]{
+			resourcekit.Patched(resourcekit.StringLikeField[powerSupervisorKitModel, ui.PowerSupervisor, hwtypes.MACAddress]{
 				Wire:  "client_mac",
 				Model: func(m *powerSupervisorKitModel) *hwtypes.MACAddress { return &m.DeviceMAC },
 				SDK:   func(s *ui.PowerSupervisor) *string { return &s.ClientMAC },
@@ -46,10 +47,25 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 					return hwtypes.MACAddress{StringValue: v}
 				},
 				Elide: resourcekit.KeepZero,
+			}, func(p *ui.PowerSupervisorPatch) *ui.Opt[string] { return &p.ClientMAC }),
+			// The SDK types the durations and consecutive_failures as int, which
+			// no field kind carries, and the durations live in one document.
+			resourcekit.CustomField[powerSupervisorKitModel, ui.PowerSupervisor, ui.PowerSupervisorPatch]{
+				Wires: []string{"settings"},
+				Write: powerSupervisorWriteSettings,
+				Read: func(
+					_ context.Context, sdk *ui.PowerSupervisor,
+					_ resourcekit.Received[powerSupervisorKitModel], model *powerSupervisorKitModel,
+				) diag.Diagnostics {
+					model.HeartbeatInterval = util.DurationValue(int64(sdk.Settings.HeartbeatInterval), time.Second)
+					model.SilenceThreshold = util.DurationValue(int64(sdk.Settings.SilenceThreshold), time.Second)
+					model.PowerOffDuration = util.DurationValue(int64(sdk.Settings.PowerOffDuration), time.Second)
+					model.ConsecutiveFailures = types.Int64Value(int64(sdk.ConsecutiveFailures))
+					return nil
+				},
 			},
-			// The controller resolves the upstream PoE source itself; the
-			// resource never writes it, so the write side stays with the hook
-			// below (an empty slice, the shape the hand mapper always sent).
+			// The controller resolves the upstream PoE source itself, so the
+			// resource never writes it.
 			resourcekit.ReadOnly[powerSupervisorKitModel, ui.PowerSupervisor](
 				resourcekit.ObjectListField[powerSupervisorKitModel, ui.PowerSupervisor, ui.PowerSupervisorSource]{
 					Wire:      "power_sources",
@@ -67,16 +83,6 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 					Elide: resourcekit.KeepZero,
 				}),
 		}),
-		// The three durations and consecutive_failures are plain ints on the
-		// SDK struct -- the recorded sdk-int blocker -- and the durations
-		// also live inside the nested settings document, which the masked
-		// write can only address whole ("settings.heartbeat_interval" is a
-		// mapping name, not a maskable wire). So the hooks carry all four,
-		// exactly as the hand mapper did, and "settings" joins the mask on
-		// every write.
-		BeforeSend:   powerSupervisorKitBeforeSend,
-		AfterReceive: powerSupervisorKitAfterReceive,
-		AlwaysWire:   []string{"settings"},
 		MappedElsewhere: []string{
 			"settings.heartbeat_interval",
 			"settings.power_off_duration",
@@ -90,41 +96,19 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 			GetID: func(s *ui.PowerSupervisor) string { return s.ID },
 			SetID: func(s *ui.PowerSupervisor, id string) { s.ID = id },
 		},
+		Patch: powerSupervisorPatchBackend(nil),
 	}
 }
 
-// powerSupervisorKitBeforeSend renders the three duration attributes into the
-// nested settings document and sends power_sources empty, both exactly as the
-// hand mapper did: the controller resolves the upstream source itself.
-func powerSupervisorKitBeforeSend(
-	_ context.Context,
-	_, effective *powerSupervisorKitModel,
-	_ powerSupervisorKitModel,
-	sdk *ui.PowerSupervisor,
-	_ any,
+func powerSupervisorWriteSettings(
+	_ context.Context, c resourcekit.Change[powerSupervisorKitModel], p *ui.PowerSupervisorPatch,
 ) diag.Diagnostics {
-	sdk.Settings = ui.PowerSupervisorSettings{
-		HeartbeatInterval: int(util.DurationUnits(effective.HeartbeatInterval, time.Second)),
-		SilenceThreshold:  int(util.DurationUnits(effective.SilenceThreshold, time.Second)),
-		PowerOffDuration:  int(util.DurationUnits(effective.PowerOffDuration, time.Second)),
-	}
-	sdk.PowerSources = []ui.PowerSupervisorSource{}
-	return nil
-}
-
-// powerSupervisorKitAfterReceive reads back the four attributes the field
-// list cannot express (see the Spec comment).
-func powerSupervisorKitAfterReceive(
-	_ context.Context,
-	sdk *ui.PowerSupervisor,
-	model *powerSupervisorKitModel,
-	_ powerSupervisorKitModel,
-	_ any,
-) diag.Diagnostics {
-	model.HeartbeatInterval = util.DurationValue(int64(sdk.Settings.HeartbeatInterval), time.Second)
-	model.SilenceThreshold = util.DurationValue(int64(sdk.Settings.SilenceThreshold), time.Second)
-	model.PowerOffDuration = util.DurationValue(int64(sdk.Settings.PowerOffDuration), time.Second)
-	model.ConsecutiveFailures = types.Int64Value(int64(sdk.ConsecutiveFailures))
+	seconds := func(d timetypes.GoDuration) ui.Opt[int] { return ui.Set(int(util.DurationUnits(d, time.Second))) }
+	p.Settings = ui.Set(ui.PowerSupervisorSettingsPatch{
+		HeartbeatInterval: seconds(c.Next.HeartbeatInterval),
+		SilenceThreshold:  seconds(c.Next.SilenceThreshold),
+		PowerOffDuration:  seconds(c.Next.PowerOffDuration),
+	})
 	return nil
 }
 
@@ -183,16 +167,8 @@ func powerSupervisorKitList() resourcekit.ListSpec[ui.PowerSupervisor] {
 
 func powerSupervisorKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.PowerSupervisor] {
 	return resourcekit.Backend[ui.PowerSupervisor]{
-		Create: func(ctx context.Context, site string, in *ui.PowerSupervisor) (*ui.PowerSupervisor, error) {
-			return client.CreatePowerSupervisor(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.PowerSupervisor, error) {
 			return client.GetPowerSupervisor(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.PowerSupervisor, fields ...string,
-		) (*ui.PowerSupervisor, error) {
-			return client.UpdatePowerSupervisorFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeletePowerSupervisor(ctx, site, id)
@@ -202,5 +178,12 @@ func powerSupervisorKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Powe
 		},
 		GetID: func(s *ui.PowerSupervisor) string { return s.ID },
 		SetID: func(s *ui.PowerSupervisor, id string) { s.ID = id },
+	}
+}
+
+func powerSupervisorPatchBackend(client *ui.ApiClient) resourcekit.Patcher[powerSupervisorKitModel, ui.PowerSupervisor] {
+	return resourcekit.PatchBackend[powerSupervisorKitModel, ui.PowerSupervisor, ui.PowerSupervisorPatch]{
+		Create: resourcekit.CreateFrom[powerSupervisorKitModel, ui.PowerSupervisor, ui.PowerSupervisorPatch](client.CreatePowerSupervisor),
+		Patch:  client.PatchPowerSupervisor,
 	}
 }

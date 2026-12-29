@@ -29,10 +29,11 @@ type powerSupervisorKitModel struct {
 // over these with resourcekit.Override.
 func powerSupervisorGenFields() []resourcekit.Field[powerSupervisorKitModel, ui.PowerSupervisor] {
 	return []resourcekit.Field[powerSupervisorKitModel, ui.PowerSupervisor]{
-		resourcekit.BoolField[powerSupervisorKitModel, ui.PowerSupervisor]{
-			Wire:  "enabled",
-			Model: func(m *powerSupervisorKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.PowerSupervisor) *bool { return &s.Enabled },
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[powerSupervisorKitModel, ui.PowerSupervisor]{
+				Wire:  "enabled",
+				Model: func(m *powerSupervisorKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.PowerSupervisor) *bool { return &s.Enabled },
+			}, func(p *ui.PowerSupervisorPatch) *ui.Opt[bool] { return &p.Enabled }),
 	}
 }

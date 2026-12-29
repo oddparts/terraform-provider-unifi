@@ -85,7 +85,6 @@ func TestContentFilteringImportPlansNothing(t *testing.T) {
 func TestContentFilteringRemovedListIsCleared(t *testing.T) {
 	for _, list := range []string{"allow_list", "block_list", "client_macs", "network_ids", "safe_search"} {
 		t.Run(list, func(t *testing.T) {
-			t.Skip("known: removing a list fails the apply as an inconsistent result and keeps it stored")
 			_, _, r := contentFilteringStored(t)
 			config := contentFilteringFull()
 			delete(config, list)
@@ -98,7 +97,6 @@ func TestContentFilteringRemovedListIsCleared(t *testing.T) {
 func TestContentFilteringEmptyListPlansNothing(t *testing.T) {
 	for _, list := range []string{"allow_list", "block_list", "client_macs", "network_ids", "safe_search"} {
 		t.Run(list, func(t *testing.T) {
-			t.Skip("known: an empty list reads back as null, so every plan adds it again")
 			_, _, r := contentFilteringStored(t)
 			config := merged(contentFilteringFull(), map[string]any{list: []any{}})
 			r.apply(t, config)
@@ -108,7 +106,6 @@ func TestContentFilteringEmptyListPlansNothing(t *testing.T) {
 }
 
 func TestContentFilteringEmptyDaysPlanNothing(t *testing.T) {
-	t.Skip("known: schedule.repeat_on_days = [] reads back as null, so every plan adds it again")
 	_, _, r := contentFilteringStored(t)
 	config := merged(contentFilteringFull(), map[string]any{
 		"schedule": map[string]any{"mode": "ALWAYS", "repeat_on_days": []any{}},

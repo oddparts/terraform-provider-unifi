@@ -75,52 +75,60 @@ var contentFilteringScheduleAttrTypes = map[string]attr.Type{
 // over these with resourcekit.Override.
 func contentFilteringGenFields() []resourcekit.Field[contentFilteringKitModel, ui.ContentFiltering] {
 	return []resourcekit.Field[contentFilteringKitModel, ui.ContentFiltering]{
-		resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
-			Wire:  "allow_list",
-			Model: func(m *contentFilteringKitModel) *types.List { return &m.AllowList },
-			SDK:   func(s *ui.ContentFiltering) *[]string { return &s.AllowList },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
-			Wire:  "block_list",
-			Model: func(m *contentFilteringKitModel) *types.List { return &m.BlockList },
-			SDK:   func(s *ui.ContentFiltering) *[]string { return &s.BlockList },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
-			Wire:  "categories",
-			Model: func(m *contentFilteringKitModel) *types.List { return &m.Categories },
-			SDK:   func(s *ui.ContentFiltering) *[]string { return &s.Categories },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
-			Wire:  "client_macs",
-			Model: func(m *contentFilteringKitModel) *types.List { return &m.ClientMacs },
-			SDK:   func(s *ui.ContentFiltering) *[]string { return &s.ClientMACs },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.BoolField[contentFilteringKitModel, ui.ContentFiltering]{
-			Wire:  "enabled",
-			Model: func(m *contentFilteringKitModel) *types.Bool { return &m.Enabled },
-			SDK:   func(s *ui.ContentFiltering) *bool { return &s.Enabled },
-		},
-		resourcekit.StringField[contentFilteringKitModel, ui.ContentFiltering]{
-			Wire:  "name",
-			Model: func(m *contentFilteringKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.ContentFiltering) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
-			Wire:  "network_ids",
-			Model: func(m *contentFilteringKitModel) *types.List { return &m.NetworkIDs },
-			SDK:   func(s *ui.ContentFiltering) *[]string { return &s.NetworkIDs },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
-			Wire:  "safe_search",
-			Model: func(m *contentFilteringKitModel) *types.List { return &m.SafeSearch },
-			SDK:   func(s *ui.ContentFiltering) *[]string { return &s.SafeSearch },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
+				Wire:  "allow_list",
+				Model: func(m *contentFilteringKitModel) *types.List { return &m.AllowList },
+				SDK:   func(s *ui.ContentFiltering) *[]string { return &s.AllowList },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.ContentFilteringPatch) *ui.OptSlice[string] { return &p.AllowList }, resourcekit.ClearDelete),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
+				Wire:  "block_list",
+				Model: func(m *contentFilteringKitModel) *types.List { return &m.BlockList },
+				SDK:   func(s *ui.ContentFiltering) *[]string { return &s.BlockList },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.ContentFilteringPatch) *ui.OptSlice[string] { return &p.BlockList }, resourcekit.ClearDelete),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
+				Wire:  "categories",
+				Model: func(m *contentFilteringKitModel) *types.List { return &m.Categories },
+				SDK:   func(s *ui.ContentFiltering) *[]string { return &s.Categories },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.ContentFilteringPatch) *ui.OptSlice[string] { return &p.Categories }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
+				Wire:  "client_macs",
+				Model: func(m *contentFilteringKitModel) *types.List { return &m.ClientMacs },
+				SDK:   func(s *ui.ContentFiltering) *[]string { return &s.ClientMACs },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.ContentFilteringPatch) *ui.OptSlice[string] { return &p.ClientMACs }, resourcekit.ClearDelete),
+		resourcekit.Patched(
+			resourcekit.BoolField[contentFilteringKitModel, ui.ContentFiltering]{
+				Wire:  "enabled",
+				Model: func(m *contentFilteringKitModel) *types.Bool { return &m.Enabled },
+				SDK:   func(s *ui.ContentFiltering) *bool { return &s.Enabled },
+			}, func(p *ui.ContentFilteringPatch) *ui.Opt[bool] { return &p.Enabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[contentFilteringKitModel, ui.ContentFiltering]{
+				Wire:  "name",
+				Model: func(m *contentFilteringKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.ContentFiltering) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.ContentFilteringPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
+				Wire:  "network_ids",
+				Model: func(m *contentFilteringKitModel) *types.List { return &m.NetworkIDs },
+				SDK:   func(s *ui.ContentFiltering) *[]string { return &s.NetworkIDs },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.ContentFilteringPatch) *ui.OptSlice[string] { return &p.NetworkIDs }, resourcekit.ClearDelete),
+		resourcekit.PatchedSlice(
+			resourcekit.StringListField[contentFilteringKitModel, ui.ContentFiltering]{
+				Wire:  "safe_search",
+				Model: func(m *contentFilteringKitModel) *types.List { return &m.SafeSearch },
+				SDK:   func(s *ui.ContentFiltering) *[]string { return &s.SafeSearch },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.ContentFilteringPatch) *ui.OptSlice[string] { return &p.SafeSearch }, resourcekit.ClearDelete),
 	}
 }

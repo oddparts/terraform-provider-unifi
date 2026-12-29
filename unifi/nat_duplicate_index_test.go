@@ -51,8 +51,7 @@ func TestNatCreateExplainsADuplicateRuleIndex(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			backend := natKitBackend(natDuplicateController(t))
-			_, err := backend.Create(context.Background(), "default", &ui.Nat{RuleIndex: tt.sent})
+			_, err := natCreate(natDuplicateController(t))(context.Background(), "default", &ui.Nat{RuleIndex: tt.sent})
 			if err == nil {
 				t.Fatal("create succeeded against a controller that refuses it")
 			}

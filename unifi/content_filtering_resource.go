@@ -39,6 +39,7 @@ func (r *contentFilteringKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = contentFilteringKitBackend(client.ApiClient)
+	r.Spec.Patch = contentFilteringPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

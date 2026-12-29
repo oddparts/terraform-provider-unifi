@@ -113,7 +113,7 @@ var surfaces = []surface{
 	// nat: source_filter and destination_filter are one shared shape over two
 	// distinct SDK structs, kept hand as one natFilterModel like
 	// firewall_policy's endpoint.
-	{name: "nat", schema: resource_nat.NatResourceSchema, handNested: true},
+	{name: "nat", schema: resource_nat.NatResourceSchema, handNested: true, patch: true, replaces: true},
 	// ospf_router: areas and interfaces are plain list_nested objects with no
 	// injected secret, so the emitter writes their element models and the hand
 	// descriptor lays ObjectListField encode/decode over them.
@@ -122,7 +122,7 @@ var surfaces = []surface{
 	{name: "network", schema: resource_network.NetworkResourceSchema, handNested: true},
 	{name: "port_forward", schema: resource_port_forward.PortForwardResourceSchema},
 	{name: "port_profile", schema: resource_port_profile.PortProfileResourceSchema},
-	{name: "power_supervisor", schema: resource_power_supervisor.PowerSupervisorResourceSchema},
+	{name: "power_supervisor", schema: resource_power_supervisor.PowerSupervisorResourceSchema, patch: true, replaces: true},
 	{name: "radius_profile", schema: resource_radius_profile.RadiusProfileResourceSchema, patch: true},
 	// site: the schema has no site attribute (a site is not site-scoped),
 	// so the hand model carries an untagged dummy member for Spec.Site.
@@ -140,7 +140,7 @@ var surfaces = []surface{
 	// injected secret, so the emitter writes its model and attr-type map and
 	// the hand descriptor lays an ObjectField encode/decode over it, like
 	// ospf_router's areas and interfaces one nesting level up.
-	{name: "content_filtering", schema: resource_content_filtering.ContentFilteringResourceSchema},
+	{name: "content_filtering", schema: resource_content_filtering.ContentFilteringResourceSchema, patch: true, replaces: true},
 	{name: "dhcp_option", schema: resource_dhcp_option.DhcpOptionResourceSchema, crud: true, patch: true, subject: "DHCP Option"},
 	{name: "dns_record", schema: resource_dns_record.DnsRecordResourceSchema, patch: true, replaces: true},
 	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, patch: true, subject: "DPI Application", clearZero: []string{"apps", "cats"}},

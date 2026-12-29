@@ -105,7 +105,6 @@ func TestNATImportPlansNothing(t *testing.T) {
 func TestNATRemovedAttributeIsCleared(t *testing.T) {
 	for _, attribute := range []string{"out_interface", "port", "type"} {
 		t.Run(attribute, func(t *testing.T) {
-			t.Skip("known: removing out_interface, port or type fails the apply as an inconsistent result")
 			_, _, r := natStored(t)
 			config := natFull()
 			delete(config, attribute)
@@ -156,18 +155,18 @@ func TestNATUnmodelledKeySurvives(t *testing.T) {
 
 // A masquerade rule sends no address, whatever is configured.
 func TestNATMasqueradeWithAddressPlansNothing(t *testing.T) {
-	t.Skip("known: ip_address on a MASQUERADE rule is not sent, so the create fails as an inconsistent result")
 	c := newWireController(t, natCollection())
 	r := newWireResource(t, c.url, "unifi_nat")
-	config := merged(natBase(), map[string]any{"type": "MASQUERADE", "ip_address": "10.0.0.10"})
-	r.apply(t, config)
-	r.requireNoChanges(t, config)
+	for _, address := range []string{"10.0.0.10", "10.0.0.11"} {
+		config := merged(natBase(), map[string]any{"type": "MASQUERADE", "ip_address": address})
+		r.apply(t, config)
+		r.requireNoChanges(t, config)
+	}
 }
 
 func TestNATEmptiedInterfaceAndAddressAreCleared(t *testing.T) {
 	for _, attribute := range []string{"in_interface", "ip_address"} {
 		t.Run(attribute, func(t *testing.T) {
-			t.Skip("known: changing in_interface or ip_address to empty sends nothing and fails the apply")
 			_, _, r := natStored(t)
 			config := merged(natFull(), map[string]any{"type": "SNAT", attribute: ""})
 			if attribute == "ip_address" {
@@ -180,7 +179,6 @@ func TestNATEmptiedInterfaceAndAddressAreCleared(t *testing.T) {
 }
 
 func TestNATEmptyFirewallGroupsPlanNothing(t *testing.T) {
-	t.Skip("known: a filter's firewall_group_ids = [] reads back as null, so every plan adds it again")
 	_, _, r := natStored(t)
 	config := merged(natFull(), map[string]any{"source_filter": map[string]any{
 		"filter_type": "NONE", "firewall_group_ids": []any{},
@@ -189,10 +187,8 @@ func TestNATEmptyFirewallGroupsPlanNothing(t *testing.T) {
 	r.requireNoChanges(t, config)
 }
 
-// iid is a member of a filter the provider does not model, and the filter is
-// written whole.
+// iid is a member of a filter the provider does not model.
 func TestNATUnmodelledFilterMemberSurvives(t *testing.T) {
-	t.Skip("known: a write replaces source_filter whole and drops the stored iid")
 	col, _, r := natStored(t)
 	col.docs[0]["source_filter"].(map[string]any)["iid"] = "::1" //nolint:forcetypeassert // the fake holds what was sent
 	r.apply(t, merged(natFull(), map[string]any{"description": "web2"}))

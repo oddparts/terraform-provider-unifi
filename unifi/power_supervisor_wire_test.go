@@ -108,9 +108,7 @@ func TestPowerSupervisorUnmodelledKeySurvives(t *testing.T) {
 	}
 }
 
-// The settings document is written whole on every update.
 func TestPowerSupervisorUnmodelledSettingSurvives(t *testing.T) {
-	t.Skip("known: an update replaces settings whole and drops a member the provider does not model")
 	col, _, r := powerSupervisorStored(t)
 	col.store = nil
 	col.docs[0]["settings"] = map[string]any{

@@ -44,10 +44,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		record("client", backend.Create != nil, backend.CreateFields != nil)
 	}
 	seen = append(seen, patchedSurface(t, clientQosRateKitSpec()))
-	{
-		backend := contentFilteringKitBackend(api)
-		record("content_filtering", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, contentFilteringKitSpec()))
 	{
 		backend := deviceKitBackend(api)
 		record("device", backend.Create != nil, backend.CreateFields != nil)
@@ -67,10 +64,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	seen = append(seen, patchedSurface(t, globalConfigNetworkKitSpec()))
 	seen = append(seen, patchedSurface(t, hotspotOpKitSpec()))
 	seen = append(seen, patchedSurface(t, hotspotPackageKitSpec()))
-	{
-		backend := natKitBackend(api)
-		record("nat", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, natKitSpec()))
 	{
 		backend := networkKitBackend(api)
 		record("network", backend.Create != nil, backend.CreateFields != nil)
@@ -87,10 +81,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := portProfileKitBackend(api)
 		record("port_profile", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := powerSupervisorKitBackend(api)
-		record("power_supervisor", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, powerSupervisorKitSpec()))
 	seen = append(seen, patchedSurface(t, radiusProfileKitSpec()))
 	seen = append(seen, patchedSurface(t, radiusUserKitSpec()))
 	{
