@@ -280,14 +280,6 @@
       "reason": "settability unmeasured"
     },
     {
-      "structural_name": "destination.regions",
-      "reason": "settability unmeasured"
-    },
-    {
-      "structural_name": "destination.web_group_id",
-      "reason": "settability unmeasured"
-    },
-    {
       "structural_name": "hits",
       "reason": "settability unmeasured"
     },
@@ -313,10 +305,6 @@
     },
     {
       "structural_name": "source.mac_group_id",
-      "reason": "settability unmeasured"
-    },
-    {
-      "structural_name": "source.macs",
       "reason": "settability unmeasured"
     },
     {

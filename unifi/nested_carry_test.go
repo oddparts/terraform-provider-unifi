@@ -279,7 +279,7 @@ func TestFirewallPolicyEndpointUpdateKeepsComputedOnlyMembers(t *testing.T) {
 		Iid: new("iid-1"), MatchOppositeIid: new(true),
 	}
 	destination := &ui.FirewallPolicyDestination{
-		ZoneID: new("z2"), MatchingTarget: new("WEB"), MatchingTargetType: new("SPECIFIC"), PortMatchingType: new("SPECIFIC"), Port: new("80"),
+		ZoneID: new("z2"), MatchingTarget: new("WEB"), MatchingTargetType: new("OBJECT"), PortMatchingType: new("SPECIFIC"), Port: new("80"),
 		Regions: []string{"AU"}, WebGroupID: new("webgroup"), WebMatchingType: new("CUSTOM"),
 		Iid: new("iid-2"), MatchOppositeIid: new(true),
 	}

@@ -15,7 +15,8 @@ description: |-
 # unifi_firewall_group manages reusable groups of addresses or ports that can be
 # referenced from firewall rules (unifi_firewall_rule) and port forwards.
 #
-# The "type" attribute must be one of: address-group, port-group, ipv6-address-group.
+# The "type" attribute must be one of: address-group, port-group, ipv6-address-group,
+# domain-group. A unifi_firewall_policy refers to a domain-group as web_group_id.
 
 # An address-group of IPv4 hosts/subnets, e.g. trusted admin workstations.
 resource "unifi_firewall_group" "admin_hosts" {

@@ -67,9 +67,9 @@ type firewallPolicyEndpointModel struct {
 	MatchOppositeIPs      types.Bool `tfsdk:"match_opposite_ips"`
 	MatchOppositeNetworks types.Bool `tfsdk:"match_opposite_networks"`
 	MatchOppositePorts    types.Bool `tfsdk:"match_opposite_ports"`
-	// go-unifi v1.117's members. Only web_matching_type has published write
-	// evidence; the rest are Computed-only and planned from prior state, so
-	// the whole-object write sends back what the controller holds.
+	// go-unifi v1.117's members. macs, a destination's regions, web_group_id and
+	// web_matching_type are settable; the rest are Computed-only and planned from
+	// prior state, so the whole-object write sends back what the controller holds.
 	MAC              types.String `tfsdk:"mac"`
 	MACs             types.List   `tfsdk:"macs"`
 	MACGroupID       types.String `tfsdk:"mac_group_id"`
@@ -262,10 +262,10 @@ func portToStringValue(p string) types.String {
 
 // firewallPolicyMatchingTargetType ensures a concrete matching_target_type for a
 // specific (non-ANY) match: the controller rejects an empty type on an IP/NETWORK
-// match (#293) when a source moves off ANY, and rejects "SPECIFIC" for a group
-// reference via ip_group_id (#316), which always derives "OBJECT" instead. A controller-assigned "OBJECT"/"LIST" is preserved.
-func firewallPolicyMatchingTargetType(matchingTarget, currentType, ipGroupID string) string {
-	if ipGroupID != "" && currentType != "OBJECT" && currentType != "LIST" {
+// match (#293) when a source moves off ANY, and rejects "SPECIFIC" for a reference
+// to a firewall group (#316), which always derives "OBJECT" instead. A controller-assigned "OBJECT"/"LIST" is preserved.
+func firewallPolicyMatchingTargetType(matchingTarget, currentType, groupID string) string {
+	if groupID != "" && currentType != "OBJECT" && currentType != "LIST" {
 		return "OBJECT"
 	}
 	if matchingTarget != "" && matchingTarget != "ANY" &&

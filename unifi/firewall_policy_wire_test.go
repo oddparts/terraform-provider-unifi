@@ -1,11 +1,14 @@
 package unifi
 
 import (
+	"fmt"
 	"maps"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 func firewallPolicyCollection() *wireCollection {
@@ -103,7 +106,160 @@ func TestFirewallPolicyWire(t *testing.T) {
 			"matching_target": "IP", "ip_group_id": "group4", "port_group_id": "group5",
 			"port_matching_type": "OBJECT",
 		})},
+		{"source matches MAC addresses", source(map[string]any{
+			"matching_target": "MAC", "macs": []any{"00:00:5e:00:53:01", "00:00:5e:00:53:02"},
+		})},
+		{"destination matches regions", destination(map[string]any{
+			"matching_target": "REGION", "regions": []any{"US", "NZ"},
+		})},
+		{"destination matches a domain group", destination(map[string]any{
+			"matching_target": "WEB", "web_group_id": "group6",
+		})},
+		{"destination matches domains instead of the group", destination(map[string]any{
+			"matching_target": "WEB", "web_domains": []any{"example.org"},
+		})},
+		{"destination matches the group again", destination(map[string]any{
+			"matching_target": "WEB", "web_group_id": "group6",
+		})},
+		{"destination back to any", destination(nil)},
 	})
+}
+
+// firewallPolicyMatchCases is one configured match per target, by side.
+func firewallPolicyMatchCases() map[string]map[string]map[string]any {
+	return map[string]map[string]map[string]any{
+		"source": {
+			"CLIENT": {"client_macs": []any{"00:00:5e:00:53:01"}},
+			"MAC":    {"macs": []any{"00:00:5e:00:53:01"}},
+		},
+		"destination": {
+			"REGION": {"regions": []any{"US"}},
+			"WEB":    {"web_group_id": "group6"},
+		},
+	}
+}
+
+// firewallPolicyStoreByTarget keeps only what the controller stores for each
+// endpoint's matching_target.
+func firewallPolicyStoreByTarget(body map[string]any) {
+	behavior := ui.BehaviorFor("11.1.61")
+	for _, side := range []string{"source", "destination"} {
+		endpoint, _ := body[side].(map[string]any)
+		branch := fmt.Sprintf("%s.matching_target=%v", side, endpoint["matching_target"])
+		maps.DeleteFunc(endpoint, func(name string, _ any) bool {
+			stored, governed := behavior.AppliesWhen["FirewallPolicy"][side+"."+name]
+			return governed && !slices.Contains(stored, branch)
+		})
+	}
+}
+
+// Taking a match out of the configuration takes it off the controller, and a
+// controller that drops what a target does not use agrees with the plan.
+func TestFirewallPolicyRemovedMatchIsCleared(t *testing.T) {
+	zones := map[string]string{"source": "zone1", "destination": "zone2"}
+	for name, store := range map[string]func(map[string]any){
+		"keeps every member": nil, "keeps the target's members": firewallPolicyStoreByTarget,
+	} {
+		for side, targets := range firewallPolicyMatchCases() {
+			for target, match := range targets {
+				t.Run(name+"/"+side+" "+target, func(t *testing.T) {
+					col := firewallPolicyCollection()
+					col.store = store
+					c := newWireController(t, col)
+					r := newWireResource(t, c.url, "unifi_firewall_policy")
+					config := merged(firewallPolicyBase(), map[string]any{
+						side: firewallPolicyEndpoint(zones[side], merged(match, map[string]any{"matching_target": target})),
+					})
+					r.apply(t, config)
+					r.requireNoChanges(t, config)
+					r.apply(t, firewallPolicyBase())
+					stored, _ := col.docs[0][side].(map[string]any)
+					for member := range match {
+						if left, ok := stored[member]; ok {
+							t.Errorf("%s.%s = %v after it was removed", side, member, left)
+						}
+					}
+					r.requireNoChanges(t, firewallPolicyBase())
+				})
+			}
+		}
+	}
+}
+
+// After every change of target the state is what a refresh reads.
+func TestFirewallPolicyStateFollowsTheTarget(t *testing.T) {
+	mac := []any{"00:00:5e:00:53:01"}
+	for side, targets := range map[string][]map[string]any{
+		"source": {
+			{"matching_target": "MAC", "macs": mac},
+			{"matching_target": "CLIENT", "client_macs": mac},
+			{"matching_target": "IP", "ip_group_id": "group1"},
+		},
+		"destination": {
+			{"matching_target": "REGION", "regions": []any{"US"}},
+			{"matching_target": "WEB", "web_domains": []any{"example.org"}},
+			{"matching_target": "WEB", "web_group_id": "group6"},
+		},
+	} {
+		for _, from := range append(targets, nil) {
+			for _, to := range append(targets, nil) {
+				t.Run(fmt.Sprintf("%s %v to %v", side, from, to), func(t *testing.T) {
+					col := firewallPolicyCollection()
+					col.store = func(body map[string]any) {
+						firewallPolicyStoreByTarget(body)
+						to, _ := body["destination"].(map[string]any)
+						if to["matching_target"] == "WEB" && to["web_matching_type"] == nil {
+							to["web_matching_type"] = "CUSTOM"
+						}
+					}
+					c := newWireController(t, col)
+					r := newWireResource(t, c.url, "unifi_firewall_policy")
+					zone := map[string]string{"source": "zone1", "destination": "zone2"}[side]
+					// The policy starts at ANY, where it has no type yet.
+					for _, match := range []map[string]any{nil, from, to} {
+						r.apply(t, merged(firewallPolicyBase(), map[string]any{side: firewallPolicyEndpoint(zone, match)}))
+						applied := r.attr(t, side)
+						r.refresh(t)
+						if read := r.attr(t, side); !applied.Equal(read) {
+							t.Errorf("after %v the state holds %s, a refresh reads %s", match, applied, read)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+// A match made in the UI, imported when its attributes could not be
+// configured, still plans nothing for a configuration that does not name it.
+func TestFirewallPolicyUnconfiguredMatchPlansNothing(t *testing.T) {
+	zones := map[string]string{"source": "zone1", "destination": "zone2"}
+	for side, targets := range firewallPolicyMatchCases() {
+		for target, match := range targets {
+			t.Run(side+" "+target, func(t *testing.T) {
+				col := firewallPolicyCollection()
+				c := newWireController(t, col)
+				r := newWireResource(t, c.url, "unifi_firewall_policy")
+				r.apply(t, merged(firewallPolicyBase(), map[string]any{
+					side: firewallPolicyEndpoint(zones[side], merged(match, map[string]any{"matching_target": target})),
+				}))
+				c.takeWrites()
+				imported := newWireResource(t, c.url, "unifi_firewall_policy")
+				imported.importID(t, firewallPolicyStoredID)
+				bare := merged(firewallPolicyBase(), map[string]any{
+					side: firewallPolicyEndpoint(zones[side], map[string]any{"matching_target": target}),
+				})
+				imported.requireNoChanges(t, bare)
+				imported.apply(t, merged(bare, map[string]any{"logging": true}))
+				stored, _ := c.takeWrites()[0].Body[side].(map[string]any)
+				for member, want := range match {
+					if got := stored[member]; !reflect.DeepEqual(got, want) {
+						t.Errorf("an unrelated update sent %s.%s = %v, want %v", side, member, got, want)
+					}
+				}
+			})
+		}
+	}
 }
 
 // A schedule with no mode is sent as ALWAYS.
@@ -298,6 +454,8 @@ func TestFirewallPolicyEmptyNestedListsPlanNothing(t *testing.T) {
 		"source.ips":              endpoint("source", "zone1", "ips"),
 		"source.network_ids":      endpoint("source", "zone1", "network_ids"),
 		"source.client_macs":      endpoint("source", "zone1", "client_macs"),
+		"source.macs":             endpoint("source", "zone1", "macs"),
+		"destination.regions":     endpoint("destination", "zone2", "regions"),
 		"destination.ips":         endpoint("destination", "zone2", "ips"),
 		"destination.network_ids": endpoint("destination", "zone2", "network_ids"),
 		"destination.web_domains": endpoint("destination", "zone2", "web_domains"),

@@ -187,8 +187,8 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"matching_target": schema.StringAttribute{
 						Required:            true,
-						Description:         "What to match: `ANY`, `NETWORK`, `CLIENT`, `IP`, `DEVICE`, `MAC`, or `WEB` (domains/FQDN).",
-						MarkdownDescription: "What to match: `ANY`, `NETWORK`, `CLIENT`, `IP`, `DEVICE`, `MAC`, or `WEB` (domains/FQDN).",
+						Description:         "What to match: `ANY`, `NETWORK` (`network_ids`), `IP` (`ips` or `ip_group_id`), `REGION` (`regions`), or `WEB` (`web_domains` or `web_group_id`). The controller has other targets whose lists are read-only here or not covered. Changing it removes what the policy matched for the old target.",
+						MarkdownDescription: "What to match: `ANY`, `NETWORK` (`network_ids`), `IP` (`ips` or `ip_group_id`), `REGION` (`regions`), or `WEB` (`web_domains` or `web_group_id`). The controller has other targets whose lists are read-only here or not covered. Changing it removes what the policy matched for the old target.",
 					},
 					"matching_target_type": schema.StringAttribute{
 						Computed:            true,
@@ -240,9 +240,10 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"regions": schema.ListAttribute{
 						ElementType:         types.StringType,
+						Optional:            true,
 						Computed:            true,
-						Description:         "Regions the destination matches. Read-only in this provider.",
-						MarkdownDescription: "Regions the destination matches. Read-only in this provider.",
+						Description:         "List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.",
+						MarkdownDescription: "List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.",
 						PlanModifiers: []planmodifier.List{
 							listplanmodifier.UseNonNullStateForUnknown(),
 						},
@@ -258,9 +259,10 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"web_group_id": schema.StringAttribute{
+						Optional:            true,
 						Computed:            true,
-						Description:         "The ID of a web domain group the destination matches. Read-only in this provider.",
-						MarkdownDescription: "The ID of a web domain group the destination matches. Read-only in this provider.",
+						Description:         "ID of a `unifi_firewall_group` of type `domain-group` to match, instead of `web_domains`. Used when `matching_target` is `WEB`.",
+						MarkdownDescription: "ID of a `unifi_firewall_group` of type `domain-group` to match, instead of `web_domains`. Used when `matching_target` is `WEB`.",
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseNonNullStateForUnknown(),
 						},
@@ -554,9 +556,10 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"macs": schema.ListAttribute{
 						ElementType:         types.StringType,
+						Optional:            true,
 						Computed:            true,
-						Description:         "Client MAC addresses the source matches. Read-only in this provider.",
-						MarkdownDescription: "Client MAC addresses the source matches. Read-only in this provider.",
+						Description:         "List of MAC addresses to match. Used when `matching_target` is `MAC`.",
+						MarkdownDescription: "List of MAC addresses to match. Used when `matching_target` is `MAC`.",
 						PlanModifiers: []planmodifier.List{
 							listplanmodifier.UseNonNullStateForUnknown(),
 						},
@@ -607,8 +610,8 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"matching_target": schema.StringAttribute{
 						Required:            true,
-						Description:         "What to match: `ANY`, `NETWORK`, `CLIENT`, `IP`, `DEVICE`, `MAC`, or `WEB` (domains/FQDN).",
-						MarkdownDescription: "What to match: `ANY`, `NETWORK`, `CLIENT`, `IP`, `DEVICE`, `MAC`, or `WEB` (domains/FQDN).",
+						Description:         "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
+						MarkdownDescription: "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
 					},
 					"matching_target_type": schema.StringAttribute{
 						Computed:            true,

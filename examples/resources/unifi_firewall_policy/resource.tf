@@ -152,3 +152,64 @@ resource "unifi_firewall_policy" "block_web_domains" {
     web_domains     = ["facebook.com", "tiktok.com"]
   }
 }
+
+# Block two devices by MAC address from anything outside.
+data "unifi_firewall_zone" "external" {
+  name = "External"
+}
+
+resource "unifi_firewall_policy" "block_cameras" {
+  name   = "Block cameras to internet"
+  action = "BLOCK"
+
+  source = {
+    zone_id         = unifi_firewall_zone.iot.id
+    matching_target = "MAC"
+    macs            = ["00:11:22:33:44:55", "00:11:22:33:44:66"]
+  }
+
+  destination = {
+    zone_id         = data.unifi_firewall_zone.external.id
+    matching_target = "ANY"
+  }
+}
+
+# Block traffic to a country.
+resource "unifi_firewall_policy" "block_region" {
+  name   = "Block a region"
+  action = "BLOCK"
+
+  source = {
+    zone_id         = unifi_firewall_zone.lan.id
+    matching_target = "ANY"
+  }
+
+  destination = {
+    zone_id         = data.unifi_firewall_zone.external.id
+    matching_target = "REGION"
+    regions         = ["NZ"]
+  }
+}
+
+# Block a list of domains kept in a firewall group.
+resource "unifi_firewall_group" "blocked_domains" {
+  name    = "Blocked domains"
+  type    = "domain-group"
+  members = ["example.com", "example.net"]
+}
+
+resource "unifi_firewall_policy" "block_domain_group" {
+  name   = "Block listed domains"
+  action = "BLOCK"
+
+  source = {
+    zone_id         = unifi_firewall_zone.lan.id
+    matching_target = "ANY"
+  }
+
+  destination = {
+    zone_id         = data.unifi_firewall_zone.external.id
+    matching_target = "WEB"
+    web_group_id    = unifi_firewall_group.blocked_domains.id
+  }
+}

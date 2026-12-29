@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### ✨ Added
+
+- **`unifi_firewall_policy` can match by MAC address, region and domain
+  group**: `macs` in `source`, `regions` and `web_group_id` in
+  `destination`. They could only be read. A policy that already matches one
+  of these and does not name it plans no change.
+
 ### 🔄 Changed
 
 - **State written by this version cannot be read by an earlier one** for
@@ -78,6 +85,10 @@ All notable changes to this project will be documented in this file.
   shows that an unconfigured `esp_encryption` or `esp_hash` changes too.** The
   controller makes them follow, and the state kept the old value until the next
   refresh.
+- **Changing the `matching_target` of a `unifi_firewall_policy`, or going from
+  `ip_group_id` to `ips` or back, now removes the old match.** Every later
+  update kept sending it, and a policy moved from a group to addresses was
+  still sent as a match by group.
 - **`unifi_radius_user` and `unifi_account` without a VLAN can be updated.**
   The controller refused every such update with `api.err.InvalidValue`.
 - **State from `ubiquiti-community/unifi` 0.70.2 now loads.** It failed to

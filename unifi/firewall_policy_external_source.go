@@ -48,8 +48,9 @@ func externalSourceRefusal(version string) string {
 	}
 }
 
-// ModifyPlan runs the kit's own plan checks, then refuses EXTERNAL_SOURCE as
-// a source target on any release go-unifi has not measured accepting it.
+// ModifyPlan runs the kit's own plan checks, plans away a match the
+// configuration moved off, then refuses EXTERNAL_SOURCE as a source target on
+// any release go-unifi has not measured accepting it.
 func (r *firewallPolicyKitResource) ModifyPlan(
 	ctx context.Context,
 	req resource.ModifyPlanRequest,
@@ -59,15 +60,16 @@ func (r *firewallPolicyKitResource) ModifyPlan(
 	if req.Plan.Raw.IsNull() || resp.Diagnostics.HasError() {
 		return
 	}
+	version := ""
+	if r.ControllerVersion != nil {
+		version = r.ControllerVersion()
+	}
+	firewallPolicyPlanMatches(ctx, ui.BehaviorFor(version), req, resp)
 	var target types.String
 	at := path.Root("source").AtName("matching_target")
 	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, at, &target)...)
 	if resp.Diagnostics.HasError() || target.ValueString() != externalSourceTarget {
 		return
-	}
-	version := ""
-	if r.ControllerVersion != nil {
-		version = r.ControllerVersion()
 	}
 	if detail := externalSourceRefusal(version); detail != "" {
 		resp.Diagnostics.AddAttributeError(at, "EXTERNAL_SOURCE would break the controller's policy list", detail)

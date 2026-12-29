@@ -318,7 +318,7 @@
           "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
-            "description": "What to match: `ANY`, `NETWORK`, `CLIENT`, `IP`, `DEVICE`, `MAC`, or `WEB` (domains/FQDN)."
+            "description": "What to match: `ANY`, `NETWORK` (`network_ids`), `IP` (`ips` or `ip_group_id`), `REGION` (`regions`), or `WEB` (`web_domains` or `web_group_id`). The controller has other targets whose lists are read-only here or not covered. Changing it removes what the policy matched for the old target."
           }
         },
         {
@@ -429,13 +429,25 @@
         },
         {
           "attribute": {
-            "description": "Regions the destination matches.",
+            "computed_optional_required": "computed_optional",
+            "description": "List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.",
             "element_type": {
               "string": {}
-            }
+            },
+            "plan_modifiers": [
+              {
+                "custom": {
+                  "imports": [
+                    {
+                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
+                    }
+                  ],
+                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
+                }
+              }
+            ]
           },
           "disposition": "managed",
-          "settability": "derived",
           "structural_name": "regions",
           "terraform_name": "regions",
           "terraform_type": "list"
@@ -467,10 +479,22 @@
         },
         {
           "attribute": {
-            "description": "The ID of a web domain group the destination matches."
+            "computed_optional_required": "computed_optional",
+            "description": "ID of a `unifi_firewall_group` of type `domain-group` to match, instead of `web_domains`. Used when `matching_target` is `WEB`.",
+            "plan_modifiers": [
+              {
+                "custom": {
+                  "imports": [
+                    {
+                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+                    }
+                  ],
+                  "schema_definition": "stringplanmodifier.UseNonNullStateForUnknown()"
+                }
+              }
+            ]
           },
           "disposition": "managed",
-          "settability": "derived",
           "structural_name": "web_group_id",
           "terraform_name": "web_group_id"
         },
@@ -956,13 +980,25 @@
         },
         {
           "attribute": {
-            "description": "Client MAC addresses the source matches.",
+            "computed_optional_required": "computed_optional",
+            "description": "List of MAC addresses to match. Used when `matching_target` is `MAC`.",
             "element_type": {
               "string": {}
-            }
+            },
+            "plan_modifiers": [
+              {
+                "custom": {
+                  "imports": [
+                    {
+                      "path": "github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
+                    }
+                  ],
+                  "schema_definition": "listplanmodifier.UseNonNullStateForUnknown()"
+                }
+              }
+            ]
           },
           "disposition": "managed",
-          "settability": "derived",
           "structural_name": "macs",
           "terraform_name": "macs",
           "terraform_type": "list"
@@ -1070,7 +1106,7 @@
           "disposition": "managed",
           "attribute": {
             "computed_optional_required": "required",
-            "description": "What to match: `ANY`, `NETWORK`, `CLIENT`, `IP`, `DEVICE`, `MAC`, or `WEB` (domains/FQDN)."
+            "description": "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target."
           }
         },
         {
@@ -1286,7 +1322,9 @@
   ],
   "provider_owned": [
     {
-      "wire": ["_id"],
+      "wire": [
+        "_id"
+      ],
       "terraform_name": "id",
       "terraform_type": "string",
       "disposition": "computed",

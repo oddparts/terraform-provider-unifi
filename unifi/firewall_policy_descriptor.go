@@ -161,13 +161,17 @@ func firewallPolicyEndpointValuesFrom(
 		return firewallPolicyEndpointValues{}, diags
 	}
 
+	group := m.IPGroupID.ValueString()
+	if m.MatchingTarget.ValueString() == "WEB" {
+		group = m.WebGroupID.ValueString()
+	}
 	values := firewallPolicyEndpointValues{
 		ZoneID:         m.ZoneID.ValueString(),
 		MatchingTarget: m.MatchingTarget.ValueString(),
 		MatchingTargetType: firewallPolicyMatchingTargetType(
 			m.MatchingTarget.ValueString(),
 			m.MatchingTargetType.ValueString(),
-			m.IPGroupID.ValueString(),
+			group,
 		),
 		Port:                  m.Port.ValueString(),
 		PortGroupID:           m.PortGroupID.ValueString(),

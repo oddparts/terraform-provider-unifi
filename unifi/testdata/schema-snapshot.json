@@ -3356,7 +3356,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "What to match: `ANY`, `NETWORK`, `CLIENT`, `IP`, `DEVICE`, `MAC`, or `WEB` (domains/FQDN).",
+          "description": "What to match: `ANY`, `NETWORK` (`network_ids`), `IP` (`ips` or `ip_group_id`), `REGION` (`regions`), or `WEB` (`web_domains` or `web_group_id`). The controller has other targets whose lists are read-only here or not covered. Changing it removes what the policy matched for the old target.",
           "description_kind": "markdown"
         },
         "destination.matching_target_type": {
@@ -3419,8 +3419,9 @@
         "destination.regions": {
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
+          "optional": true,
           "computed": true,
-          "description": "Regions the destination matches. Read-only in this provider.",
+          "description": "List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3440,8 +3441,9 @@
         "destination.web_group_id": {
           "kind": "attribute",
           "type": "\"string\"",
+          "optional": true,
           "computed": true,
-          "description": "The ID of a web domain group the destination matches. Read-only in this provider.",
+          "description": "ID of a `unifi_firewall_group` of type `domain-group` to match, instead of `web_domains`. Used when `matching_target` is `WEB`.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3796,8 +3798,9 @@
         "source.macs": {
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
+          "optional": true,
           "computed": true,
-          "description": "Client MAC addresses the source matches. Read-only in this provider.",
+          "description": "List of MAC addresses to match. Used when `matching_target` is `MAC`.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -3861,7 +3864,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "What to match: `ANY`, `NETWORK`, `CLIENT`, `IP`, `DEVICE`, `MAC`, or `WEB` (domains/FQDN).",
+          "description": "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
           "description_kind": "markdown"
         },
         "source.matching_target_type": {
