@@ -69,29 +69,39 @@ func TestEmitWritesThePatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	at := slices.IndexFunc(surfaces, func(s surface) bool { return s.name == "dhcp_option" })
-	s := surfaces[at]
-	s.patch, s.replaces = true, true
-	dir := t.TempDir()
-	if err := emit(t.Context(), s, sdk, filepath.Join("..", "..", "provider-codegen", "generated"), dir); err != nil {
-		t.Fatal(err)
-	}
-	raw, err := os.ReadFile(filepath.Join(dir, "dhcp_option_descriptor_gen.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	source := string(raw)
-	for _, want := range []string{
-		"func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Code }),",
-		"func(p *ui.DHCPOptionPatch) *ui.Opt[int64] { return &p.Width }, resourcekit.ClearDelete),",
-		"Patch: dhcpOptionPatchBackend(nil),",
-		"client.PatchDHCPOption,",
+	for name, want := range map[string][]string{
+		"dhcp_option": {
+			"func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Code }),",
+			"func(p *ui.DHCPOptionPatch) *ui.Opt[int64] { return &p.Width }, resourcekit.ClearDelete),",
+			"Patch: dhcpOptionPatchBackend(nil),",
+			"client.PatchDHCPOption,",
+		},
+		"setting_country": {
+			"func(p *settings.CountryPatch) *ui.Opt[int64] { return &p.Code }),",
+			"spec.Patch = settingPatcher[settingCountryModel, settings.Country, settings.CountryPatch](client)",
+		},
 	} {
-		if !strings.Contains(source, want) {
-			t.Errorf("the generated file lacks %q:\n%s", want, source)
-		}
-	}
-	if strings.Contains(source, "UpdateDHCPOptionFields") {
-		t.Error("the generated file still makes a masked write")
+		t.Run(name, func(t *testing.T) {
+			at := slices.IndexFunc(surfaces, func(s surface) bool { return s.name == name })
+			s := surfaces[at]
+			s.patch, s.replaces = true, s.section == ""
+			dir := t.TempDir()
+			if err := emit(t.Context(), s, sdk, filepath.Join("..", "..", "provider-codegen", "generated"), dir); err != nil {
+				t.Fatal(err)
+			}
+			raw, err := os.ReadFile(filepath.Join(dir, name+"_descriptor_gen.go"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := string(raw)
+			for _, line := range want {
+				if !strings.Contains(source, line) {
+					t.Errorf("the generated file lacks %q:\n%s", line, source)
+				}
+			}
+			if strings.Contains(source, "UpdateFields") || strings.Contains(source, "UpdateDHCPOptionFields") {
+				t.Error("the generated file still makes a masked write")
+			}
+		})
 	}
 }

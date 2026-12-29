@@ -37,6 +37,7 @@ func (r *globalConfigNetworkKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = globalConfigNetworkKitBackend(client.ApiClient)
+	r.Spec.Patch = globalConfigNetworkPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

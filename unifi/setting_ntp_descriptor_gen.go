@@ -44,36 +44,41 @@ func ntpNestedSchema(ctx context.Context) schema.Schema {
 // over these with resourcekit.Override.
 func settingNtpGenFields() []resourcekit.Field[settingNtpModel, settings.Ntp] {
 	return []resourcekit.Field[settingNtpModel, settings.Ntp]{
-		resourcekit.StringField[settingNtpModel, settings.Ntp]{
-			Wire:  "ntp_server_1",
-			Model: func(m *settingNtpModel) *types.String { return &m.NTPServer1 },
-			SDK:   func(s *settings.Ntp) *string { return &s.NtpServer1 },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingNtpModel, settings.Ntp]{
-			Wire:  "ntp_server_2",
-			Model: func(m *settingNtpModel) *types.String { return &m.NTPServer2 },
-			SDK:   func(s *settings.Ntp) *string { return &s.NtpServer2 },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingNtpModel, settings.Ntp]{
-			Wire:  "ntp_server_3",
-			Model: func(m *settingNtpModel) *types.String { return &m.NTPServer3 },
-			SDK:   func(s *settings.Ntp) *string { return &s.NtpServer3 },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingNtpModel, settings.Ntp]{
-			Wire:  "ntp_server_4",
-			Model: func(m *settingNtpModel) *types.String { return &m.NTPServer4 },
-			SDK:   func(s *settings.Ntp) *string { return &s.NtpServer4 },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[settingNtpModel, settings.Ntp]{
-			Wire:  "setting_preference",
-			Model: func(m *settingNtpModel) *types.String { return &m.SettingPreference },
-			SDK:   func(s *settings.Ntp) *string { return &s.SettingPreference },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[settingNtpModel, settings.Ntp]{
+				Wire:  "ntp_server_1",
+				Model: func(m *settingNtpModel) *types.String { return &m.NTPServer1 },
+				SDK:   func(s *settings.Ntp) *string { return &s.NtpServer1 },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.NtpServer1 }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingNtpModel, settings.Ntp]{
+				Wire:  "ntp_server_2",
+				Model: func(m *settingNtpModel) *types.String { return &m.NTPServer2 },
+				SDK:   func(s *settings.Ntp) *string { return &s.NtpServer2 },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.NtpServer2 }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingNtpModel, settings.Ntp]{
+				Wire:  "ntp_server_3",
+				Model: func(m *settingNtpModel) *types.String { return &m.NTPServer3 },
+				SDK:   func(s *settings.Ntp) *string { return &s.NtpServer3 },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.NtpServer3 }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingNtpModel, settings.Ntp]{
+				Wire:  "ntp_server_4",
+				Model: func(m *settingNtpModel) *types.String { return &m.NTPServer4 },
+				SDK:   func(s *settings.Ntp) *string { return &s.NtpServer4 },
+				Elide: resourcekit.KeepZero,
+			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.NtpServer4 }),
+		resourcekit.Patched(
+			resourcekit.StringField[settingNtpModel, settings.Ntp]{
+				Wire:  "setting_preference",
+				Model: func(m *settingNtpModel) *types.String { return &m.SettingPreference },
+				SDK:   func(s *settings.Ntp) *string { return &s.SettingPreference },
+				Elide: resourcekit.NullZero,
+			}, func(p *settings.NtpPatch) *ui.Opt[string] { return &p.SettingPreference }),
 	}
 }
 
@@ -85,12 +90,11 @@ func ntpKitSpec() resourcekit.Spec[settingNtpModel, settings.Ntp] {
 		Subject:  "NTP Setting",
 		New:      func() *settings.Ntp { return &settings.Ntp{} },
 		Fields:   settingNtpGenFields(),
+		Patch:    settingPatcher[settingNtpModel, settings.Ntp, settings.NtpPatch](nil),
 	}
 }
 
-// ntpKitBackend binds ntpKitSpec to a client: Read is
-// GetSetting[*settings.Ntp], UpdateFields is the masked UpdateSettingFields --
-// naming only the fields the plan set.
+// ntpKitBackend reads the section; the Spec's Patch writes it.
 func ntpKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ntp] {
 	return resourcekit.Backend[settings.Ntp]{
 		Read: func(ctx context.Context, site, _ string) (*settings.Ntp, error) {
@@ -100,14 +104,6 @@ func ntpKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ntp] {
 			}
 			return doc, nil
 		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *settings.Ntp, fields ...string,
-		) (*settings.Ntp, error) {
-			if err := client.UpdateSettingFields(ctx, site, in, fields...); err != nil {
-				return nil, err
-			}
-			return in, nil
-		},
 	}
 }
 
@@ -116,6 +112,7 @@ func ntpKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ntp] {
 func ntpKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := ntpKitSpec()
 	spec.Backend = ntpKitBackend(client)
+	spec.Patch = settingPatcher[settingNtpModel, settings.Ntp, settings.NtpPatch](client)
 	return resourcekit.SpecSection[settingResourceModel, settingNtpModel, settings.Ntp]{
 		SectionName: "ntp",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.Ntp },

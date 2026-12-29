@@ -90,6 +90,9 @@ func checkSectionConformance[M any, S any](t *testing.T, spec resourcekit.Spec[M
 	for _, problem := range resourcekit.WireNameProblems(spec) {
 		t.Error(problem)
 	}
+	for _, problem := range spec.PatchProblems() {
+		t.Error(problem)
+	}
 	for _, problem := range resourcekit.NestedProblems(spec) {
 		t.Error(problem)
 	}

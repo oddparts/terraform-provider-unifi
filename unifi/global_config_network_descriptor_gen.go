@@ -99,6 +99,7 @@ func globalConfigNetworkKitSpec() resourcekit.Spec[globalConfigNetworkKitModel, 
 			GetID: func(s *ui.GlobalConfigNetwork) string { return s.ID },
 			SetID: func(*ui.GlobalConfigNetwork, string) {},
 		},
+		Patch: globalConfigNetworkPatchBackend(nil),
 	}
 }
 
@@ -122,25 +123,35 @@ func globalConfigNetworkKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.
 		return s, nil
 	}
 	return resourcekit.Backend[ui.GlobalConfigNetwork]{
-		CreateFields: func(
-			ctx context.Context, site string, in *ui.GlobalConfigNetwork, fields ...string,
-		) (*ui.GlobalConfigNetwork, error) {
-			out, err := client.UpdateGlobalConfigNetworkFields(ctx, site, in, fields...)
-			return bySite(site, out, err)
-		},
 		Read: func(ctx context.Context, site, _ string) (*ui.GlobalConfigNetwork, error) {
 			out, err := client.GetGlobalConfigNetwork(ctx, site)
-			return bySite(site, out, err)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.GlobalConfigNetwork, fields ...string,
-		) (*ui.GlobalConfigNetwork, error) {
-			out, err := client.UpdateGlobalConfigNetworkFields(ctx, site, in, fields...)
 			return bySite(site, out, err)
 		},
 		// The controller offers no delete; the configuration stays.
 		Delete: func(context.Context, string, string) error { return nil },
 		GetID:  func(s *ui.GlobalConfigNetwork) string { return s.ID },
 		SetID:  func(*ui.GlobalConfigNetwork, string) {},
+	}
+}
+
+// globalConfigNetworkPatchBackend creates by adopting the site's stored object.
+func globalConfigNetworkPatchBackend(client *ui.ApiClient) resourcekit.Patcher[globalConfigNetworkKitModel, ui.GlobalConfigNetwork] {
+	write := func(ctx context.Context, site string, p *ui.GlobalConfigNetworkPatch) (*ui.GlobalConfigNetwork, error) {
+		out, err := client.PatchGlobalConfigNetwork(ctx, site, p)
+		if err != nil {
+			return nil, err
+		}
+		out.ID = site
+		return out, nil
+	}
+	return resourcekit.PatchBackend[globalConfigNetworkKitModel, ui.GlobalConfigNetwork, ui.GlobalConfigNetworkPatch]{
+		Create: func(
+			ctx context.Context, site string, _ resourcekit.Change[globalConfigNetworkKitModel], p *ui.GlobalConfigNetworkPatch,
+		) (*ui.GlobalConfigNetwork, error) {
+			return write(ctx, site, p)
+		},
+		Patch: func(ctx context.Context, site, _ string, p *ui.GlobalConfigNetworkPatch) (*ui.GlobalConfigNetwork, error) {
+			return write(ctx, site, p)
+		},
 	}
 }

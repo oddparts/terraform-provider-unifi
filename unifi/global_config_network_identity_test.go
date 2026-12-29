@@ -104,8 +104,17 @@ func TestGlobalConfigNetworkCreateIdentifiesTheObjectBySite(t *testing.T) {
 			if diags := plan.Set(ctx, globalConfigNetworkEmptyPlan()); diags.HasError() {
 				t.Fatalf("set the plan: %v", diags)
 			}
+			config := state
+			empty := types.ListNull(types.StringType)
+			if diags := config.Set(ctx, globalConfigNetworkKitModel{
+				FloodUnknownMulticastForNetworkIDs: empty, IGMPFastleaveForNetworkIDs: empty,
+				IGMPSnoopingForNetworkIDs: empty, MdnsEnabledForNetworkIDs: empty,
+				Timeouts: timeouts.Value{Object: types.ObjectNull(dnsRecordTimeoutTypes)},
+			}); diags.HasError() {
+				t.Fatalf("set the configuration: %v", diags)
+			}
 			resp := &fwresource.CreateResponse{State: state, Identity: &identity}
-			r.Create(ctx, fwresource.CreateRequest{Plan: plan}, resp)
+			r.Create(ctx, fwresource.CreateRequest{Plan: plan, Config: tfsdk.Config(config)}, resp)
 			if resp.Diagnostics.HasError() {
 				t.Fatalf("Create: %v", resp.Diagnostics)
 			}

@@ -147,7 +147,7 @@ var surfaces = []surface{
 	{name: "firewall_zone", schema: resource_firewall_zone.FirewallZoneResourceSchema},
 	{
 		name: "global_config_network", schema: resource_global_config_network.GlobalConfigNetworkResourceSchema,
-		singleton: true, subject: "Global Network Configuration",
+		singleton: true, patch: true, subject: "Global Network Configuration",
 	},
 	{name: "hotspot_op", schema: resource_hotspot_op.HotspotOpResourceSchema, crud: true, subject: "Hotspot Operator"},
 	// hotspot_package: amount and trial_reset are float64 on the wire, a
@@ -180,7 +180,7 @@ var surfaces = []surface{
 	{name: "setting_mgmt", section: "mgmt"},
 	{name: "setting_netflow", section: "netflow", mirror: true, subject: "NetFlow Setting"},
 	{name: "setting_network_optimization", section: "network_optimization", mirror: true, subject: "Network Optimization Setting"},
-	{name: "setting_ntp", section: "ntp", mirror: true, subject: "NTP Setting"},
+	{name: "setting_ntp", section: "ntp", mirror: true, patch: true, subject: "NTP Setting"},
 	{name: "setting_radio_ai", section: "radio_ai"},
 	{name: "setting_radius", section: "radius"},
 	{name: "setting_snmp", section: "snmp"},

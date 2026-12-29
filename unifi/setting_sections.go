@@ -1,9 +1,12 @@
 package unifi
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // settingSectionConfigured is the single place the "plan section non-null and
@@ -75,6 +78,26 @@ func settingKitSections(r *settingResource) []resourcekit.Section[settingResourc
 		sections = append(sections, kit(r.client.ApiClient))
 	}
 	return sections
+}
+
+// settingPatcher writes one section through the SDK's patch P. A section is
+// addressed by site alone, and always exists, so there is no create.
+func settingPatcher[M, S, P any, PS interface {
+	*S
+	settings.Setting
+}, PP interface {
+	*P
+	settings.Patch
+}](client *ui.ApiClient) resourcekit.Patcher[M, S] {
+	return resourcekit.PatchBackend[M, S, P]{
+		Patch: func(ctx context.Context, site, _ string, p *P) (*S, error) {
+			stored := new(S)
+			if err := client.PatchSetting(ctx, site, PP(p), PS(stored)); err != nil {
+				return nil, err
+			}
+			return stored, nil
+		},
+	}
 }
 
 // auto_speedtest, country, dpi, lcm, network_optimization, ntp, syslog, doh,

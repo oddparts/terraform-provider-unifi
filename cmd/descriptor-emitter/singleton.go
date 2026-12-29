@@ -34,6 +34,9 @@ func {{.Stem}}KitSpec() resourcekit.Spec[{{.Model}}, {{.SDK}}] {
 			GetID: func(s *{{.SDK}}) string { return s.ID },
 			SetID: func(*{{.SDK}}, string) {},
 		},
+{{- if .Patch}}
+		Patch: {{.Stem}}PatchBackend(nil),
+{{- end}}
 	}
 }
 
@@ -57,28 +60,56 @@ func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 		return s, nil
 	}
 	return resourcekit.Backend[{{.SDK}}]{
+{{- if not .Patch}}
 		CreateFields: func(
 			ctx context.Context, site string, in *{{.SDK}}, fields ...string,
 		) (*{{.SDK}}, error) {
 			out, err := client.Update{{.Struct}}Fields(ctx, site, in, fields...)
 			return bySite(site, out, err)
 		},
+{{- end}}
 		Read: func(ctx context.Context, site, _ string) (*{{.SDK}}, error) {
 			out, err := client.Get{{.Struct}}(ctx, site)
 			return bySite(site, out, err)
 		},
+{{- if not .Patch}}
 		UpdateFields: func(
 			ctx context.Context, site string, in *{{.SDK}}, fields ...string,
 		) (*{{.SDK}}, error) {
 			out, err := client.Update{{.Struct}}Fields(ctx, site, in, fields...)
 			return bySite(site, out, err)
 		},
+{{- end}}
 		// The controller offers no delete; the configuration stays.
 		Delete: func(context.Context, string, string) error { return nil },
 		GetID:  func(s *{{.SDK}}) string { return s.ID },
 		SetID:  func(*{{.SDK}}, string) {},
 	}
 }
+{{- if .Patch}}
+
+// {{.Stem}}PatchBackend creates by adopting the site's stored object.
+func {{.Stem}}PatchBackend(client *ui.ApiClient) resourcekit.Patcher[{{.Model}}, {{.SDK}}] {
+	write := func(ctx context.Context, site string, p *{{.SDK}}Patch) (*{{.SDK}}, error) {
+		out, err := client.Patch{{.Struct}}(ctx, site, p)
+		if err != nil {
+			return nil, err
+		}
+		out.ID = site
+		return out, nil
+	}
+	return resourcekit.PatchBackend[{{.Model}}, {{.SDK}}, {{.SDK}}Patch]{
+		Create: func(
+			ctx context.Context, site string, _ resourcekit.Change[{{.Model}}], p *{{.SDK}}Patch,
+		) (*{{.SDK}}, error) {
+			return write(ctx, site, p)
+		},
+		Patch: func(ctx context.Context, site, _ string, p *{{.SDK}}Patch) (*{{.SDK}}, error) {
+			return write(ctx, site, p)
+		},
+	}
+}
+{{- end}}
 `))
 
 // renderSingleton writes the Spec/Schema/Backend trio for a site singleton.
@@ -114,6 +145,7 @@ func renderSingleton(
 
 	return singletonTemplate.Execute(b, struct {
 		Stem, Name, Subject, Model, SDK, Struct, Pascal, SchemaPackage string
+		Patch                                                          bool
 	}{
 		Stem:          lowerCamelNaive(s.name),
 		Name:          s.name,
@@ -123,5 +155,6 @@ func renderSingleton(
 		Struct:        doc.SDKStruct,
 		Pascal:        camelNaive(s.name),
 		SchemaPackage: schemaPackage,
+		Patch:         s.patch,
 	})
 }

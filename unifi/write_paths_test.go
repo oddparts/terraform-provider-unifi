@@ -91,10 +91,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := firewallZoneKitBackend(api)
 		record("firewall_zone", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := globalConfigNetworkKitBackend(api)
-		record("global_config_network", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, globalConfigNetworkKitSpec()))
 	{
 		backend := hotspotOpKitBackend(api)
 		record("hotspot_op", backend.Create != nil, backend.CreateFields != nil)
@@ -199,9 +196,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	// conflict it adopts the existing WAN with a masked overlay, and only
 	// CreateFields hands that path a mask (the plan's own) instead of
 	// asserting unset plan fields to zero over the interface's live config.
-	// global_config_network is a site singleton the SDK cannot create: its
-	// create adopts the one stored object.
-	want := []string{"device", "global_config_network", "wan"}
+	want := []string{"device", "wan"}
 	if len(patchingCreates) != len(want) {
 		t.Errorf("surfaces whose create is a patch = %v, want exactly %v; a create "+
 			"that patches is one whose object the controller already holds, and that is a "+

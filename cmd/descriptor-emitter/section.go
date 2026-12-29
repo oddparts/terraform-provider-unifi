@@ -20,12 +20,19 @@ func {{.Stem}}KitSpec() resourcekit.Spec[{{.Model}}, {{.SDK}}] {
 		Subject:  "{{.Subject}}",
 		New:      func() *{{.SDK}} { return &{{.SDK}}{} },
 		Fields:   {{.Fields}}(),
+{{- if .Patch}}
+		Patch:    settingPatcher[{{.Model}}, {{.SDK}}, {{.SDK}}Patch](nil),
+{{- end}}
 	}
 }
 
+{{if .Patch -}}
+// {{.Stem}}KitBackend reads the section; the Spec's Patch writes it.
+{{- else -}}
 // {{.Stem}}KitBackend binds {{.Stem}}KitSpec to a client: Read is
 // GetSetting[*{{.SDK}}], UpdateFields is the masked UpdateSettingFields --
 // naming only the fields the plan set.
+{{- end}}
 func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 	return resourcekit.Backend[{{.SDK}}]{
 		Read: func(ctx context.Context, site, _ string) (*{{.SDK}}, error) {
@@ -35,6 +42,7 @@ func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 			}
 			return doc, nil
 		},
+{{- if not .Patch}}
 		UpdateFields: func(
 			ctx context.Context, site string, in *{{.SDK}}, fields ...string,
 		) (*{{.SDK}}, error) {
@@ -43,6 +51,7 @@ func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 			}
 			return in, nil
 		},
+{{- end}}
 	}
 }
 
@@ -51,6 +60,9 @@ func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
 func {{.Stem}}KitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
 	spec := {{.Stem}}KitSpec()
 	spec.Backend = {{.Stem}}KitBackend(client)
+{{- if .Patch}}
+	spec.Patch = settingPatcher[{{.Model}}, {{.SDK}}, {{.SDK}}Patch](client)
+{{- end}}
 	return resourcekit.SpecSection[settingResourceModel, {{.Model}}, {{.SDK}}]{
 		SectionName: "{{.Section}}",
 		Get:         func(m *settingResourceModel) *types.Object { return &m.{{.Member}} },
@@ -71,6 +83,7 @@ func renderMirrorSection(b *bytes.Buffer, s surface, model, sdkType string, impo
 	imports[goUnifiPackage] = "ui"
 	return mirrorSectionTemplate.Execute(b, struct {
 		Stem, Section, TypeName, Subject, Model, SDK, Fields, Member string
+		Patch                                                        bool
 	}{
 		Stem:     lowerCamelNaive(s.section),
 		Section:  s.section,
@@ -80,5 +93,6 @@ func renderMirrorSection(b *bytes.Buffer, s surface, model, sdkType string, impo
 		SDK:      sdkType,
 		Fields:   lowerCamelNaive(s.name) + "GenFields",
 		Member:   camelNaive(s.section),
+		Patch:    s.patch,
 	})
 }
