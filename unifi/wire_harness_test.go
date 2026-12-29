@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"flag"
@@ -47,8 +48,10 @@ type wireCollection struct {
 	batch bool
 	// postMerges updates the document a POST names, as the v2 settings do.
 	postMerges bool
-	// refuse answers this many POSTs with 404, storing nothing.
-	refuse int
+	// missing answers this many POSTs with 404, storing nothing.
+	missing int
+	// refuse answers a write with this error instead, unless it is empty.
+	refuse func(method string, body map[string]any) (apiError string)
 }
 
 type wireRequest struct {
@@ -64,6 +67,8 @@ type wireController struct {
 	collections []*wireCollection
 	writes      []wireRequest
 	url         string
+	// version is the release the controller reports, 10.6.101 when empty.
+	version string
 }
 
 func newWireController(t *testing.T, collections ...*wireCollection) *wireController {
@@ -82,7 +87,7 @@ func (c *wireController) handle(t *testing.T, w http.ResponseWriter, req *http.R
 	defer c.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	if req.URL.Path == "/proxy/network/status" {
-		_, _ = w.Write([]byte(`{"meta":{"server_version":"10.6.101"}}`))
+		_, _ = fmt.Fprintf(w, `{"meta":{"server_version":%q}}`, cmp.Or(c.version, "10.6.101"))
 		return
 	}
 	for _, col := range c.collections {
@@ -159,10 +164,17 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 		c.writes = append(c.writes, wireRequest{
 			Method: req.Method, Path: strings.TrimPrefix(req.URL.Path, "/proxy/network"), Body: maps.Clone(body),
 		})
-		if req.Method == http.MethodPost && col.refuse > 0 {
-			col.refuse--
+		if req.Method == http.MethodPost && col.missing > 0 {
+			col.missing--
 			w.WriteHeader(http.StatusNotFound)
 			return
+		}
+		if col.refuse != nil {
+			if apiError := col.refuse(req.Method, body); apiError != "" {
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]any{"meta": map[string]any{"rc": "error", "msg": apiError}, "data": []any{}})
+				return
+			}
 		}
 		if col.store != nil {
 			col.store(body)
@@ -183,7 +195,15 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 		}
 		reply(col.docs[index:index+1], true)
 	case http.MethodDelete:
-		_, _ = io.Copy(io.Discard, req.Body)
+		var body map[string]any
+		if sent, _ := io.ReadAll(req.Body); len(sent) > 0 {
+			if err := json.Unmarshal(sent, &body); err != nil {
+				t.Errorf("%s %s sent a body that is not an object: %v", req.Method, req.URL.Path, err)
+			}
+		}
+		c.writes = append(c.writes, wireRequest{
+			Method: req.Method, Path: strings.TrimPrefix(req.URL.Path, "/proxy/network"), Body: body,
+		})
 		col.docs = append(col.docs[:index], col.docs[index+1:]...)
 		reply(nil, false)
 	}
@@ -396,6 +416,30 @@ func (r *wireResource) apply(t *testing.T, set map[string]any) {
 	for _, problem := range inconsistent {
 		t.Errorf("inconsistent result after apply: %s", problem)
 	}
+}
+
+// destroy plans and applies the resource's removal.
+func (r *wireResource) destroy(t *testing.T) []*tfprotov6.Diagnostic {
+	t.Helper()
+	ctx := context.Background()
+	gone := dynamicValue(t, r.typ, tftypes.NewValue(r.typ, nil))
+	plan, err := r.server.PlanResourceChange(ctx, &tfprotov6.PlanResourceChangeRequest{
+		TypeName: r.typeName, PriorState: dynamicValue(t, r.typ, r.state), ProposedNewState: gone, Config: gone,
+		PriorPrivate: r.private, PriorIdentity: r.identity,
+	})
+	if err != nil {
+		t.Fatalf("PlanResourceChange: %v", err)
+	}
+	requireNoProtoErrors(t, "PlanResourceChange", plan.Diagnostics)
+	applied, err := r.server.ApplyResourceChange(ctx, &tfprotov6.ApplyResourceChangeRequest{
+		TypeName: r.typeName, PriorState: dynamicValue(t, r.typ, r.state), PlannedState: gone, Config: gone,
+		PlannedPrivate: plan.PlannedPrivate, PlannedIdentity: plan.PlannedIdentity,
+	})
+	if err != nil {
+		t.Fatalf("ApplyResourceChange: %v", err)
+	}
+	requireNoProtoErrors(t, "ApplyResourceChange", applied.Diagnostics)
+	return applied.Diagnostics
 }
 
 func (r *wireResource) refresh(t *testing.T) {
@@ -668,24 +712,42 @@ type wireStep struct {
 // result or plans again.
 func requireWire(t *testing.T, name string, c *wireController, r *wireResource, steps []wireStep, unsettled ...string) {
 	t.Helper()
+	known := map[string]string{}
+	for _, step := range unsettled {
+		known[step] = "inconsistent result, or plans again"
+	}
+	requireWireExcept(t, name, c, r, steps, known)
+}
+
+// requireWireExcept is requireWire for a scenario with steps that are known not
+// to settle, each with the reason. Their writes are recorded like any other,
+// and a listed step that settles after all fails the test.
+func requireWireExcept(
+	t *testing.T, name string, c *wireController, r *wireResource, steps []wireStep, unsettled map[string]string,
+) {
+	t.Helper()
 	recorded := make([]struct {
 		Step   string        `json:"step"`
 		Writes []wireRequest `json:"writes"`
 	}, len(steps))
 	for i, step := range steps {
-		settles := !slices.Contains(unsettled, step.name)
-		if settles {
-			r.apply(t, step.config)
-		} else {
-			diags, _ := r.tryApply(t, r.config(t, step.config))
+		diags, problems := r.tryApply(t, r.config(t, step.config))
+		_, known := unsettled[step.name]
+		if known {
 			// A patched resource names what it could not store; that is the step's outcome.
-			requireNoProtoErrors(t, "ApplyResourceChange", slices.DeleteFunc(diags, notStored))
+			diags = slices.DeleteFunc(diags, notStored)
 		}
+		requireNoProtoErrors(t, step.name, diags)
 		recorded[i].Step, recorded[i].Writes = step.name, c.takeWrites()
-		if settles {
-			r.requireNoChanges(t, step.config)
-		} else {
-			r.refresh(t)
+		problems = append(problems, r.changes(t, step.config)...)
+		if known {
+			if len(problems) == 0 {
+				t.Errorf("step %q settles, so it needs no exception", step.name)
+			}
+			continue
+		}
+		for _, problem := range problems {
+			t.Errorf("step %q does not settle: %s", step.name, problem)
 		}
 	}
 	got, err := json.MarshalIndent(recorded, "", "  ")

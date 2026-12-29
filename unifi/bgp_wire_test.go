@@ -84,17 +84,17 @@ func TestBGPCreateOverExistingWire(t *testing.T) {
 
 // The create is retried while the controller answers not-found, four times in all.
 func TestBGPCreateRetriesNotFound(t *testing.T) {
-	for refuse, fails := range map[int]bool{3: false, 4: true} {
+	for missing, fails := range map[int]bool{3: false, 4: true} {
 		col := bgpWireCollection()
-		col.refuse = refuse
+		col.missing = missing
 		c := newWireController(t, col)
 		r := newWireResource(t, c.url, "unifi_bgp")
 		diags, _ := r.tryApply(t, r.config(t, map[string]any{"enabled": true}))
 		if got := protoErrorText(diags) != ""; got != fails {
-			t.Errorf("%d refusals: failed = %v, want %v", refuse, got, fails)
+			t.Errorf("%d refusals: failed = %v, want %v", missing, got, fails)
 		}
 		if got := len(c.takeWrites()); got != 4 {
-			t.Errorf("%d refusals: %d POSTs, want 4", refuse, got)
+			t.Errorf("%d refusals: %d POSTs, want 4", missing, got)
 		}
 	}
 }
