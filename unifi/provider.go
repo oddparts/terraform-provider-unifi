@@ -271,6 +271,7 @@ func (p *unifiProvider) Configure(
 		APIKey:         apiKey,
 		CloudConnector: cloudConnector,
 		HardwareID:     hardwareID,
+		UserAgent:      "terraform-provider-unifi",
 		Logger:         NewLogger(ctx),
 	})
 	if err != nil {
