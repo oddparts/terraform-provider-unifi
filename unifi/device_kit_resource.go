@@ -130,6 +130,7 @@ func deviceKitSchema() resourcekit.SchemaSpec {
 				}},
 			}
 		},
+		IdentityVersion: 2,
 	}
 }
 

@@ -190,8 +190,11 @@ func wanKitSpec() resourcekit.Spec[wanKitModel, ui.Network] {
 
 func wanKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_wan.WanResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_wan.WanResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Version:         3,
+		IdentityVersion: 3,
+		Rewrite:         communityWAN,
 	}
 }
 

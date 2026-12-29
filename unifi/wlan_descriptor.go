@@ -464,8 +464,11 @@ func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 
 func wlanKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_wlan.WlanResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_wlan.WlanResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Version:         3,
+		IdentityVersion: 3,
+		Rewrite:         communityWLAN,
 	}
 }
 

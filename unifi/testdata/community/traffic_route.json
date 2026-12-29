@@ -1,0 +1,71 @@
+{
+  "config": "resource \"unifi_traffic_route\" \"test\" {\n  description = \"stream\"\n  network_id  = \"0000000000000000000000c0\"\n  destination = { domain = [\"example.com\"] }\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "description": "stream",
+      "destination": {
+        "domain": [
+          "example.com"
+        ],
+        "ip": null,
+        "region": null
+      },
+      "enabled": true,
+      "id": "000000000000000000000001",
+      "kill_switch_enabled": false,
+      "network_id": "0000000000000000000000c0",
+      "next_hop": null,
+      "site": "default",
+      "source": null,
+      "timeouts": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/networkconf": [
+      {
+        "_id": "0000000000000000000000b0",
+        "purpose": "wan",
+        "wan_networkgroup": "WAN2",
+        "wan_type": "dhcp"
+      },
+      {
+        "_id": "0000000000000000000000b2",
+        "name": "tunnel",
+        "purpose": "vpn-client"
+      },
+      {
+        "_id": "0000000000000000000000b1",
+        "purpose": "wan",
+        "wan_networkgroup": "WAN",
+        "wan_type": "dhcp"
+      }
+    ],
+    "/v2/api/site/branch/trafficroutes": null,
+    "/v2/api/site/default/trafficroutes": [
+      {
+        "_id": "000000000000000000000001",
+        "description": "stream",
+        "domains": [
+          {
+            "domain": "example.com"
+          }
+        ],
+        "enabled": true,
+        "kill_switch_enabled": false,
+        "matching_target": "DOMAIN",
+        "network_id": "0000000000000000000000c0",
+        "target_devices": [
+          {
+            "type": "ALL_CLIENTS"
+          }
+        ]
+      }
+    ]
+  }
+}

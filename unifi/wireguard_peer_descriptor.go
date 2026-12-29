@@ -57,8 +57,9 @@ func wireguardPeerReadPresharedKey(
 
 func wireguardPeerKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_wireguard_peer.WireguardPeerResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_wireguard_peer.WireguardPeerResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		IdentityVersion: 3,
 	}
 }
 

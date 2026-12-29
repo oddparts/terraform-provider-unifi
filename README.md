@@ -87,16 +87,7 @@ tofu init -upgrade
 
 `tofu plan` then shows no changes.
 
-State that still records the older `paultyng/unifi` or
-`ubiquiti-community/unifi` address migrates the same way, from that address.
-Review the state backup and plan for the affected workspace first:
-
-```shell
-terraform state replace-provider \
-  registry.terraform.io/paultyng/unifi \
-  registry.terraform.io/oddparts/unifi
-```
-
-This migrates state and promises nothing about provider compatibility. Test it
-with the Terraform CLI and provider versions the workspace uses before applying
-any infrastructure changes.
+State from `ubiquiti-community/unifi` 0.70.2 moves the same way, from that
+address, but some resource types and many arguments are named differently.
+Follow [the moving guide](docs/guides/moving-from-another-provider.md), which
+also covers `paultyng/unifi`.

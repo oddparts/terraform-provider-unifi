@@ -36,8 +36,11 @@ func clientQosRateKitSpec() resourcekit.Spec[clientQosRateKitModel, ui.ClientGro
 // declaring version 0 is the honest value rather than an omission.
 func clientQosRateKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_client_qos_rate.ClientQosRateResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_client_qos_rate.ClientQosRateResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Version:         2,
+		IdentityVersion: 3,
+		Rewrite:         liftGroups("qos_rate"),
 	}
 }
 

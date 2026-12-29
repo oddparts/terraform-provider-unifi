@@ -1,0 +1,36 @@
+{
+  "config": "resource \"unifi_dns_record\" \"test\" {\n  name        = \"host.example\"\n  record_type = \"A\"\n  value       = \"10.0.0.1\"\n  ttl         = \"5m0s\"\n}\n",
+  "instance": {
+    "schema_version": 1,
+    "attributes": {
+      "enabled": true,
+      "id": "000000000000000000000001",
+      "name": "host.example",
+      "port": null,
+      "priority": null,
+      "record_type": "A",
+      "site": "default",
+      "timeouts": null,
+      "ttl": "5m0s",
+      "value": "10.0.0.1",
+      "weight": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/v2/api/site/default/static-dns": [
+      {
+        "_id": "000000000000000000000001",
+        "enabled": true,
+        "key": "host.example",
+        "record_type": "A",
+        "ttl": 300,
+        "value": "10.0.0.1"
+      }
+    ]
+  }
+}

@@ -118,9 +118,11 @@ func newSiteToSiteVPN() *ui.Network {
 
 func siteToSiteVPNKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_site_to_site_vpn.SiteToSiteVpnResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-		Version:  1,
+		Resource:        resource_site_to_site_vpn.SiteToSiteVpnResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Version:         3,
+		IdentityVersion: 3,
+		Rewrite:         liftGroups("esp", "ike"),
 	}
 }
 

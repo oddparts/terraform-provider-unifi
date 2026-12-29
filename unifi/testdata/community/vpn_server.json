@@ -1,0 +1,60 @@
+{
+  "config": "resource \"unifi_vpn_server\" \"test\" {\n  name   = \"road\"\n  subnet = \"10.100.0.1/24\"\n  wireguard = {\n    private_key = \"WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg=\"\n    port        = 51820\n  }\n}\n",
+  "instance": {
+    "schema_version": 1,
+    "attributes": {
+      "client_address": null,
+      "dns": {
+        "enabled": false,
+        "servers": null
+      },
+      "enabled": true,
+      "id": "000000000000000000000001",
+      "l2tp": null,
+      "name": "road",
+      "openvpn": null,
+      "radiusprofile_id": null,
+      "site": "default",
+      "subnet": "10.100.0.1/24",
+      "subnet_ipv6": null,
+      "timeouts": null,
+      "wan": {
+        "interface": null,
+        "ip": null
+      },
+      "wireguard": {
+        "ip_version": "v4",
+        "port": 51820,
+        "private_key": "WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg=",
+        "private_key_wo": null,
+        "private_key_wo_version": null,
+        "public_key": "7B+2Z3odPbDNsfVr+F8invj6/mBKLVaolOHXZoCaBA0="
+      }
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/branch/rest/networkconf": null,
+    "/api/s/default/rest/networkconf": [
+      {
+        "_id": "000000000000000000000001",
+        "dhcpd_dns_enabled": false,
+        "enabled": true,
+        "ip_subnet": "10.100.0.1/24",
+        "l2tp_allow_weak_ciphers": false,
+        "local_port": 51820,
+        "name": "road",
+        "purpose": "remote-user-vpn",
+        "setting_preference": "manual",
+        "vpn_client_configuration_remote_ip_override_enabled": false,
+        "vpn_type": "wireguard-server",
+        "wireguard_interface_binding_mode_ip_version": "v4",
+        "x_wireguard_private_key": "WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg="
+      }
+    ]
+  }
+}

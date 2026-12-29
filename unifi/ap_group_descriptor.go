@@ -74,8 +74,9 @@ func apGroupCleanMACs(
 
 func apGroupKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_ap_group.ApGroupResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_ap_group.ApGroupResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		IdentityVersion: 3,
 	}
 }
 

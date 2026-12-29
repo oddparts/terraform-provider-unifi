@@ -1,0 +1,47 @@
+{
+  "config": "resource \"unifi_port_forward\" \"test\" {\n  name    = \"web\"\n  wan     = { interface = \"wan\", port = \"80\" }\n  forward = { ip = \"10.0.0.2\", port = \"80\" }\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "destination_ips": null,
+      "enabled": true,
+      "forward": {
+        "ip": "10.0.0.2",
+        "port": "80"
+      },
+      "id": "000000000000000000000001",
+      "logging": false,
+      "name": "web",
+      "protocol": "tcp_udp",
+      "site": "default",
+      "source_limiting": null,
+      "timeouts": null,
+      "wan": {
+        "interface": "wan",
+        "ip_address": null,
+        "port": "80"
+      }
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/portforward": [
+      {
+        "_id": "000000000000000000000001",
+        "dst_port": "80",
+        "enabled": true,
+        "fwd": "10.0.0.2",
+        "fwd_port": "80",
+        "log": false,
+        "name": "web",
+        "pfwd_interface": "wan",
+        "proto": "tcp_udp",
+        "src_limiting_enabled": false
+      }
+    ]
+  }
+}

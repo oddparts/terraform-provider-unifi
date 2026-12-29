@@ -137,9 +137,11 @@ func portProfileKitSpec() resourcekit.Spec[ppModel, ppSDK] {
 
 func portProfileKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_port_profile.PortProfileResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-		Version:  1,
+		Resource:        resource_port_profile.PortProfileResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Version:         3,
+		IdentityVersion: 3,
+		Rewrite:         communityPortProfile,
 	}
 }
 

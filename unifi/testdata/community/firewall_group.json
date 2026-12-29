@@ -1,0 +1,35 @@
+{
+  "config": "resource \"unifi_firewall_group\" \"test\" {\n  name    = \"servers\"\n  type    = \"address-group\"\n  members = [\"10.0.0.1\", \"10.0.0.2\"]\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "id": "000000000000000000000001",
+      "members": [
+        "10.0.0.1",
+        "10.0.0.2"
+      ],
+      "name": "servers",
+      "site": "default",
+      "timeouts": null,
+      "type": "address-group"
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/firewallgroup": [
+      {
+        "_id": "000000000000000000000001",
+        "group_members": [
+          "10.0.0.1",
+          "10.0.0.2"
+        ],
+        "group_type": "address-group",
+        "name": "servers"
+      }
+    ]
+  }
+}

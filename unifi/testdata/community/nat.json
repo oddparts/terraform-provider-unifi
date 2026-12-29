@@ -1,0 +1,77 @@
+{
+  "config": "resource \"unifi_nat\" \"test\" {\n  description   = \"masq\"\n  type          = \"MASQUERADE\"\n  out_interface = \"000000000000000000000001\"\n  protocol      = \"all\"\n  rule_index    = 1\n  source_filter      = { filter_type = \"NONE\" }\n  destination_filter = { filter_type = \"NONE\" }\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "description": "masq",
+      "destination_filter": {
+        "address": null,
+        "filter_type": "NONE",
+        "firewall_group_ids": null,
+        "invert_address": false,
+        "invert_port": false,
+        "network_conf_id": null,
+        "port": null
+      },
+      "enabled": true,
+      "exclude": false,
+      "id": "000000000000000000000001",
+      "in_interface": null,
+      "ip_address": null,
+      "ip_version": "IPV4",
+      "logging": false,
+      "out_interface": "000000000000000000000001",
+      "port": null,
+      "pppoe_use_base_interface": false,
+      "protocol": "all",
+      "rule_index": 1,
+      "setting_preference": "manual",
+      "site": "default",
+      "source_filter": {
+        "address": null,
+        "filter_type": "NONE",
+        "firewall_group_ids": null,
+        "invert_address": false,
+        "invert_port": false,
+        "network_conf_id": null,
+        "port": null
+      },
+      "timeouts": null,
+      "type": "MASQUERADE"
+    },
+    "identity_schema_version": 1,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/v2/api/site/default/nat": [
+      {
+        "_id": "000000000000000000000001",
+        "description": "masq",
+        "destination_filter": {
+          "filter_type": "NONE",
+          "invert_address": false,
+          "invert_port": false
+        },
+        "enabled": true,
+        "exclude": false,
+        "ip_version": "IPV4",
+        "is_predefined": false,
+        "logging": false,
+        "out_interface": "000000000000000000000001",
+        "pppoe_use_base_interface": false,
+        "protocol": "all",
+        "rule_index": 1,
+        "setting_preference": "manual",
+        "source_filter": {
+          "filter_type": "NONE",
+          "invert_address": false,
+          "invert_port": false
+        },
+        "type": "MASQUERADE"
+      }
+    ]
+  }
+}

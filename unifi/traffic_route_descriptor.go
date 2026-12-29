@@ -654,8 +654,9 @@ func trafficRoutePrefetchWANID(
 
 func trafficRouteKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_traffic_route.TrafficRouteResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_traffic_route.TrafficRouteResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		IdentityVersion: 3,
 	}
 }
 

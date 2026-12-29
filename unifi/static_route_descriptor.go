@@ -71,8 +71,11 @@ func staticRouteKitSpec() resourcekit.Spec[staticRouteKitModel, ui.Routing] {
 
 func staticRouteKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_static_route.StaticRouteResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_static_route.StaticRouteResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Version:         2,
+		IdentityVersion: 3,
+		Rewrite:         liftGroups("gateway"),
 	}
 }
 

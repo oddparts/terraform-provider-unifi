@@ -173,8 +173,9 @@ func bgpKitSpec() resourcekit.Spec[bgpKitModel, ui.BGPConfig] {
 
 func bgpKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_bgp.BgpResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_bgp.BgpResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		IdentityVersion: 1,
 	}
 }
 

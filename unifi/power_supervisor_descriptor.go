@@ -147,6 +147,7 @@ func powerSupervisorKitSchema() resourcekit.SchemaSpec {
 				}},
 			}
 		},
+		IdentityVersion: 3,
 	}
 }
 

@@ -1,0 +1,69 @@
+{
+  "config": "resource \"unifi_setting\" \"test\" {\n  mgmt = {\n    auto_upgrade = { enabled = true, hour = 3 }\n    ssh          = { enabled = true, username = \"admin\", password = \"correct-horse\" }\n  }\n}\n",
+  "instance": {
+    "schema_version": 2,
+    "attributes": {
+      "auto_speedtest": null,
+      "connectivity": null,
+      "country": null,
+      "doh": null,
+      "dpi": null,
+      "etherlighting": null,
+      "firmware_update": null,
+      "global_switch": null,
+      "id": "default",
+      "igmp_snooping": null,
+      "ips": null,
+      "lcm": null,
+      "magic_site_to_site_vpn": null,
+      "mdns": null,
+      "mgmt": {
+        "advanced_feature_enabled": null,
+        "auto_upgrade": {
+          "enabled": true,
+          "hour": 3
+        },
+        "debug_tools_enabled": null,
+        "direct_connect_enabled": null,
+        "ssh": {
+          "auth_password_enabled": null,
+          "enabled": true,
+          "keys": null,
+          "password": "correct-horse",
+          "username": "admin"
+        },
+        "unifi_idp_enabled": null,
+        "wifiman_enabled": null
+      },
+      "network_optimization": null,
+      "ntp": null,
+      "radio_ai": null,
+      "radius": null,
+      "radius_secret_wo": null,
+      "radius_secret_wo_version": null,
+      "site": "default",
+      "snmp": null,
+      "syslog": null,
+      "teleport": null,
+      "timeouts": null,
+      "usg": null
+    },
+    "identity_schema_version": 0,
+    "identity": {
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/get/setting": [
+      {
+        "_id": "6b088ab956be2b5725b73ba0",
+        "auto_upgrade": true,
+        "auto_upgrade_hour": 3,
+        "key": "mgmt",
+        "x_ssh_enabled": true,
+        "x_ssh_password": "correct-horse",
+        "x_ssh_username": "admin"
+      }
+    ]
+  }
+}

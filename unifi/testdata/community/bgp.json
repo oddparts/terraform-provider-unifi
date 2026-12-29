@@ -1,0 +1,38 @@
+{
+  "config": "resource \"unifi_bgp\" \"test\" {\n  config = \"router bgp 64500\\n\"\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "asn": null,
+      "config": "router bgp 64500\n",
+      "description": "BGP Configuration",
+      "enabled": false,
+      "id": "000000000000000000000001",
+      "peers": null,
+      "router_id": null,
+      "site": "default",
+      "timeouts": null,
+      "upload_file_name": "frr.conf"
+    },
+    "identity_schema_version": 0,
+    "identity": {
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/v2/api/site/default/bgp/config": [
+      {
+        "_id": "000000000000000000000001",
+        "description": "BGP Configuration",
+        "device_mac": "aa:bb:cc:00:00:01",
+        "enabled": false,
+        "error": false,
+        "frr_bgpd_config": "router bgp 64500\n",
+        "future_key": "kept",
+        "redistribute_to_sd_wan": true,
+        "redistribute_to_sd_wan_type": "connected",
+        "uploaded_file_name": "frr.conf"
+      }
+    ]
+  }
+}

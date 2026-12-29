@@ -50,8 +50,11 @@ func radiusUserKitSpec() resourcekit.Spec[radiusUserKitModel, ui.Account] {
 
 func radiusUserKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_radius_user.RadiusUserResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_radius_user.RadiusUserResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Version:         2,
+		IdentityVersion: 3,
+		Rewrite:         liftGroups("tunnel"),
 	}
 }
 

@@ -1,0 +1,34 @@
+{
+  "config": "resource \"unifi_ap_group\" \"test\" {\n  name        = \"lab\"\n  device_macs = [\"aa:bb:cc:00:00:01\"]\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "device_macs": [
+        "aa:bb:cc:00:00:01"
+      ],
+      "id": "000000000000000000000001",
+      "name": "lab",
+      "site": "default",
+      "timeouts": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/v2/api/site/default/apgroups": [
+      {
+        "_id": "000000000000000000000001",
+        "attr_no_delete": false,
+        "device_macs": [
+          "aa:bb:cc:00:00:01"
+        ],
+        "external_id": "ext-1",
+        "future_key": "kept",
+        "name": "lab"
+      }
+    ]
+  }
+}

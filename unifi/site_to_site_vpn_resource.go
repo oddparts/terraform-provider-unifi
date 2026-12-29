@@ -51,7 +51,7 @@ func (r *siteToSiteVPNKitResource) Schema(
 	resp *resource.SchemaResponse,
 ) {
 	resp.Schema = resource_site_to_site_vpn.SiteToSiteVpnResourceSchema(ctx)
-	resp.Schema.Version = 1
+	resp.Schema.Version = 3
 	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
 		ctx,
 		timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
@@ -162,7 +162,7 @@ func (r *siteToSiteVPNKitResource) UpgradeState(
 	r.Schema(ctx, resource.SchemaRequest{}, &schemaResp)
 	schemaType := schemaResp.Schema.Type().TerraformType(ctx)
 
-	return map[int64]resource.StateUpgrader{
+	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
 		0: {
 			StateUpgrader: func(
 				ctx context.Context,
@@ -189,5 +189,5 @@ func (r *siteToSiteVPNKitResource) UpgradeState(
 				resp.DynamicValue = dv
 			},
 		},
-	}
+	}, liftGroups("esp", "ike"))
 }

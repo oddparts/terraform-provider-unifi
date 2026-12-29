@@ -70,6 +70,7 @@ func (r *wlanFrameworkResource) IdentitySchema(
 	resp *resource.IdentitySchemaResponse,
 ) {
 	resp.IdentitySchema = identityschema.Schema{
+		Version: r.SchemaSpec.IdentityVersion,
 		Attributes: map[string]identityschema.Attribute{
 			"id": identityschema.StringAttribute{
 				RequiredForImport: true,
@@ -85,7 +86,7 @@ func (r *wlanFrameworkResource) Schema(
 ) {
 	resp.Schema = resource_wlan.WlanResourceSchema(ctx)
 	// v1: schedule[].duration changed from Int64 minutes to a GoDuration string.
-	resp.Schema.Version = 1
+	resp.Schema.Version = 3
 	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(
 		ctx,
 		timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
@@ -125,7 +126,7 @@ func (r *wlanFrameworkResource) UpgradeState(
 	r.Schema(ctx, resource.SchemaRequest{}, &schemaResp)
 	schemaType := schemaResp.Schema.Type().TerraformType(ctx)
 
-	return map[int64]resource.StateUpgrader{
+	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
 		0: {
 			StateUpgrader: func(
 				ctx context.Context,
@@ -155,7 +156,7 @@ func (r *wlanFrameworkResource) UpgradeState(
 				resp.DynamicValue = dv
 			},
 		},
-	}
+	}, communityWLAN)
 }
 
 func (r *wlanFrameworkResource) Configure(

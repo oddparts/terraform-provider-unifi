@@ -211,8 +211,9 @@ func portForwardKitSpec() resourcekit.Spec[portForwardKitModel, ui.PortForward] 
 
 func portForwardKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_port_forward.PortForwardResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_port_forward.PortForwardResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		IdentityVersion: 3,
 	}
 }
 

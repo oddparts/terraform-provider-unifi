@@ -1,0 +1,77 @@
+{
+  "config": "resource \"unifi_wan\" \"test\" {\n  name    = \"Backup\"\n  type    = \"dhcp\"\n  networkgroup = \"WAN2\"\n}\n",
+  "instance": {
+    "schema_version": 2,
+    "attributes": {
+      "dhcp": null,
+      "dhcpv6": null,
+      "dns": null,
+      "dslite": {
+        "remote_host": null,
+        "remote_host_auto": false
+      },
+      "egress_qos": null,
+      "enabled": true,
+      "id": "000000000000000000000001",
+      "igmp_proxy": null,
+      "interface_mtu": null,
+      "interface_mtu_enabled": false,
+      "ip_aliases": null,
+      "ipv6_setting_preference": null,
+      "load_balance": null,
+      "mac_override_enabled": false,
+      "name": "Backup",
+      "networkgroup": "WAN2",
+      "password": null,
+      "password_wo": null,
+      "provider_capabilities": null,
+      "report_wan_event": false,
+      "setting_preference": null,
+      "single_network_lan": null,
+      "site": "default",
+      "sla_id": null,
+      "smartq": null,
+      "static": {
+        "gateway": null,
+        "ip": null,
+        "netmask": null
+      },
+      "timeouts": null,
+      "type": "dhcp",
+      "type_v6": null,
+      "upnp": null,
+      "username": null,
+      "vlan": {
+        "enabled": false,
+        "id": 0
+      }
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/branch/rest/networkconf": null,
+    "/api/s/default/rest/networkconf": [
+      {
+        "_id": "000000000000000000000001",
+        "attr_hidden_id": "WAN2",
+        "enabled": true,
+        "igmp_proxy_upstream": false,
+        "ipv6_enabled": false,
+        "name": "Backup",
+        "purpose": "wan",
+        "report_wan_event": false,
+        "wan_dhcp_options": [],
+        "wan_dhcpv6_pd_size_auto": false,
+        "wan_ip_aliases": [],
+        "wan_networkgroup": "WAN2",
+        "wan_smartq_enabled": false,
+        "wan_type": "dhcp",
+        "wan_vlan_enabled": false
+      }
+    ]
+  }
+}

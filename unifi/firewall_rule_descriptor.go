@@ -63,8 +63,11 @@ func firewallRuleKitSpec() resourcekit.Spec[firewallRuleKitModel, ui.FirewallRul
 
 func firewallRuleKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_firewall_rule.FirewallRuleResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_firewall_rule.FirewallRuleResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Version:         2,
+		IdentityVersion: 3,
+		Rewrite:         communityFirewallRule,
 	}
 }
 

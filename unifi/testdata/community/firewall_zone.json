@@ -1,0 +1,36 @@
+{
+  "config": "resource \"unifi_firewall_zone\" \"test\" {\n  name        = \"iot\"\n  network_ids = []\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "default_zone": false,
+      "id": "000000000000000000000001",
+      "name": "iot",
+      "network_ids": [],
+      "site": "default",
+      "timeouts": null,
+      "zone_key": "internal"
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/v2/api/site/default/firewall/zone": [
+      {
+        "_id": "000000000000000000000001",
+        "cloud_template": {
+          "template_id": "tpl1"
+        },
+        "default_zone": false,
+        "external_id": "ext-1",
+        "future_key": "kept",
+        "name": "iot",
+        "network_ids": [],
+        "zone_key": "internal"
+      }
+    ]
+  }
+}

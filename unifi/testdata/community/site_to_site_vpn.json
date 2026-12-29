@@ -1,0 +1,80 @@
+{
+  "config": "resource \"unifi_site_to_site_vpn\" \"test\" {\n  name           = \"branch\"\n  peer_ip        = \"203.0.113.10\"\n  pre_shared_key = \"correct-horse-battery\"\n  remote_subnets = [\"10.30.0.0/24\"]\n  ike = { encryption = \"aes256\", hash = \"sha256\", dh_group = 14, lifetime = \"8h0m0s\" }\n  esp = { encryption = \"aes128\", hash = \"sha1\", dh_group = 2, lifetime = \"1h0m0s\" }\n}\n",
+  "instance": {
+    "schema_version": 2,
+    "attributes": {
+      "dynamic_routing": false,
+      "enabled": true,
+      "esp": {
+        "dh_group": 2,
+        "encryption": "aes128",
+        "hash": "sha1",
+        "lifetime": "1h0m0s"
+      },
+      "id": "000000000000000000000001",
+      "ike": {
+        "dh_group": 14,
+        "encryption": "aes256",
+        "hash": "sha256",
+        "lifetime": "8h0m0s"
+      },
+      "interface": "wan",
+      "key_exchange": "ikev2",
+      "local_identifier": null,
+      "local_identifier_enabled": false,
+      "local_ip": null,
+      "local_network_ids": null,
+      "local_subnets": null,
+      "local_subnets_mode": "all",
+      "name": "branch",
+      "peer_ip": "203.0.113.10",
+      "pfs": false,
+      "pre_shared_key": "correct-horse-battery",
+      "pre_shared_key_wo": null,
+      "profile": null,
+      "remote_identifier": null,
+      "remote_identifier_enabled": false,
+      "remote_subnets": [
+        "10.30.0.0/24"
+      ],
+      "remote_vpn_dynamic_subnets_enabled": false,
+      "route_distance": null,
+      "site": "default",
+      "timeouts": null,
+      "tunnel_ip": null,
+      "tunnel_ip_enabled": false
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/networkconf": [
+      {
+        "_id": "000000000000000000000001",
+        "enabled": true,
+        "ipsec_esp_dh_group": 2,
+        "ipsec_esp_encryption": "aes128",
+        "ipsec_esp_hash": "sha1",
+        "ipsec_esp_lifetime": 3600,
+        "ipsec_ike_dh_group": 14,
+        "ipsec_ike_encryption": "aes256",
+        "ipsec_ike_hash": "sha256",
+        "ipsec_ike_lifetime": 28800,
+        "ipsec_interface": "wan",
+        "ipsec_key_exchange": "ikev2",
+        "ipsec_peer_ip": "203.0.113.10",
+        "local_vpn_subnets_mode": "all",
+        "name": "branch",
+        "purpose": "site-vpn",
+        "remote_vpn_subnets": [
+          "10.30.0.0/24"
+        ],
+        "vpn_type": "ipsec-vpn",
+        "x_ipsec_pre_shared_key": "correct-horse-battery"
+      }
+    ]
+  }
+}

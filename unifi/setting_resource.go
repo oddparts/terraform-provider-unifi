@@ -128,7 +128,7 @@ func (r *settingResource) Schema(
 	// Re-set by hand: a generated schema can't carry a version, and the policy
 	// has no notion of a state upgrader either -- Version and UpgradeState stay
 	// hand-written for the same reason.
-	resp.Schema.Version = 1
+	resp.Schema.Version = 3
 	// Every provider_owned "timeouts" seam across policy/*.json (ap_group.json,
 	// bgp.json, this one, ...) is declared generated:false, and the compiler
 	// only emits a provider-owned attribute it's told is generated -- so
@@ -160,7 +160,7 @@ func (r *settingResource) UpgradeState(
 		"udp_other_timeout", "udp_stream_timeout",
 	}
 
-	return map[int64]resource.StateUpgrader{
+	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
 		0: {
 			StateUpgrader: func(
 				ctx context.Context,
@@ -191,7 +191,7 @@ func (r *settingResource) UpgradeState(
 				resp.DynamicValue = dv
 			},
 		},
-	}
+	}, communitySetting)
 }
 
 func (r *settingResource) Configure(

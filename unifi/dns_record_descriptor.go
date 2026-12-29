@@ -90,6 +90,7 @@ func dnsRecordKitSchema() resourcekit.SchemaSpec {
 				}},
 			}
 		},
+		IdentityVersion: 3,
 	}
 }
 

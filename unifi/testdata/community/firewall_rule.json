@@ -1,0 +1,82 @@
+{
+  "config": "resource \"unifi_firewall_rule\" \"test\" {\n  name       = \"drop-web\"\n  action     = \"drop\"\n  ruleset    = \"LAN_IN\"\n  rule_index = 2000\n  protocol   = \"tcp\"\n  source = {\n    address = \"10.0.0.5\"\n    mac     = \"00:11:22:33:44:55\"\n  }\n  destination = {\n    port    = \"443\"\n    address = \"10.0.0.6\"\n  }\n  state = {\n    established = true\n    related     = true\n  }\n}\n",
+  "instance": {
+    "schema_version": 1,
+    "attributes": {
+      "action": "drop",
+      "destination": {
+        "address": "10.0.0.6",
+        "address_ipv6": null,
+        "firewall_group_ids": null,
+        "network_id": null,
+        "network_type": "NETv4",
+        "port": "443"
+      },
+      "enabled": true,
+      "icmp": null,
+      "id": "000000000000000000000001",
+      "ip_sec": null,
+      "logging": false,
+      "name": "drop-web",
+      "protocol": "tcp",
+      "protocol_match_excepted": false,
+      "protocol_v6": null,
+      "rule_index": 2000,
+      "ruleset": "LAN_IN",
+      "setting_preference": null,
+      "site": "default",
+      "source": {
+        "address": "10.0.0.5",
+        "address_ipv6": null,
+        "firewall_group_ids": null,
+        "mac": "00:11:22:33:44:55",
+        "network_id": null,
+        "network_type": "NETv4",
+        "port": null
+      },
+      "state": {
+        "established": true,
+        "invalid": false,
+        "new": false,
+        "related": true
+      },
+      "timeouts": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/firewallrule": [
+      {
+        "_id": "000000000000000000000001",
+        "action": "drop",
+        "dst_address": "10.0.0.6",
+        "dst_networkconf_id": "",
+        "dst_networkconf_type": "NETv4",
+        "dst_port": "443",
+        "enabled": true,
+        "icmp_typename": "",
+        "icmpv6_typename": "",
+        "ipsec": "",
+        "logging": false,
+        "name": "drop-web",
+        "protocol": "tcp",
+        "protocol_match_excepted": false,
+        "protocol_v6": "",
+        "rule_index": 2000,
+        "ruleset": "LAN_IN",
+        "src_address": "10.0.0.5",
+        "src_mac_address": "00:11:22:33:44:55",
+        "src_networkconf_id": "",
+        "src_networkconf_type": "NETv4",
+        "state_established": true,
+        "state_invalid": false,
+        "state_new": false,
+        "state_related": true
+      }
+    ]
+  }
+}

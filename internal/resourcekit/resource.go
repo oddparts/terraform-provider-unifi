@@ -970,8 +970,15 @@ type SchemaSpec struct {
 
 	// Upgraders migrate prior state, keyed by the version being upgraded FROM.
 	// Genuinely per-resource: what changed between two versions of one schema
-	// is not derivable from either.
+	// is not derivable from either. A version without one is read as it fits.
 	Upgraders func(context.Context, schema.Schema) map[int64]resource.StateUpgrader
+
+	// Rewrite moves values another shape keeps under different names, for the
+	// versions Upgraders leaves out.
+	Rewrite func(map[string]any)
+
+	// IdentityVersion is the identity schema version this resource serves.
+	IdentityVersion int64
 }
 
 func (r *Resource[M, S]) Schema(
@@ -992,21 +999,27 @@ func (r *Resource[M, S]) IdentitySchema(
 	resp *resource.IdentitySchemaResponse,
 ) {
 	resp.IdentitySchema = identityschema.Schema{
+		Version: r.SchemaSpec.IdentityVersion,
 		Attributes: map[string]identityschema.Attribute{
 			"id": identityschema.StringAttribute{RequiredForImport: true},
 		},
 	}
 }
 
+func (r *Resource[M, S]) UpgradeIdentity(context.Context) map[int64]resource.IdentityUpgrader {
+	return IdentityUpgraders(r.SchemaSpec.IdentityVersion)
+}
+
 // UpgradeState hands the upgraders the schema they are migrating TO, which is
 // the one thing they all need and none of them can build.
 func (r *Resource[M, S]) UpgradeState(ctx context.Context) map[int64]resource.StateUpgrader {
-	if r.SchemaSpec.Upgraders == nil {
-		return nil
-	}
 	var built resource.SchemaResponse
 	r.Schema(ctx, resource.SchemaRequest{}, &built)
-	return r.SchemaSpec.Upgraders(ctx, built.Schema)
+	var own map[int64]resource.StateUpgrader
+	if r.SchemaSpec.Upgraders != nil {
+		own = r.SchemaSpec.Upgraders(ctx, built.Schema)
+	}
+	return StateUpgraders(ctx, built.Schema, own, r.SchemaSpec.Rewrite)
 }
 
 // createObject sends the new object, masked when the surface asked for that.

@@ -74,8 +74,9 @@ func newVPNClient() *ui.Network {
 
 func vpnClientKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_vpn_client.VpnClientResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_vpn_client.VpnClientResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		IdentityVersion: 3,
 	}
 }
 

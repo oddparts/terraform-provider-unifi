@@ -1,0 +1,165 @@
+{
+  "config": "resource \"unifi_port_profile\" \"test\" {\n  name    = \"desk\"\n  op_mode = \"switch\"\n  autoneg = true\n  dot1x               = { ctrl = \"mac_based\", idle_timeout = \"5m0s\" }\n  egress_rate_limit   = { enabled = true, kbps = 5000 }\n  lldpmed             = { enabled = true, notify_enabled = true }\n  port_security       = { enabled = true, mac_address = [\"00:11:22:33:44:55\"] }\n  stormctrl = {\n    type  = \"rate\"\n    bcast = { enabled = true, rate = 100 }\n    mcast = { enabled = true, rate = 200 }\n    ucast = { enabled = true, rate = 300 }\n  }\n}\n",
+  "instance": {
+    "schema_version": 2,
+    "attributes": {
+      "autoneg": true,
+      "dot1x": {
+        "ctrl": "mac_based",
+        "idle_timeout": "5m0s"
+      },
+      "eee_enabled": false,
+      "egress_rate_limit": {
+        "enabled": true,
+        "kbps": 5000
+      },
+      "excluded_networkconf_ids": null,
+      "fec_mode": null,
+      "flow_control_enabled": false,
+      "forward": "all",
+      "full_duplex": false,
+      "id": "000000000000000000000001",
+      "isolation": false,
+      "link_debounce": {
+        "auto": false,
+        "delay": null
+      },
+      "lldpmed": {
+        "enabled": true,
+        "notify_enabled": true
+      },
+      "multicast_router_mode": null,
+      "multicast_router_networkconf_ids": null,
+      "name": "desk",
+      "native_networkconf_id": "0000000000000000000000a0",
+      "op_mode": "switch",
+      "poe_mode": null,
+      "port_keepalive_enabled": false,
+      "port_security": {
+        "enabled": true,
+        "mac_address": [
+          "00:11:22:33:44:55"
+        ]
+      },
+      "precision_time_protocol_enabled": false,
+      "priority_queue1_level": null,
+      "priority_queue2_level": null,
+      "priority_queue3_level": null,
+      "priority_queue4_level": null,
+      "qos_profile": null,
+      "setting_preference": null,
+      "site": "default",
+      "speed": null,
+      "stable_port_enabled": false,
+      "stormctrl": {
+        "bcast": {
+          "enabled": true,
+          "level": null,
+          "rate": 100
+        },
+        "mcast": {
+          "enabled": true,
+          "level": null,
+          "rate": 200
+        },
+        "type": "rate",
+        "ucast": {
+          "enabled": true,
+          "level": null,
+          "rate": 300
+        }
+      },
+      "stp_bpdu_guard_enabled": false,
+      "stp_edge_state": null,
+      "stp_port_mode": false,
+      "stp_uplink": false,
+      "tagged_networkconf_ids": null,
+      "tagged_vlan_mgmt": null,
+      "timeouts": null,
+      "voice_networkconf_id": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/branch/rest/networkconf": null,
+    "/api/s/branch/rest/portconf": null,
+    "/api/s/default/rest/networkconf": [
+      {
+        "_id": "0000000000000000000000a0",
+        "name": "lan",
+        "purpose": "corporate"
+      },
+      {
+        "_id": "0000000000000000000000a3",
+        "name": "iot",
+        "purpose": "vlan-only",
+        "vlan": 30,
+        "vlan_enabled": true
+      },
+      {
+        "_id": "0000000000000000000000a1",
+        "name": "office",
+        "purpose": "corporate",
+        "vlan": 10,
+        "vlan_enabled": true
+      },
+      {
+        "_id": "0000000000000000000000a2",
+        "name": "guest",
+        "purpose": "guest",
+        "vlan": 20,
+        "vlan_enabled": true
+      },
+      {
+        "_id": "0000000000000000000000a4",
+        "name": "wan",
+        "purpose": "wan",
+        "vlan": 99,
+        "vlan_enabled": true
+      }
+    ],
+    "/api/s/default/rest/portconf": [
+      {
+        "_id": "000000000000000000000001",
+        "autoneg": true,
+        "dot1x_ctrl": "mac_based",
+        "dot1x_idle_timeout": 300,
+        "eee_enabled": false,
+        "egress_rate_limit_kbps": 5000,
+        "egress_rate_limit_kbps_enabled": true,
+        "flow_control_enabled": false,
+        "forward": "all",
+        "full_duplex": false,
+        "isolation": false,
+        "ld_status": false,
+        "link_debounce_auto": false,
+        "lldpmed_enabled": true,
+        "lldpmed_notify_enabled": true,
+        "name": "desk",
+        "native_networkconf_id": "0000000000000000000000a0",
+        "op_mode": "switch",
+        "port_keepalive_enabled": false,
+        "port_security_enabled": true,
+        "port_security_mac_address": [
+          "00:11:22:33:44:55"
+        ],
+        "precision_time_protocol_enabled": false,
+        "stable_port_enabled": false,
+        "stormctrl_bcast_enabled": true,
+        "stormctrl_bcast_rate": 100,
+        "stormctrl_mcast_enabled": true,
+        "stormctrl_mcast_rate": 200,
+        "stormctrl_type": "rate",
+        "stormctrl_ucast_enabled": true,
+        "stormctrl_ucast_rate": 300,
+        "stp_bpdu_guard_enabled": false,
+        "stp_port_mode": false,
+        "stp_uplink": false
+      }
+    ]
+  }
+}

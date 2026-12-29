@@ -4,7 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 )
 
 func Test_radiusUserResource_MoveState(t *testing.T) {
@@ -79,11 +83,11 @@ func Test_radiusUserResource_moveFromAccount(t *testing.T) {
 			wantSkipped: true,
 		},
 		{
-			name: "non_zero_schema_version_skipped",
+			name: "newer_schema_version_skipped",
 			req: fwresource.MoveStateRequest{
 				SourceTypeName:        "unifi_account",
 				SourceProviderAddress: "registry.terraform.io/ubiquiti-community/unifi",
-				SourceSchemaVersion:   1,
+				SourceSchemaVersion:   3,
 			},
 			wantSkipped: true,
 		},
@@ -102,5 +106,27 @@ func Test_radiusUserResource_moveFromAccount(t *testing.T) {
 				t.Errorf("unexpected diagnostics error: %v", resp.Diagnostics)
 			}
 		})
+	}
+}
+
+// ubiquiti-community/unifi's account is schema version 1 and nests the tunnel.
+func Test_radiusUserResource_moveNestedTunnel(t *testing.T) {
+	ctx := context.Background()
+	r := newRadiusUserKitResource()
+	var schemaResp fwresource.SchemaResponse
+	r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+
+	resp := &fwresource.MoveStateResponse{TargetState: tfsdk.State{Schema: schemaResp.Schema}}
+	r.moveFromAccount(ctx, fwresource.MoveStateRequest{
+		SourceTypeName:        "unifi_account",
+		SourceProviderAddress: "registry.terraform.io/ubiquiti-community/unifi",
+		SourceSchemaVersion:   1,
+		SourceRawState:        &tfprotov6.RawState{JSON: []byte(`{"name":"n","tunnel":{"type":13}}`)},
+	}, resp)
+
+	var tunnel types.Int64
+	diags := resp.TargetState.GetAttribute(ctx, path.Root("tunnel_type"), &tunnel)
+	if resp.Diagnostics.HasError() || diags.HasError() || tunnel.ValueInt64() != 13 {
+		t.Fatalf("tunnel_type = %s, diagnostics %v %v", tunnel, resp.Diagnostics, diags)
 	}
 }

@@ -1,0 +1,59 @@
+{
+  "config": "resource \"unifi_vpn_client\" \"test\" {\n  name   = \"tunnel\"\n  subnet = \"10.0.3.2/24\"\n  wireguard = {\n    private_key = \"WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg=\"\n    peer = {\n      ip         = \"192.0.2.1\"\n      port       = 51820\n      public_key = \"7B+2Z3odPbDNsfVr+F8invj6/mBKLVaolOHXZoCaBA0=\"\n    }\n  }\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "default_route": false,
+      "enabled": true,
+      "id": "000000000000000000000001",
+      "ipv6_subnet": null,
+      "name": "tunnel",
+      "pull_dns": false,
+      "site": "default",
+      "subnet": "10.0.3.2/24",
+      "timeouts": null,
+      "wireguard": {
+        "configuration": null,
+        "dns_servers": null,
+        "interface": "wan",
+        "peer": {
+          "ip": "192.0.2.1",
+          "port": 51820,
+          "public_key": "7B+2Z3odPbDNsfVr+F8invj6/mBKLVaolOHXZoCaBA0="
+        },
+        "preshared_key": null,
+        "preshared_key_enabled": false,
+        "private_key": "WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg=",
+        "private_key_wo": null,
+        "private_key_wo_version": null
+      }
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/branch/rest/networkconf": null,
+    "/api/s/default/rest/networkconf": [
+      {
+        "_id": "000000000000000000000001",
+        "enabled": true,
+        "ip_subnet": "10.0.3.2/24",
+        "name": "tunnel",
+        "purpose": "vpn-client",
+        "vpn_client_default_route": false,
+        "vpn_client_pull_dns": false,
+        "vpn_type": "wireguard-client",
+        "wireguard_client_mode": "manual",
+        "wireguard_client_peer_ip": "192.0.2.1",
+        "wireguard_client_peer_port": 51820,
+        "wireguard_client_peer_public_key": "7B+2Z3odPbDNsfVr+F8invj6/mBKLVaolOHXZoCaBA0=",
+        "wireguard_client_preshared_key_enabled": false,
+        "wireguard_interface": "wan",
+        "x_wireguard_private_key": "WPiBa/Ak1W+8Sp8L5yvbyhHeRO2o5kJvihq2VtJ+kFg="
+      }
+    ]
+  }
+}

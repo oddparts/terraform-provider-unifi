@@ -54,7 +54,7 @@ func (r *portProfileKitResource) Schema(
 ) {
 	resp.Schema = resource_port_profile.PortProfileResourceSchema(ctx)
 	// v1: dot1x_idle_timeout changed from Int64 (seconds) to a GoDuration string.
-	resp.Schema.Version = 1
+	resp.Schema.Version = 3
 	// The released schema describes this surface in plain text, which a
 	// generated schema cannot express; see plainDescriptions.
 	plainDescriptions(&resp.Schema)
@@ -461,7 +461,7 @@ func (r *portProfileKitResource) UpgradeState(
 	r.Schema(ctx, resource.SchemaRequest{}, &schemaResp)
 	schemaType := schemaResp.Schema.Type().TerraformType(ctx)
 
-	return map[int64]resource.StateUpgrader{
+	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
 		0: {
 			StateUpgrader: func(
 				ctx context.Context,
@@ -485,5 +485,5 @@ func (r *portProfileKitResource) UpgradeState(
 				resp.DynamicValue = dv
 			},
 		},
-	}
+	}, communityPortProfile)
 }

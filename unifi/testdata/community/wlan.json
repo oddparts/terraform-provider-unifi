@@ -1,0 +1,183 @@
+{
+  "config": "resource \"unifi_wlan\" \"test\" {\n  name          = \"home\"\n  security      = \"wpapsk\"\n  passphrase    = \"correct-horse\"\n  user_group_id = \"000000000000000000000001\"\n  network_id    = \"000000000000000000000002\"\n  wpa3          = { support = true, transition = true }\n  ap_group      = { ids = [\"000000000000000000000001\"] }\n}\n",
+  "instance": {
+    "schema_version": 2,
+    "attributes": {
+      "ap_group": {
+        "ids": [
+          "000000000000000000000001"
+        ],
+        "mode": "all"
+      },
+      "bandsteering_mode": null,
+      "bc_filter_list": null,
+      "bss_transition": false,
+      "dtim_6e": null,
+      "dtim_mode": "default",
+      "dtim_na": null,
+      "dtim_ng": null,
+      "enabled": true,
+      "enhanced_iot": false,
+      "fast_roaming_enabled": false,
+      "group_rekey": 0,
+      "hide_ssid": false,
+      "hotspot2conf_enabled": false,
+      "iapp_enabled": false,
+      "id": "000000000000000000000001",
+      "is_guest": false,
+      "l2_isolation": false,
+      "mac_filter": {
+        "enabled": false,
+        "list": null,
+        "policy": "deny"
+      },
+      "minimum_data_rate_2g_kbps": 0,
+      "minimum_data_rate_5g_kbps": 0,
+      "minrate_setting_preference": "auto",
+      "mlo_enabled": false,
+      "multicast_enhance": false,
+      "name": "home",
+      "nas_identifier_type": "bssid",
+      "network_id": "000000000000000000000002",
+      "no2ghz_oui": false,
+      "passphrase": "correct-horse",
+      "passphrase_wo": null,
+      "passphrase_wo_version": null,
+      "pmf_mode": "disabled",
+      "private_preshared_keys": null,
+      "private_preshared_keys_enabled": false,
+      "proxy_arp": false,
+      "radius": {
+        "mac_auth_enabled": false,
+        "profile_id": null
+      },
+      "roaming_assistant_6e": {
+        "enabled": false,
+        "rssi": null
+      },
+      "roaming_assistant_na": {
+        "enabled": false,
+        "rssi": null
+      },
+      "schedule": [],
+      "security": "wpapsk",
+      "site": "default",
+      "timeouts": null,
+      "uapsd": false,
+      "user_group_id": "000000000000000000000001",
+      "vlan": null,
+      "vlan_enabled": false,
+      "wlan_band": "both",
+      "wlan_bands": null,
+      "wpa": {
+        "enc": "ccmp",
+        "mode": "wpa2"
+      },
+      "wpa3": {
+        "enhanced_192": false,
+        "fast_roaming": false,
+        "support": true,
+        "transition": true
+      }
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/wlanconf": [
+      {
+        "_id": "000000000000000000000001",
+        "advertise_device_name_in_beacon": false,
+        "ap_group_ids": [
+          "000000000000000000000001"
+        ],
+        "ap_group_mode": "all",
+        "auth_cache": false,
+        "b_supported": false,
+        "bc_filter_enabled": false,
+        "bss_transition": false,
+        "country_beacon": false,
+        "dpi_enabled": false,
+        "dpigroup_id": "",
+        "dtim_mode": "default",
+        "element_adopt": false,
+        "enabled": true,
+        "enhanced_iot": false,
+        "fast_roaming_enabled": false,
+        "group_rekey": 0,
+        "hide_ssid": false,
+        "hotspot2conf_enabled": false,
+        "iapp_enabled": false,
+        "iot_channel_lock": false,
+        "iot_dtim_lock": false,
+        "is_guest": false,
+        "l2_isolation": false,
+        "mac_filter_enabled": false,
+        "mcastenhance_enabled": false,
+        "minrate_na_advertising_rates": false,
+        "minrate_na_data_rate_kbps": 0,
+        "minrate_na_enabled": false,
+        "minrate_ng_advertising_rates": false,
+        "minrate_ng_data_rate_kbps": 0,
+        "minrate_ng_enabled": false,
+        "minrate_setting_preference": "auto",
+        "mlo_enabled": false,
+        "name": "home",
+        "name_combine_enabled": true,
+        "networkconf_id": "000000000000000000000002",
+        "no2ghz_oui": false,
+        "optimize_iot_wifi_connectivity": false,
+        "p2p": false,
+        "p2p_cross_connect": false,
+        "private_preshared_keys_enabled": false,
+        "proxy_arp": false,
+        "radius_das_enabled": false,
+        "radius_mac_auth_enabled": false,
+        "radius_macacl_empty_password": false,
+        "roaming_assistant_6e_enabled": false,
+        "roaming_assistant_na_enabled": false,
+        "rrm_enabled": false,
+        "sae_psk_vlan_required": false,
+        "schedule_enabled": false,
+        "schedule_reversed": false,
+        "schedule_with_duration": [],
+        "security": "wpapsk",
+        "tdls_prohibit": false,
+        "uapsd_enabled": false,
+        "usergroup_id": "000000000000000000000001",
+        "vlan_enabled": false,
+        "wlangroup_id": "000000000000000000000001",
+        "wpa3_enhanced_192": false,
+        "wpa3_fast_roaming": false,
+        "wpa3_support": true,
+        "wpa3_transition": true,
+        "wpa_mode": "wpa2",
+        "x_passphrase": "correct-horse"
+      }
+    ],
+    "/api/s/default/rest/wlangroup": [
+      {
+        "_id": "000000000000000000000001",
+        "attr_hidden_id": "Default",
+        "name": "Default"
+      }
+    ],
+    "/v2/api/site/default/apgroups": [
+      {
+        "_id": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "device_macs": [],
+        "name": "first"
+      },
+      {
+        "_id": "aaaaaaaaaaaaaaaaaaaaaaa2",
+        "attr_hidden_id": "default",
+        "attr_no_delete": true,
+        "device_macs": [],
+        "name": "All APs"
+      }
+    ]
+  }
+}

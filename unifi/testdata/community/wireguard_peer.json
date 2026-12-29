@@ -1,0 +1,37 @@
+{
+  "config": "resource \"unifi_wireguard_peer\" \"test\" {\n  network_id   = \"net1\"\n  name         = \"laptop\"\n  interface_ip = \"10.20.0.2\"\n  public_key   = \"aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE=\"\n}\n",
+  "instance": {
+    "schema_version": 0,
+    "attributes": {
+      "allowed_ips": [],
+      "id": "000000000000000000000001",
+      "interface_ip": "10.20.0.2",
+      "interface_ipv6": null,
+      "name": "laptop",
+      "network_id": "net1",
+      "preshared_key": null,
+      "preshared_key_wo": null,
+      "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE=",
+      "site": "default",
+      "timeouts": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "network_id": "net1",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/v2/api/site/default/wireguard/net1/users": [
+      {
+        "_id": "000000000000000000000001",
+        "allowed_ips": [],
+        "interface_ip": "10.20.0.2",
+        "name": "laptop",
+        "network_id": "net1",
+        "public_key": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMDE="
+      }
+    ]
+  }
+}

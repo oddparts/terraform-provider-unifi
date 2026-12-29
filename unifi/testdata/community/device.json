@@ -1,0 +1,136 @@
+{
+  "config": "resource \"unifi_device\" \"test\" {\n  mac               = \"00:15:6d:00:00:03\"\n  name              = \"switch\"\n  allow_adoption    = true\n  forget_on_destroy = false\n  port_override {\n    index    = 1\n    name     = \"uplink\"\n    poe_mode = \"auto\"\n  }\n}\n",
+  "instance": {
+    "schema_version": 3,
+    "attributes": {
+      "adopted": true,
+      "allow_adoption": true,
+      "bandsteering_mode": null,
+      "config_network": {
+        "bonding_enabled": false,
+        "dns1": null,
+        "dns2": null,
+        "dnssuffix": null,
+        "gateway": null,
+        "ip": null,
+        "netmask": null,
+        "type": "dhcp"
+      },
+      "disabled": false,
+      "etherlighting": null,
+      "flowctrl_enabled": false,
+      "forget_on_destroy": false,
+      "id": "6b088ab956be2b5725b73ba0",
+      "jumboframe_enabled": false,
+      "lcm": {
+        "brightness": null,
+        "brightness_override": false,
+        "idle_timeout": null,
+        "idle_timeout_override": false,
+        "night_mode": {
+          "begins": null,
+          "ends": null
+        }
+      },
+      "led": {
+        "brightness": null,
+        "color": null,
+        "override": null
+      },
+      "locked": false,
+      "mac": "00:15:6d:00:00:03",
+      "mesh_sta_vap_enabled": false,
+      "mgmt_network_id": null,
+      "model": "USMINI",
+      "name": "switch",
+      "outdoor_mode_override": null,
+      "outlet_enabled": false,
+      "outlet_overrides": null,
+      "poe_mode": null,
+      "port_override": [
+        {
+          "aggregate_members": null,
+          "autoneg": null,
+          "dot1x": null,
+          "eee_enabled": null,
+          "egress_rate_limit": null,
+          "excluded_networkconf_ids": null,
+          "fec_mode": null,
+          "flow_control_enabled": null,
+          "forward": null,
+          "full_duplex": null,
+          "index": 1,
+          "isolation": null,
+          "link_debounce": null,
+          "lldpmed": null,
+          "mirror_port_idx": null,
+          "multicast_router_mode": null,
+          "multicast_router_networkconf_ids": null,
+          "name": "uplink",
+          "native_networkconf_id": null,
+          "op_mode": "switch",
+          "poe_mode": "auto",
+          "port_keepalive_enabled": null,
+          "port_profile_id": null,
+          "port_security": null,
+          "precision_time_protocol_enabled": null,
+          "priority_queue1_level": null,
+          "priority_queue2_level": null,
+          "priority_queue3_level": null,
+          "priority_queue4_level": null,
+          "qos_profile": null,
+          "setting_preference": null,
+          "speed": null,
+          "stable_port_enabled": null,
+          "stormctrl": null,
+          "stp_bpdu_guard_enabled": null,
+          "stp_edge_state": null,
+          "stp_port_mode": null,
+          "stp_uplink": null,
+          "tagged_networkconf_ids": null,
+          "tagged_vlan_mgmt": null,
+          "voice_networkconf_id": null
+        }
+      ],
+      "radio_table": null,
+      "site": "default",
+      "state": 1,
+      "stp": {
+        "priority": null,
+        "version": null
+      },
+      "switch_vlan_enabled": false,
+      "timeouts": null,
+      "type": "usw",
+      "volume": null,
+      "x_baresip_password": null
+    },
+    "identity_schema_version": 1,
+    "identity": {
+      "mac": "00:15:6d:00:00:03"
+    }
+  },
+  "collections": {
+    "/api/s/default/stat/device": [
+      {
+        "_id": "6b088ab956be2b5725b73ba0",
+        "adopted": true,
+        "config_network": {
+          "type": "dhcp"
+        },
+        "mac": "00:15:6d:00:00:03",
+        "model": "USMINI",
+        "name": "switch",
+        "port_overrides": [
+          {
+            "name": "uplink",
+            "poe_mode": "auto",
+            "port_idx": 1
+          }
+        ],
+        "state": 1,
+        "type": "usw"
+      }
+    ]
+  }
+}

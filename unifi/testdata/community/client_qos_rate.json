@@ -1,0 +1,31 @@
+{
+  "config": "resource \"unifi_client_qos_rate\" \"test\" {\n  name = \"slow\"\n  qos_rate = {\n    max_down = 1200\n    max_up   = 600\n  }\n}\n",
+  "instance": {
+    "schema_version": 1,
+    "attributes": {
+      "id": "000000000000000000000001",
+      "name": "slow",
+      "qos_rate": {
+        "max_down": 1200,
+        "max_up": 600
+      },
+      "site": "default",
+      "timeouts": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/usergroup": [
+      {
+        "_id": "000000000000000000000001",
+        "name": "slow",
+        "qos_rate_max_down": 1200,
+        "qos_rate_max_up": 600
+      }
+    ]
+  }
+}

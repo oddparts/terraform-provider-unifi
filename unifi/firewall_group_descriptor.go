@@ -39,8 +39,9 @@ func firewallGroupKitSpec() resourcekit.Spec[firewallGroupKitModel, ui.FirewallG
 // surface has never migrated its state shape.
 func firewallGroupKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
-		Resource: resource_firewall_group.FirewallGroupResourceSchema,
-		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		Resource:        resource_firewall_group.FirewallGroupResourceSchema,
+		Timeouts:        timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
+		IdentityVersion: 3,
 	}
 }
 

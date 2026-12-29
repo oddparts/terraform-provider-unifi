@@ -1,0 +1,59 @@
+{
+  "config": "resource \"unifi_radius_profile\" \"test\" {\n  name = \"corp\"\n  interim_update = { enabled = true, interval = \"10m0s\" }\n  vlan           = { enabled = true, wlan_mode = \"optional\" }\n  auth_server {\n    ip      = \"10.0.0.5\"\n    port    = 1812\n    secret  = \"s3cret\"\n  }\n}\n",
+  "instance": {
+    "schema_version": 2,
+    "attributes": {
+      "accounting_enabled": false,
+      "acct_server": [],
+      "auth_server": [
+        {
+          "ip": "10.0.0.5",
+          "port": 1812,
+          "secret": "s3cret"
+        }
+      ],
+      "id": "000000000000000000000001",
+      "interim_update": {
+        "enabled": true,
+        "interval": "10m0s"
+      },
+      "name": "corp",
+      "site": "default",
+      "timeouts": null,
+      "use_usg_acct_server": false,
+      "use_usg_auth_server": false,
+      "vlan": {
+        "enabled": true,
+        "wlan_mode": "optional"
+      }
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/radiusprofile": [
+      {
+        "_id": "000000000000000000000001",
+        "accounting_enabled": false,
+        "auth_servers": [
+          {
+            "ip": "10.0.0.5",
+            "port": 1812,
+            "x_secret": "s3cret"
+          }
+        ],
+        "interim_update_enabled": true,
+        "interim_update_interval": 600,
+        "name": "corp",
+        "tls_enabled": false,
+        "use_usg_acct_server": false,
+        "use_usg_auth_server": false,
+        "vlan_enabled": true,
+        "vlan_wlan_mode": "optional"
+      }
+    ]
+  }
+}

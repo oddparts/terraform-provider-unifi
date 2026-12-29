@@ -1,7 +1,7 @@
 {
   "resources": {
     "unifi_account": {
-      "version": 0,
+      "version": 2,
       "description": "Manages a RADIUS user account\n\nTo authenticate devices based on MAC address, use the MAC address as the username and password under client creation.\nConvert lowercase letters to uppercase, and also remove colons or periods from the MAC address.\n\nATTENTION: If the user profile does not include a VLAN, the client will fall back to the untagged VLAN.\n\nNOTE: MAC-based authentication accounts can only be used for wireless and wired clients. L2TP remote access does not apply.",
       "description_kind": "markdown",
       "deprecation_message": "Use unifi_radius_user instead. This resource will be removed in a future version.",
@@ -757,7 +757,7 @@
       }
     },
     "unifi_client_qos_rate": {
-      "version": 0,
+      "version": 2,
       "description": "Manages a client QOS rate, which can be used to limit bandwidth for groups of clients.",
       "description_kind": "markdown",
       "attributes": {
@@ -4028,7 +4028,7 @@
       }
     },
     "unifi_firewall_rule": {
-      "version": 0,
+      "version": 2,
       "description": "Manages an individual firewall rule on the gateway.",
       "description_kind": "markdown",
       "attributes": {
@@ -5584,7 +5584,7 @@
       }
     },
     "unifi_network": {
-      "version": 1,
+      "version": 3,
       "description": "`unifi_network` manages networks (VLANs) in the UniFi controller.",
       "description_kind": "markdown",
       "attributes": {
@@ -7029,7 +7029,7 @@
       }
     },
     "unifi_port_profile": {
-      "version": 1,
+      "version": 3,
       "description": "`unifi_port_profile` manages a port profile for use on network switches.",
       "description_kind": "plain",
       "attributes": {
@@ -7743,7 +7743,7 @@
       }
     },
     "unifi_radius_profile": {
-      "version": 1,
+      "version": 3,
       "description": "Manages RADIUS profiles.",
       "description_kind": "markdown",
       "attributes": {
@@ -7991,7 +7991,7 @@
       }
     },
     "unifi_radius_user": {
-      "version": 0,
+      "version": 2,
       "description": "Manages a RADIUS user account\n\nTo authenticate devices based on MAC address, use the MAC address as the username and password under client creation.\nConvert lowercase letters to uppercase, and also remove colons or periods from the MAC address.\n\nATTENTION: If the user profile does not include a VLAN, the client will fall back to the untagged VLAN.\n\nNOTE: MAC-based authentication accounts can only be used for wireless and wired clients. L2TP remote access does not apply.",
       "description_kind": "markdown",
       "attributes": {
@@ -8273,7 +8273,7 @@
       }
     },
     "unifi_setting": {
-      "version": 1,
+      "version": 3,
       "description": "Manages settings for a UniFi site. Configure only the settings you need by providing the corresponding nested object.",
       "description_kind": "markdown",
       "attributes": {
@@ -11839,7 +11839,7 @@
       }
     },
     "unifi_site_to_site_vpn": {
-      "version": 1,
+      "version": 3,
       "description": "Manages a manual site-to-site IPsec VPN (the UniFi `Settings → VPN → Site-to-Site` network, `purpose = site-vpn`, `vpn_type = ipsec-vpn`). The advanced IKE/ESP attributes only apply when `profile = customized`.",
       "description_kind": "markdown",
       "attributes": {
@@ -12202,7 +12202,7 @@
       }
     },
     "unifi_static_route": {
-      "version": 0,
+      "version": 2,
       "description": "Manages a static route for the USG.",
       "description_kind": "markdown",
       "attributes": {
@@ -12965,7 +12965,7 @@
       }
     },
     "unifi_vpn_server": {
-      "version": 0,
+      "version": 2,
       "description": "`unifi_vpn_server` manages VPN server configurations (WireGuard, L2TP, or OpenVPN) in the UniFi controller.",
       "description_kind": "markdown",
       "attributes": {
@@ -13357,7 +13357,7 @@
       }
     },
     "unifi_wan": {
-      "version": 0,
+      "version": 3,
       "description": "WAN network resource",
       "description_kind": "markdown",
       "attributes": {
@@ -14245,7 +14245,7 @@
       }
     },
     "unifi_wlan": {
-      "version": 1,
+      "version": 3,
       "description": "Manages a WiFi network / SSID in UniFi Controller",
       "description_kind": "markdown",
       "attributes": {

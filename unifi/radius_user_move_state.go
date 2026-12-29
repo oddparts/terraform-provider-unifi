@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 )
 
 // Ensure unifi_radius_user advertises move support so practitioners can migrate
@@ -19,10 +20,8 @@ var _ resource.ResourceWithMoveState = &radiusUserKitResource{}
 //	  to   = unifi_radius_user.example
 //	}
 //
-// `unifi_account` is a deprecated alias backed by the same model and schema as
-// this resource (see account_deprecated.go), so the source state can be copied
-// across verbatim. We declare the source schema so the framework decodes it into
-// MoveStateRequest.SourceState for us.
+// `unifi_account` is a deprecated alias with this resource's schema. Its state is
+// read as it fits, since ubiquiti-community/unifi nests the tunnel attributes.
 func (r *radiusUserKitResource) MoveState(ctx context.Context) []resource.StateMover {
 	schemaResp := &resource.SchemaResponse{}
 	r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
@@ -36,9 +35,10 @@ func (r *radiusUserKitResource) MoveState(ctx context.Context) []resource.StateM
 }
 
 // moveFromAccount handles a move originating from this provider's unifi_account.
-// It is deliberately conservative: if the source provider, type or schema version
-// is anything else, it returns without state so the framework treats this mover
-// as skipped (and reports "implementation not found" rather than a bad move).
+// It is deliberately conservative: if the source provider or type is anything
+// else, or the schema version is newer than ours, it returns without state so the
+// framework treats this mover as skipped (and reports "implementation not found"
+// rather than a bad move).
 func (r *radiusUserKitResource) moveFromAccount(
 	ctx context.Context,
 	req resource.MoveStateRequest,
@@ -60,18 +60,18 @@ func (r *radiusUserKitResource) moveFromAccount(
 			return
 		}
 	}
-	if req.SourceSchemaVersion != 0 {
-		return
-	}
-	if req.SourceState == nil {
-		return
-	}
-
-	var data radiusUserKitModel
-	resp.Diagnostics.Append(req.SourceState.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
+	var target resource.SchemaResponse
+	r.Schema(ctx, resource.SchemaRequest{}, &target)
+	if req.SourceSchemaVersion > target.Schema.Version || req.SourceRawState == nil {
 		return
 	}
 
-	resp.Diagnostics.Append(resp.TargetState.Set(ctx, &data)...)
+	typ := target.Schema.Type().TerraformType(ctx)
+	moved, err := resourcekit.UpgradeRawState(typ, req.SourceRawState.JSON, liftGroups("tunnel"))
+	if err == nil {
+		resp.TargetState.Raw, err = moved.Unmarshal(typ)
+	}
+	if err != nil {
+		resp.Diagnostics.AddError("Failed to move unifi_account state", resourcekit.DiagErrorText(err))
+	}
 }

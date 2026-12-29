@@ -6,6 +6,16 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **State written by this version cannot be read by an earlier one** for
+  `unifi_account`, `unifi_ap_group`, `unifi_bgp`, `unifi_client_qos_rate`,
+  `unifi_device`, `unifi_dns_record`, `unifi_firewall_group`,
+  `unifi_firewall_policy`, `unifi_firewall_rule`, `unifi_firewall_zone`,
+  `unifi_nat`, `unifi_network`, `unifi_port_forward`, `unifi_port_profile`,
+  `unifi_power_supervisor`, `unifi_radius_profile`, `unifi_radius_user`,
+  `unifi_setting`, `unifi_site_to_site_vpn`, `unifi_static_route`,
+  `unifi_traffic_route`, `unifi_vpn_client`, `unifi_vpn_server`,
+  `unifi_wan`, `unifi_wireguard_peer` and `unifi_wlan`. Their schema or
+  identity version rises. Back up the state before upgrading.
 - **With `allow_insecure`, requests now go through the proxy that
   `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` name**, as they already did
   without it. If the controller must be reached directly, list it in
@@ -57,6 +67,9 @@ All notable changes to this project will be documented in this file.
 
 - **`unifi_radius_user` and `unifi_account` without a VLAN can be updated.**
   The controller refused every such update with `api.err.InvalidValue`.
+- **State from `ubiquiti-community/unifi` 0.70.2 now loads.** It failed to
+  plan with "Resource instance managed by newer provider version". See the
+  moving guide for the resources and arguments that differ.
 - **`unifi_traffic_route` can now change what it matches.** Going from one
   kind of `destination` to another, or removing it, left the old one on the
   controller, where an address or region outranked the new kind. A removed

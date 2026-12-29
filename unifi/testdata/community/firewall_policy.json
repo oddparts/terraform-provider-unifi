@@ -1,0 +1,132 @@
+{
+  "config": "resource \"unifi_firewall_policy\" \"test\" {\n  name   = \"block\"\n  action = \"BLOCK\"\n  source = {\n    zone_id         = \"000000000000000000000001\"\n    matching_target = \"ANY\"\n  }\n  destination = {\n    zone_id         = \"000000000000000000000002\"\n    matching_target = \"ANY\"\n  }\n}\n",
+  "instance": {
+    "schema_version": 2,
+    "attributes": {
+      "action": "BLOCK",
+      "connection_state_type": "",
+      "connection_states": [],
+      "create_allow_respond": false,
+      "description": "",
+      "destination": {
+        "app_category_ids": null,
+        "app_ids": null,
+        "client_macs": null,
+        "iid": "",
+        "ip_group_id": "",
+        "ips": null,
+        "mac": "",
+        "match_mac": false,
+        "match_opposite_iid": false,
+        "match_opposite_ips": false,
+        "match_opposite_networks": false,
+        "match_opposite_ports": false,
+        "matching_target": "ANY",
+        "matching_target_type": "",
+        "network_ids": null,
+        "port": null,
+        "port_group_id": "",
+        "port_matching_type": "",
+        "regions": null,
+        "web_domains": null,
+        "zone_id": "000000000000000000000002"
+      },
+      "enabled": true,
+      "icmp": {
+        "typename": "",
+        "v6_typename": ""
+      },
+      "id": "000000000000000000000001",
+      "index": 10000,
+      "ip_version": "IPV4",
+      "logging": false,
+      "match_opposite_protocol": false,
+      "name": "block",
+      "protocol": "",
+      "schedule": {
+        "date": null,
+        "date_end": null,
+        "date_start": null,
+        "mode": "ALWAYS",
+        "normalize": false,
+        "repeat_on_days": [],
+        "time": {
+          "all_day": null,
+          "range": {
+            "end": null,
+            "start": null
+          }
+        }
+      },
+      "site": "default",
+      "source": {
+        "app_category_ids": null,
+        "app_ids": null,
+        "client_macs": null,
+        "iid": "",
+        "ip_group_id": "",
+        "ips": null,
+        "mac": "",
+        "match_mac": false,
+        "match_opposite_iid": false,
+        "match_opposite_ips": false,
+        "match_opposite_networks": false,
+        "match_opposite_ports": false,
+        "matching_target": "ANY",
+        "matching_target_type": "",
+        "network_ids": null,
+        "port": null,
+        "port_group_id": "",
+        "port_matching_type": "",
+        "regions": null,
+        "web_domains": null,
+        "zone_id": "000000000000000000000001"
+      },
+      "timeouts": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/v2/api/site/default/firewall-policies": [
+      {
+        "_id": "000000000000000000000001",
+        "action": "BLOCK",
+        "connection_states": [],
+        "create_allow_respond": false,
+        "destination": {
+          "match_mac": false,
+          "match_opposite_iid": false,
+          "match_opposite_ips": false,
+          "match_opposite_networks": false,
+          "match_opposite_ports": false,
+          "matching_target": "ANY",
+          "zone_id": "000000000000000000000002"
+        },
+        "enabled": true,
+        "index": 10000,
+        "ip_version": "IPV4",
+        "logging": false,
+        "match_ip_sec": false,
+        "match_opposite_protocol": false,
+        "name": "block",
+        "predefined": false,
+        "schedule": {
+          "mode": "ALWAYS"
+        },
+        "source": {
+          "match_mac": false,
+          "match_opposite_iid": false,
+          "match_opposite_ips": false,
+          "match_opposite_networks": false,
+          "match_opposite_ports": false,
+          "matching_target": "ANY",
+          "zone_id": "000000000000000000000001"
+        }
+      }
+    ]
+  }
+}

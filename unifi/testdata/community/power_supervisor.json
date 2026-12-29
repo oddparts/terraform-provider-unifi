@@ -1,0 +1,54 @@
+{
+  "config": "resource \"unifi_power_supervisor\" \"test\" {\n  device_mac = \"aa:bb:cc:00:00:01\"\n}\n",
+  "instance": {
+    "schema_version": 1,
+    "attributes": {
+      "consecutive_failures": 2,
+      "device_mac": "aa:bb:cc:00:00:01",
+      "enabled": true,
+      "heartbeat_interval": "1m0s",
+      "id": "000000000000000000000001",
+      "power_off_duration": "2m0s",
+      "power_sources": [
+        {
+          "client_psu_index": 1,
+          "power_source_index": 3,
+          "power_source_mac": "aa:bb:cc:00:00:09",
+          "power_source_type": "PoE"
+        }
+      ],
+      "silence_threshold": "15m0s",
+      "site": "default",
+      "timeouts": null
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/v2/api/site/default/power-supervisors": [
+      {
+        "client_mac": "aa:bb:cc:00:00:01",
+        "consecutive_failures": 2,
+        "enabled": true,
+        "future_key": "kept",
+        "id": "000000000000000000000001",
+        "power_sources": [
+          {
+            "client_psu_index": 1,
+            "power_source_index": 3,
+            "power_source_mac": "aa:bb:cc:00:00:09",
+            "power_source_type": "PoE"
+          }
+        ],
+        "settings": {
+          "heartbeat_interval": 60,
+          "power_off_duration": 120,
+          "silence_threshold": 900
+        }
+      }
+    ]
+  }
+}

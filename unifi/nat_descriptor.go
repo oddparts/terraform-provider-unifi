@@ -296,6 +296,7 @@ func natKitSchema() resourcekit.SchemaSpec {
 				}},
 			}
 		},
+		IdentityVersion: 2,
 	}
 }
 

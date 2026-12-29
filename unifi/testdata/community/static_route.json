@@ -1,0 +1,43 @@
+{
+  "config": "resource \"unifi_static_route\" \"test\" {\n  name     = \"lab\"\n  network  = \"10.40.0.0/24\"\n  type     = \"nexthop-route\"\n  distance = 1\n  next_hop = \"10.0.0.1\"\n  gateway  = { type = \"default\" }\n}\n",
+  "instance": {
+    "schema_version": 1,
+    "attributes": {
+      "distance": 1,
+      "enabled": true,
+      "gateway": {
+        "device": null,
+        "type": "default"
+      },
+      "id": "000000000000000000000001",
+      "interface": null,
+      "name": "lab",
+      "network": "10.40.0.0/24",
+      "next_hop": "10.0.0.1",
+      "site": "default",
+      "timeouts": null,
+      "type": "nexthop-route"
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/routing": [
+      {
+        "_id": "000000000000000000000001",
+        "enabled": true,
+        "gateway_type": "default",
+        "name": "lab",
+        "static-route_distance": 1,
+        "static-route_interface": "",
+        "static-route_network": "10.40.0.0/24",
+        "static-route_nexthop": "10.0.0.1",
+        "static-route_type": "nexthop-route",
+        "type": "static-route"
+      }
+    ]
+  }
+}

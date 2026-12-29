@@ -1,0 +1,150 @@
+{
+  "config": "resource \"unifi_network\" \"test\" {\n  name    = \"lab\"\n  subnet  = \"10.20.0.1/24\"\n  vlan    = 20\n  dhcp_server = {\n    enabled = true\n    start   = \"10.20.0.10\"\n    stop    = \"10.20.0.200\"\n    dns     = { enabled = true, servers = [\"10.20.0.2\"] }\n    ntp     = { enabled = true, servers = [\"10.20.0.3\"] }\n  }\n}\n",
+  "instance": {
+    "schema_version": 2,
+    "attributes": {
+      "auto_scale": null,
+      "dhcp_guarding": null,
+      "dhcp_relay": null,
+      "dhcp_server": {
+        "boot": {
+          "enabled": false,
+          "filename": null,
+          "server": null
+        },
+        "conflict_checking": true,
+        "dns": {
+          "enabled": true,
+          "servers": [
+            "10.20.0.2"
+          ]
+        },
+        "enabled": true,
+        "gateway_enabled": false,
+        "leasetime": "24h0m0s",
+        "ntp": {
+          "enabled": true,
+          "servers": [
+            "10.20.0.3"
+          ]
+        },
+        "start": "10.20.0.10",
+        "stop": "10.20.0.200",
+        "tftp_server": null,
+        "time_offset_enabled": false,
+        "unifi_controller": null,
+        "wins": {
+          "addresses": null,
+          "enabled": false
+        },
+        "wpad_url": null
+      },
+      "dhcp_v6_server": null,
+      "domain_name": "",
+      "enabled": true,
+      "firewall_zone_id": null,
+      "gateway_type": "default",
+      "id": "000000000000000000000001",
+      "igmp_snooping": false,
+      "internet_access": true,
+      "ip_aliases": null,
+      "ipv6": {
+        "aliases": null,
+        "client_address_assignment": null,
+        "interface_type": "none",
+        "pd": {
+          "auto_prefixid_enabled": false,
+          "interface": null,
+          "prefixid": null,
+          "start": null,
+          "stop": null
+        },
+        "ra": {
+          "enabled": false,
+          "preferred_lifetime": null,
+          "priority": null,
+          "valid_lifetime": null
+        },
+        "setting_preference": null,
+        "static_subnet": null
+      },
+      "lte_lan": null,
+      "multicast_dns": false,
+      "name": "lab",
+      "nat_outbound_ip_addresses": null,
+      "network_isolation": false,
+      "purpose": "corporate",
+      "setting_preference": "auto",
+      "site": "default",
+      "subnet": "10.20.0.1/24",
+      "third_party_gateway": false,
+      "timeouts": null,
+      "upnp_lan_enabled": false,
+      "vlan": 20
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/branch/rest/networkconf": null,
+    "/api/s/default/rest/networkconf": [
+      {
+        "_id": "000000000000000000000001",
+        "dhcp_relay_enabled": false,
+        "dhcp_relay_servers": [],
+        "dhcpd_boot_enabled": false,
+        "dhcpd_conflict_checking": true,
+        "dhcpd_dns_1": "10.20.0.2",
+        "dhcpd_dns_2": "",
+        "dhcpd_dns_3": "",
+        "dhcpd_dns_4": "",
+        "dhcpd_dns_enabled": true,
+        "dhcpd_enabled": true,
+        "dhcpd_gateway_enabled": false,
+        "dhcpd_ip_1": "",
+        "dhcpd_ip_2": "",
+        "dhcpd_ip_3": "",
+        "dhcpd_leasetime": 86400,
+        "dhcpd_ntp_1": "10.20.0.3",
+        "dhcpd_ntp_2": "",
+        "dhcpd_ntp_enabled": true,
+        "dhcpd_start": "10.20.0.10",
+        "dhcpd_stop": "10.20.0.200",
+        "dhcpd_tftp_server": "",
+        "dhcpd_time_offset_enabled": false,
+        "dhcpd_unifi_controller": "",
+        "dhcpd_wins_1": "",
+        "dhcpd_wins_2": "",
+        "dhcpd_wins_enabled": false,
+        "dhcpd_wpad_url": "",
+        "dhcpdv6_dns_auto": false,
+        "dhcpdv6_enabled": false,
+        "dhcpguard_enabled": false,
+        "domain_name": "",
+        "enabled": true,
+        "gateway_type": "default",
+        "igmp_snooping": false,
+        "internet_access_enabled": true,
+        "ip_aliases": [],
+        "ip_subnet": "10.20.0.1/24",
+        "ipv6_interface_type": "none",
+        "ipv6_pd_auto_prefixid_enabled": false,
+        "ipv6_pd_prefixid": "",
+        "ipv6_ra_enabled": false,
+        "mdns_enabled": false,
+        "name": "lab",
+        "nat_outbound_ip_addresses": [],
+        "network_isolation_enabled": false,
+        "networkgroup": "LAN",
+        "purpose": "corporate",
+        "setting_preference": "auto",
+        "upnp_lan_enabled": false,
+        "vlan": 20,
+        "vlan_enabled": true
+      }
+    ]
+  }
+}

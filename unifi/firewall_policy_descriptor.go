@@ -628,6 +628,7 @@ func firewallPolicyKitSchema() resourcekit.SchemaSpec {
 				1: upgrade(func(map[string]any) {}),
 			}
 		},
+		IdentityVersion: 3,
 	}
 }
 

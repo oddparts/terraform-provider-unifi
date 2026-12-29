@@ -45,7 +45,7 @@ func (r *radiusProfileKitResource) UpgradeState(
 	r.Schema(ctx, resource.SchemaRequest{}, &schemaResp)
 	schemaType := schemaResp.Schema.Type().TerraformType(ctx)
 
-	return map[int64]resource.StateUpgrader{
+	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
 		0: {
 			StateUpgrader: func(
 				ctx context.Context,
@@ -69,7 +69,7 @@ func (r *radiusProfileKitResource) UpgradeState(
 				resp.DynamicValue = dv
 			},
 		},
-	}
+	}, liftGroups("interim_update", "vlan"))
 }
 
 func (r *radiusProfileKitResource) Configure(

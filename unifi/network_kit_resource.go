@@ -52,7 +52,7 @@ func NewNetworkListResource() list.ListResource { return newNetworkKitResource()
 func networkKitSchema() resourcekit.SchemaSpec {
 	return resourcekit.SchemaSpec{
 		Resource: resource_network.NetworkResourceSchema,
-		Version:  1,
+		Version:  3,
 		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
 		// v0 -> v1: dhcp_server.leasetime, ipv6_ra_preferred_lifetime and
 		// ipv6_ra_valid_lifetime changed from integer seconds to GoDuration
@@ -92,6 +92,8 @@ func networkKitSchema() resourcekit.SchemaSpec {
 				}},
 			}
 		},
+		IdentityVersion: 3,
+		Rewrite:         communityNetwork,
 	}
 }
 

@@ -1,0 +1,54 @@
+{
+  "config": "resource \"unifi_account\" \"test\" {\n  name     = \"printer\"\n  password = \"correct-horse\"\n  vlan     = 20\n  tunnel = {\n    type        = 13\n    medium_type = 6\n    config_type = \"802.1x\"\n  }\n}\n",
+  "instance": {
+    "schema_version": 1,
+    "attributes": {
+      "id": "000000000000000000000001",
+      "name": "printer",
+      "network_id": null,
+      "password": "correct-horse",
+      "site": "default",
+      "timeouts": null,
+      "tunnel": {
+        "config_type": "802.1x",
+        "medium_type": 6,
+        "type": 13
+      },
+      "vlan": 20
+    },
+    "identity_schema_version": 2,
+    "identity": {
+      "id": "000000000000000000000001",
+      "site": "default"
+    }
+  },
+  "collections": {
+    "/api/s/default/rest/account": [
+      {
+        "_id": "000000000000000000000001",
+        "name": "printer",
+        "tunnel_config_type": "802.1x",
+        "tunnel_medium_type": 6,
+        "tunnel_type": 13,
+        "vlan": 20,
+        "x_password": "correct-horse"
+      }
+    ],
+    "/api/s/default/rest/networkconf": [
+      {
+        "_id": "5f0000000000000000000030",
+        "name": "guest",
+        "purpose": "vlan-only",
+        "vlan": 30,
+        "vlan_enabled": true
+      },
+      {
+        "_id": "5f0000000000000000000031",
+        "name": "staff",
+        "purpose": "vlan-only",
+        "vlan": 31,
+        "vlan_enabled": true
+      }
+    ]
+  }
+}
