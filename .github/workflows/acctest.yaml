@@ -53,11 +53,13 @@ jobs:
           - name: standalone
             version: "10.6.109"
             marker: "UniFi controller image: ghcr.io/oddparts/unifi-network:10.6.109-sim@"
+            emulated: "1"
           - name: uos-seeded
             version: "11.1.61"
             lane: uos
             fixture: seeded
             marker: "UniFi OS console fixture seeded: ghcr.io/oddparts/unifi-os-server:11.1.61-"
+            emulated: "1"
           - name: uos-migrated
             version: "11.1.61"
             lane: uos
@@ -116,6 +118,15 @@ jobs:
             | tar -xz --strip-components=1 -C /usr/local/bin docker/docker
           docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'
 
+      # go.mod names the emulator the tests are written against, which can be
+      # newer than the herder's release and the image compiled into it.
+      - name: Build the emulator image
+        if: steps.select.outputs.run
+        run: |
+          go mod download oddparts.dev/unifi-emu
+          dir=$(go list -m -f '{{.Dir}}' oddparts.dev/unifi-emu)
+          docker build -q -f "$dir/Containerfile" --build-arg BUILDPLATFORM=linux/amd64 -t unifi-emu:acctest "$dir"
+
       # The acceptance tests sometimes timeout for some unknown reason.
       - name: TF acceptance tests
         if: steps.select.outputs.run
@@ -124,6 +135,7 @@ jobs:
         # It shares go-unifi's name: both suites drive the same process.
         env:
           UNIFI_TEST_HERDER_BIN: ${{ steps.herder.outputs.path }}
+          UNIFI_TEST_HERDER_SYNTHETIC_IMAGE: unifi-emu:acctest
           UNIFI_TEST_LANE: ${{ matrix.lane }}
           UNIFI_TEST_UOS_FIXTURE: ${{ matrix.fixture }}
           UNIFI_TEST_UOS_UPGRADE: ${{ matrix.upgrade }}
@@ -142,6 +154,7 @@ jobs:
         if: steps.select.outputs.run
         env:
           MARKER: ${{ matrix.marker }}
+          EMULATED: ${{ matrix.emulated }}
         # gotestsum leaves skipped off the root element, so count the cases.
         run: |
           root=$(grep -m1 '<testsuites ' junit.xml) || { echo "::error::no junit.xml report"; exit 1; }
@@ -150,6 +163,10 @@ jobs:
           echo "tests=$tests failures=$failures errors=$errors skipped=$skipped"
           [ "$failures" = 0 ] && [ "$errors" = 0 ] && [ "${tests:-0}" -gt "$skipped" ] || { echo "::error::lane failed or tested nothing"; exit 1; }
           grep -qF "$MARKER" acctest.json || { echo "::error::acctest.json never logs: $MARKER"; exit 1; }
+          # These need the emulated devices, so here a skip means the fleet broke.
+          if [ -n "$EMULATED" ] && grep '"Action":"skip"' acctest.json | grep -E '"Test":"(TestAccDeviceActions_|TestAccSettingResource_dohCustomServers")'; then
+            echo "::error::a test that needs an emulated device skipped"; exit 1
+          fi
 
       # upload-artifact v4 and later refuse a non-GitHub server as GHES, so
       # the forge keeps the job log as its record.
