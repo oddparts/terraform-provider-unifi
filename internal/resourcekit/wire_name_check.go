@@ -55,6 +55,7 @@ func WireNameProblems[M any, S any](spec Spec[M, S]) []string {
 		if wrapper, ok := field.(interface{ Unwrap() Field[M, S] }); ok {
 			field = wrapper.Unwrap()
 		}
+		field, _ := checked(field)
 		// A field naming several attributes is checked by name, not accessor:
 		// it has no single SDK function to follow, so each name is verified
 		// against the type's tags directly. That proves the name exists, not

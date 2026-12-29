@@ -11,17 +11,19 @@ import (
 )
 
 // keepWithheldSecrets restores the prior value of each Sensitive string a read
-// did not get: a controller omits secrets from a view-only login.
+// did not get: a controller omits secrets from a view-only login. decided
+// lists the secrets a field already settled.
 func keepWithheldSecrets(
 	ctx context.Context,
 	prior tfsdk.State,
 	read *tfsdk.State,
 	elementKeys map[string][]string,
 	clearedWhenEmpty []string,
+	decided []string,
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
 	raw, err := tftypes.Transform(read.Raw, func(at *tftypes.AttributePath, now tftypes.Value) (tftypes.Value, error) {
-		if !now.Type().Is(tftypes.String) || !now.IsKnown() {
+		if !now.Type().Is(tftypes.String) || !now.IsKnown() || slices.Contains(decided, dottedPath(at)) {
 			return now, nil
 		}
 		attribute, err := read.Schema.AttributeAtTerraformPath(ctx, at)
@@ -68,7 +70,7 @@ func priorSecret(
 	none := tftypes.NewValue(tftypes.String, nil)
 	walked := tftypes.NewAttributePath()
 	for _, step := range at.Steps() {
-		if prior.IsNull() {
+		if prior.IsNull() || !prior.IsKnown() {
 			return none, nil
 		}
 		switch step := step.(type) {
@@ -104,6 +106,9 @@ func priorSecret(
 		default:
 			return none, nil
 		}
+	}
+	if !prior.IsKnown() {
+		return none, nil
 	}
 	return prior, nil
 }

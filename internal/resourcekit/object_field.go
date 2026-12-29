@@ -203,6 +203,7 @@ func NestedProblems[M any, S any](spec Spec[M, S]) []string {
 		if unwrapper, ok := any(field).(interface{ Unwrap() Field[M, S] }); ok {
 			inner = unwrapper.Unwrap()
 		}
+		inner, _ = checked(inner)
 		if checker, ok := any(inner).(nestedMemberChecker); ok {
 			problems = append(problems, checker.nestedProblems()...)
 		}

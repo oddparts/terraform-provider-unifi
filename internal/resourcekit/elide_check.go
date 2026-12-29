@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr/xattr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -28,6 +27,8 @@ var elideExempt = map[string]struct{}{
 	// and a pointer to the empty string both mean absent, and ToSDK produces
 	// only the first.
 	"StringLikePtrField": {},
+	"CustomField":        {}, // its Read decides, against what is known
+	"SecretField":        {}, // likewise: a missing secret is withheld or gone
 }
 
 // ElideProblems reports every descriptor field whose Elide disagrees with the
@@ -51,11 +52,8 @@ func ElideProblems[M any, S any](spec Spec[M, S], built schema.Schema) []string 
 		if wrapper, ok := field.(interface{ Unwrap() Field[M, S] }); ok {
 			field = wrapper.Unwrap()
 		}
+		field, kind := checked(field)
 		value := reflect.ValueOf(field)
-		kind := value.Type().Name()
-		if i := strings.IndexByte(kind, '['); i > 0 {
-			kind = kind[:i] // strip the generic instantiation
-		}
 		elide := value.FieldByName("Elide")
 		if !elide.IsValid() {
 			// A field kind with no Elide makes no claim, so there is nothing

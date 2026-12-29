@@ -197,8 +197,7 @@ func (r *Resource[M, S]) List(
 			// forward must see that rather than see the previous element's.
 			var model M
 			var prior M
-			result.Diagnostics.Append(r.Spec.ToModel(ctx, object, &model, site)...)
-			result.Diagnostics.Append(r.afterReceive(ctx, object, &model, prior, prefetched)...)
+			result.Diagnostics.Append(r.receive(ctx, object, &model, prior, site, false, prefetched)...)
 			*r.Spec.Timeouts(&model) = nullTimeouts()
 			result.Diagnostics.Append(result.Resource.Set(ctx, model)...)
 

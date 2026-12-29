@@ -59,6 +59,7 @@ func OmitZeroProblems[M any, S any](
 		if _, readOnly := field.(interface{ Unwrap() Field[M, S] }); readOnly {
 			continue
 		}
+		field, kind := checked(field)
 		// A nested block (ObjectField / ObjectListField) is encoded element by
 		// element with no per-member OmitZero flag, so the top-level walk below
 		// never reaches its members. Descend into the element type and check
@@ -69,10 +70,6 @@ func OmitZeroProblems[M any, S any](
 				spec.TypeName, reflector.nestedWireName(), reflector.nestedElementType(), nested)...)
 		}
 		value := reflect.ValueOf(field)
-		kind := value.Type().Name()
-		if i := strings.IndexByte(kind, '['); i > 0 {
-			kind = kind[:i] // strip the generic instantiation
-		}
 		if kind != "Int64PtrField" {
 			continue
 		}

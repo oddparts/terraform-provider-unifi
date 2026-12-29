@@ -63,6 +63,10 @@ type Spec[M any, S any] struct {
 	Subject string
 	Fields  []Field[M, S]
 	Backend Backend[S]
+	// Patch writes through the SDK's typed patches. Set, it replaces
+	// Backend's Create, CreateFields and UpdateFields, every hook but
+	// Prefetch and BeforeDelete, and the wire lists; Fields must be Patched.
+	Patch Patcher[M, S]
 	// IDWire is the SDK's own name for the identity field, when the mapping
 	// carries it as a managed field rather than as provider_owned. It exists
 	// only so the contract check can exclude it: Backend.GetID reaches the
@@ -474,6 +478,14 @@ func (r *Resource[M, S]) Create(
 		return
 	}
 
+	if r.Spec.Patch != nil {
+		if model := r.createPatched(ctx, req, resp, &data, site, prefetched); model != nil {
+			resp.Diagnostics.Append(
+				resp.Identity.SetAttribute(ctx, path.Root("id"), (*r.Spec.ID(model)))...)
+		}
+		return
+	}
+
 	// Config is read ahead of ToSDK for BeforeSend, which needs to see what
 	// the practitioner actually wrote.
 	var config M
@@ -515,11 +527,7 @@ func (r *Resource[M, S]) Create(
 	// Network 11 answers a create on a retired v1 collection with rc "ok"
 	// and stores nothing; the only sign is a reply with no id.
 	if created == nil || r.Spec.Backend.GetID(created) == "" {
-		resp.Diagnostics.AddError("Error Creating "+r.Spec.Subject,
-			"The controller accepted the create but returned no id, so nothing was "+
-				"stored. On UniFi Network 11 this collection no longer takes new "+
-				"objects: a site on the zone-based firewall replaces classic firewall "+
-				"rules and DPI groups with firewall policies.")
+		resp.Diagnostics.AddError("Error Creating "+r.Spec.Subject, noIDDetail)
 		return
 	}
 	// prior is the plan here, before ToModel overwrites data.
@@ -625,8 +633,8 @@ func (r *Resource[M, S]) Read(
 	}
 	// prior is the state here -- what the last apply recorded.
 	prior := data
-	resp.Diagnostics.Append(r.Spec.ToModel(ctx, found, &data, site)...)
-	resp.Diagnostics.Append(r.afterReceive(ctx, found, &data, prior, prefetched)...)
+	resp.Diagnostics.Append(
+		r.receive(ctx, found, &data, prior, site, justImported(req.State.Raw), prefetched)...)
 	// A stored identity stands, unless the id itself moved: Network 11 re-keys
 	// objects, and a GET by the old id can answer under the new one.
 	if !HasStoredIdentity(req.Identity) ||
@@ -639,7 +647,7 @@ func (r *Resource[M, S]) Read(
 		return
 	}
 	resp.Diagnostics.Append(keepWithheldSecrets(
-		ctx, req.State, &resp.State, r.Spec.ElementKeys, r.Spec.ClearedWhenEmpty)...)
+		ctx, req.State, &resp.State, r.Spec.ElementKeys, r.Spec.ClearedWhenEmpty, r.Spec.readsWithheld())...)
 }
 
 // HasStoredIdentity reports whether Read was handed an identity it must return
@@ -679,6 +687,14 @@ func (r *Resource[M, S]) Update(
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+
+	if r.Spec.Patch != nil {
+		if model := r.updatePatched(ctx, req, resp, &state, &plan); model != nil {
+			resp.Diagnostics.Append(
+				resp.Identity.SetAttribute(ctx, path.Root("id"), (*r.Spec.ID(model)))...)
+		}
+		return
+	}
 
 	// Captured before ApplyPlanToState overwrites state in place: this is
 	// the only point in Update where the controller's last-known values and

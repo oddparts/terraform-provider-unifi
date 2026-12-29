@@ -159,7 +159,7 @@ func (c *Composite[M]) Read(
 		return
 	}
 	// No settings section has a secret in a list or behind an SDK pointer.
-	resp.Diagnostics.Append(keepWithheldSecrets(ctx, req.State, &resp.State, nil, nil)...)
+	resp.Diagnostics.Append(keepWithheldSecrets(ctx, req.State, &resp.State, nil, nil, nil)...)
 }
 
 func (c *Composite[M]) Update(
