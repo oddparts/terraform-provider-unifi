@@ -1602,24 +1602,8 @@ resource "unifi_setting" "test" {
 }
 
 // TestAccSettingResource_ipsec exercises ikev2_reauthentication_method with
-// the one value the SDK's own comment records as observed
-// (make-before-break) plus IKEv2's other named rekey strategy
-// (break-before-make); the schema carries no validator, so the controller
-// itself is what could refuse the second value, not the provider.
-//
-// The simulation controller refuses the ipsec setting outright, matching
-// settings.Ipsec's own doc comment that it is a newer-controller feature
-// ahead of the locked field spec:
-//
-//	api.err.Invalid (400) for PUT https://localhost:34631/api/s/default/set/setting/ipsec
-//	payload: {"ikev2_reauthentication_method":"make-before-break","key":"ipsec"}
+// the two IKEv2 re-authentication method names the controller accepts.
 func TestAccSettingResource_ipsec(t *testing.T) {
-	// ipsec requires controller support beyond simulation/demo mode: the
-	// simulation controller returns a 400 on the very first write.
-	if os.Getenv("UNIFI_SKIP_CONTAINER") == "" {
-		t.Skip("the ipsec setting requires a real controller; set UNIFI_SKIP_CONTAINER to run")
-	}
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

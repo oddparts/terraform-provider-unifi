@@ -16,6 +16,8 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **`unifi_setting`'s `ipsec` block can be written.** Every apply answered
+  `api.err.Invalid`; the provider now uses the endpoint the web UI does.
 - **Importing `unifi_setting` for another site now reads that site.** The
   import recorded the provider's own site whatever ID it was given, so the
   next plan wanted to replace the resource.

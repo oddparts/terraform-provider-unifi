@@ -157,7 +157,7 @@ var surfaces = []surface{
 	{name: "setting_global_switch", section: "global_switch"},
 	{name: "setting_igmp_snooping", section: "igmp_snooping"},
 	{name: "setting_ips", section: "ips"},
-	{name: "setting_ipsec", section: "ipsec", mirror: true, subject: "IPsec Setting"},
+	{name: "setting_ipsec", section: "ipsec"},
 	{name: "setting_mdns", section: "mdns"},
 	{name: "setting_usg", section: "usg"},
 	{name: "setting_connectivity", section: "connectivity", mirror: true, subject: "Connectivity Setting"},

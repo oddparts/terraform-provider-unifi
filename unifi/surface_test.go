@@ -238,6 +238,11 @@ func (c *surfaceController) client(t *testing.T) *Client {
 		c.paths = append(c.paths, path)
 		c.mu.Unlock()
 		if strings.HasPrefix(path, "/v2/") {
+			// A v2 settings section is one object, not a list.
+			if strings.Contains(path, "/settings/") {
+				_, _ = w.Write([]byte(`{}`))
+				return
+			}
 			_, _ = w.Write([]byte(`[]`))
 			return
 		}
@@ -326,8 +331,10 @@ func TestSurfaceImportIDsAndEndpoints(t *testing.T) {
 			}
 			var asked, stated []string
 			for _, p := range controller.paths {
-				if _, key, ok := strings.Cut(p, "/get/setting/"); ok {
-					asked = append(asked, key)
+				for _, at := range []string{"/get/setting/", "/settings/"} {
+					if _, key, ok := strings.Cut(p, at); ok {
+						asked = append(asked, key)
+					}
 				}
 			}
 			for _, a := range want.Attributes {
