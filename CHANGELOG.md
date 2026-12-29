@@ -126,6 +126,8 @@ All notable changes to this project will be documented in this file.
 - **A `unifi_vpn_server` without exactly one of `wireguard`, `l2tp` and
   `openvpn` is refused at plan time.** Two of them passed, and all but one were
   ignored.
+- **A `unifi_vpn_client` with both `peer` and `configuration` is refused at plan
+  time.** The peer was ignored.
 - **The data source `unifi_client_info` can be read again.** Since v0.118.0
   every read failed with "Value Conversion Error" on `usage_bytes`.
 - **A `unifi_vpn_client` with neither `peer` nor `configuration` is refused at

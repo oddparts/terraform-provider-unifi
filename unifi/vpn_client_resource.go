@@ -197,7 +197,7 @@ func (r *vpnClientResource) Configure(
 func (r *vpnClientResource) ConfigValidators(context.Context) []resource.ConfigValidator {
 	wireguard := path.MatchRoot("wireguard")
 	return []resource.ConfigValidator{
-		resourcevalidator.AtLeastOneOf(wireguard.AtName("peer"), wireguard.AtName("configuration")),
+		resourcevalidator.ExactlyOneOf(wireguard.AtName("peer"), wireguard.AtName("configuration")),
 	}
 }
 

@@ -98,9 +98,8 @@ func vpnClientWriteOnlySteps() []wireStep {
 }
 
 const (
-	vpnClientKeepsRemoved   = "the controller refuses to clear the last DNS server or the peer, so removing one leaves it there"
-	vpnClientPeerBesideFile = "peer beside configuration passes validation and is then ignored"
-	vpnClientRefusesEmpty   = "the controller refuses it empty"
+	vpnClientKeepsRemoved = "the controller refuses to clear the last DNS server or the peer, so removing one leaves it there"
+	vpnClientRefusesEmpty = "the controller refuses it empty"
 )
 
 func vpnClientScenarios() map[string]wireScenario {
@@ -163,8 +162,6 @@ func TestVPNClientTraps(t *testing.T) {
 		}}))},
 		"file swapped for a peer": {"", pair(
 			vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, nil), vpnClientManual(nil))},
-		"peer and file together": {vpnClientPeerBesideFile, pair(vpnClientManual(nil),
-			vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, map[string]any{"peer": vpnClientPeer(nil)}))},
 	})
 }
 
@@ -228,8 +225,12 @@ func TestVPNClientWriteOnlyKeyStaysOut(t *testing.T) {
 
 func TestVPNClientNeedsAPeerOrAFile(t *testing.T) {
 	r := newWireResource(t, newWireController(t).url, "unifi_vpn_client")
-	config := vpnClientManual(map[string]any{"peer": nil})
-	if errors := validationErrors(t, r, config); len(errors) == 0 {
-		t.Error("a tunnel with neither a peer nor a configuration file is accepted")
+	for name, config := range map[string]map[string]any{
+		"neither a peer nor a file": vpnClientManual(map[string]any{"peer": nil}),
+		"a peer beside a file":      vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, map[string]any{"peer": vpnClientPeer(nil)}),
+	} {
+		if errors := validationErrors(t, r, config); len(errors) == 0 {
+			t.Errorf("%s is accepted", name)
+		}
 	}
 }
