@@ -2,12 +2,14 @@ package unifi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -40,9 +42,44 @@ func clientKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Client] {
 }
 
 func clientPatchBackend(client *ui.ApiClient) resourcekit.Patcher[clientModel, ui.Client] {
+	create := resourcekit.CreateFrom[clientModel, ui.Client, ui.ClientPatch](client.CreateClient)
 	return resourcekit.PatchBackend[clientModel, ui.Client, ui.ClientPatch]{
-		Create: resourcekit.CreateFrom[clientModel, ui.Client, ui.ClientPatch](client.CreateClient),
-		Patch:  client.PatchClient,
+		// The controller has a record of every device it has seen, and refuses
+		// to create one it knows.
+		Create: func(
+			ctx context.Context, site string, c resourcekit.Change[clientModel], p *ui.ClientPatch,
+		) (*ui.Client, error) {
+			created, err := create(ctx, site, c, p)
+			var refused *ui.APIError
+			if !errors.As(err, &refused) || refused.Message != "api.err.MacUsed" || !c.Plan.AllowExisting.ValueBool() {
+				return created, err
+			}
+			existing, err := client.GetClientByMAC(ctx, site, c.Plan.MAC.ValueString())
+			if err != nil {
+				return nil, fmt.Errorf("find the existing client: %w", err)
+			}
+			clientKeepUnplanned(c.Plan, p)
+			return client.PatchClient(ctx, site, existing.ID, p)
+		},
+		Patch: client.PatchClient,
+	}
+}
+
+// clientKeepUnplanned leaves out the switch of each value the plan does not
+// set, so that taking a client over does not turn off what it has.
+func clientKeepUnplanned(plan *clientModel, p *ui.ClientPatch) {
+	for _, pair := range []struct {
+		value attr.Value
+		flag  *ui.Opt[bool]
+	}{
+		{plan.FixedIP, &p.UseFixedIP},
+		{plan.FixedAPMAC, &p.FixedApEnabled},
+		{plan.LocalDNSRecord, &p.LocalDNSRecordEnabled},
+		{plan.NetworkID, &p.VirtualNetworkOverrideEnabled},
+	} {
+		if pair.value.IsNull() || pair.value.IsUnknown() {
+			*pair.flag = ui.Opt[bool]{}
+		}
 	}
 }
 

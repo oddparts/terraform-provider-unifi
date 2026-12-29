@@ -293,6 +293,40 @@ resource "unifi_client" "test" {
 `
 }
 
+// The first client is dropped from state and stays on the controller, so the
+// second create meets a MAC the controller knows.
+func TestAccClientFramework_adoptsExisting(t *testing.T) {
+	const kept = `
+resource "unifi_client" "test" {
+	name                   = "tfacc-client"
+	note                   = "kept"
+	mac                    = "01:23:45:67:89:ac"
+	skip_forget_on_destroy = true
+}
+`
+	const adopted = `
+resource "unifi_client" "test" {
+	name = "tfacc-adopted"
+	mac  = "01:23:45:67:89:ac"
+}
+`
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { preCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: kept},
+			{Config: kept, Destroy: true},
+			{
+				Config: adopted,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("unifi_client.test", "name", "tfacc-adopted"),
+					resource.TestCheckResourceAttr("unifi_client.test", "note", "kept"),
+				),
+			},
+		},
+	})
+}
+
 // TestAccClientFramework_importByMAC is the regression test for the parity
 // gap the kit cutover opened: the earlier hand-written resource imported a
 // client by mac alone, both via the CLI's bare

@@ -3,6 +3,7 @@ package unifi
 import (
 	"net/http"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -90,10 +91,6 @@ func clientGroupsSteps() []wireStep {
 		{"empty the list", groups()},
 	}
 }
-
-const (
-	clientNoAdoption = "allow_existing is documented and never read: a create for a known MAC fails"
-)
 
 func TestClientTraps(t *testing.T) {
 	runWireTraps(t, "unifi_client", clientCollections, map[string]wireTrap{
@@ -235,22 +232,50 @@ func TestClientDestroyWire(t *testing.T) {
 	}
 }
 
-// The controller knows every device that ever connected, and refuses to
-// create one it knows. allow_existing promises to take that client over.
-func TestClientCreateAdoptsAKnownClient(t *testing.T) {
-	skipKnown(t, clientNoAdoption)
+// clientKnown is a site that has seen the client before and refuses to create
+// it again.
+func clientKnown() []*wireCollection {
 	collections := clientCollections()
-	collections[0].docs = []map[string]any{{"_id": "abababababababababababab", "mac": clientMAC, "note": "kept"}}
+	collections[0].docs = []map[string]any{{
+		"_id": "abababababababababababab", "mac": clientMAC, "note": "kept",
+		"use_fixedip": true, "fixed_ip": "10.0.0.9", "usergroup_id": "fffffffffffffffffffffff2",
+	}}
 	collections[0].refuse = func(method string, _ map[string]any) string {
 		if method == http.MethodPost {
 			return "api.err.MacUsed"
 		}
 		return ""
 	}
+	return collections
+}
+
+func TestClientCreateAdoptsAKnownClient(t *testing.T) {
+	collections := clientKnown()
 	c := newWireController(t, collections...)
 	r := newWireResource(t, c.url, "unifi_client")
-	r.apply(t, clientWith(map[string]any{"name": "printer", "allow_existing": true}))
-	if got := collections[0].docs[0]; got["name"] != "printer" || got["note"] != "kept" {
-		t.Errorf("the known client is %v, want it renamed and otherwise untouched", got)
+	config := clientWith(map[string]any{"name": "printer", "local_dns_record": "printer.example"})
+	r.apply(t, config)
+	got := collections[0].docs[0]
+	for wire, want := range map[string]any{
+		"name": "printer", "local_dns_record": "printer.example", "local_dns_record_enabled": true,
+		"note": "kept", "use_fixedip": true, "fixed_ip": "10.0.0.9", "usergroup_id": "fffffffffffffffffffffff2",
+	} {
+		if got[wire] != want {
+			t.Errorf("%s = %v after the takeover, want %v", wire, got[wire], want)
+		}
+	}
+	r.requireAttr(t, "id", "abababababababababababab")
+	r.requireNoChanges(t, config)
+}
+
+func TestClientCreateRefusesAKnownClient(t *testing.T) {
+	c := newWireController(t, clientKnown()...)
+	r := newWireResource(t, c.url, "unifi_client")
+	diags, _ := r.tryApply(t, r.config(t, clientWith(map[string]any{"allow_existing": false})))
+	if got := protoErrorText(diags); !strings.Contains(got, "api.err.MacUsed") {
+		t.Errorf("got %q, want the controller's refusal", got)
+	}
+	if writes := c.takeWrites(); len(writes) > 1 {
+		t.Errorf("sent %v after the refusal", writes[1:])
 	}
 }

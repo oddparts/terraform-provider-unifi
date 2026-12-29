@@ -53,6 +53,12 @@ All notable changes to this project will be documented in this file.
   `source` entry, `next_hop` or `description` stayed too.
 - **Updating `unifi_traffic_route` keeps the ports a domain has on the
   controller**, which the resource has no attribute for.
+- **`allow_existing` in `unifi_client` works again.** It is on by default,
+  and a create for a device the controller has already seen takes that client
+  over, keeping what the configuration does not set. Since v0.106.0
+  the attribute had no effect and such a create failed with
+  `api.err.MacUsed`. Destroying the resource still forgets the client, unless
+  `skip_forget_on_destroy` is set.
 - **Updating `unifi_client` no longer writes `hostname` and `last_ip`
   back.** Both are the controller's to report, and the update sent what the
   last refresh had read.
