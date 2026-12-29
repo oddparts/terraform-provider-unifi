@@ -24,6 +24,7 @@ var requiredChecks = []string{
 	"CI/CD / Build",
 	"CI/CD / GolangCI Lint",
 	"CI/CD / forge-test",
+	"CI/CD / Validate examples",
 }
 
 // liveWorkflow boots real controllers. Its scheduled and dispatched runs post

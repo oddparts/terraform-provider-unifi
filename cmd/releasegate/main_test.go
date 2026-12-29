@@ -57,6 +57,8 @@ func liveRun(id int64, state, sha, payload string) actionRun {
 
 func TestMissingChecks(t *testing.T) {
 	statuses, runs := fixtures(t)
+	// Newer than the recording.
+	statuses = append(statuses, status{ID: 1, Context: "CI/CD / Validate examples (push)", Status: "success"})
 	red := "CI/CD / Build: failure"
 	failed := []string{red}
 	later := func(context, state string) []status {
