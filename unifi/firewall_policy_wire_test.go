@@ -2,7 +2,10 @@ package unifi
 
 import (
 	"maps"
+	"reflect"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 func firewallPolicyCollection() *wireCollection {
@@ -189,6 +192,33 @@ func TestFirewallPolicyUpdateDefaultsAnUnreportedSchedule(t *testing.T) {
 	c.takeWrites()
 	if got := firewallPolicyScheduleSent(t, c, r); got != "ALWAYS" {
 		t.Errorf("schedule.mode sent = %v, want ALWAYS", got)
+	}
+}
+
+// A schedule set in the UI is read into state and survives an update that does
+// not mention it.
+func TestFirewallPolicyUpdateKeepsAScheduleSetElsewhere(t *testing.T) {
+	col := firewallPolicyCollection()
+	c := newWireController(t, col)
+	r := newWireResource(t, c.url, "unifi_firewall_policy")
+	r.apply(t, firewallPolicyBase())
+	c.takeWrites()
+	want := map[string]any{
+		"mode": "EVERY_WEEK", "repeat_on_days": []any{"mon"}, "time_all_day": false,
+		"time_range_start": "09:00", "time_range_end": "17:30",
+	}
+	col.docs[0]["schedule"] = maps.Clone(want)
+	r.refresh(t)
+	var schedule map[string]tftypes.Value
+	if err := r.attr(t, "schedule").As(&schedule); err != nil {
+		t.Fatal(err)
+	}
+	if got := schedule["time_all_day"]; !got.Equal(tftypes.NewValue(tftypes.Bool, false)) {
+		t.Errorf("schedule.time_all_day = %v, want false", got)
+	}
+	r.apply(t, merged(firewallPolicyBase(), map[string]any{"logging": true}))
+	if got := c.takeWrites()[0].Body["schedule"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("schedule sent = %v, want %v", got, want)
 	}
 }
 

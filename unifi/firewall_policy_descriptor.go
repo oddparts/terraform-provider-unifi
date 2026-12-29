@@ -307,7 +307,7 @@ func firewallPolicyFillSchedule(
 }
 
 func firewallPolicySchedulePatch(v ui.FirewallPolicySchedule) ui.FirewallPolicySchedulePatch {
-	allDay := ui.Delete[bool]()
+	var allDay ui.Opt[bool]
 	if v.TimeAllDay != nil {
 		allDay = ui.Set(*v.TimeAllDay)
 	}
@@ -455,7 +455,7 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 							DateStart:      types.StringValue(sdk.DateStart),
 							DateEnd:        types.StringValue(sdk.DateEnd),
 							RepeatOnDays:   days,
-							TimeAllDay:     types.BoolPointerValue(sdk.TimeAllDay),
+							TimeAllDay:     types.BoolValue(sdk.TimeAllDay != nil && *sdk.TimeAllDay),
 							TimeRangeStart: types.StringValue(sdk.TimeRangeStart),
 							TimeRangeEnd:   types.StringValue(sdk.TimeRangeEnd),
 						})

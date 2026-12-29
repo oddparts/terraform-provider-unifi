@@ -75,7 +75,8 @@
           "predefined": false,
           "protocol": "all",
           "schedule": {
-            "mode": "ALWAYS"
+            "mode": "ALWAYS",
+            "time_all_day": false
           },
           "source": {
             "match_mac": false,
