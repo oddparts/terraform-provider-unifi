@@ -39,6 +39,10 @@ permissions:
   contents: read
   id-token: write
 
+env:
+  # A repository variable that points the image tests at a registry mirror.
+  UNIFI_TEST_REGISTRY_MIRROR: ${{ vars.UNIFI_TEST_REGISTRY_MIRROR }}
+
 jobs:
   test:
     name: Acceptance Test (${{ matrix.name }})
