@@ -12,4 +12,5 @@ package acctestenv
 const (
 	EnvAccDeviceMAC = "UNIFI_ACC_DEVICE_MAC"
 	EnvAccAPMAC     = "UNIFI_ACC_AP_MAC"
+	EnvAccPDUMAC    = "UNIFI_ACC_PDU_MAC"
 )

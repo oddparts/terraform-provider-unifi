@@ -40,6 +40,7 @@ const (
 const (
 	EnvAccDeviceMAC = "UNIFI_ACC_DEVICE_MAC"
 	EnvAccAPMAC     = "UNIFI_ACC_AP_MAC"
+	EnvAccPDUMAC    = "UNIFI_ACC_PDU_MAC"
 )
 
 // herderFleetMember is one device every acceptance run starts.
@@ -74,6 +75,12 @@ var herderFleet = []herderFleetMember{
 		// precondition rather than the subject.
 		Model: "U7PRO",
 		Env:   EnvAccAPMAC,
+		Adopt: true,
+	},
+	{
+		// A power distribution unit: the only device with outlets.
+		Model: "USPPDUP",
+		Env:   EnvAccPDUMAC,
 		Adopt: true,
 	},
 }

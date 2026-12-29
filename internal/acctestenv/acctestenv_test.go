@@ -18,4 +18,8 @@ func TestTheseNamesMatchTheHarness(t *testing.T) {
 		t.Errorf("AP MAC variable: acctestenv says %q, the harness sets %q",
 			acctestenv.EnvAccAPMAC, livetest.EnvAccAPMAC)
 	}
+	if acctestenv.EnvAccPDUMAC != livetest.EnvAccPDUMAC {
+		t.Errorf("EnvAccPDUMAC = %q, want internal/livetest's %q",
+			acctestenv.EnvAccPDUMAC, livetest.EnvAccPDUMAC)
+	}
 }
