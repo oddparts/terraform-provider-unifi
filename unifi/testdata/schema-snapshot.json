@@ -21953,6 +21953,116 @@
     }
   },
   "actions": {
+    "unifi_device_locate": {
+      "version": 0,
+      "description": "Starts or stops flashing a device's LED, to find it on a shelf or in a rack. Connected clients are not affected.",
+      "description_kind": "markdown",
+      "attributes": {
+        "device_mac": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "MAC address of the device to locate.",
+          "description_kind": "markdown",
+          "custom_type": "hwtypes.MACAddressType: \u003ccarries no description\u003e"
+        },
+        "enabled": {
+          "kind": "attribute",
+          "type": "\"bool\"",
+          "required": true,
+          "description": "`true` starts flashing the LED, `false` stops it.",
+          "description_kind": "markdown"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.invoke": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        }
+      }
+    },
+    "unifi_device_restart": {
+      "version": 0,
+      "description": "Restarts (reboots) an adopted device. It returns once the controller accepts the command, not when the device is back. Until then the device carries no traffic: a switch or access point drops the clients connected through it, and a gateway takes the site's internet connection down.",
+      "description_kind": "markdown",
+      "attributes": {
+        "device_mac": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "MAC address of the device to restart.",
+          "description_kind": "markdown",
+          "custom_type": "hwtypes.MACAddressType: \u003ccarries no description\u003e"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.invoke": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        }
+      }
+    },
+    "unifi_device_upgrade": {
+      "version": 0,
+      "description": "Upgrades a device's firmware, to the version the controller offers it or from the image at `url`. It returns once the controller accepts the command, not when the upgrade is done. The device reboots to install it, so its clients are dropped as for `unifi_device_restart`.",
+      "description_kind": "markdown",
+      "attributes": {
+        "device_mac": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "MAC address of the device to upgrade.",
+          "description_kind": "markdown",
+          "custom_type": "hwtypes.MACAddressType: \u003ccarries no description\u003e"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.invoke": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        },
+        "url": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "URL of the firmware image to install. Leave unset to install the upgrade the controller offers.",
+          "description_kind": "markdown"
+        }
+      }
+    },
     "unifi_port": {
       "version": 0,
       "description": "Performs an action on a UniFi device port, allowing configuration of PoE state and other port settings.",
@@ -21978,6 +22088,45 @@
           "type": "\"number\"",
           "required": true,
           "description": "Port number (index) on the device to configure. Typically starts at 1.",
+          "description_kind": "markdown"
+        },
+        "timeouts": {
+          "kind": "attribute",
+          "nesting_mode": "single",
+          "optional": true,
+          "description_kind": "plain",
+          "custom_type": "timeouts.Type: \u003ccarries no description\u003e"
+        },
+        "timeouts.invoke": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "optional": true,
+          "description": "A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as \"30s\" or \"2h45m\". Valid time units are \"s\" (seconds), \"m\" (minutes), \"h\" (hours).",
+          "description_kind": "plain",
+          "validators": [
+            "validators.timeDurationValidator: must be a string containing a sequence of decimal numbers, each with optional fraction and a unit suffix, such as \"300ms\", \"-1.5h\" or \"2h45m\". Valid time units are \"ns\", \"us\" (or \"µs\"), \"ms\", \"s\", \"m\", \"h\"."
+          ]
+        }
+      }
+    },
+    "unifi_port_power_cycle": {
+      "version": 0,
+      "description": "Turns PoE off and on again on one switch port. Whatever that port powers loses power and reboots, dropping its clients. The other ports are not affected.",
+      "description_kind": "markdown",
+      "attributes": {
+        "device_mac": {
+          "kind": "attribute",
+          "type": "\"string\"",
+          "required": true,
+          "description": "MAC address of the switch.",
+          "description_kind": "markdown",
+          "custom_type": "hwtypes.MACAddressType: \u003ccarries no description\u003e"
+        },
+        "port_number": {
+          "kind": "attribute",
+          "type": "\"number\"",
+          "required": true,
+          "description": "Number of the PoE port to power-cycle, counted from 1.",
           "description_kind": "markdown"
         },
         "timeouts": {

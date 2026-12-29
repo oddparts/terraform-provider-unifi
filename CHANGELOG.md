@@ -21,6 +21,10 @@ All notable changes to this project will be documented in this file.
 - **List resources for `unifi_nat`, `unifi_content_filtering`,
   `unifi_ospf_router` and `unifi_hotspot_package`**, so `terraform query` can
   find existing ones to import.
+- **Actions `unifi_device_restart`, `unifi_device_locate`,
+  `unifi_device_upgrade` and `unifi_port_power_cycle`** send one command to an
+  adopted device. Each command is sent once and the action returns when the
+  controller accepts it.
 
 ### 🔄 Changed
 

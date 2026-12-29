@@ -39,6 +39,10 @@ package providercodegen
 //go:generate sdkbootstrap -struct Network -resource unifi_vpn_server -output bootstrap/go-unifi-v1.103.0-vpn-server.json
 //go:generate sdkbootstrap -package oddparts.dev/go-unifi/unifi/settings -struct Usg -struct Rsyslogd -struct Ips -struct Lcm -struct Radius -struct Doh -struct Dpi -struct Mgmt -struct Ntp -struct Country -struct AutoSpeedtest -struct IgmpSnooping -struct NetworkOptimization -struct IpsSuppression -struct SettingUsgGeoIPFiltering -struct Locale -struct GlobalNat -struct SslInspection -struct Ipsec -struct Dashboard -struct EtherLighting -struct GlobalNetwork -struct TrafficFlow -struct Mdns -struct Teleport -struct MagicSiteToSiteVpn -struct GlobalSwitch -struct Netflow -struct RadioAi -struct Snmp -struct GuestAccess -struct Usw -struct GlobalAp -struct Connectivity -struct DeviceSupervision -resource unifi_setting -output bootstrap/go-unifi-v1.103.0-setting.json
 //go:generate sdkbootstrap -struct Device -resource unifi_port -output bootstrap/go-unifi-v1.103.0-port-action.json
+//go:generate sdkbootstrap -struct Device -resource unifi_device_restart -output bootstrap/go-unifi-v1.103.0-device-restart-action.json
+//go:generate sdkbootstrap -struct Device -resource unifi_device_locate -output bootstrap/go-unifi-v1.103.0-device-locate-action.json
+//go:generate sdkbootstrap -struct Device -resource unifi_device_upgrade -output bootstrap/go-unifi-v1.103.0-device-upgrade-action.json
+//go:generate sdkbootstrap -struct Device -resource unifi_port_power_cycle -output bootstrap/go-unifi-v1.103.0-port-power-cycle-action.json
 //go:generate sdkbootstrap -struct FirewallZone -resource unifi_firewall_zone -output bootstrap/go-unifi-v1.103.0-firewall-zone-ds.json
 //go:generate sdkbootstrap -struct Account -resource unifi_radius_user -output bootstrap/go-unifi-v1.103.0-radius-user-ds.json
 //go:generate sdkbootstrap -struct ClientGroup -resource unifi_client_qos_rate -output bootstrap/go-unifi-v1.103.0-client-qos-rate-ds.json

@@ -373,6 +373,10 @@ func (p *unifiProvider) Actions(
 ) []func() action.Action {
 	return []func() action.Action{
 		NewPortAction,
+		NewDeviceRestartAction,
+		NewDeviceLocateAction,
+		NewDeviceUpgradeAction,
+		NewPortPowerCycleAction,
 	}
 }
 
