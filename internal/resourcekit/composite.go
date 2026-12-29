@@ -6,6 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -128,7 +129,7 @@ func (c *Composite[M]) Create(
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	c.settle(ctx, req.Plan, &plan, &resp.State, &resp.Diagnostics)
 }
 
 func (c *Composite[M]) Read(
@@ -202,7 +203,19 @@ func (c *Composite[M]) Update(
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	c.settle(ctx, req.Plan, &plan, &resp.State, &resp.Diagnostics)
+}
+
+// settle stores what a write left, keeping a configured secret the answer
+// withheld.
+func (c *Composite[M]) settle(
+	ctx context.Context, plan tfsdk.Plan, model *M, state *tfsdk.State, diags *diag.Diagnostics,
+) {
+	diags.Append(state.Set(ctx, model)...)
+	if diags.HasError() {
+		return
+	}
+	diags.Append(keepWithheldSecrets(ctx, tfsdk.State(plan), state, nil, nil, nil)...)
 }
 
 // Delete is a no-op: a Composite's sections have nothing on the controller

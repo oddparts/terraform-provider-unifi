@@ -78,9 +78,6 @@ func TestSettingWithheldSecretSurvivesRefresh(t *testing.T) {
 func TestSettingWithheldSecretSurvivesApply(t *testing.T) {
 	for _, s := range settingSecretCases() {
 		t.Run(s.section, func(t *testing.T) {
-			if why := settingWithheldApplyFails[s.section]; why != "" {
-				t.Skip("known: " + why)
-			}
 			col := settingCollection(settingDoc(s.section, nil))
 			col.answer = s.withhold
 			r := newWireResource(t, newWireController(t, col).url, "unifi_setting")
@@ -90,12 +87,6 @@ func TestSettingWithheldSecretSurvivesApply(t *testing.T) {
 			r.requireNoChanges(t, config)
 		})
 	}
-}
-
-var settingWithheldApplyFails = map[string]string{
-	"snmp":         "community and password read back as null, and the apply fails as an inconsistent result",
-	"radius":       "secret reads back as null, and the apply fails as an inconsistent result",
-	"guest_access": `every secret reads back as "", and the apply fails as an inconsistent result`,
 }
 
 // A change to another member sends the configured secrets again, even when the
