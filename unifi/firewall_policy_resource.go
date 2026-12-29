@@ -130,6 +130,7 @@ func (r *firewallPolicyKitResource) Configure(
 
 	r.Spec.Backend = firewallPolicyKitBackend(client.ApiClient)
 	r.Spec.Patch = firewallPolicyPatchBackend(client.ApiClient)
+	r.Spec.Rehome = firewallPolicyRehome(client.ApiClient, &client.movedZones)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

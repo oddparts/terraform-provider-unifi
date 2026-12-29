@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 )
@@ -15,9 +17,10 @@ import (
 // old id answers 404 and that keep no legacy_id.
 
 // firewallZoneRehome matches by name: unique on the measured site, and
-// unchanged by the upgrade.
+// unchanged by the upgrade. It records the move for firewallPolicyRehome.
 func firewallZoneRehome(
 	client *ui.ApiClient,
+	moved *sync.Map,
 ) func(context.Context, string, *firewallZoneKitModel) (*ui.FirewallZone, error) {
 	return func(ctx context.Context, site string, prior *firewallZoneKitModel) (*ui.FirewallZone, error) {
 		name := prior.Name.ValueString()
@@ -28,9 +31,53 @@ func firewallZoneRehome(
 		if err != nil {
 			return nil, err
 		}
-		return resourcekit.UniqueMatch(zones, fmt.Sprintf("zone name %q", name),
+		zone, err := resourcekit.UniqueMatch(zones, fmt.Sprintf("zone name %q", name),
 			func(z *ui.FirewallZone) bool { return z.Name == name })
+		if zone != nil {
+			moved.Store(prior.ID.ValueString(), zone.ID)
+		}
+		return zone, err
 	}
+}
+
+// firewallPolicyRehome matches by name, action, index and zones. Names repeat,
+// and an index is only unique within a zone pair. State has the old zone ids,
+// which nothing on the controller maps, so zones are compared through the ones
+// moved in this run: a policy that references a unifi_firewall_zone refreshes
+// after it.
+func firewallPolicyRehome(
+	client *ui.ApiClient,
+	moved *sync.Map,
+) func(context.Context, string, *firewallPolicyKitModel) (*ui.FirewallPolicy, error) {
+	return func(ctx context.Context, site string, prior *firewallPolicyKitModel) (*ui.FirewallPolicy, error) {
+		name := prior.Name.ValueString()
+		if name == "" || prior.Index.IsNull() {
+			return nil, nil
+		}
+		source, destination := objectZoneID(prior.Source), objectZoneID(prior.Destination)
+		isZone := func(old, id string) bool {
+			current, known := moved.Load(old)
+			return !known || current == id
+		}
+		policies, err := client.ListFirewallPolicy(ctx, site)
+		if err != nil {
+			return nil, err
+		}
+		return resourcekit.UniqueMatch(policies,
+			fmt.Sprintf("firewall policy name %q at index %d", name, prior.Index.ValueInt64()),
+			func(p *ui.FirewallPolicy) bool {
+				return p.Name == name && !p.Predefined && p.Action == prior.Action.ValueString() &&
+					p.Index != nil && *p.Index == prior.Index.ValueInt64() &&
+					p.Source != nil && p.Destination != nil &&
+					(p.Source.ZoneID == p.Destination.ZoneID) == (source == destination) &&
+					isZone(source, p.Source.ZoneID) && isZone(destination, p.Destination.ZoneID)
+			})
+	}
+}
+
+func objectZoneID(endpoint types.Object) string {
+	id, _ := endpoint.Attributes()["zone_id"].(types.String)
+	return id.ValueString()
 }
 
 // dnsRecordRehome matches by key and record type together: an A and an AAAA

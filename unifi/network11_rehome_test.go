@@ -2,12 +2,15 @@ package unifi
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
 )
@@ -39,7 +42,7 @@ func listServer(t *testing.T, fragment, body string) *ui.ApiClient {
 func TestFirewallZoneRehomeMatchesByName(t *testing.T) {
 	api := listServer(t, "/firewall/zone",
 		`[{"_id":"u-internal","name":"Internal"},{"_id":"u-iot","name":"IoT"}]`)
-	rehome := firewallZoneRehome(api)
+	rehome := firewallZoneRehome(api, &sync.Map{})
 	zone, err := rehome(context.Background(), "default", &firewallZoneKitModel{Name: types.StringValue("IoT")})
 	if err != nil || zone == nil || zone.ID != "u-iot" {
 		t.Fatalf("got %+v, %v; want u-iot", zone, err)
@@ -52,7 +55,7 @@ func TestFirewallZoneRehomeMatchesByName(t *testing.T) {
 
 func TestFirewallZoneRehomeRefusesADuplicateName(t *testing.T) {
 	api := listServer(t, "/firewall/zone", `[{"_id":"u-1","name":"IoT"},{"_id":"u-2","name":"IoT"}]`)
-	if zone, err := firewallZoneRehome(api)(context.Background(), "default",
+	if zone, err := firewallZoneRehome(api, &sync.Map{})(context.Background(), "default",
 		&firewallZoneKitModel{Name: types.StringValue("IoT")}); err == nil {
 		t.Fatalf("two zones named IoT re-homed to %+v; want an error", zone)
 	}
@@ -155,5 +158,68 @@ func TestWireGuardPeerRehomeRefusesASharedName(t *testing.T) {
 		PublicKey: types.StringNull(),
 	}); err == nil {
 		t.Fatalf("two peers named phone re-homed to %+v; want an error", peer)
+	}
+}
+
+func rehomePolicyModel(source, destination string, index int64) *firewallPolicyKitModel {
+	zone := func(id string) types.Object {
+		return types.ObjectValueMust(
+			map[string]attr.Type{"zone_id": types.StringType},
+			map[string]attr.Value{"zone_id": types.StringValue(id)})
+	}
+	return &firewallPolicyKitModel{
+		Name: types.StringValue("Block"), Action: types.StringValue("BLOCK"), Index: types.Int64Value(index),
+		Source: zone(source), Destination: zone(destination),
+	}
+}
+
+func TestFirewallPolicyRehomeUsesTheMovedZones(t *testing.T) {
+	const a, b = "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb"
+	policy := func(id, source, destination string, index int, more string) string {
+		return fmt.Sprintf(`{"_id":%q,"name":"Block","action":"BLOCK","index":%d,"source":{"zone_id":%q},"destination":{"zone_id":%q}%s}`,
+			id, index, source, destination, more)
+	}
+	api := listServer(t, "/firewall-policies", "["+strings.Join([]string{
+		policy("ab", "u-a", "u-b", 10000, ""),
+		policy("ba", "u-b", "u-a", 10000, ""),
+		policy("ab-second", "u-a", "u-b", 10001, ""),
+		policy("aa", "u-a", "u-a", 10002, ""),
+		policy("ab-predefined", "u-a", "u-b", 10003, `,"predefined":true`),
+	}, ",")+"]")
+	moved := func(pairs ...string) *sync.Map {
+		m := &sync.Map{}
+		for i := 0; i < len(pairs); i += 2 {
+			m.Store(pairs[i], pairs[i+1])
+		}
+		return m
+	}
+	for name, test := range map[string]struct {
+		moved   *sync.Map
+		prior   *firewallPolicyKitModel
+		want    string
+		refused bool
+	}{
+		"both zones known":               {moved(a, "u-a", b, "u-b"), rehomePolicyModel(a, b, 10000), "ab", false},
+		"reverse direction":              {moved(a, "u-a", b, "u-b"), rehomePolicyModel(b, a, 10000), "ba", false},
+		"one zone known":                 {moved(a, "u-a"), rehomePolicyModel(a, b, 10000), "ab", false},
+		"no zone known, unique index":    {moved(), rehomePolicyModel(a, b, 10001), "ab-second", false},
+		"no zone known, shared index":    {moved(), rehomePolicyModel(a, b, 10000), "", true},
+		"known zones contradict":         {moved(a, "u-c"), rehomePolicyModel(a, b, 10001), "", false},
+		"two zones never become one":     {moved(), rehomePolicyModel(a, b, 10002), "", false},
+		"a predefined policy never fits": {moved(a, "u-a", b, "u-b"), rehomePolicyModel(a, b, 10003), "", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			found, err := firewallPolicyRehome(api, test.moved)(context.Background(), "default", test.prior)
+			if (err != nil) != test.refused {
+				t.Fatalf("error = %v, want refused = %v", err, test.refused)
+			}
+			got := ""
+			if found != nil {
+				got = found.ID
+			}
+			if got != test.want {
+				t.Errorf("found %q, want %q", got, test.want)
+			}
+		})
 	}
 }

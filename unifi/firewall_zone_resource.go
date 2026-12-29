@@ -46,7 +46,7 @@ func (r *firewallZoneKitResource) Configure(
 	}
 	r.Spec.Backend = firewallZoneKitBackend(client.ApiClient)
 	r.Spec.Patch = firewallZonePatchBackend(client.ApiClient)
-	r.Spec.Rehome = firewallZoneRehome(client.ApiClient)
+	r.Spec.Rehome = firewallZoneRehome(client.ApiClient, &client.movedZones)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

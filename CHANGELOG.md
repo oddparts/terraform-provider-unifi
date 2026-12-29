@@ -48,6 +48,10 @@ All notable changes to this project will be documented in this file.
   one.** The plan showed `switch` on a create, and could show another port's
   mode on an update, which then failed. It now shows "known after apply" and
   the port keeps its mode.
+- **After an upgrade to Network 11, `unifi_firewall_policy` finds its new ID
+  on the next refresh**, by name, action, index and zones, instead of
+  stopping with `Stale Pre-Network-11 ID`. If two policies match, the
+  refresh still stops.
 
 ### 🔒 Fixed
 

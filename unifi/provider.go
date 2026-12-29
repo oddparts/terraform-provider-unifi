@@ -54,6 +54,9 @@ type Client struct {
 	// creates cannot pick the same free rule_index. Here for the same
 	// reason as clientGroupMu.
 	natIndexLocks siteLocks
+
+	// movedZones maps the firewall zone ids Network 11 replaced to the new ones.
+	movedZones sync.Map
 }
 
 // GetSiteName returns the site name for this client.

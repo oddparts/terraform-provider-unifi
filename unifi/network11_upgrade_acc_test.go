@@ -12,14 +12,16 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/livetest"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // The objects a Network 11 upgrade re-keys, each through a different path:
 // networks answer their old id under the new one, a client's network
-// reference is rewritten by the migration, and WireGuard peers and DNS
-// records re-home through their Rehome hooks.
+// reference is rewritten by the migration, and WireGuard peers, DNS records,
+// firewall zones and policies re-home through their Rehome hooks.
 const network11UpgradeConfig = `
 variable "api_url" { type = string }
 variable "api_key" { type = string }
@@ -78,6 +80,44 @@ resource "unifi_wireguard_peer" "b" {
   interface_ip = "10.100.0.11"
   public_key   = "dGZhY2MtbjExLXBlZXItYi1wdWJsaWMta2V5LTAwMDA="
 }
+
+resource "unifi_firewall_zone" "a" { name = "tfacc-n11-a" }
+resource "unifi_firewall_zone" "b" { name = "tfacc-n11-b" }
+
+# One name throughout, so only the zones and the index tell these apart.
+resource "unifi_firewall_policy" "ab" {
+  name        = "tfacc-n11-block"
+  action      = "BLOCK"
+  source      = { zone_id = unifi_firewall_zone.a.id, matching_target = "ANY" }
+  destination = { zone_id = unifi_firewall_zone.b.id, matching_target = "ANY" }
+}
+
+resource "unifi_firewall_policy" "ab_second" {
+  name        = "tfacc-n11-block"
+  action      = "BLOCK"
+  protocol    = "tcp"
+  source      = { zone_id = unifi_firewall_zone.a.id, matching_target = "ANY" }
+  destination = { zone_id = unifi_firewall_zone.b.id, matching_target = "ANY" }
+  depends_on  = [unifi_firewall_policy.ab]
+}
+
+resource "unifi_firewall_policy" "ba" {
+  name        = "tfacc-n11-block"
+  action      = "BLOCK"
+  source      = { zone_id = unifi_firewall_zone.b.id, matching_target = "ANY" }
+  destination = { zone_id = unifi_firewall_zone.a.id, matching_target = "ANY" }
+}
+
+# Built-in zones are looked up, so nothing maps their old ids.
+data "unifi_firewall_zone" "internal" { name = "Internal" }
+data "unifi_firewall_zone" "external" { name = "External" }
+
+resource "unifi_firewall_policy" "builtin" {
+  name        = "tfacc-n11-builtin"
+  action      = "BLOCK"
+  source      = { zone_id = data.unifi_firewall_zone.internal.id, matching_target = "ANY" }
+  destination = { zone_id = data.unifi_firewall_zone.external.id, matching_target = "ANY" }
+}
 `
 
 // TestAccNetwork11UpgradeRehomesEveryObject builds state on Network 10.6.109,
@@ -109,6 +149,14 @@ func TestAccNetwork11UpgradeRehomesEveryObject(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	client, err := ui.New(ctx, &ui.Config{BaseURL: console.APIURL, APIKey: console.APIKey, AllowInsecure: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.MigrateZoneBasedFirewall(ctx, "default"); err != nil {
+		t.Fatalf("turn on the zone-based firewall: %v", err)
+	}
+
 	variables := config.Variables{
 		"api_url": config.StringVariable(console.APIURL),
 		"api_key": config.StringVariable(console.APIKey),
@@ -137,6 +185,9 @@ func TestAccNetwork11UpgradeRehomesEveryObject(t *testing.T) {
 				},
 				ConfigVariables: variables,
 				Config:          network11UpgradeConfig,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
 				Check: func(state *terraform.State) error {
 					rows, err := console.IDMapping(ctx)
 					if err != nil {

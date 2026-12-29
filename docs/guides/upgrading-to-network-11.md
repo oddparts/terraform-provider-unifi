@@ -9,7 +9,7 @@ description: |-
 
 UniFi Network 11 gives every object a new ID, so the IDs in your state no longer
 match after the controller is upgraded. The provider finds most objects again on
-the next refresh. Firewall policies have to be imported again.
+the next refresh.
 
 Network 11 runs on UniFi OS only.
 
@@ -51,16 +51,18 @@ Each resource moves to its new ID at the same address. Networks, WLANs, port
 profiles, client QoS rates and WireGuard servers are found by their old ID, which
 the controller still answers. Devices and power supervisors are found by MAC
 address, firewall zones and AP groups by name, DNS records by name and type,
-sites by short name, and WireGuard peers by public key. If two objects match, the
-refresh stops instead of guessing.
+sites by short name, and WireGuard peers by public key. Firewall policies are
+found by name, action and index, and by zone where the policy references a
+`unifi_firewall_zone` resource. If two objects match, the refresh stops instead
+of guessing.
 
 Then run `tofu plan` and read it before applying.
 
 ## Stale Pre-Network-11 ID
 
-Firewall policies, and any other object the provider cannot find again, stop the
-refresh with an error titled `Stale Pre-Network-11 ID`. The provider does not
-drop them from state, because the next apply would create duplicates.
+An object the provider cannot find again stops the refresh with an error titled
+`Stale Pre-Network-11 ID`. The provider does not drop it from state, because the
+next apply would create a duplicate.
 
 For each one, find its new ID on the controller, then:
 
