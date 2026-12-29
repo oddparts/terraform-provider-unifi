@@ -249,7 +249,7 @@ resource "unifi_firewall_policy" "block_domain_group" {
 - `ip_version` (String) The IP version to match: `BOTH`, `IPV4`, or `IPV6`. Defaults to `IPV4`. Gates which `protocol` values are accepted at plan time: `BOTH` only accepts a protocol valid under both versions.
 - `logging` (Boolean) Whether to log packets matching this policy. Defaults to `false`.
 - `match_ip_sec_type` (String) Whether the policy matches IPsec traffic: `MATCH_IP_SEC` or `MATCH_NON_IP_SEC`.
-- `protocol` (String) The protocol to match: `all`, `tcp`, `udp`, `tcp_udp`, `icmp`, or `icmpv6`, or an IANA protocol name/number. Defaults to `all`. Gated against `ip_version` at plan time (as observed on UniFi Network 10.6.101): some names are IPv4-only (e.g. `icmp`) or IPv6-only (e.g. `icmpv6`), while `all`/`tcp`/`udp`/`tcp_udp` and most numbered protocols work under any `ip_version`. Numeric protocol numbers are accepted for every `ip_version` even where the equivalent name is gated — `58` (icmpv6's protocol number) is accepted under `IPV4`, where the name `icmpv6` is not. Note: for `icmp`/`icmpv6` policies the controller rejects `create_allow_respond = true` (`FirewallPolicyCreateRespondTrafficPolicyNotAllowed`) — keep it `false` and add an explicit reverse policy if you need the reply.
+- `protocol` (String) The protocol to match: `all`, `tcp`, `udp`, `tcp_udp`, `icmp`, or `icmpv6`, or an IANA protocol name/number. Defaults to `all`. Checked against `ip_version` at plan time: some names are IPv4-only (e.g. `icmp`) or IPv6-only (e.g. `icmpv6`), while `all`/`tcp`/`udp`/`tcp_udp` and most numbered protocols work under any `ip_version`. Numeric protocol numbers are accepted for every `ip_version` even where the equivalent name is gated — `58` (icmpv6's protocol number) is accepted under `IPV4`, where the name `icmpv6` is not. Note: for `icmp`/`icmpv6` policies the controller rejects `create_allow_respond = true` (`FirewallPolicyCreateRespondTrafficPolicyNotAllowed`) — keep it `false` and add an explicit reverse policy if you need the reply.
 - `schedule` (Attributes) When the policy is in force. Omit it to leave the controller's schedule alone; a policy created without one is always in force. (see [below for nested schema](#nestedatt--schedule))
 - `site` (String) The name of the UniFi site. Defaults to the site configured in the provider.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
@@ -342,7 +342,7 @@ Optional:
 - `date` (String) The single date a `ONE_TIME_ONLY` schedule runs on.
 - `date_end` (String) Last date an `EVERY_DAY` or `EVERY_WEEK` schedule is in force.
 - `date_start` (String) First date an `EVERY_DAY` or `EVERY_WEEK` schedule is in force.
-- `mode` (String) How the schedule repeats. `ALWAYS` is always in force. `CUSTOM` is accepted by the schema but its behaviour is untested.
+- `mode` (String) How the schedule repeats. `ALWAYS` is always in force. `CUSTOM` is passed to the controller as is.
 - `repeat_on_days` (List of String) Days an `EVERY_WEEK` schedule runs on, as `mon` through `sun`.
 - `time_all_day` (Boolean) Whether the schedule covers the whole day rather than a time range. `false` when unset beside `time_range_start`.
 - `time_range_end` (String) End of the daily time range, as `HH:MM`.

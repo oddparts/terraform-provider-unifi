@@ -215,9 +215,8 @@ func (v *firewallPolicyProtocolIPVersionConfigValidator) ValidateResource(
 	resp.Diagnostics.AddError(
 		"protocol not valid for ip_version",
 		fmt.Sprintf(
-			"protocol = %q is not accepted by the controller when ip_version = %q "+
-				"(measured against UniFi Network 10.6.101). Use a protocol valid for "+
-				"that IP version, its numeric form if one exists, or change ip_version.",
+			"protocol = %q is not accepted by the controller when ip_version = %q. "+
+				"Use a protocol valid for that IP version, its numeric form if one exists, or change ip_version.",
 			protocol.ValueString(), version,
 		),
 	)

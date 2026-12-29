@@ -1,5 +1,6 @@
 // Command validate-examples validates examples/ against the provider built from
-// this tree and requires an example and import command per importable resource.
+// this tree, requires an example and import command per importable resource, and
+// keeps wording about how the provider is developed out of the user docs.
 package main
 
 import (
@@ -64,6 +65,11 @@ func run(ctx context.Context, tofu, terraform string) error {
 	dirs = append(dirs, "examples/provider")
 
 	failures := missing(ctx)
+	wording, err := internalWording("docs")
+	if err != nil {
+		return err
+	}
+	failures = append(failures, wording...)
 	validated := 0
 	for _, dir := range dirs {
 		if info, err := os.Stat(dir); err != nil {
@@ -99,7 +105,7 @@ func run(ctx context.Context, tofu, terraform string) error {
 		validated++
 	}
 	if len(failures) > 0 {
-		return fmt.Errorf("%d problems in %d example directories:\n%w", len(failures), validated, errors.Join(failures...))
+		return fmt.Errorf("%d problems in the docs and %d example directories:\n%w", len(failures), validated, errors.Join(failures...))
 	}
 	log.Printf("%d example directories are valid", validated)
 	return nil
@@ -135,4 +141,35 @@ func missing(ctx context.Context) []error {
 		}
 	}
 	return problems
+}
+
+var internalWords = regexp.MustCompile(
+	`(?i)go-unifi|\bSDK\b|measured (?:on|against|by)|not (?:been )?measured|pinned controller|` +
+		`confirmed live|releases? tested|\(observed|as observed|\buntested\b`)
+
+// internalWording reports lines of the user docs under dir that speak of the
+// provider's internals. docs/development is for contributors.
+func internalWording(dir string) ([]error, error) {
+	var problems []error
+	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case path == filepath.Join(dir, "development"):
+			return fs.SkipDir
+		case entry.IsDir() || filepath.Ext(path) != ".md":
+			return nil
+		}
+		text, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for i, line := range bytes.Split(text, []byte("\n")) {
+			if found := internalWords.Find(line); found != nil {
+				problems = append(problems, fmt.Errorf("%s:%d: %q does not belong in the user docs", path, i+1, found))
+			}
+		}
+		return nil
+	})
+	return problems, err
 }

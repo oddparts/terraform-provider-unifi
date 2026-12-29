@@ -3857,7 +3857,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The protocol to match: `all`, `tcp`, `udp`, `tcp_udp`, `icmp`, or `icmpv6`, or an IANA protocol name/number. Defaults to `all`. Gated against `ip_version` at plan time (as observed on UniFi Network 10.6.101): some names are IPv4-only (e.g. `icmp`) or IPv6-only (e.g. `icmpv6`), while `all`/`tcp`/`udp`/`tcp_udp` and most numbered protocols work under any `ip_version`. Numeric protocol numbers are accepted for every `ip_version` even where the equivalent name is gated — `58` (icmpv6's protocol number) is accepted under `IPV4`, where the name `icmpv6` is not. Note: for `icmp`/`icmpv6` policies the controller rejects `create_allow_respond = true` (`FirewallPolicyCreateRespondTrafficPolicyNotAllowed`) — keep it `false` and add an explicit reverse policy if you need the reply.",
+          "description": "The protocol to match: `all`, `tcp`, `udp`, `tcp_udp`, `icmp`, or `icmpv6`, or an IANA protocol name/number. Defaults to `all`. Checked against `ip_version` at plan time: some names are IPv4-only (e.g. `icmp`) or IPv6-only (e.g. `icmpv6`), while `all`/`tcp`/`udp`/`tcp_udp` and most numbered protocols work under any `ip_version`. Numeric protocol numbers are accepted for every `ip_version` even where the equivalent name is gated — `58` (icmpv6's protocol number) is accepted under `IPV4`, where the name `icmpv6` is not. Note: for `icmp`/`icmpv6` policies the controller rejects `create_allow_respond = true` (`FirewallPolicyCreateRespondTrafficPolicyNotAllowed`) — keep it `false` and add an explicit reverse policy if you need the reply.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.stringModifier: Defaults to all when the resource is created; otherwise keeps the state's value."
@@ -3912,7 +3912,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "How the schedule repeats. `ALWAYS` is always in force. `CUSTOM` is accepted by the schema but its behaviour is untested.",
+          "description": "How the schedule repeats. `ALWAYS` is always in force. `CUSTOM` is passed to the controller as is.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "stringplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
@@ -9491,7 +9491,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "computed": true,
-          "description": "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: the controller refuses a written value (400 api.err.Invalid).",
+          "description": "Site-wide default security posture used by zone-based firewalling, for example `ALLOW_ALL`. Read-only: the controller refuses a written value (400 api.err.Invalid).",
           "description_kind": "markdown"
         },
         "global_switch": {
@@ -9670,7 +9670,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "External authentication server URL. Optional at all times -- the controller silently discards it unless `auth` is `custom` -- confirmed live against the pinned controller.",
+          "description": "External authentication server URL. The controller silently discards it unless `auth` is `custom`.",
           "description_kind": "markdown",
           "validators": [
             "controllerregex.matchesValidator: value must match regular expression '^[^\\x00-\\x1F\\x7F]*$'"
@@ -9707,7 +9707,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`) -- confirmed live against the pinned controller.",
+          "description": "IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`).",
           "description_kind": "markdown",
           "validators": [
             "controllerregex.matchesValidator: value must match regular expression '^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$'"
@@ -10917,7 +10917,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "IKEv2 re-authentication method for site-to-site VPNs (observed: `make-before-break`).",
+          "description": "IKEv2 re-authentication method for site-to-site VPNs, for example `make-before-break`.",
           "description_kind": "markdown"
         },
         "lcm": {
@@ -11445,7 +11445,7 @@
           "nesting_mode": "single",
           "optional": true,
           "computed": true,
-          "description": "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
+          "description": "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. Enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "objectplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."

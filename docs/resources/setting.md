@@ -100,7 +100,7 @@ resource "unifi_setting" "radius_only" {
 - `netflow` (Attributes) NetFlow traffic export settings. (see [below for nested schema](#nestedatt--netflow))
 - `network_optimization` (Attributes) Automated network optimization settings. (see [below for nested schema](#nestedatt--network_optimization))
 - `ntp` (Attributes) NTP (time server) settings. (see [below for nested schema](#nestedatt--ntp))
-- `radio_ai` (Attributes) AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift. (see [below for nested schema](#nestedatt--radio_ai))
+- `radio_ai` (Attributes) AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. Enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift. (see [below for nested schema](#nestedatt--radio_ai))
 - `radius` (Attributes) RADIUS settings. (see [below for nested schema](#nestedatt--radius))
 - `site` (String) The name of the site to associate the settings with.
 - `snmp` (Attributes) SNMP (Simple Network Management Protocol) settings. (see [below for nested schema](#nestedatt--snmp))
@@ -261,7 +261,7 @@ Optional:
 
 Read-Only:
 
-- `default_security_posture` (String) Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: the controller refuses a written value (400 api.err.Invalid).
+- `default_security_posture` (String) Site-wide default security posture used by zone-based firewalling, for example `ALLOW_ALL`. Read-only: the controller refuses a written value (400 api.err.Invalid).
 
 
 <a id="nestedatt--global_switch"></a>
@@ -300,11 +300,11 @@ Required:
 Optional:
 
 - `auth` (String) Guest portal authentication method: `none`, `hotspot`, or `custom`.
-- `auth_url` (String) External authentication server URL. Optional at all times -- the controller silently discards it unless `auth` is `custom` -- confirmed live against the pinned controller.
+- `auth_url` (String) External authentication server URL. The controller silently discards it unless `auth` is `custom`.
 - `authorize_loginid` (String, Sensitive) Authorize.Net API login ID, used when `gateway` is `authorize`.
 - `authorize_transactionkey` (String, Sensitive) Authorize.Net API transaction key, used when `gateway` is `authorize`.
 - `authorize_use_sandbox` (Boolean) Use Authorize.Net's sandbox environment for guest payment, rather than live processing, when `gateway` is `authorize`.
-- `custom_ip` (String) IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`) -- confirmed live against the pinned controller.
+- `custom_ip` (String) IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`).
 - `ec_enabled` (Boolean) Enable express checkout for guest payment -- purpose inferred from the field name, not confirmed against controller documentation.
 - `expire` (String) Session length: a number of minutes, or `custom` to use `expire_number`/`expire_unit`.
 - `expire_number` (Number) Session length, combined with `expire_unit`, when `expire` is `custom`.
@@ -490,7 +490,7 @@ Required:
 
 Optional:
 
-- `ikev2_reauthentication_method` (String) IKEv2 re-authentication method for site-to-site VPNs (observed: `make-before-break`).
+- `ikev2_reauthentication_method` (String) IKEv2 re-authentication method for site-to-site VPNs, for example `make-before-break`.
 
 
 <a id="nestedatt--lcm"></a>

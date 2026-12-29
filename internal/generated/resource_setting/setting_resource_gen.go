@@ -453,8 +453,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"default_security_posture": schema.StringAttribute{
 						Computed:            true,
-						Description:         "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: the controller refuses a written value (400 api.err.Invalid).",
-						MarkdownDescription: "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`). Read-only: the controller refuses a written value (400 api.err.Invalid).",
+						Description:         "Site-wide default security posture used by zone-based firewalling, for example `ALLOW_ALL`. Read-only: the controller refuses a written value (400 api.err.Invalid).",
+						MarkdownDescription: "Site-wide default security posture used by zone-based firewalling, for example `ALLOW_ALL`. Read-only: the controller refuses a written value (400 api.err.Invalid).",
 					},
 				},
 				Optional:            true,
@@ -602,8 +602,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"auth_url": schema.StringAttribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "External authentication server URL. Optional at all times -- the controller silently discards it unless `auth` is `custom` -- confirmed live against the pinned controller.",
-						MarkdownDescription: "External authentication server URL. Optional at all times -- the controller silently discards it unless `auth` is `custom` -- confirmed live against the pinned controller.",
+						Description:         "External authentication server URL. The controller silently discards it unless `auth` is `custom`.",
+						MarkdownDescription: "External authentication server URL. The controller silently discards it unless `auth` is `custom`.",
 						Validators: []validator.String{
 							controllerregex.Matches(`^[^\x00-\x1F\x7F]*$`, ""),
 						},
@@ -631,8 +631,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"custom_ip": schema.StringAttribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`) -- confirmed live against the pinned controller.",
-						MarkdownDescription: "IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`) -- confirmed live against the pinned controller.",
+						Description:         "IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`).",
+						MarkdownDescription: "IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`).",
 						Validators: []validator.String{
 							controllerregex.Matches(`^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$`, ""),
 						},
@@ -1608,8 +1608,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 					"ikev2_reauthentication_method": schema.StringAttribute{
 						Optional:            true,
 						Computed:            true,
-						Description:         "IKEv2 re-authentication method for site-to-site VPNs (observed: `make-before-break`).",
-						MarkdownDescription: "IKEv2 re-authentication method for site-to-site VPNs (observed: `make-before-break`).",
+						Description:         "IKEv2 re-authentication method for site-to-site VPNs, for example `make-before-break`.",
+						MarkdownDescription: "IKEv2 re-authentication method for site-to-site VPNs, for example `make-before-break`.",
 					},
 				},
 				Optional:            true,
@@ -2257,8 +2257,8 @@ func SettingResourceSchema(ctx context.Context) schema.Schema {
 				},
 				Optional:            true,
 				Computed:            true,
-				Description:         "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
-				MarkdownDescription: "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
+				Description:         "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. Enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
+				MarkdownDescription: "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. Enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
 				PlanModifiers: []planmodifier.Object{
 					objectplanmodifier.UseNonNullStateForUnknown(),
 				},

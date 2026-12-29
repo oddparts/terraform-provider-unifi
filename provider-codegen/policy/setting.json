@@ -2399,7 +2399,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "IKEv2 re-authentication method for site-to-site VPNs (observed: `make-before-break`)."
+            "description": "IKEv2 re-authentication method for site-to-site VPNs, for example `make-before-break`."
           },
           "disposition": "managed",
           "structural_name": "ikev2_reauthentication_method",
@@ -2577,7 +2577,7 @@
       "members": [
         {
           "attribute": {
-            "description": "Site-wide default security posture used by zone-based firewalling (observed: `ALLOW_ALL`)."
+            "description": "Site-wide default security posture used by zone-based firewalling, for example `ALLOW_ALL`."
           },
           "disposition": "managed",
           "settability": "derived",
@@ -3152,7 +3152,7 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "description": "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. On the controller releases tested, enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
+        "description": "AI-driven radio channel and power optimization settings. The controller actively rewrites channel/power assignments while this feature runs, so a configured attribute's state can show drift against its own config after a refresh -- that is the controller's own optimization at work, not a bug. Enabling this section (`enabled = true`) alone -- with no channel or radio constraints also configured -- can make the controller rewrite a channel list such as `channels_na` within the same apply, which Terraform reports as an inconsistent-result error rather than a later drift.",
         "plan_modifiers": [
           {
             "custom": {
@@ -4116,7 +4116,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "External authentication server URL. Optional at all times -- the controller silently discards it unless `auth` is `custom` -- confirmed live against the pinned controller."
+            "description": "External authentication server URL. The controller silently discards it unless `auth` is `custom`."
           },
           "disposition": "managed",
           "structural_name": "auth_url",
@@ -4126,7 +4126,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`) -- confirmed live against the pinned controller."
+            "description": "IP address of the external authentication server, required when `auth` is `custom` -- the controller rejects the write without it (`api.err.CustomAuthMissingExternalServer`)."
           },
           "disposition": "managed",
           "structural_name": "custom_ip",

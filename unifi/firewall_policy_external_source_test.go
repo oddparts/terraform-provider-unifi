@@ -16,13 +16,13 @@ import (
 // not measured at all.
 func TestExternalSourceIsRefusedUnlessMeasuredAccepted(t *testing.T) {
 	for _, release := range meta.ReleaseNames {
-		if want, got := "has not measured "+release+" accepting it", externalSourceRefusal(release); !strings.Contains(got, want) {
+		if want, got := "UniFi Network "+release+" is not known to accept it", externalSourceRefusal(release); !strings.Contains(got, want) {
 			t.Errorf("%s: refusal = %q, want it to say %q", release, got, want)
 		}
 	}
 	// 11.0.104 was measured by an earlier go-unifi and is no longer served.
 	for _, version := range []string{"11.0.104", ""} {
-		if got := externalSourceRefusal(version); !strings.Contains(got, "has not been measured") {
+		if got := externalSourceRefusal(version); !strings.Contains(got, "is not known to accept it") {
 			t.Errorf("%q: refusal = %q, want the unmeasured-release reason", version, got)
 		}
 	}

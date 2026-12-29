@@ -36,13 +36,13 @@ func externalSourceRefusalFor(version string, measured, accepted bool) string {
 	const breaks = "On UniFi Network 10.6.109 and 11.1.61, creating a policy with " +
 		"source.matching_target = EXTERNAL_SOURCE leaves the controller's " +
 		"firewall-policy list answering HTTP 500 until the policy is removed outside " +
-		"Terraform. Whether removing it restores the list has not been measured. Every " +
-		"unifi_firewall_policy in the site reads through that list, so all of them would fail."
+		"Terraform. Every unifi_firewall_policy in the site reads through that list, so " +
+		"all of them would fail."
 	if !measured {
-		return fmt.Sprintf("%s This controller's release (%q) has not been measured, so the "+
+		return fmt.Sprintf("%s This controller's release (%q) is not known to accept it, so the "+
 			"provider refuses the value rather than risk the site's policies.", breaks, version)
 	}
-	return fmt.Sprintf("%s go-unifi has not measured %s accepting it.", breaks, version)
+	return fmt.Sprintf("%s UniFi Network %s is not known to accept it.", breaks, version)
 }
 
 // ModifyPlan runs the kit's own plan checks, plans away a match the
