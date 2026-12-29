@@ -1,0 +1,306 @@
+[
+  {
+    "step": "create with every block",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "igmp_proxy_for": "all",
+          "igmp_proxy_upstream": true,
+          "interface_mtu_enabled": false,
+          "ipv6_enabled": false,
+          "ipv6_wan_delegation_type": "pd",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "sdwan_underlay": false,
+          "upnp_enabled": true,
+          "upnp_nat_pmp_enabled": true,
+          "upnp_secure_mode": true,
+          "upnp_wan_interface": "WAN",
+          "wan_dhcp_cos": 2,
+          "wan_dhcp_options": [
+            {
+              "optionNumber": 60,
+              "value": "vendor"
+            },
+            {
+              "optionNumber": 61,
+              "value": "client"
+            }
+          ],
+          "wan_dhcpv6_cos": 4,
+          "wan_dhcpv6_options": [
+            {
+              "optionNumber": 16,
+              "value": "vendor"
+            }
+          ],
+          "wan_dhcpv6_pd_size": 56,
+          "wan_dhcpv6_pd_size_auto": true,
+          "wan_dns1": "10.0.0.53",
+          "wan_dns2": "10.0.0.54",
+          "wan_dns_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_egress_qos": 3,
+          "wan_egress_qos_enabled": true,
+          "wan_failover_priority": 2,
+          "wan_gateway_v6": "",
+          "wan_ip_aliases": [],
+          "wan_ipv6": "",
+          "wan_ipv6_dns1": "fd00::53",
+          "wan_ipv6_dns2": "fd00::54",
+          "wan_ipv6_dns_preference": "manual",
+          "wan_load_balance_type": "weighted",
+          "wan_load_balance_weight": 50,
+          "wan_networkgroup": "WAN",
+          "wan_pppoe_password_enabled": false,
+          "wan_pppoe_rfc4638_enabled": false,
+          "wan_pppoe_username_enabled": false,
+          "wan_provider_capabilities": {
+            "download_kilobits_per_second": 1000000,
+            "upload_kilobits_per_second": 100000
+          },
+          "wan_smartq_down_rate": 500000,
+          "wan_smartq_enabled": true,
+          "wan_smartq_up_rate": 50000,
+          "wan_username": "",
+          "wan_vlan": 100,
+          "wan_vlan_enabled": true,
+          "x_wan_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one member of each block",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "igmp_proxy_for": "some",
+          "igmp_proxy_upstream": true,
+          "ipv6_wan_delegation_type": "single_network",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "upnp_enabled": true,
+          "upnp_nat_pmp_enabled": true,
+          "upnp_secure_mode": true,
+          "upnp_wan_interface": "WAN2",
+          "wan_dhcp_cos": 3,
+          "wan_dhcp_options": [
+            {
+              "optionNumber": 61,
+              "value": "client"
+            }
+          ],
+          "wan_dhcpv6_cos": 5,
+          "wan_dhcpv6_options": [
+            {
+              "optionNumber": 16,
+              "value": "other"
+            }
+          ],
+          "wan_dhcpv6_pd_size": 60,
+          "wan_dhcpv6_pd_size_auto": false,
+          "wan_dns1": "10.0.0.63",
+          "wan_dns2": "10.0.0.54",
+          "wan_dns_preference": "auto",
+          "wan_dslite_remote_host_auto": false,
+          "wan_egress_qos": 4,
+          "wan_egress_qos_enabled": true,
+          "wan_failover_priority": 3,
+          "wan_ipv6_dns1": "fd00::53",
+          "wan_ipv6_dns2": "fd00::54",
+          "wan_ipv6_dns_preference": "auto",
+          "wan_load_balance_type": "failover-only",
+          "wan_load_balance_weight": 50,
+          "wan_networkgroup": "WAN",
+          "wan_provider_capabilities": {
+            "download_kilobits_per_second": 2000000,
+            "upload_kilobits_per_second": 100000
+          },
+          "wan_smartq_down_rate": 500000,
+          "wan_smartq_enabled": true,
+          "wan_smartq_up_rate": 60000,
+          "wan_vlan": 200,
+          "wan_vlan_enabled": true
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero and false",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "igmp_proxy_for": "none",
+          "igmp_proxy_upstream": false,
+          "ipv6_wan_delegation_type": "none",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "upnp_enabled": false,
+          "upnp_nat_pmp_enabled": false,
+          "upnp_secure_mode": false,
+          "upnp_wan_interface": "WAN",
+          "wan_dhcp_cos": 0,
+          "wan_dhcp_options": [
+            {
+              "optionNumber": 61,
+              "value": ""
+            }
+          ],
+          "wan_dhcpv6_cos": 0,
+          "wan_dhcpv6_options": [
+            {
+              "optionNumber": 16,
+              "value": ""
+            }
+          ],
+          "wan_dhcpv6_pd_size": 48,
+          "wan_dhcpv6_pd_size_auto": false,
+          "wan_dns1": "10.0.0.53",
+          "wan_dns2": "10.0.0.54",
+          "wan_dns_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_egress_qos": 4,
+          "wan_egress_qos_enabled": false,
+          "wan_failover_priority": 3,
+          "wan_ipv6_dns1": "fd00::53",
+          "wan_ipv6_dns2": "fd00::54",
+          "wan_ipv6_dns_preference": "manual",
+          "wan_load_balance_type": "failover-only",
+          "wan_load_balance_weight": 50,
+          "wan_networkgroup": "WAN",
+          "wan_provider_capabilities": {
+            "download_kilobits_per_second": 0,
+            "upload_kilobits_per_second": 0
+          },
+          "wan_smartq_down_rate": 0,
+          "wan_smartq_enabled": false,
+          "wan_smartq_up_rate": 0,
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the DHCP options",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "igmp_proxy_for": "none",
+          "igmp_proxy_upstream": false,
+          "ipv6_wan_delegation_type": "none",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "upnp_enabled": false,
+          "upnp_nat_pmp_enabled": false,
+          "upnp_secure_mode": false,
+          "upnp_wan_interface": "WAN",
+          "wan_dhcp_cos": 0,
+          "wan_dhcp_options": [],
+          "wan_dhcpv6_cos": 0,
+          "wan_dhcpv6_options": [],
+          "wan_dhcpv6_pd_size": 48,
+          "wan_dhcpv6_pd_size_auto": false,
+          "wan_dns1": "10.0.0.53",
+          "wan_dns2": "10.0.0.54",
+          "wan_dns_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_egress_qos": 4,
+          "wan_egress_qos_enabled": false,
+          "wan_failover_priority": 3,
+          "wan_ipv6_dns1": "fd00::53",
+          "wan_ipv6_dns2": "fd00::54",
+          "wan_ipv6_dns_preference": "manual",
+          "wan_load_balance_type": "failover-only",
+          "wan_load_balance_weight": 50,
+          "wan_networkgroup": "WAN",
+          "wan_provider_capabilities": {
+            "download_kilobits_per_second": 0,
+            "upload_kilobits_per_second": 0
+          },
+          "wan_smartq_down_rate": 0,
+          "wan_smartq_enabled": false,
+          "wan_smartq_up_rate": 0,
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove every block",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "igmp_proxy_for": "none",
+          "igmp_proxy_upstream": false,
+          "ipv6_wan_delegation_type": "none",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "upnp_enabled": false,
+          "upnp_nat_pmp_enabled": false,
+          "upnp_secure_mode": false,
+          "upnp_wan_interface": "WAN",
+          "wan_dhcp_cos": 0,
+          "wan_dhcp_options": [],
+          "wan_dhcpv6_cos": 0,
+          "wan_dhcpv6_options": [],
+          "wan_dhcpv6_pd_size": 48,
+          "wan_dhcpv6_pd_size_auto": false,
+          "wan_dns1": "10.0.0.53",
+          "wan_dns2": "10.0.0.54",
+          "wan_dns_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_egress_qos": 4,
+          "wan_egress_qos_enabled": false,
+          "wan_failover_priority": 3,
+          "wan_ipv6_dns1": "fd00::53",
+          "wan_ipv6_dns2": "fd00::54",
+          "wan_ipv6_dns_preference": "manual",
+          "wan_load_balance_type": "failover-only",
+          "wan_load_balance_weight": 50,
+          "wan_networkgroup": "WAN",
+          "wan_provider_capabilities": {
+            "download_kilobits_per_second": 0,
+            "upload_kilobits_per_second": 0
+          },
+          "wan_smartq_down_rate": 0,
+          "wan_smartq_enabled": false,
+          "wan_smartq_up_rate": 0,
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,219 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/networkconf",
+        "body": {
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "igmp_proxy_upstream": false,
+          "interface_mtu_enabled": false,
+          "ipv6_enabled": false,
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "sdwan_underlay": false,
+          "wan_dhcp_options": [],
+          "wan_dhcpv6_pd_size_auto": false,
+          "wan_dslite_remote_host_auto": false,
+          "wan_gateway_v6": "",
+          "wan_ip_aliases": [],
+          "wan_ipv6": "",
+          "wan_networkgroup": "WAN",
+          "wan_pppoe_password_enabled": false,
+          "wan_pppoe_rfc4638_enabled": false,
+          "wan_pppoe_username_enabled": false,
+          "wan_smartq_enabled": false,
+          "wan_username": "",
+          "wan_vlan_enabled": false,
+          "x_wan_password": ""
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN",
+          "enabled": true,
+          "name": "Internet",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "wan_dslite_remote_host_auto": false,
+          "wan_networkgroup": "WAN",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "set the attributes outside the blocks",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN2",
+          "enabled": false,
+          "ipv6_setting_preference": "manual",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": true,
+          "setting_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_ip_aliases": [
+            "10.99.0.2/24",
+            "10.99.0.3/24"
+          ],
+          "wan_networkgroup": "WAN2",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "every false and automatic value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN2",
+          "enabled": false,
+          "ipv6_setting_preference": "auto",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": false,
+          "setting_preference": "auto",
+          "wan_dslite_remote_host_auto": false,
+          "wan_ip_aliases": [
+            "10.99.0.2/24",
+            "10.99.0.3/24"
+          ],
+          "wan_networkgroup": "WAN2",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "drop one alias and enable",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN2",
+          "enabled": true,
+          "ipv6_setting_preference": "manual",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": true,
+          "setting_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_ip_aliases": [
+            "10.99.0.3/24"
+          ],
+          "wan_networkgroup": "WAN2",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the aliases",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN2",
+          "enabled": false,
+          "ipv6_setting_preference": "manual",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": true,
+          "setting_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_ip_aliases": [],
+          "wan_networkgroup": "WAN2",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "what the WAN encoder drops",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN2",
+          "enabled": false,
+          "ipv6_setting_preference": "manual",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": true,
+          "setting_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_networkgroup": "WAN2",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove the aliases",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "attr_hidden_id": "WAN2",
+          "enabled": false,
+          "ipv6_setting_preference": "manual",
+          "name": "Internet 1",
+          "purpose": "wan",
+          "report_wan_event": true,
+          "setting_preference": "manual",
+          "wan_dslite_remote_host_auto": false,
+          "wan_networkgroup": "WAN2",
+          "wan_type": "dhcp",
+          "wan_type_v6": "dhcpv6",
+          "wan_vlan": 0,
+          "wan_vlan_enabled": false
+        }
+      }
+    ]
+  }
+]
