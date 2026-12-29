@@ -1,0 +1,218 @@
+[
+  {
+    "step": "create with nothing configured",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/portforward",
+        "body": {
+          "enabled": true,
+          "log": false,
+          "proto": "tcp_udp",
+          "src_limiting_enabled": false
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portforward/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "log": false,
+          "name": "web",
+          "proto": "tcp_udp"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portforward/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination_ip": "203.0.113.10",
+          "destination_ips": [
+            {
+              "destination_ip": "203.0.113.11",
+              "interface": "wan"
+            }
+          ],
+          "dst_port": "443",
+          "enabled": true,
+          "fwd": "10.0.0.10",
+          "fwd_port": "8443",
+          "log": true,
+          "name": "web",
+          "pfwd_interface": "wan",
+          "proto": "tcp",
+          "src": "198.51.100.0/24",
+          "src_limiting_enabled": true,
+          "src_limiting_type": "ip"
+        }
+      }
+    ]
+  },
+  {
+    "step": "false values",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portforward/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination_ip": "203.0.113.10",
+          "destination_ips": [
+            {
+              "destination_ip": "203.0.113.11",
+              "interface": "wan"
+            }
+          ],
+          "dst_port": "443",
+          "enabled": false,
+          "fwd": "10.0.0.10",
+          "fwd_port": "8443",
+          "log": false,
+          "name": "web",
+          "pfwd_interface": "wan",
+          "proto": "tcp",
+          "src": "198.51.100.0/24",
+          "src_limiting_enabled": false,
+          "src_limiting_type": "ip"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change a member of each block",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portforward/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination_ip": "203.0.113.10",
+          "destination_ips": [
+            {
+              "destination_ip": "203.0.113.11",
+              "interface": "wan"
+            }
+          ],
+          "dst_port": "444",
+          "enabled": false,
+          "fwd": "10.0.0.11",
+          "fwd_port": "8443",
+          "log": false,
+          "name": "web",
+          "pfwd_interface": "wan2",
+          "proto": "tcp",
+          "src": "198.51.100.0/24",
+          "src_limiting_enabled": false,
+          "src_limiting_type": "ip"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add and change destination addresses",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portforward/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination_ip": "203.0.113.10",
+          "destination_ips": [
+            {
+              "destination_ip": "203.0.113.12",
+              "interface": "wan"
+            },
+            {
+              "destination_ip": "203.0.113.13",
+              "interface": "wan2"
+            }
+          ],
+          "dst_port": "443",
+          "enabled": true,
+          "fwd": "10.0.0.10",
+          "fwd_port": "8443",
+          "log": true,
+          "name": "web",
+          "pfwd_interface": "wan",
+          "proto": "tcp",
+          "src": "198.51.100.0/24",
+          "src_limiting_enabled": true,
+          "src_limiting_type": "ip"
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a destination address",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portforward/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination_ip": "203.0.113.10",
+          "destination_ips": [
+            {
+              "destination_ip": "203.0.113.13",
+              "interface": "wan2"
+            }
+          ],
+          "dst_port": "443",
+          "enabled": true,
+          "fwd": "10.0.0.10",
+          "fwd_port": "8443",
+          "log": true,
+          "name": "web",
+          "pfwd_interface": "wan",
+          "proto": "tcp",
+          "src": "198.51.100.0/24",
+          "src_limiting_enabled": true,
+          "src_limiting_type": "ip"
+        }
+      }
+    ]
+  },
+  {
+    "step": "limit by firewall group",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portforward/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "destination_ip": "203.0.113.10",
+          "destination_ips": [
+            {
+              "destination_ip": "203.0.113.11",
+              "interface": "wan"
+            }
+          ],
+          "dst_port": "443",
+          "enabled": true,
+          "fwd": "10.0.0.10",
+          "fwd_port": "8443",
+          "log": true,
+          "name": "web",
+          "pfwd_interface": "wan",
+          "proto": "tcp",
+          "src": "198.51.100.0/24",
+          "src_firewall_group_id": "fg1",
+          "src_limiting_enabled": true,
+          "src_limiting_type": "firewall_group"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,25 @@
+[
+  {
+    "step": "create with only a source firewall group",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/portforward",
+        "body": {
+          "destination_ips": [
+            {
+              "interface": "wan"
+            }
+          ],
+          "enabled": true,
+          "log": false,
+          "proto": "tcp_udp",
+          "src": "any",
+          "src_firewall_group_id": "fg1",
+          "src_limiting_enabled": false,
+          "src_limiting_type": "firewall_group"
+        }
+      }
+    ]
+  }
+]

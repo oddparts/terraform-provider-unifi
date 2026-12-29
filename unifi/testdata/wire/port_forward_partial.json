@@ -1,0 +1,43 @@
+[
+  {
+    "step": "create with partial blocks",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/portforward",
+        "body": {
+          "dst_port": "443",
+          "enabled": true,
+          "fwd": "10.0.0.10",
+          "log": false,
+          "proto": "tcp_udp",
+          "src": "198.51.100.7",
+          "src_limiting_enabled": false,
+          "src_limiting_type": "ip"
+        }
+      }
+    ]
+  },
+  {
+    "step": "add the remaining wan and forward members",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/portforward/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dst_port": "443",
+          "enabled": true,
+          "fwd": "10.0.0.10",
+          "fwd_port": "8443",
+          "log": false,
+          "pfwd_interface": "both",
+          "proto": "tcp_udp",
+          "src": "198.51.100.7",
+          "src_limiting_enabled": false,
+          "src_limiting_type": "ip"
+        }
+      }
+    ]
+  }
+]
