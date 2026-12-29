@@ -151,7 +151,7 @@ Required:
 Optional:
 
 - `layout_preference` (String) Dashboard layout mode: `auto` or `manual`.
-- `widgets` (Attributes List) Dashboard widget visibility overrides. The controller releases tested accept this value on the first write to the dashboard section and silently discard it on every write after that. (see [below for nested schema](#nestedatt--dashboard--widgets))
+- `widgets` (Attributes List) Dashboard widget visibility overrides. The controller keeps them only under the `manual` layout, which the provider sets when `layout_preference` is left out; with `auto` it discards them. (see [below for nested schema](#nestedatt--dashboard--widgets))
 
 <a id="nestedatt--dashboard--widgets"></a>
 ### Nested Schema for `dashboard.widgets`

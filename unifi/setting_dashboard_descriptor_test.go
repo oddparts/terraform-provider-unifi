@@ -59,6 +59,36 @@ func TestDashboardBackendUpdateFieldsSendsOnlyTheNamedWiresPlusKey(t *testing.T)
 	}
 }
 
+func TestDashboardWidgetsSendTheManualLayout(t *testing.T) {
+	var body struct {
+		LayoutPreference string `json:"layout_preference"`
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if req.URL.Path == "/proxy/network/status" {
+			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.6.109"}}`))
+			return
+		}
+		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+			t.Errorf("decode the body: %v", err)
+		}
+		_, _ = w.Write([]byte(`{"data":[{"key":"dashboard"}]}`))
+	}))
+	t.Cleanup(server.Close)
+	api, err := ui.New(context.Background(), &ui.Config{BaseURL: server.URL, APIKey: "test-key"})
+	if err != nil {
+		t.Fatalf("create the API client: %v", err)
+	}
+
+	sdk := &settings.Dashboard{Widgets: []settings.SettingDashboardWidgets{{Name: "cybersecure", Enabled: true}}}
+	if _, err := dashboardKitBackend(api).UpdateFields(context.Background(), "default", sdk, "widgets"); err != nil {
+		t.Fatalf("UpdateFields: %v", err)
+	}
+	if body.LayoutPreference != "manual" {
+		t.Errorf("layout_preference = %q, want manual", body.LayoutPreference)
+	}
+}
+
 // TestDashboardNestedSchemaHasExactlyItsAttributes guards
 // dashboardNestedSchema's type assertion against a generator regression:
 // "dashboard" moving off SingleNestedAttribute would panic every

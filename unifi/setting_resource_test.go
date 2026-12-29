@@ -3,7 +3,6 @@ package unifi
 import (
 	"context"
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -1662,9 +1661,7 @@ resource "unifi_setting" "test" {
 }
 
 // TestAccSettingResource_dashboard exercises layout_preference's full
-// create/import/update lifecycle without touching widgets at all: see
-// TestAccSettingResource_dashboardWidgets and dashboardKitSpec's own
-// comment for why widgets cannot share this same update step.
+// create/import/update lifecycle without touching widgets.
 func TestAccSettingResource_dashboard(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
@@ -1723,31 +1720,9 @@ resource "unifi_setting" "test" {
 `
 }
 
-// TestAccSettingResource_dashboardWidgets exercises widgets create and
-// import only, deliberately with no update step: the controller was
-// measured (with UpdateSettingFields, outside Terraform) accepting a
-// widgets write only on a dashboard document's first write ever, then
-// silently dropping the whole array on every write after that -- not just
-// the entry that changed, and not just when the value actually changes;
-// even a write naming only layout_preference clears it. No error is
-// returned either time, so this cannot be told apart from success at the
-// wire level; it can only be told apart by reading back what the
-// controller actually stored:
-//
-//	after the first write: {"layout_preference":"manual","widgets":[{"enabled":true,"name":"cybersecure"}]}
-//	after any write after that: {"layout_preference":"auto"} -- widgets is gone
-//
-// A second Terraform apply that touches this resource in any way, even to
-// change an unrelated attribute, would therefore always report "provider
-// produced inconsistent result after apply" against this controller,
-// regardless of what the provider sends -- which is why this test has no
-// update step. See dashboardKitSpec's own comment.
+// TestAccSettingResource_dashboardWidgets configures widgets alone: the
+// controller keeps them only under the manual layout the provider adds.
 func TestAccSettingResource_dashboardWidgets(t *testing.T) {
-	if os.Getenv("UNIFI_SKIP_CONTAINER") == "" {
-		t.Skip("dashboard widgets do not survive a second write on the simulation controller; " +
-			"set UNIFI_SKIP_CONTAINER to run against a real controller")
-	}
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -1778,12 +1753,23 @@ func TestAccSettingResource_dashboardWidgets(t *testing.T) {
 				ImportStateVerify: true,
 				ImportStateVerifyIgnore: []string{
 					"dashboard.%",
+					"dashboard.layout_preference",
 					"dashboard.widgets.#",
 					"dashboard.widgets.0.%",
 					"dashboard.widgets.0.name",
 					"dashboard.widgets.0.enabled",
 				},
 			},
+			{
+				Config: testAccSettingConfig_dashboardWidgetsUpdate(),
+				Check: resource.TestCheckResourceAttr(
+					"unifi_setting.test",
+					"dashboard.widgets.0.name",
+					"wan_activity",
+				),
+			},
+			// Leave no widgets behind: auto discards them.
+			{Config: testAccSettingConfig_dashboardUpdate()},
 		},
 	})
 }
@@ -1796,6 +1782,21 @@ resource "unifi_setting" "test" {
       {
         name    = "cybersecure"
         enabled = true
+      },
+    ]
+  }
+}
+`
+}
+
+func testAccSettingConfig_dashboardWidgetsUpdate() string {
+	return `
+resource "unifi_setting" "test" {
+  dashboard = {
+    widgets = [
+      {
+        name    = "wan_activity"
+        enabled = false
       },
     ]
   }

@@ -8406,7 +8406,7 @@
           "nesting_mode": "list",
           "optional": true,
           "computed": true,
-          "description": "Dashboard widget visibility overrides. The controller releases tested accept this value on the first write to the dashboard section and silently discard it on every write after that.",
+          "description": "Dashboard widget visibility overrides. The controller keeps them only under the `manual` layout, which the provider sets when `layout_preference` is left out; with `auto` it discards them.",
           "description_kind": "markdown"
         },
         "dashboard.widgets.enabled": {
