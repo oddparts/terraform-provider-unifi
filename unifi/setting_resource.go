@@ -209,7 +209,7 @@ func (r *settingResource) Configure(
 	r.Sections = settingKitSections(r)
 }
 
-// ImportState only sets id; the other twelve sections come back null until
+// ImportState takes the site name and sets only id and site; the other twelve sections come back null until
 // Read populates whichever ones the config claims. A section is managed
 // only when the practitioner has configured it, and import has no way to
 // know which of the thirteen sections that will be -- hydrating all of
@@ -220,12 +220,8 @@ func (r *settingResource) ImportState(
 	req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
-	resource.ImportStatePassthroughID(
-		ctx,
-		path.Root("id"),
-		req,
-		resp,
-	)
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("site"), req.ID)...)
 }
 
 // mgmt's mapper functions moved onto resourcekit.SpecSection -- see

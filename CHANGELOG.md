@@ -16,6 +16,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **Importing `unifi_setting` for another site now reads that site.** The
+  import recorded the provider's own site whatever ID it was given, so the
+  next plan wanted to replace the resource.
 - **The documented `name=` import of `unifi_vpn_server` never worked** and
   is gone from the docs. Import a VPN server by ID.
 - **A view-only login no longer plans to set every secret again.** The

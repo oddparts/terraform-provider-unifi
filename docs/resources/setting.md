@@ -813,8 +813,7 @@ Import is supported using the following syntax:
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
-# unifi_setting is imported from the provider's configured site; the ID does not
-# select another one. Set `site` on the provider to import a different site.
+# unifi_setting is imported by site name.
 # No section is read into state until your configuration declares it.
 terraform import unifi_setting.mgmt_only default
 ```

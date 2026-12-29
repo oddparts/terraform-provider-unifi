@@ -78,8 +78,8 @@ The ID each resource accepts is listed under Import on its page. In short:
 - `unifi_network`, `unifi_wan`, `unifi_wlan`, `unifi_firewall_zone` and
   `unifi_site` also accept `name=...`.
 - `unifi_device` and `unifi_client` accept a MAC address.
-- `unifi_setting` imports the provider's site, and manages only the sections
-  your configuration declares.
+- `unifi_setting` takes a site name, and manages only the sections your
+  configuration declares.
 
 ## Check before you apply
 
