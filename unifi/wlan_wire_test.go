@@ -177,8 +177,16 @@ func TestWLANDroppedWriteIsReported(t *testing.T) {
 	r.requireAttr(t, "hide_ssid", false)
 }
 
-// A view-only login gets a WLAN without its passphrase. That is no change, and
-// it must not make the unset mac_filter.policy look like one either.
+// viewOnlyWLAN is what Network 11 leaves out for a view-only login. It shows
+// an unset mac_filter policy as "", as it does to everyone.
+func viewOnlyWLAN(doc map[string]any) {
+	delete(doc, "x_passphrase")
+	delete(doc, "x_iapp_key")
+	doc["mac_filter_policy"] = ""
+}
+
+// A view-only login plans nothing: neither the passphrase it was not shown,
+// nor the mac_filter whose unset policy any other change makes unknown.
 func TestWLANViewOnlyRefreshPlansNothing(t *testing.T) {
 	col := wlanCollection()
 	c := newWireController(t, col, apGroupCollection())
@@ -187,9 +195,38 @@ func TestWLANViewOnlyRefreshPlansNothing(t *testing.T) {
 		"passphrase": "correct-horse", "mac_filter": map[string]any{"enabled": false},
 	})
 	r.apply(t, config)
-	col.answer = func(doc map[string]any) { delete(doc, "x_passphrase") }
+	r.requireNoChanges(t, config)
+	col.docs[0]["x_iapp_key"] = "0123456789abcdef0123456789abcdef"
+	col.answer = viewOnlyWLAN
 	r.requireNoChanges(t, config)
 	r.requireAttr(t, "passphrase", "correct-horse")
+}
+
+// Why a view-only plan listed mac_filter beside the passphrase: the framework
+// marks an unset computed member unknown once anything else differs, and the
+// controller stores no policy that could stand in for it.
+func TestWLANAnyChangeMakesAnUnsetMacFilterPolicyUnknown(t *testing.T) {
+	col := wlanCollection()
+	col.answer = viewOnlyWLAN
+	c := newWireController(t, col, apGroupCollection())
+	r := newWireResource(t, c.url, "unifi_wlan")
+	config := merged(wlanBase(), map[string]any{
+		"passphrase": "correct-horse", "mac_filter": map[string]any{"enabled": false},
+	})
+	r.apply(t, config)
+	r.refresh(t)
+	for name, tc := range map[string]struct {
+		config map[string]any
+		known  bool
+	}{
+		"nothing else": {config, true},
+		"another name": {merged(config, map[string]any{"name": "lab2"}), false},
+	} {
+		planned, _ := r.plan(t, r.config(t, tc.config))
+		if known := members(t, planned)["mac_filter"].IsFullyKnown(); known != tc.known {
+			t.Errorf("changing %s: mac_filter known = %v, want %v", name, known, tc.known)
+		}
+	}
 }
 
 // A network someone opened in the UI has no passphrase, which is not the same
