@@ -1,0 +1,53 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/v2/api/site/default/static-dns",
+        "body": {
+          "enabled": true,
+          "key": "host.example",
+          "record_type": "A",
+          "value": "10.0.0.1"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/static-dns/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": true,
+          "key": "host.example",
+          "record_type": "A",
+          "value": "10.0.0.2"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/v2/api/site/default/static-dns/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "enabled": false,
+          "key": "host.example",
+          "port": 443,
+          "priority": 10,
+          "record_type": "A",
+          "ttl": 300,
+          "value": "10.0.0.2",
+          "weight": 5
+        }
+      }
+    ]
+  }
+]
