@@ -42,7 +42,7 @@ func firewallRuleKitSpec() resourcekit.Spec[firewallRuleKitModel, ui.FirewallRul
 					return hwtypes.MACAddress{StringValue: v}
 				},
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcMACAddress }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcMACAddress }, resourcekit.ClearZero),
 			resourcekit.Patched(resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:        "dst_networkconf_type",
 				Model:       func(m *firewallRuleKitModel) *types.String { return &m.DstNetworkType },

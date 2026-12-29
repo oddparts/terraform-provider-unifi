@@ -3,6 +3,8 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
@@ -313,6 +315,14 @@ func TestAccFirewallRule_withFirewallGroups(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
+			{
+				// The empty plan after this step proves the controller cleared them.
+				Config: withoutLines(testAccFirewallRuleConfig_withFirewallGroups(), "src_firewall_group_ids", "dst_firewall_group_ids"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckNoResourceAttr("unifi_firewall_rule.test", "src_firewall_group_ids.#"),
+					resource.TestCheckNoResourceAttr("unifi_firewall_rule.test", "dst_firewall_group_ids.#"),
+				),
+			},
 		},
 	})
 }
@@ -430,8 +440,24 @@ func TestAccFirewallRule_withSrcMac(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
+			{
+				// The empty plan after this step proves the controller cleared them.
+				Config: withoutLines(testAccFirewallRuleConfig_withSrcMac(), "src_mac"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckNoResourceAttr("unifi_firewall_rule.test", "src_mac"),
+				),
+			},
 		},
 	})
+}
+
+// withoutLines drops the attributes named from a one-attribute-per-line config.
+func withoutLines(config string, attributes ...string) string {
+	lines := slices.DeleteFunc(strings.Split(config, "\n"), func(line string) bool {
+		name, _, _ := strings.Cut(strings.TrimSpace(line), " ")
+		return slices.Contains(attributes, name)
+	})
+	return strings.Join(lines, "\n")
 }
 
 func testAccFirewallRuleConfig_withSrcMac() string {

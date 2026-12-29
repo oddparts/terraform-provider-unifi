@@ -72,7 +72,7 @@ func hotspotPackageKitSpec() resourcekit.Spec[hotspotPackageKitModel, ui.Hotspot
 					Model: func(m *hotspotPackageKitModel) *types.Float64 { return &m.TrialReset },
 					SDK:   func(s *ui.HotspotPackage) *float64 { return &s.TrialReset },
 					Elide: resourcekit.NullZero,
-				}, func(p *ui.HotspotPackagePatch) *ui.Opt[float64] { return &p.TrialReset }),
+				}, func(p *ui.HotspotPackagePatch) *ui.Opt[float64] { return &p.TrialReset }, resourcekit.ClearZero),
 			},
 		),
 		// Seeded here as well as in hotspotPackageKitBackend, because

@@ -31,7 +31,7 @@ func dpiGroupGenFields() []resourcekit.Field[dpiGroupKitModel, ui.DpiGroup] {
 				Model: func(m *dpiGroupKitModel) *types.List { return &m.DpiappIDs },
 				SDK:   func(s *ui.DpiGroup) *[]string { return &s.DPIappIDs },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.DpiGroupPatch) *ui.OptSlice[string] { return &p.DPIappIDs }),
+			}, func(p *ui.DpiGroupPatch) *ui.OptSlice[string] { return &p.DPIappIDs }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.BoolField[dpiGroupKitModel, ui.DpiGroup]{
 				Wire:  "enabled",

@@ -58,11 +58,14 @@ All notable changes to this project will be documented in this file.
   `unifi_dns_record` now removes it from the record.** The apply failed
   with "Provider produced inconsistent result", and every later plan
   tried again.
-- **Removing `note` from a `unifi_hotspot_op`, `src_address` or `dst_port`
-  from a `unifi_firewall_rule`, `charged_as` from a
-  `unifi_hotspot_package`, or `server` from a `unifi_dynamic_dns` now clears
-  it.** The apply failed with "Provider
-  produced inconsistent result".
+- **Removing an optional attribute now clears it on the controller** for
+  `note` of `unifi_hotspot_op`; `apps` and `cats` of `unifi_dpi_app`;
+  `dpiapp_ids` of `unifi_dpi_group`; `server` of `unifi_dynamic_dns`;
+  `network_id` of `unifi_radius_user`; `charged_as`, `index`, `trial_reset`
+  and the limits of `unifi_hotspot_package`; and the protocol, ICMP type,
+  IPsec match, addresses, ports, groups, networks and `src_mac` of
+  `unifi_firewall_rule`. The apply failed with "Provider produced
+  inconsistent result".
 - **A `unifi_hotspot_op`, `unifi_dpi_app`, `unifi_dpi_group`,
   `unifi_firewall_rule`, `unifi_hotspot_package`, `unifi_static_route` or
   `unifi_radius_user` attribute configured as `""`, `[]` or `0` no longer plans a change

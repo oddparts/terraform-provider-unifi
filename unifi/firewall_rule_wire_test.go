@@ -49,7 +49,7 @@ func TestFirewallRuleWire(t *testing.T) {
 		{"change one attribute", merged(firewallRuleBase(), map[string]any{"action": "drop"})},
 		{"set every optional attribute", firewallRuleFull()},
 		{"every zero, false and empty set", firewallRuleZero()},
-	}, "every zero, false and empty set") // also removes ip_sec and src_mac, which nothing clears
+	})
 }
 
 func TestFirewallRuleWireOtherSite(t *testing.T) {
@@ -82,9 +82,17 @@ func TestFirewallRuleTraps(t *testing.T) {
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 
-	for attr, value := range map[string]string{"src_address": "10.0.2.0/24", "dst_port": "443"} {
+	for attr, wire := range map[string]string{
+		"dst_address": "dst_address", "dst_address_ipv6": "dst_address_ipv6",
+		"dst_firewall_group_ids": "dst_firewallgroup_ids", "dst_network_id": "dst_networkconf_id",
+		"dst_port": "dst_port", "icmp_typename": "icmp_typename", "icmp_v6_typename": "icmpv6_typename",
+		"ip_sec": "ipsec", "protocol": "protocol", "protocol_v6": "protocol_v6",
+		"src_address": "src_address", "src_address_ipv6": "src_address_ipv6",
+		"src_firewall_group_ids": "src_firewallgroup_ids", "src_mac": "src_mac_address",
+		"src_network_id": "src_networkconf_id", "src_port": "src_port",
+	} {
 		t.Run("a removed "+attr+" is cleared", func(t *testing.T) {
-			trap.requireCleared(t, merged(trap.base, map[string]any{attr: value}), trap.base, attr)
+			trap.requireCleared(t, merged(trap.base, map[string]any{attr: trap.full[attr]}), trap.base, wire)
 		})
 	}
 }

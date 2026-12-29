@@ -87,8 +87,8 @@ type surface struct {
 	// replaces says the endpoint stores the whole object it is sent, so a
 	// removed optional attribute is cleared by deleting its key.
 	replaces bool
-	// clearZero names the string wires a controller was measured to clear when
-	// sent "", for a merging endpoint.
+	// clearZero names the wires a controller was measured to clear when sent
+	// "", 0 or [], for a merging endpoint.
 	clearZero []string
 	// subject names the surface in diagnostics ("NetFlow Setting"). The one
 	// token no artifact spells: the schema carries the wire name, not the
@@ -118,7 +118,7 @@ var surfaces = []surface{
 	// injected secret, so the emitter writes their element models and the hand
 	// descriptor lays ObjectListField encode/decode over them.
 	{name: "ospf_router", schema: resource_ospf_router.OspfRouterResourceSchema},
-	{name: "firewall_rule", schema: resource_firewall_rule.FirewallRuleResourceSchema, patch: true, clearZero: []string{"dst_port", "src_address"}},
+	{name: "firewall_rule", schema: resource_firewall_rule.FirewallRuleResourceSchema, patch: true, clearZero: []string{"dst_address", "dst_address_ipv6", "dst_firewallgroup_ids", "dst_networkconf_id", "dst_port", "icmp_typename", "icmpv6_typename", "ipsec", "protocol", "protocol_v6", "src_address", "src_address_ipv6", "src_firewallgroup_ids", "src_networkconf_id", "src_port"}},
 	{name: "network", schema: resource_network.NetworkResourceSchema, handNested: true},
 	{name: "port_forward", schema: resource_port_forward.PortForwardResourceSchema},
 	{name: "port_profile", schema: resource_port_profile.PortProfileResourceSchema},
@@ -143,8 +143,8 @@ var surfaces = []surface{
 	{name: "content_filtering", schema: resource_content_filtering.ContentFilteringResourceSchema},
 	{name: "dhcp_option", schema: resource_dhcp_option.DhcpOptionResourceSchema, crud: true, patch: true, subject: "DHCP Option"},
 	{name: "dns_record", schema: resource_dns_record.DnsRecordResourceSchema, patch: true, replaces: true},
-	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, patch: true, subject: "DPI Application"},
-	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, patch: true, subject: "DPI Group"},
+	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, patch: true, subject: "DPI Application", clearZero: []string{"apps", "cats"}},
+	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, patch: true, subject: "DPI Group", clearZero: []string{"dpiapp_ids"}},
 	{name: "dynamic_dns", schema: resource_dynamic_dns.DynamicDnsResourceSchema, patch: true, clearZero: []string{"server"}},
 	{name: "firewall_group", schema: resource_firewall_group.FirewallGroupResourceSchema, patch: true},
 	{name: "firewall_zone", schema: resource_firewall_zone.FirewallZoneResourceSchema},
@@ -156,8 +156,8 @@ var surfaces = []surface{
 	// hotspot_package: amount and trial_reset are float64 on the wire, a
 	// shape no generated field kind covers, so the hand descriptor lays a
 	// resourcekit.Float64Field over each with resourcekit.Override.
-	{name: "hotspot_package", schema: resource_hotspot_package.HotspotPackageResourceSchema, patch: true, clearZero: []string{"charged_as"}},
-	{name: "radius_user", schema: resource_radius_user.RadiusUserResourceSchema, patch: true},
+	{name: "hotspot_package", schema: resource_hotspot_package.HotspotPackageResourceSchema, patch: true, clearZero: []string{"charged_as", "index", "limit_down", "limit_quota", "limit_up"}},
+	{name: "radius_user", schema: resource_radius_user.RadiusUserResourceSchema, patch: true, clearZero: []string{"networkconf_id"}},
 	{name: "schedule_task", schema: resource_schedule_task.ScheduleTaskResourceSchema, patch: true},
 	{name: "setting_auto_speedtest", section: "auto_speedtest", mirror: true, patch: true, subject: "Auto Speedtest Setting"},
 	{name: "setting_dashboard", section: "dashboard", patch: true},

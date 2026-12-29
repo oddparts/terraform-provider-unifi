@@ -21,6 +21,17 @@ import (
 func TestAccHotspotPackage_basic(t *testing.T) {
 	name := acctest.RandomWithPrefix("tf-acc-hotspot-package")
 	const resourceName = "unifi_hotspot_package.test"
+	withLimits := fmt.Sprintf(`
+resource "unifi_hotspot_package" "test" {
+  name                   = %q
+  trial_duration_minutes = 120
+  trial_reset            = 24
+  limit_overwrite        = true
+  limit_down             = 2048
+  limit_up               = 1024
+  limit_quota            = 500
+}
+`, name)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
@@ -54,6 +65,18 @@ func TestAccHotspotPackage_basic(t *testing.T) {
 				ResourceName:      resourceName,
 				ImportState:       true,
 				ImportStateVerify: true,
+			},
+			{
+				Config: withLimits,
+				Check:  resource.TestCheckResourceAttr(resourceName, "limit_down", "2048"),
+			},
+			{
+				// The empty plan after this step proves the controller cleared them.
+				Config: withoutLines(withLimits, "limit_down", "limit_up", "limit_quota", "trial_reset"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckNoResourceAttr(resourceName, "limit_down"),
+					resource.TestCheckNoResourceAttr(resourceName, "trial_reset"),
+				),
 			},
 		},
 	})

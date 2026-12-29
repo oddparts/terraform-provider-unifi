@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"maps"
+	"reflect"
 	"testing"
 )
 
@@ -126,14 +127,23 @@ func (w patchedResource) requireZerosUnreported(t *testing.T, config map[string]
 }
 
 // requireCleared applies from and then to, which leaves out the one attribute
-// stored as wire, and expects the controller to hold "".
+// stored as wire, and expects the controller to hold its zero value.
 func (w patchedResource) requireCleared(t *testing.T, from, to map[string]any, wire string) {
 	t.Helper()
 	col, _, r := w.start(t)
 	r.apply(t, from)
 	r.apply(t, to)
-	if got := col.docs[0][wire]; got != "" {
-		t.Errorf("%s = %v after removing it, want \"\"", wire, got)
+	switch got := col.docs[0][wire].(type) {
+	case string, float64:
+		if !reflect.ValueOf(got).IsZero() {
+			t.Errorf("%s = %v after removing it, want its zero value", wire, got)
+		}
+	case []any:
+		if len(got) > 0 {
+			t.Errorf("%s = %v after removing it, want []", wire, got)
+		}
+	default:
+		t.Errorf("%s = %v after removing it, want its zero value", wire, got)
 	}
 	r.requireNoChanges(t, to)
 }

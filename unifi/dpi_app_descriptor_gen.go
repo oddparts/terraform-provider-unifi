@@ -36,7 +36,7 @@ func dpiAppGenFields() []resourcekit.Field[dpiAppKitModel, ui.DpiApp] {
 				Model: func(m *dpiAppKitModel) *types.List { return &m.Apps },
 				SDK:   func(s *ui.DpiApp) *[]int64 { return &s.Apps },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.DpiAppPatch) *ui.OptSlice[int64] { return &p.Apps }),
+			}, func(p *ui.DpiAppPatch) *ui.OptSlice[int64] { return &p.Apps }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
 				Wire:  "blocked",
@@ -49,7 +49,7 @@ func dpiAppGenFields() []resourcekit.Field[dpiAppKitModel, ui.DpiApp] {
 				Model: func(m *dpiAppKitModel) *types.List { return &m.Cats },
 				SDK:   func(s *ui.DpiApp) *[]int64 { return &s.Cats },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.DpiAppPatch) *ui.OptSlice[int64] { return &p.Cats }),
+			}, func(p *ui.DpiAppPatch) *ui.OptSlice[int64] { return &p.Cats }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.BoolField[dpiAppKitModel, ui.DpiApp]{
 				Wire:  "enabled",

@@ -64,28 +64,28 @@ func firewallRuleGenFields() []resourcekit.Field[firewallRuleKitModel, ui.Firewa
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.DstAddress },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.DstAddress },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.DstAddress }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.DstAddress }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "dst_address_ipv6",
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.DstAddressIPv6 },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.DstAddressIPV6 },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.DstAddressIPV6 }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.DstAddressIPV6 }, resourcekit.ClearZero),
 		resourcekit.PatchedSlice(
 			resourcekit.StringSetField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "dst_firewallgroup_ids",
 				Model: func(m *firewallRuleKitModel) *types.Set { return &m.DstFirewallGroupIDs },
 				SDK:   func(s *ui.FirewallRule) *[]string { return &s.DstFirewallGroupIDs },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.OptSlice[string] { return &p.DstFirewallGroupIDs }),
+			}, func(p *ui.FirewallRulePatch) *ui.OptSlice[string] { return &p.DstFirewallGroupIDs }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "dst_networkconf_id",
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.DstNetworkID },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.DstNetworkID },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.DstNetworkID }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.DstNetworkID }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "dst_port",
@@ -105,21 +105,21 @@ func firewallRuleGenFields() []resourcekit.Field[firewallRuleKitModel, ui.Firewa
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.ICMPTypename },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.ICMPTypename },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.ICMPTypename }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.ICMPTypename }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "icmpv6_typename",
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.ICMPV6Typename },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.ICMPv6Typename },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.ICMPv6Typename }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.ICMPv6Typename }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "ipsec",
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.IPSec },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.IPSec },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.IPSec }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.IPSec }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.BoolField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "logging",
@@ -139,7 +139,7 @@ func firewallRuleGenFields() []resourcekit.Field[firewallRuleKitModel, ui.Firewa
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.Protocol },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.Protocol },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.Protocol }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.Protocol }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.BoolField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "protocol_match_excepted",
@@ -152,7 +152,7 @@ func firewallRuleGenFields() []resourcekit.Field[firewallRuleKitModel, ui.Firewa
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.ProtocolV6 },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.ProtocolV6 },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.ProtocolV6 }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.ProtocolV6 }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "rule_index",
@@ -187,28 +187,28 @@ func firewallRuleGenFields() []resourcekit.Field[firewallRuleKitModel, ui.Firewa
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.SrcAddressIPv6 },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.SrcAddressIPV6 },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcAddressIPV6 }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcAddressIPV6 }, resourcekit.ClearZero),
 		resourcekit.PatchedSlice(
 			resourcekit.StringSetField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "src_firewallgroup_ids",
 				Model: func(m *firewallRuleKitModel) *types.Set { return &m.SrcFirewallGroupIDs },
 				SDK:   func(s *ui.FirewallRule) *[]string { return &s.SrcFirewallGroupIDs },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.OptSlice[string] { return &p.SrcFirewallGroupIDs }),
+			}, func(p *ui.FirewallRulePatch) *ui.OptSlice[string] { return &p.SrcFirewallGroupIDs }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "src_networkconf_id",
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.SrcNetworkID },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.SrcNetworkID },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcNetworkID }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcNetworkID }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "src_port",
 				Model: func(m *firewallRuleKitModel) *types.String { return &m.SrcPort },
 				SDK:   func(s *ui.FirewallRule) *string { return &s.SrcPort },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcPort }),
+			}, func(p *ui.FirewallRulePatch) *ui.Opt[string] { return &p.SrcPort }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.BoolField[firewallRuleKitModel, ui.FirewallRule]{
 				Wire:  "state_established",

@@ -40,7 +40,7 @@ func radiusUserGenFields() []resourcekit.Field[radiusUserKitModel, ui.Account] {
 				Model: func(m *radiusUserKitModel) *types.String { return &m.NetworkID },
 				SDK:   func(s *ui.Account) *string { return &s.NetworkID },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.NetworkID }),
+			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.NetworkID }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[radiusUserKitModel, ui.Account]{
 				Wire:  "tunnel_config_type",

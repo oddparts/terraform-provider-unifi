@@ -82,14 +82,14 @@ func hotspotPackageGenFields() []resourcekit.Field[hotspotPackageKitModel, ui.Ho
 				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.Index },
 				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.Index },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.Index }),
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.Index }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
 				Wire:  "limit_down",
 				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitDown },
 				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitDown },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitDown }),
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitDown }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.BoolField[hotspotPackageKitModel, ui.HotspotPackage]{
 				Wire:  "limit_overwrite",
@@ -102,14 +102,14 @@ func hotspotPackageGenFields() []resourcekit.Field[hotspotPackageKitModel, ui.Ho
 				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitQuota },
 				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitQuota },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitQuota }),
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitQuota }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.Int64PtrField[hotspotPackageKitModel, ui.HotspotPackage]{
 				Wire:  "limit_up",
 				Model: func(m *hotspotPackageKitModel) *types.Int64 { return &m.LimitUp },
 				SDK:   func(s *ui.HotspotPackage) **int64 { return &s.LimitUp },
 				Elide: resourcekit.NullZero,
-			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitUp }),
+			}, func(p *ui.HotspotPackagePatch) *ui.Opt[int64] { return &p.LimitUp }, resourcekit.ClearZero),
 		resourcekit.Patched(
 			resourcekit.StringField[hotspotPackageKitModel, ui.HotspotPackage]{
 				Wire:  "name",

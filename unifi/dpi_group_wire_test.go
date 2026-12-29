@@ -59,4 +59,10 @@ func TestDpiGroupTraps(t *testing.T) {
 	t.Run("a removed optional attribute", func(t *testing.T) {
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
+
+	for _, attr := range []string{"dpiapp_ids"} {
+		t.Run("a removed "+attr+" is cleared", func(t *testing.T) {
+			trap.requireCleared(t, merged(trap.base, map[string]any{attr: trap.full[attr]}), trap.base, attr)
+		})
+	}
 }

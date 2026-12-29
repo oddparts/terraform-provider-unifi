@@ -72,12 +72,12 @@ func TestWLANWriteOnlyWire(t *testing.T) {
 
 // storedWLAN is a WLAN someone made in the UniFi UI, with every value the
 // configuration in wlanBase leaves to the schema defaults.
-func storedWLAN(t *testing.T, passphrase string) *wireCollection {
+func storedWLAN(t *testing.T) *wireCollection {
 	t.Helper()
 	col := wlanCollection()
 	c := newWireController(t, col, apGroupCollection())
 	r := newWireResource(t, c.url, "unifi_wlan")
-	r.apply(t, merged(wlanBase(), map[string]any{"passphrase": passphrase}))
+	r.apply(t, merged(wlanBase(), map[string]any{"passphrase": "correct-horse"}))
 	return col
 }
 
@@ -88,7 +88,7 @@ const wlanID = "000000000000000000000001"
 func TestWLANImportReadsThePassphrase(t *testing.T) {
 	for _, handle := range []string{wlanID, "lab", "default:" + wlanID} {
 		t.Run(handle, func(t *testing.T) {
-			c := newWireController(t, storedWLAN(t, "correct-horse"), apGroupCollection())
+			c := newWireController(t, storedWLAN(t), apGroupCollection())
 			r := newWireResource(t, c.url, "unifi_wlan")
 			r.importID(t, handle)
 			r.requireAttr(t, "passphrase", "correct-horse")
@@ -100,7 +100,7 @@ func TestWLANImportReadsThePassphrase(t *testing.T) {
 // An open network keeps whatever passphrase it last had; importing one must
 // not put a secret in state that no configuration will ever name.
 func TestWLANImportOfAnOpenNetworkReadsNoPassphrase(t *testing.T) {
-	col := storedWLAN(t, "correct-horse")
+	col := storedWLAN(t)
 	col.docs[0]["security"] = "open"
 	c := newWireController(t, col, apGroupCollection())
 	r := newWireResource(t, c.url, "unifi_wlan")
@@ -112,7 +112,7 @@ func TestWLANImportOfAnOpenNetworkReadsNoPassphrase(t *testing.T) {
 // Someone who configures passphrase_wo gets one in-place update after an
 // import, which takes the secret out of state, and then empty plans.
 func TestWLANImportThenWriteOnly(t *testing.T) {
-	c := newWireController(t, storedWLAN(t, "correct-horse"), apGroupCollection())
+	c := newWireController(t, storedWLAN(t), apGroupCollection())
 	r := newWireResource(t, c.url, "unifi_wlan")
 	r.importID(t, wlanID)
 	config := merged(wlanBase(), map[string]any{"passphrase_wo": "correct-horse", "passphrase_wo_version": 1})
@@ -125,7 +125,7 @@ func TestWLANImportThenWriteOnly(t *testing.T) {
 // Someone who leaves the passphrase to the UI gets one update that takes it
 // out of state and leaves the controller's alone.
 func TestWLANImportWithoutConfiguringAPassphrase(t *testing.T) {
-	col := storedWLAN(t, "correct-horse")
+	col := storedWLAN(t)
 	c := newWireController(t, col, apGroupCollection())
 	r := newWireResource(t, c.url, "unifi_wlan")
 	r.importID(t, wlanID)

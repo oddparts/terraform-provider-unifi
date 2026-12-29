@@ -121,4 +121,17 @@ func TestRadiusUserTraps(t *testing.T) {
 	t.Run("a removed optional attribute", func(t *testing.T) {
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
+
+	t.Run("a removed network_id is cleared", func(t *testing.T) {
+		col := restCollection("default", "account")
+		c := newWireController(t, col, radiusUserNetworks())
+		r := newWireResource(t, c.url, "unifi_radius_user")
+		config := merged(trap.base, map[string]any{"vlan": 20})
+		r.apply(t, merged(config, map[string]any{"network_id": radiusUserNetworkID}))
+		r.apply(t, config)
+		if got := col.docs[0]["networkconf_id"]; got != "" {
+			t.Errorf("networkconf_id = %v after removing it, want \"\"", got)
+		}
+		r.requireNoChanges(t, config)
+	})
 }
