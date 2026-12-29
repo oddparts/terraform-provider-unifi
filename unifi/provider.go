@@ -149,6 +149,15 @@ func (p *unifiProvider) Schema(
 	}
 }
 
+// boolOrEnv reads the environment only for a value the configuration leaves
+// out, so that an explicit false holds.
+func boolOrEnv(value types.Bool, name string) bool {
+	if value.IsNull() || value.IsUnknown() {
+		return os.Getenv(name) == "true"
+	}
+	return value.ValueBool()
+}
+
 func (p *unifiProvider) Configure(
 	ctx context.Context,
 	req provider.ConfigureRequest,
@@ -189,19 +198,8 @@ func (p *unifiProvider) Configure(
 		}
 	}
 
-	allowInsecure := config.AllowInsecure.ValueBool()
-	if !allowInsecure {
-		if v := os.Getenv("UNIFI_INSECURE"); v != "" {
-			allowInsecure = v == "true"
-		}
-	}
-
-	cloudConnector := config.CloudConnector.ValueBool()
-	if !cloudConnector {
-		if v := os.Getenv("UNIFI_CLOUD_CONNECTOR"); v != "" {
-			cloudConnector = v == "true"
-		}
-	}
+	allowInsecure := boolOrEnv(config.AllowInsecure, "UNIFI_INSECURE")
+	cloudConnector := boolOrEnv(config.CloudConnector, "UNIFI_CLOUD_CONNECTOR")
 
 	hardwareID := config.HardwareID.ValueString()
 	if hardwareID == "" {
