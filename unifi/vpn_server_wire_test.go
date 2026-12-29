@@ -235,6 +235,20 @@ func TestVPNServerRefusals(t *testing.T) {
 	}
 }
 
+// The public key follows the private one.
+func TestVPNServerRotatesThePublicKey(t *testing.T) {
+	_, _, r := vpnServerFixture(vpnServerWireguard(nil)).apply(t)
+	key := base64.StdEncoding.EncodeToString([]byte("another example of 32 bytes....!"))
+	r.apply(t, vpnServerWith("wireguard", map[string]any{"private_key": key}, nil))
+	want, err := wireguardPublicKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state := r.attr(t, "wireguard").String(); !strings.Contains(state, want) {
+		t.Error("the public key in state is not the new private key's")
+	}
+}
+
 func TestVPNServerImportThenEmptyPlan(t *testing.T) {
 	for kind, config := range map[string]map[string]any{
 		"wireguard": vpnServerWireguard(merged(vpnServerDNS(true, "10.0.0.53"), vpnServerWAN("any", "wan2"))),

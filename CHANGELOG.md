@@ -79,6 +79,9 @@ All notable changes to this project will be documented in this file.
   The first failed after the create, and the second sent the file's peer again.
 - **A malformed `private_key` in `unifi_vpn_server` is now refused before the
   server is created.** The apply used to fail after creating it.
+- **Changing `private_key` in `unifi_vpn_server` now updates `public_key` in
+  the same apply.** State kept the old one until the next refresh, and so did
+  everything that referred to it.
 - **Updating a WireGuard `unifi_vpn_server` whose private key the login may not
   see no longer gives it a new key.**
 - **Importing `unifi_vpn_client` reads the private key and the preshared key**

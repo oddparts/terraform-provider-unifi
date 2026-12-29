@@ -302,7 +302,8 @@ func vpnServerType(network *unifi.Network) string {
 }
 
 // ModifyPlan replaces the server when its type changes: the defaults of the new
-// type's block, its port among them, apply only to a create.
+// type's block, its port among them, apply only to a create. A new private key
+// makes a new public one.
 func (r *vpnServerResource) ModifyPlan(
 	ctx context.Context,
 	req resource.ModifyPlanRequest,
@@ -319,5 +320,13 @@ func (r *vpnServerResource) ModifyPlan(
 		if !held.IsNull() && planned.IsNull() {
 			resp.RequiresReplace.Append(path.Root(kind))
 		}
+	}
+
+	block := path.Root("wireguard")
+	var held, planned types.String
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, block.AtName("private_key"), &held)...)
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, block.AtName("private_key"), &planned)...)
+	if !planned.IsNull() && !planned.Equal(held) {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, block.AtName("public_key"), types.StringUnknown())...)
 	}
 }
