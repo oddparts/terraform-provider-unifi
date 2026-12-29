@@ -118,6 +118,7 @@ func TestPatchedWrites(t *testing.T) {
 		"set and withheld":       {withheldText(ClearNull), &patchModel{Text: types.StringValue("never")}, &patchModel{Text: types.StringValue("a")}, `{}`},
 		"unknown on an update":   {patchedText(ClearNull), &patchModel{Text: types.StringUnknown()}, &patchModel{Text: types.StringValue("a")}, `{}`},
 		"unknown on a create":    {patchedText(), &patchModel{Text: types.StringUnknown()}, nil, `{}`},
+		"no number on a create":  {patchedCount(false), &patchModel{Count: types.Int64Unknown()}, nil, `{}`},
 		"a zero":                 {patchedCount(false), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{"count":0}`},
 		"a zero that is refused": {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{Count: types.Int64Value(5)}, `{"count":null}`},
 		"refused over nothing":   {patchedCount(true), &patchModel{Count: types.Int64Value(0)}, &patchModel{}, `{}`},
@@ -179,6 +180,26 @@ func TestPatchProblems(t *testing.T) {
 	}
 	if got := strings.Count(problems, "\n") + 1; got != 3 {
 		t.Errorf("%d problems, want 3:\n%s", got, problems)
+	}
+}
+
+// A provider's own patch embeds the SDK's.
+func TestPatchProblemsOfAnEmbeddedPatch(t *testing.T) {
+	type PatchBody = patchBody
+	type wider struct {
+		PatchBody
+		Extra []string `json:"extra,omitempty"`
+	}
+	fields := []Field[patchModel, patchSDK]{
+		Patched(StringField[patchModel, patchSDK]{
+			Wire:  "text",
+			Model: func(m *patchModel) *types.String { return &m.Text },
+			SDK:   func(s *patchSDK) *string { return &s.Text },
+		}, func(p *wider) *ui.Opt[string] { return &p.Text }),
+		CustomField[patchModel, patchSDK, wider]{Wires: []string{"extra"}},
+	}
+	if got := (PatchBackend[patchModel, patchSDK, wider]{}).problems("thing", fields); len(got) > 0 {
+		t.Errorf("problems = %v, want none", got)
 	}
 }
 

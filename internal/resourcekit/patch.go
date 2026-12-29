@@ -133,7 +133,7 @@ func (f patched[M, S, P, T, O]) Apply(ctx context.Context, c Change[M], p *P) di
 	diags := f.ToSDK(ctx, c.Next, &staged)
 	value, optional := f.value.sent(&staged)
 	switch {
-	case value != nil && (planned || optional):
+	case value != nil && (planned || optional && !f.value.held(c.Next).IsUnknown()):
 		*f.to(p) = f.opt.set(*value)
 	case planned && c.Prior != nil && !f.value.held(c.Prior).IsNull():
 		// OmitZero left the member absent: a zero the controller's validator

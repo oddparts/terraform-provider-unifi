@@ -2,6 +2,7 @@ package resourcekit
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"sort"
@@ -143,8 +144,8 @@ func WireNameProblems[M any, S any](spec Spec[M, S]) []string {
 
 // jsonOffsets maps each SDK struct field's address to its json name.
 //
-// Embedded and unexported fields are skipped rather than reported: a descriptor
-// cannot reach them, so they cannot be a field's target.
+// An embedded struct's fields count as the outer one's, as in the encoding.
+// Unexported ones are skipped: a descriptor cannot reach them.
 func jsonOffsets(sdk any) map[uintptr]string {
 	out := map[uintptr]string{}
 	value := reflect.ValueOf(sdk).Elem()
@@ -155,6 +156,9 @@ func jsonOffsets(sdk any) map[uintptr]string {
 			continue
 		}
 		tag := field.Tag.Get("json")
+		if tag == "" && field.Anonymous && field.Type.Kind() == reflect.Struct {
+			maps.Copy(out, jsonOffsets(value.Field(i).Addr().Interface()))
+		}
 		if tag == "" || tag == "-" {
 			continue
 		}
