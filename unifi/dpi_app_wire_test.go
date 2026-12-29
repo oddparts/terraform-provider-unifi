@@ -18,8 +18,8 @@ func dpiAppZero() map[string]any {
 	})
 }
 
-func dpiAppTrap() wireTrap {
-	return wireTrap{
+func dpiAppTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_dpi_app", collection: "dpiapp", base: dpiAppBase(), full: dpiAppFull(),
 		change: map[string]any{"name": "block-video"}, wire: "name", stored: "edited",
 	}

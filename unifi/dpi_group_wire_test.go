@@ -14,8 +14,8 @@ func dpiGroupZero() map[string]any {
 	return merged(dpiGroupBase(), map[string]any{"dpiapp_ids": []any{}, "enabled": false})
 }
 
-func dpiGroupTrap() wireTrap {
-	return wireTrap{
+func dpiGroupTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_dpi_group", collection: "dpigroup", base: dpiGroupBase(), full: dpiGroupFull(),
 		change: map[string]any{"name": "video"}, wire: "name", stored: "edited",
 	}

@@ -6,8 +6,8 @@ func hotspotOpBase() map[string]any {
 	return map[string]any{"name": "frontdesk", "password": "correct-horse"}
 }
 
-func hotspotOpTrap() wireTrap {
-	return wireTrap{
+func hotspotOpTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_hotspot_op", collection: "hotspotop",
 		base: hotspotOpBase(), full: merged(hotspotOpBase(), map[string]any{"note": "lobby desk"}),
 		change: map[string]any{"name": "nightdesk"}, wire: "name", stored: "edited",

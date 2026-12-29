@@ -6,8 +6,8 @@ func firewallGroupBase() map[string]any {
 	return map[string]any{"name": "lab-hosts", "type": "address-group", "members": []any{"10.0.0.10"}}
 }
 
-func firewallGroupTrap() wireTrap {
-	return wireTrap{
+func firewallGroupTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_firewall_group", collection: "firewallgroup",
 		base: firewallGroupBase(), full: firewallGroupBase(),
 		change: map[string]any{"name": "lab-servers"}, wire: "name", stored: "edited",

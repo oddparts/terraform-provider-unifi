@@ -14,8 +14,8 @@ func dynamicDNSFull() map[string]any {
 	})
 }
 
-func dynamicDNSTrap() wireTrap {
-	return wireTrap{
+func dynamicDNSTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_dynamic_dns", collection: dynamicDNSCollection, base: dynamicDNSBase(), full: dynamicDNSFull(),
 		change: map[string]any{"host_name": "branch.example.com"}, wire: "host_name", stored: "edited.example.com",
 	}

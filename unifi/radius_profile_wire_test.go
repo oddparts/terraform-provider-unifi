@@ -25,8 +25,8 @@ func radiusProfileZero() map[string]any {
 	})
 }
 
-func radiusProfileTrap() wireTrap {
-	return wireTrap{
+func radiusProfileTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_radius_profile", collection: "radiusprofile",
 		base: radiusProfileBase(), full: radiusProfileFull(),
 		change: map[string]any{"name": "staff"}, wire: "name", stored: "edited",

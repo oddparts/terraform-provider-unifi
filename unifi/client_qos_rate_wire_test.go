@@ -8,8 +8,8 @@ func clientQosRateFull() map[string]any {
 	return merged(clientQosRateBase(), map[string]any{"qos_rate_max_down": 20000, "qos_rate_max_up": 5000})
 }
 
-func clientQosRateTrap() wireTrap {
-	return wireTrap{
+func clientQosRateTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_client_qos_rate", collection: "usergroup",
 		base: clientQosRateBase(), full: clientQosRateFull(),
 		change: map[string]any{"name": "visitors"}, wire: "name", stored: "edited",

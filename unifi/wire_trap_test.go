@@ -10,8 +10,8 @@ func restCollection(site, name string) *wireCollection {
 	return &wireCollection{path: "/api/s/" + site + "/rest/" + name, v1: true}
 }
 
-// wireTrap is what the checks shared by every v1 resource need to know.
-type wireTrap struct {
+// patchedResource is what the checks shared by every v1 resource need to know.
+type patchedResource struct {
 	typeName   string
 	collection string
 	// base sets the required attributes only, full every optional one too.
@@ -23,7 +23,7 @@ type wireTrap struct {
 	stored any
 }
 
-func (w wireTrap) start(t *testing.T) (*wireCollection, *wireController, *wireResource) {
+func (w patchedResource) start(t *testing.T) (*wireCollection, *wireController, *wireResource) {
 	t.Helper()
 	col := restCollection("default", w.collection)
 	c := newWireController(t, col)
@@ -31,7 +31,7 @@ func (w wireTrap) start(t *testing.T) (*wireCollection, *wireController, *wireRe
 }
 
 // run checks import, an unmodelled key, drift and a write the controller drops.
-func (w wireTrap) run(t *testing.T) {
+func (w patchedResource) run(t *testing.T) {
 	t.Helper()
 	changed := merged(w.base, w.change)
 
@@ -108,7 +108,7 @@ func omitZeros(doc map[string]any) {
 }
 
 // requirePlansNothing applies config and expects an empty plan.
-func (w wireTrap) requirePlansNothing(t *testing.T, config map[string]any) {
+func (w patchedResource) requirePlansNothing(t *testing.T, config map[string]any) {
 	t.Helper()
 	_, _, r := w.start(t)
 	r.apply(t, config)
@@ -117,7 +117,7 @@ func (w wireTrap) requirePlansNothing(t *testing.T, config map[string]any) {
 
 // requireZerosUnreported applies config, then expects an empty plan from a
 // controller that leaves the zeros out of its answers.
-func (w wireTrap) requireZerosUnreported(t *testing.T, config map[string]any) {
+func (w patchedResource) requireZerosUnreported(t *testing.T, config map[string]any) {
 	t.Helper()
 	col, _, r := w.start(t)
 	r.apply(t, config)
@@ -127,7 +127,7 @@ func (w wireTrap) requireZerosUnreported(t *testing.T, config map[string]any) {
 
 // requireCleared applies from and then to, which leaves out the one attribute
 // stored as wire, and expects the controller to hold "".
-func (w wireTrap) requireCleared(t *testing.T, from, to map[string]any, wire string) {
+func (w patchedResource) requireCleared(t *testing.T, from, to map[string]any, wire string) {
 	t.Helper()
 	col, _, r := w.start(t)
 	r.apply(t, from)
@@ -140,7 +140,7 @@ func (w wireTrap) requireCleared(t *testing.T, from, to map[string]any, wire str
 
 // requireRemovalHandled applies from and then to, which leaves attributes out.
 // The apply must fail with a reason, or succeed and then plan nothing.
-func (w wireTrap) requireRemovalHandled(t *testing.T, from, to map[string]any) {
+func (w patchedResource) requireRemovalHandled(t *testing.T, from, to map[string]any) {
 	t.Helper()
 	_, _, r := w.start(t)
 	r.apply(t, from)

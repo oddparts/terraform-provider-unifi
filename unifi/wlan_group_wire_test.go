@@ -2,9 +2,9 @@ package unifi
 
 import "testing"
 
-func wlanGroupTrap() wireTrap {
+func wlanGroupTrap() patchedResource {
 	base := map[string]any{"name": "lab-wlans"}
-	return wireTrap{
+	return patchedResource{
 		typeName: "unifi_wlan_group", collection: "wlangroup", base: base, full: base,
 		change: map[string]any{"name": "branch-wlans"}, wire: "name", stored: "edited",
 	}

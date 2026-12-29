@@ -10,8 +10,8 @@ func dhcpOptionFull() map[string]any {
 	return map[string]any{"name": "lease-hint", "code": "151", "type": "integer", "signed": true, "width": 16}
 }
 
-func dhcpOptionTrap() wireTrap {
-	return wireTrap{
+func dhcpOptionTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_dhcp_option", collection: "dhcpoption",
 		base:   map[string]any{"name": "lease-hint", "code": "151", "type": "integer"},
 		full:   dhcpOptionFull(),

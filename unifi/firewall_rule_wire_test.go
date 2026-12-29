@@ -33,8 +33,8 @@ func firewallRuleZero() map[string]any {
 	})
 }
 
-func firewallRuleTrap() wireTrap {
-	return wireTrap{
+func firewallRuleTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_firewall_rule", collection: "firewallrule",
 		base: firewallRuleBase(), full: firewallRuleFull(),
 		change: map[string]any{"action": "drop"}, wire: "action", stored: "reject",

@@ -23,8 +23,8 @@ func scheduleTaskZero() map[string]any {
 	})
 }
 
-func scheduleTaskTrap() wireTrap {
-	return wireTrap{
+func scheduleTaskTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_schedule_task", collection: "scheduletask",
 		base: scheduleTaskBase(), full: merged(scheduleTaskBase(), map[string]any{"action": "upgrade"}),
 		change: map[string]any{"cron_expr": "0 4 * * *"}, wire: "cron_expr", stored: "0 5 * * *",

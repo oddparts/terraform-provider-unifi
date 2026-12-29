@@ -40,8 +40,8 @@ func hotspotPackageZero() map[string]any {
 	})
 }
 
-func hotspotPackageTrap() wireTrap {
-	return wireTrap{
+func hotspotPackageTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_hotspot_package", collection: "hotspotpackage",
 		base: hotspotPackageBase(), full: hotspotPackageFull(),
 		change: map[string]any{"name": "free-day"}, wire: "name", stored: "edited",

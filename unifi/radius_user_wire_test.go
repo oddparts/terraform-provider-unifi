@@ -30,8 +30,8 @@ func radiusUserFull() map[string]any {
 	})
 }
 
-func radiusUserTrap() wireTrap {
-	return wireTrap{
+func radiusUserTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_radius_user", collection: "account", base: radiusUserBase(),
 		full: merged(radiusUserBase(), map[string]any{
 			"vlan": 20, "tunnel_config_type": "802.1x", "tunnel_type": 13, "tunnel_medium_type": 6,

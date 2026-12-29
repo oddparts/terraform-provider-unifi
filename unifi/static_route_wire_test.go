@@ -17,8 +17,8 @@ func staticRouteInterface() map[string]any {
 	return merged(staticRouteBase(), map[string]any{"type": "interface-route", "interface": "WAN2"})
 }
 
-func staticRouteTrap() wireTrap {
-	return wireTrap{
+func staticRouteTrap() patchedResource {
+	return patchedResource{
 		typeName: "unifi_static_route", collection: "routing",
 		base: staticRouteBase(), full: staticRouteFull(),
 		change: map[string]any{"distance": 5}, wire: "static-route_distance", stored: 9,
