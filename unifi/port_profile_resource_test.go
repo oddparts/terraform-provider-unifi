@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -845,7 +846,7 @@ func Test_portProfileResource_portProfileToModel(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := portProfileToModelWithHooks(
+			got := newPortProfileKitResource().Spec.ToModel(
 				tt.args.ctx,
 				tt.args.api,
 				tt.args.model,
@@ -1167,60 +1168,28 @@ func TestApplyPortProfileVLANConfig(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			api := &unifi.PortProfile{}
-			err := applyPortProfileVLANConfig(tt.config, universe, api)
+			p := &unifi.PortProfilePatch{}
+			err := applyPortProfileVLANConfig(tt.config, universe, p)
 			if tt.wantError {
 				if err == nil {
 					t.Fatal("applyPortProfileVLANConfig() error = nil, want error")
 				}
-				if api.TaggedVLANMgmt != "" || api.ExcludedNetworkIDs != nil {
-					t.Fatalf("API profile mutated on error: %+v", api)
+				if !reflect.DeepEqual(p, &unifi.PortProfilePatch{}) {
+					t.Fatalf("the patch was written on error: %+v", p)
 				}
 				return
 			}
 			if err != nil {
 				t.Fatalf("applyPortProfileVLANConfig() error = %v", err)
 			}
-			if api.TaggedVLANMgmt != tt.wantMode {
-				t.Errorf("TaggedVLANMgmt = %q, want %q", api.TaggedVLANMgmt, tt.wantMode)
+			want := &unifi.PortProfilePatch{
+				TaggedVLANMgmt: unifi.Set(tt.wantMode), Forward: unifi.Set(tt.wantForward),
+				ExcludedNetworkIDs: unifi.SetSlice(tt.wantExclude),
 			}
-			if api.Forward != tt.wantForward {
-				t.Errorf("Forward = %q, want %q", api.Forward, tt.wantForward)
-			}
-			if !reflect.DeepEqual(api.ExcludedNetworkIDs, tt.wantExclude) {
-				t.Errorf(
-					"ExcludedNetworkIDs = %v, want %v",
-					api.ExcludedNetworkIDs,
-					tt.wantExclude,
-				)
+			if !reflect.DeepEqual(p, want) {
+				t.Errorf("the patch is %+v, want %+v", p, want)
 			}
 		})
-	}
-}
-
-// When nothing about tagged-VLAN management is configured, config.Mode is ""
-// -- not a value the controller accepts -- so applyPortProfileVLANConfig
-// must leave the SDK object's existing TaggedVLANMgmt/ExcludedNetworkIDs
-// alone rather than overwrite them with the zero value. api starts non-empty
-// here (unlike TestApplyPortProfileVLANConfig's cases) since an empty api
-// couldn't distinguish a preserved value from a clobbered one.
-func TestApplyPortProfileVLANConfig_UnconfiguredLeavesTaggedStateAlone(t *testing.T) {
-	api := &unifi.PortProfile{
-		TaggedVLANMgmt:     "auto",
-		ExcludedNetworkIDs: []string{"stale"},
-		Forward:            "all",
-	}
-	if err := applyPortProfileVLANConfig(portProfileVLANConfig{}, nil, api); err != nil {
-		t.Fatalf("applyPortProfileVLANConfig() error = %v", err)
-	}
-	if api.TaggedVLANMgmt != "auto" {
-		t.Errorf("TaggedVLANMgmt = %q, want the untouched \"auto\"", api.TaggedVLANMgmt)
-	}
-	if !reflect.DeepEqual(api.ExcludedNetworkIDs, []string{"stale"}) {
-		t.Errorf("ExcludedNetworkIDs = %v, want the untouched [stale]", api.ExcludedNetworkIDs)
-	}
-	if api.Forward != "all" {
-		t.Errorf("Forward = %q, want the untouched %q", api.Forward, "all")
 	}
 }
 
@@ -1357,62 +1326,6 @@ func TestAccPortProfileList_basic(t *testing.T) {
 	})
 }
 
-// portProfileToModelWithHooks is what portProfileToModel became: the field
-// mapping plus AfterReceive, which is where the tagged-network reconstruction
-// and the conditional excluded_networkconf_ids now live.
-//
-// The tests below assert both halves, so calling only Spec.ToModel would leave
-// them checking a model the provider never produces.
-func portProfileToModelWithHooks(
-	ctx context.Context,
-	api *unifi.PortProfile,
-	model *portProfileKitModel,
-	site string,
-) diag.Diagnostics {
-	spec := portProfileKitSpec()
-	diags := spec.ToModel(ctx, api, model, site)
-	diags.Append(portProfileAfterReceive(ctx, api, model, portProfileKitModel{}, []unifi.Network(nil))...)
-	return diags
-}
-
-// tagged_networkconf_ids is not a Field and so cannot put anything in the
-// mask itself; the three attributes that carry the change are computed by
-// BeforeSend and must reach the mask via AlwaysWire, or the update is
-// accepted having changed nothing.
-func TestPortProfileWireMaskCarriesTheDerivedVLANFields(t *testing.T) {
-	ctx := context.Background()
-	tagged, diags := types.SetValueFrom(ctx, types.StringType, []string{"net-a"})
-	if diags.HasError() {
-		t.Fatalf("building the tagged set: %v", diags)
-	}
-	plan := &portProfileKitModel{
-		Name:                 types.StringValue("uplink"),
-		TaggedNetworkconfIDs: tagged,
-		// Every attribute that maps to one of the three derived wire fields is
-		// left null, which is the state after an import or a create the
-		// controller answered with empty values.
-		TaggedVLANMgmt:         types.StringNull(),
-		Forward:                types.StringNull(),
-		ExcludedNetworkconfIDs: types.SetNull(types.StringType),
-	}
-
-	fields, err := portProfileKitSpec().WireFields(plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	for _, wanted := range []string{"tagged_vlan_mgmt", "excluded_networkconf_ids", "forward"} {
-		if !slices.Contains(fields, wanted) {
-			t.Errorf("the mask omits %q, so a tagged-VLAN change would write nothing: %v",
-				wanted, fields)
-		}
-	}
-	// The control: an attribute nobody planned and nobody derives stays out,
-	// or the assertions above would hold for a mask naming every field.
-	if slices.Contains(fields, "poe_mode") {
-		t.Errorf("the mask names poe_mode, which the plan never set: %v", fields)
-	}
-}
-
 // Each of these is a value the hand-written mapper substituted when the
 // controller reported nothing.
 func TestPortProfileReadDefaults(t *testing.T) {
@@ -1464,12 +1377,9 @@ func TestPortProfileReadDefaults(t *testing.T) {
 }
 
 // lldpmed_notify_enabled is the only Optional-only bool this surface has: no
-// Computed, no Default. BoolField's ToModel writes whatever the controller
-// reports unconditionally, but an Optional-only attribute must come back
-// null when the config never mentioned it, so AfterReceive carries the
-// prior value forward for this one.
+// Computed, no Default. It must come back null when nothing set it, though the
+// controller reports false.
 func TestPortProfileLLDPMedNotifyEnabledPreservesNull(t *testing.T) {
-	ctx := context.Background()
 	for _, tt := range []struct {
 		name     string
 		prior    types.Bool
@@ -1482,15 +1392,9 @@ func TestPortProfileLLDPMedNotifyEnabledPreservesNull(t *testing.T) {
 		{"previously false, controller reports false", types.BoolValue(false), false, types.BoolValue(false)},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			prior := portProfileKitModel{LldpmedNotifyEnabled: tt.prior}
-			model := portProfileKitModel{LldpmedNotifyEnabled: tt.prior}
-			api := &unifi.PortProfile{LldpmedNotifyEnabled: tt.reported}
-			if d := portProfileKitSpec().ToModel(ctx, api, &model, "default"); d.HasError() {
-				t.Fatalf("ToModel: %v", d)
-			}
-			if d := portProfileAfterReceive(ctx, api, &model, prior, []unifi.Network(nil)); d.HasError() {
-				t.Fatalf("AfterReceive: %v", d)
-			}
+			known := resourcekit.Received[portProfileKitModel]{Known: portProfileKitModel{LldpmedNotifyEnabled: tt.prior}}
+			model := portProfileKitModel{LldpmedNotifyEnabled: types.BoolValue(tt.reported)}
+			portProfileReadNotify(context.Background(), &unifi.PortProfile{LldpmedNotifyEnabled: tt.reported}, known, &model)
 			if !model.LldpmedNotifyEnabled.Equal(tt.want) {
 				t.Errorf("LldpmedNotifyEnabled = %#v, want %#v", model.LldpmedNotifyEnabled, tt.want)
 			}
@@ -1525,57 +1429,6 @@ func TestPortProfileToModel_NativeNetworkAssignedKept(t *testing.T) {
 	}
 	if got := model.NativeNetworkconfID.ValueString(); got != "net-123" {
 		t.Errorf("native_networkconf_id = %q, want net-123", got)
-	}
-}
-
-// An explicit native_networkconf_id = "" is a known, non-null plan value
-// like any other, so it must join the update mask, or the clear silently
-// no-ops. This is independent of the field's own omitempty tag: go-unifi's
-// maskedBody substitutes a masked field's zero value regardless of what the
-// tag says (unlike CREATE's whole-object write -- see
-// TestPortProfileWholeObjectWriteOmitsAnUnsetNativeNetwork).
-func TestPortProfileWireMaskCarriesExplicitNativeNetworkClear(t *testing.T) {
-	plan := &portProfileKitModel{
-		Name:                types.StringValue("uplink"),
-		NativeNetworkconfID: types.StringValue(""),
-	}
-	fields, err := portProfileKitSpec().WireFields(plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	if !slices.Contains(fields, "native_networkconf_id") {
-		t.Errorf("the mask omits native_networkconf_id for an explicit clear: %v", fields)
-	}
-}
-
-// TestPortProfileWholeObjectWriteOmitsAnUnsetNativeNetwork pins
-// native_networkconf_id's omitempty tag on the CREATE path: port_profile's
-// CREATE is a whole-object write (Backend.Create, not CreateFields), so the
-// tag alone decides whether an unset field reaches the controller as "",
-// which would suppress its native-network auto-assignment. json.Marshal's
-// omitempty can't distinguish "explicitly cleared" from "never configured"
-// (both are the Go zero value), so this also covers the unconfigured case.
-func TestPortProfileWholeObjectWriteOmitsAnUnsetNativeNetwork(t *testing.T) {
-	ctx := context.Background()
-	model := &portProfileKitModel{
-		Name:                types.StringValue("uplink"),
-		NativeNetworkconfID: types.StringValue(""),
-	}
-	built, diags := portProfileKitSpec().ToSDK(ctx, model)
-	if diags.HasError() {
-		t.Fatalf("ToSDK: %v", diags)
-	}
-	encoded, err := json.Marshal(built)
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
-	}
-	var emitted map[string]json.RawMessage
-	if err := json.Unmarshal(encoded, &emitted); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
-	if raw, ok := emitted["native_networkconf_id"]; ok {
-		t.Errorf("native_networkconf_id = %s in the whole-object create payload; "+
-			"want it omitted so the controller can auto-assign a native network", raw)
 	}
 }
 

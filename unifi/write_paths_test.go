@@ -62,10 +62,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	}
 	seen = append(seen, patchedSurface(t, ospfRouterKitSpec()))
 	seen = append(seen, patchedSurface(t, portForwardKitSpec()))
-	{
-		backend := portProfileKitBackend(api)
-		record("port_profile", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, portProfileKitSpec()))
 	seen = append(seen, patchedSurface(t, powerSupervisorKitSpec()))
 	seen = append(seen, patchedSurface(t, radiusProfileKitSpec()))
 	seen = append(seen, patchedSurface(t, radiusUserKitSpec()))

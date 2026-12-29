@@ -78,6 +78,28 @@ All notable changes to this project will be documented in this file.
   when the login may see them, so the next plan does not set them again.
 - **Empty strings, lists and blocks in `unifi_traffic_route`, ranges listed
   before addresses, and spaces in a range no longer fail the apply.**
+- **The same now holds for `unifi_wlan_group`, `unifi_hotspot_op`,
+  `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dhcp_option`,
+  `unifi_client_qos_rate`, `unifi_firewall_group`, `unifi_firewall_rule`,
+  `unifi_hotspot_package`, `unifi_static_route`, `unifi_schedule_task`,
+  `unifi_dynamic_dns`, `unifi_radius_user`, `unifi_radius_profile` and
+  `unifi_port_profile`.**
+  Removing an optional attribute the provider cannot clear is reported the
+  same way, by name, where it failed with "Provider produced inconsistent
+  result".
+
+### 🔒 Fixed
+
+- **Updating a `unifi_port_profile` that names no VLAN setting no longer
+  clears the VLAN exclusions made in the UniFi UI.** Every such update
+  emptied the list, and the ports then carried every VLAN.
+- **Changing a `unifi_port_profile` from storm control levels to rates, or
+  back, now sends only the configured kind.** Both were sent, and the apply
+  failed with "Provider produced inconsistent result".
+- **Removing `lldpmed_notify_enabled`, `name`, `port_security_mac_address`,
+  `voice_networkconf_id`, a priority queue level or a storm control
+  threshold from a `unifi_port_profile` now clears it.** The apply failed
+  with "Provider produced inconsistent result".
 - **`unifi_device` no longer crashes the provider over
   `lcm_idle_timeout`.** Setting it crashed, and so did any update of a
   device that reported one. Broken since v0.106.0.
@@ -116,9 +138,9 @@ All notable changes to this project will be documented in this file.
   `unifi_firewall_rule`. The apply failed with "Provider produced
   inconsistent result".
 - **A `unifi_hotspot_op`, `unifi_dpi_app`, `unifi_dpi_group`,
-  `unifi_firewall_rule`, `unifi_hotspot_package`, `unifi_static_route` or
-  `unifi_radius_user` attribute configured as `""`, `[]` or `0` no longer plans a change
-  forever.** State held null for it.
+  `unifi_firewall_rule`, `unifi_hotspot_package`, `unifi_static_route`,
+  `unifi_radius_user` or `unifi_port_profile` attribute configured as `""`, `[]` or `0`
+  no longer plans a change forever.** State held null for it.
 - **A `unifi_radius_user` with `network_id` can now be created without
   `site`.** The VLAN lookup went to an empty site and the create failed.
 - **Changing `network_id` on a `unifi_radius_user` that sets no `vlan` now

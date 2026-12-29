@@ -101,10 +101,10 @@ func portProfileRates(rate int) map[string]any {
 	})
 }
 
-func portProfileLevels(level int) map[string]any {
+func portProfileLevels() map[string]any {
 	return portProfileWith(map[string]any{
-		"stormctrl_type": "level", "stormctrl_bcast_enabled": true, "stormctrl_bcast_level": level,
-		"stormctrl_mcast_enabled": true, "stormctrl_mcast_level": level, "stormctrl_ucast_enabled": true, "stormctrl_ucast_level": level,
+		"stormctrl_type": "level", "stormctrl_bcast_enabled": true, "stormctrl_bcast_level": 20,
+		"stormctrl_mcast_enabled": true, "stormctrl_mcast_level": 20, "stormctrl_ucast_enabled": true, "stormctrl_ucast_level": 20,
 	})
 }
 
@@ -149,29 +149,23 @@ func portProfileForwardSteps() []wireStep {
 	}
 }
 
-const (
-	portProfileKeepsRemoved = "removing an optional attribute leaves its value on the controller"
-	portProfileZeroIsNull   = "a zero or an empty value reads back as null, so the next plan sets it again"
-	portProfileBothStorms   = "levels and rates conflict in a configuration, but swapping them sends both"
-)
-
 func portProfileScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
-		"port_profile":             {portProfileSteps(), map[string]string{"every zero": portProfileZeroIsNull}},
+		"port_profile":             {steps: portProfileSteps()},
 		"port_profile_create_full": {steps: []wireStep{{"create", portProfileFull()}}},
 		"port_profile_nameless":    {steps: []wireStep{{"create with nothing set", map[string]any{}}}},
-		"port_profile_rates": {[]wireStep{
+		"port_profile_rates": {steps: []wireStep{
 			{"create", portProfileRates(1000)},
 			{"change", portProfileRates(2000)},
 			{"zero", portProfileRates(0)},
 			{"back to a rate", portProfileRates(1000)},
-			{"levels", portProfileLevels(20)},
-		}, map[string]string{"zero": portProfileZeroIsNull, "levels": portProfileBothStorms}},
+			{"levels", portProfileLevels()},
+		}},
 		"port_profile_vlans":   {steps: portProfileVLANSteps()},
 		"port_profile_forward": {steps: portProfileForwardSteps()},
-		"port_profile_empty": {[]wireStep{{"create with empty strings", map[string]any{
+		"port_profile_empty": {steps: []wireStep{{"create with empty strings", map[string]any{
 			"name": "", "native_networkconf_id": "", "voice_networkconf_id": "",
-		}}}, map[string]string{"create with empty strings": portProfileZeroIsNull}},
+		}}}},
 		"port_profile_site": {steps: []wireStep{
 			{"create in another site", portProfileWith(map[string]any{"site": "branch"})},
 			{"change one attribute", portProfileWith(map[string]any{"site": "branch", "isolation": true})},
@@ -205,25 +199,48 @@ func TestPortProfileTraps(t *testing.T) {
 		"tagged to nothing":      {"", pair(portProfileTagged(portProfileOffice), portProfileWith(nil))},
 		"tagged to auto":         {"", pair(portProfileTagged(portProfileOffice), portProfileMode("auto", nil))},
 		"excluded to block_all":  {"", pair(portProfileExcluded(portProfileOffice), portProfileMode("block_all", nil))},
-		"level to rate":          {portProfileBothStorms, pair(portProfileLevels(20), portProfileRates(1000))},
-		"rate to level":          {portProfileBothStorms, pair(portProfileRates(1000), portProfileLevels(20))},
-		"name emptied":           {portProfileZeroIsNull, pair(portProfileWith(nil), map[string]any{"name": ""})},
+		"level to rate":          {"", pair(portProfileLevels(), portProfileRates(1000))},
+		"rate to level":          {"", pair(portProfileRates(1000), portProfileLevels())},
+		"name emptied":           {"", pair(portProfileWith(nil), map[string]any{"name": ""})},
 		"native network emptied": {"", pair(portProfileFull(), merged(portProfileFull(), map[string]any{"native_networkconf_id": ""}))},
-		"voice network emptied":  {portProfileZeroIsNull, pair(portProfileFull(), merged(portProfileFull(), map[string]any{"voice_networkconf_id": ""}))},
+		"voice network emptied":  {"", pair(portProfileFull(), merged(portProfileFull(), map[string]any{"voice_networkconf_id": ""}))},
 		"MAC addresses in capital": {"", pair(portProfileWith(nil), portProfileWith(map[string]any{
 			"port_security_enabled": true, "port_security_mac_address": []any{"AA:BB:CC:00:11:22"},
 		}))},
 		"another spelling of a duration": {"", pair(portProfileWith(nil), portProfileWith(map[string]any{"dot1x_idle_timeout": "300s"}))},
 	}
 	for _, attribute := range []string{
-		"egress_rate_limit_kbps", "fec_mode", "lldpmed_notify_enabled", "multicast_router_networkconf_ids", "name", "poe_mode",
-		"port_security_mac_address", "priority_queue1_level", "priority_queue2_level", "priority_queue3_level",
-		"priority_queue4_level", "speed", "stormctrl_bcast_level", "stormctrl_mcast_level", "stormctrl_ucast_level",
-		"stormctrl_type", "voice_networkconf_id",
+		"lldpmed_notify_enabled", "name", "port_security_mac_address", "priority_queue1_level", "priority_queue2_level",
+		"priority_queue3_level", "priority_queue4_level", "stormctrl_bcast_level", "stormctrl_mcast_level",
+		"stormctrl_ucast_level", "voice_networkconf_id",
 	} {
-		traps[attribute+" removed"] = wireTrap{portProfileKeepsRemoved, pair(portProfileFull(), merged(portProfileFull(), map[string]any{attribute: nil}))}
+		traps[attribute+" removed"] = wireTrap{"", pair(portProfileFull(), merged(portProfileFull(), map[string]any{attribute: nil}))}
 	}
 	runWireTraps(t, "unifi_port_profile", portProfileCollections, traps)
+}
+
+// The controller refuses to clear these, or was never asked to.
+func TestPortProfileRemovalIsReported(t *testing.T) {
+	for _, attribute := range []string{
+		"egress_rate_limit_kbps", "fec_mode", "multicast_router_networkconf_ids", "poe_mode", "speed", "stormctrl_type",
+	} {
+		portProfileFixture(portProfileFull()).requireRemovalReported(t, attribute)
+	}
+}
+
+// The threshold of the kind that is not in use stays as it is.
+func TestPortProfileStormSwapSendsOneKind(t *testing.T) {
+	for unused, configs := range map[string][2]map[string]any{
+		"level": {portProfileLevels(), portProfileRates(1000)}, "rate": {portProfileRates(1000), portProfileLevels()},
+	} {
+		_, c, r := portProfileFixture(configs[0]).apply(t)
+		r.apply(t, configs[1])
+		for key := range c.takeWrites()[0].Body {
+			if strings.HasPrefix(key, "stormctrl_") && strings.HasSuffix(key, "_"+unused) {
+				t.Errorf("the update sends %s", key)
+			}
+		}
+	}
 }
 
 func TestPortProfileRefusals(t *testing.T) {
@@ -302,7 +319,6 @@ func TestPortProfileNewNetworkIsSeen(t *testing.T) {
 
 // A profile that says nothing about VLANs leaves what somebody set by hand.
 func TestPortProfileKeepsUndeclaredExclusions(t *testing.T) {
-	skipKnown(t, "any update that names no VLAN setting empties the profile's exclusions, so its ports carry every VLAN")
 	col, _, r := portProfileFixture(portProfileWith(nil)).apply(t)
 	col.docs[0]["tagged_vlan_mgmt"], col.docs[0]["forward"] = "custom", "customize"
 	col.docs[0]["excluded_networkconf_ids"] = []any{portProfileIoT}

@@ -74,6 +74,7 @@ func (r *portProfileKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = portProfileKitBackend(client.ApiClient)
+	r.Spec.Patch = portProfilePatchBackend(client.ApiClient)
 	// Prefetch is bound here, not in the spec, because it needs the client and
 	// the spec is built before one exists (Backend, above, is bound the same way).
 	r.Spec.Prefetch = portProfilePrefetchNetworks(client.ApiClient)
@@ -81,9 +82,9 @@ func (r *portProfileKitResource) Configure(
 	r.ControllerVersion = client.Version
 }
 
-// Prefetch reads the site's networks once; BeforeSend turns the inclusion list
-// into mode+exclusion, and AfterReceive turns it back. The kit runs all three on
-// create, read, update AND list, which keeps a listed profile in agreement with a read one.
+// Prefetch reads the site's networks once, for portProfileVLANField to turn the
+// inclusion list into mode+exclusion and back. The kit runs it on create, read,
+// update AND list, which keeps a listed profile in agreement with a read one.
 
 func portProfilePrefetchNetworks(
 	client *ui.ApiClient,
@@ -98,62 +99,6 @@ func portProfilePrefetchNetworks(
 		}
 		return networks, diags
 	}
-}
-
-func portProfileBeforeSend(
-	ctx context.Context,
-	config, plan *portProfileKitModel,
-	_ portProfileKitModel,
-	sdk *ui.PortProfile,
-	prefetched any,
-) diag.Diagnostics {
-	// Reads config, not plan: judging plan values (which Terraform fills from
-	// prior state) would reject a configuration the practitioner never actually wrote.
-	vlanConfig, diags := portProfileVLANConfigFromModel(ctx, config)
-	if diags.HasError() {
-		return diags
-	}
-	networks, _ := prefetched.([]ui.Network)
-	if err := applyPortProfileVLANConfig(
-		vlanConfig,
-		portProfileTaggedNetworkUniverse(networks, sdk.NATiveNetworkID),
-		sdk,
-	); err != nil {
-		diags.AddError("Invalid tagged network selection", resourcekit.DiagErrorText(err))
-	}
-	return diags
-}
-
-func portProfileAfterReceive(
-	ctx context.Context,
-	sdk *ui.PortProfile,
-	model *portProfileKitModel,
-	prior portProfileKitModel,
-	prefetched any,
-) diag.Diagnostics {
-	networks, _ := prefetched.([]ui.Network)
-	diags := setPortProfileTaggedNetworkState(ctx, sdk, networks, model)
-
-	// lldpmed_notify_enabled is Optional-only, so an omitted config must read
-	// back as null, not the false Spec.ToModel writes unconditionally -- restored here unless prior already had a value or the controller reports true.
-	if prior.LldpmedNotifyEnabled.IsNull() && !sdk.LldpmedNotifyEnabled {
-		model.LldpmedNotifyEnabled = types.BoolNull()
-	}
-
-	// excluded_networkconf_ids is read back ONLY under the custom mode, which
-	// no field kind expresses, so it is not in Fields and is set here.
-	if sdk.TaggedVLANMgmt == "custom" {
-		excluded := sdk.ExcludedNetworkIDs
-		if excluded == nil {
-			excluded = []string{}
-		}
-		value, d := types.SetValueFrom(ctx, types.StringType, excluded)
-		diags.Append(d...)
-		model.ExcludedNetworkconfIDs = value
-	} else {
-		model.ExcludedNetworkconfIDs = types.SetNull(types.StringType)
-	}
-	return diags
 }
 
 // portProfileTaggedNetworkUniverse returns the site networks eligible as tagged
@@ -381,20 +326,15 @@ func portProfileVLANConfigFromModel(
 func applyPortProfileVLANConfig(
 	config portProfileVLANConfig,
 	universe []string,
-	api *ui.PortProfile,
+	p *ppPatch,
 ) error {
 	forward, err := resolvePortProfileForward(config.Mode, config.Forward)
 	if err != nil {
 		return err
 	}
 
-	// Nothing configured (config.Mode == ""): leaving TaggedVLANMgmt/ExcludedNetworkIDs
-	// untouched keeps a profile that stops mentioning these fields a no-op rather than a
-	// clobber; for a profile that never configured them, portProfileKitSpec's UnwritableWires keeps this "" off the wire instead.
+	// Nothing configured: exclusions set in the UI stay as they are.
 	if config.Mode == "" && !config.TaggedConfigured && !config.ExcludedConfigured {
-		if forward != "" {
-			api.Forward = forward
-		}
 		return nil
 	}
 
@@ -413,10 +353,10 @@ func applyPortProfileVLANConfig(
 		slices.Sort(excluded)
 	}
 
-	api.TaggedVLANMgmt = config.Mode
-	api.ExcludedNetworkIDs = excluded
+	p.TaggedVLANMgmt = ui.Set(config.Mode)
+	p.ExcludedNetworkIDs = ui.SetSlice(excluded)
 	if forward != "" {
-		api.Forward = forward
+		p.Forward = ui.Set(forward)
 	}
 	return nil
 }

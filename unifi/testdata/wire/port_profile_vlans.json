@@ -45,7 +45,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -78,7 +77,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -110,7 +108,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -140,7 +137,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -170,7 +166,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -203,7 +198,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -233,7 +227,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -263,7 +256,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -293,7 +285,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -323,7 +314,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -355,7 +345,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
@@ -385,12 +374,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "autoneg": true,
           "dot1x_ctrl": "force_authorized",
           "egress_rate_limit_kbps_enabled": false,
-          "excluded_networkconf_ids": [],
-          "forward": "all",
           "full_duplex": false,
           "isolation": false,
           "lldpmed_enabled": true,
@@ -402,8 +388,7 @@
           "stormctrl_bcast_enabled": false,
           "stormctrl_mcast_enabled": false,
           "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
-          "tagged_vlan_mgmt": "auto"
+          "stp_port_mode": false
         }
       }
     ]

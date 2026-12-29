@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"flag"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -95,6 +96,17 @@ func (f wireFixture) requireDriftSeen(t *testing.T, attribute string, change map
 		col.docs[len(col.docs)-1][key] = value
 	}
 	requireChangeOf(t, r.changes(t, f.config), attribute)
+}
+
+// requireRemovalReported leaves attribute out of the configuration and wants
+// the apply to name it, since the provider cannot clear it.
+func (f wireFixture) requireRemovalReported(t *testing.T, attribute string) {
+	t.Helper()
+	_, _, r := f.apply(t)
+	diags, _ := r.tryApply(t, r.config(t, merged(f.config, map[string]any{attribute: nil})))
+	if got := protoErrorText(diags); !slices.ContainsFunc(diags, notStored) || !strings.Contains(got, attribute) {
+		t.Errorf("removing %s is not reported: %q", attribute, got)
+	}
 }
 
 // requireDroppedValueSeen has the controller ignore keys of every write. The

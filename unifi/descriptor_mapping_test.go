@@ -652,7 +652,15 @@ func helpersIn(file *ast.File) map[string]helperSpec {
 		if !ok || len(ret.Results) != 1 {
 			return
 		}
-		lit, ok := ret.Results[0].(*ast.CompositeLit)
+		result := ret.Results[0]
+		for {
+			call, ok := result.(*ast.CallExpr)
+			if !ok || !patchWrappers[exprName(call.Fun)] {
+				break
+			}
+			result = call.Args[0]
+		}
+		lit, ok := result.(*ast.CompositeLit)
 		if !ok {
 			return
 		}

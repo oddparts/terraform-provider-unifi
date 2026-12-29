@@ -124,7 +124,10 @@ var surfaces = []surface{
 	{name: "ospf_router", schema: resource_ospf_router.OspfRouterResourceSchema, patch: true, replaces: true},
 	{name: "network", schema: resource_network.NetworkResourceSchema, handNested: true},
 	{name: "port_forward", schema: resource_port_forward.PortForwardResourceSchema, patch: true},
-	{name: "port_profile", schema: resource_port_profile.PortProfileResourceSchema},
+	{name: "port_profile", schema: resource_port_profile.PortProfileResourceSchema, patch: true, clearZero: []string{
+		"name", "port_security_mac_address", "priority_queue1_level", "priority_queue2_level",
+		"priority_queue3_level", "priority_queue4_level", "voice_networkconf_id",
+	}},
 	{name: "power_supervisor", schema: resource_power_supervisor.PowerSupervisorResourceSchema, patch: true, replaces: true},
 	{name: "radius_profile", schema: resource_radius_profile.RadiusProfileResourceSchema, patch: true},
 	// site: the schema has no site attribute (a site is not site-scoped),
