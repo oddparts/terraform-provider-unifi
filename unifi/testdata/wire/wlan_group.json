@@ -1,0 +1,27 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/wlangroup",
+        "body": {
+          "name": "lab-wlans"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/wlangroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "name": "branch-wlans"
+        }
+      }
+    ]
+  }
+]
