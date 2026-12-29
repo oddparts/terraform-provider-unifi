@@ -448,6 +448,13 @@ func TestAccUpgradeFromRelease(t *testing.T) {
 			if c.macEnv != "" && mac == "" {
 				t.Skipf("%s not set", c.macEnv)
 			}
+			if c.name == "bgp" && !testAccSiteHasBGPGateway(t) {
+				t.Skip("the site has no BGP gateway, so BGP cannot be created")
+			}
+			// The released provider deletes the primary WAN it adopted.
+			if strings.Contains(c.config, `resource "unifi_wan"`) {
+				testAccRestoreDefaultWAN(t)
+			}
 			for _, source := range upgradeSources {
 				if c.oursOnly && source.namespace == "ubiquiti-community" {
 					continue
