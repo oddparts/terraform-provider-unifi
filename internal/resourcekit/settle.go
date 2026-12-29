@@ -61,9 +61,12 @@ func (s Spec[M, S]) fillPlanned(plan, prior *M) M {
 	was, now := reflect.ValueOf(&paired).Elem(), reflect.ValueOf(plan).Elem()
 	for i := range was.NumField() {
 		keys := s.ElementKeys[was.Type().Field(i).Tag.Get("tfsdk")]
+		if len(keys) == 0 {
+			continue
+		}
 		before, ok := was.Field(i).Interface().(types.List)
 		after, ok2 := now.Field(i).Interface().(types.List)
-		if len(keys) > 0 && ok && ok2 && !before.IsNull() && !after.IsNull() && !after.IsUnknown() {
+		if ok && ok2 && !before.IsNull() && !after.IsNull() && !after.IsUnknown() {
 			was.Field(i).Set(reflect.ValueOf(pairElements(before, after, keys)))
 		}
 	}

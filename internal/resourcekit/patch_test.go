@@ -362,6 +362,19 @@ func TestFillPlannedPairsElementsByKey(t *testing.T) {
 	}
 }
 
+// A model may hold a member the schema does not have.
+func TestFillPlannedSkipsUnexportedMembers(t *testing.T) {
+	type model struct {
+		Text types.String `tfsdk:"text"`
+		site types.String
+	}
+	got := Spec[model, patchSDK]{}.fillPlanned(
+		&model{Text: types.StringUnknown(), site: types.StringValue("a")}, &model{Text: types.StringValue("kept")})
+	if got.Text.ValueString() != "kept" || got.site.ValueString() != "a" {
+		t.Errorf("filled %+v", got)
+	}
+}
+
 func TestReconcile(t *testing.T) {
 	object := func(a attr.Value) types.Object {
 		return types.ObjectValueMust(map[string]attr.Type{"a": types.StringType}, map[string]attr.Value{"a": a})
