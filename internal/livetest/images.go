@@ -14,20 +14,19 @@ import (
 // Bumping the SDK moves the image with it; nothing else in this repository
 // names the version.
 func DefaultControllerImage() string {
-	digest, ok := controllerImageDigests[unifi.FloorVersion]
+	image, ok := controllerImages[unifi.FloorVersion]
 	if !ok {
-		panic("livetest: no pinned controller image digest for floor release " + unifi.FloorVersion)
+		panic("livetest: no pinned controller image for floor release " + unifi.FloorVersion)
 	}
-	return "ghcr.io/oddparts/unifi-network:" + unifi.FloorVersion + "-sim@" + digest
+	return image
 }
 
-// controllerImageDigests pins the -sim tag of each floor release by digest.
+// controllerImages pins the -sim tag of each floor release by digest.
 // The tag slides, and with a pull-if-missing policy each runner otherwise
 // tests whichever build it cached first. A floor release with no entry fails
-// the run instead of falling back to the tag.
-var controllerImageDigests = map[string]string{
-	// unifi-containers network/10.6.109-5.
-	"10.6.109": "sha256:a02e0a01da9868895efdeff6398f31e9110f91eaeacf3dd6a3f14a93c724e002",
+// the run instead of falling back to the tag. Renovate keeps the digests current.
+var controllerImages = map[string]string{
+	"10.6.109": "ghcr.io/oddparts/unifi-network:10.6.109-sim@sha256:a02e0a01da9868895efdeff6398f31e9110f91eaeacf3dd6a3f14a93c724e002",
 }
 
 // effectiveControllerImage is the caller's override when there is one, the

@@ -118,7 +118,7 @@ against a pinned, emulated controller instead of a live one, booted by
 `oddparts.dev/unifi-containers/testkit`. The harness takes
 the image tag from the SDK (`internal/livetest.DefaultControllerImage`,
 `ghcr.io/oddparts/unifi-network:<unifi.FloorVersion>-sim`), pinned by
-the digest in `controllerImageDigests`. A floor release with no digest
+digest in `controllerImages`. A floor release with no entry there
 fails the run, and `UNIFI_TEST_CONTROLLER_IMAGE` overrides it. CI
 separately pins the version of `unifi-emu-herder`, which drives the
 simulated devices the controller adopts. Both must move with a controller bump: build and publish

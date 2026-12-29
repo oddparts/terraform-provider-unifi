@@ -42,9 +42,9 @@ func TestDefaultControllerImageTracksTheSDK(t *testing.T) {
 }
 
 func TestDefaultControllerImageRefusesAnUnpinnedFloor(t *testing.T) {
-	saved := controllerImageDigests
-	t.Cleanup(func() { controllerImageDigests = saved })
-	controllerImageDigests = map[string]string{}
+	saved := controllerImages
+	t.Cleanup(func() { controllerImages = saved })
+	controllerImages = map[string]string{}
 	defer func() {
 		if recover() == nil {
 			t.Error("DefaultControllerImage() returned an image for a floor release with no pinned digest")
