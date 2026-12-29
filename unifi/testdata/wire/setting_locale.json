@@ -1,0 +1,41 @@
+[
+  {
+    "step": "adopt the section",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/locale",
+        "body": {
+          "key": "locale",
+          "timezone": "Pacific/Auckland"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/locale",
+        "body": {
+          "key": "locale",
+          "timezone": "Europe/London"
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/locale",
+        "body": {
+          "key": "locale",
+          "timezone": ""
+        }
+      }
+    ]
+  }
+]

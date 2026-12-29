@@ -1,0 +1,245 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_switch",
+        "body": {
+          "dhcp_snoop": true,
+          "key": "global_switch"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_switch",
+        "body": {
+          "dhcp_snoop": false,
+          "key": "global_switch"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_switch",
+        "body": {
+          "acl_l3_isolation": [
+            {
+              "destination_networks": [
+                "net-iot"
+              ],
+              "source_network": "net-lan"
+            }
+          ],
+          "auto_stp_edge_detection_enabled": true,
+          "dhcp_snoop": true,
+          "dot1x_fallback_networkconf_id": "net-guest",
+          "dot1x_portctrl_enabled": true,
+          "flood_known_protocols": true,
+          "flowctrl_enabled": true,
+          "forward_unknown_mcast_router_ports": true,
+          "jumboframe_enabled": true,
+          "key": "global_switch",
+          "link_debounce": 100,
+          "poe_staging_delay_msec": 400,
+          "radiusprofile_id": "radius-lab",
+          "stp_version": "stp",
+          "switch_exclusions": [
+            "aa:bb:cc:dd:ee:01"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add an isolation rule",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_switch",
+        "body": {
+          "acl_l3_isolation": [
+            {
+              "destination_networks": [
+                "net-iot"
+              ],
+              "source_network": "net-lan"
+            },
+            {
+              "destination_networks": [
+                "net-lan",
+                "net-iot"
+              ],
+              "source_network": "net-guest"
+            }
+          ],
+          "auto_stp_edge_detection_enabled": true,
+          "dhcp_snoop": true,
+          "dot1x_fallback_networkconf_id": "net-guest",
+          "dot1x_portctrl_enabled": true,
+          "flood_known_protocols": true,
+          "flowctrl_enabled": true,
+          "forward_unknown_mcast_router_ports": true,
+          "jumboframe_enabled": true,
+          "key": "global_switch",
+          "link_debounce": 100,
+          "poe_staging_delay_msec": 400,
+          "radiusprofile_id": "radius-lab",
+          "stp_version": "stp",
+          "switch_exclusions": [
+            "aa:bb:cc:dd:ee:01"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an isolation rule",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_switch",
+        "body": {
+          "acl_l3_isolation": [
+            {
+              "destination_networks": [
+                "net-guest"
+              ],
+              "source_network": "net-lan"
+            },
+            {
+              "destination_networks": [
+                "net-lan",
+                "net-iot"
+              ],
+              "source_network": "net-guest"
+            }
+          ],
+          "auto_stp_edge_detection_enabled": true,
+          "dhcp_snoop": true,
+          "dot1x_fallback_networkconf_id": "net-guest",
+          "dot1x_portctrl_enabled": true,
+          "flood_known_protocols": true,
+          "flowctrl_enabled": true,
+          "forward_unknown_mcast_router_ports": true,
+          "jumboframe_enabled": true,
+          "key": "global_switch",
+          "link_debounce": 100,
+          "poe_staging_delay_msec": 400,
+          "radiusprofile_id": "radius-lab",
+          "stp_version": "stp",
+          "switch_exclusions": [
+            "aa:bb:cc:dd:ee:01"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty a rule's destinations",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_switch",
+        "body": {
+          "acl_l3_isolation": [
+            {
+              "source_network": "net-lan"
+            },
+            {
+              "destination_networks": [
+                "net-lan"
+              ],
+              "source_network": "net-guest"
+            }
+          ],
+          "auto_stp_edge_detection_enabled": true,
+          "dhcp_snoop": true,
+          "dot1x_fallback_networkconf_id": "net-guest",
+          "dot1x_portctrl_enabled": true,
+          "flood_known_protocols": true,
+          "flowctrl_enabled": true,
+          "forward_unknown_mcast_router_ports": true,
+          "jumboframe_enabled": true,
+          "key": "global_switch",
+          "link_debounce": 100,
+          "poe_staging_delay_msec": 400,
+          "radiusprofile_id": "radius-lab",
+          "stp_version": "stp",
+          "switch_exclusions": [
+            "aa:bb:cc:dd:ee:01"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove an isolation rule",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_switch",
+        "body": {
+          "acl_l3_isolation": [
+            {
+              "destination_networks": [
+                "net-lan"
+              ],
+              "source_network": "net-guest"
+            }
+          ],
+          "auto_stp_edge_detection_enabled": true,
+          "dhcp_snoop": true,
+          "dot1x_fallback_networkconf_id": "net-guest",
+          "dot1x_portctrl_enabled": true,
+          "flood_known_protocols": true,
+          "flowctrl_enabled": true,
+          "forward_unknown_mcast_router_ports": true,
+          "jumboframe_enabled": true,
+          "key": "global_switch",
+          "link_debounce": 100,
+          "poe_staging_delay_msec": 400,
+          "radiusprofile_id": "radius-lab",
+          "stp_version": "stp",
+          "switch_exclusions": [
+            "aa:bb:cc:dd:ee:01"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/global_switch",
+        "body": {
+          "acl_l3_isolation": [],
+          "auto_stp_edge_detection_enabled": false,
+          "dhcp_snoop": false,
+          "dot1x_fallback_networkconf_id": "",
+          "dot1x_portctrl_enabled": false,
+          "flood_known_protocols": false,
+          "flowctrl_enabled": false,
+          "forward_unknown_mcast_router_ports": false,
+          "jumboframe_enabled": false,
+          "key": "global_switch",
+          "link_debounce": 0,
+          "poe_staging_delay_msec": 0,
+          "radiusprofile_id": "",
+          "switch_exclusions": []
+        }
+      }
+    ]
+  }
+]

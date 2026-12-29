@@ -1,0 +1,126 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dashboard",
+        "body": {
+          "key": "dashboard",
+          "layout_preference": "manual"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dashboard",
+        "body": {
+          "key": "dashboard",
+          "layout_preference": "auto"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dashboard",
+        "body": {
+          "key": "dashboard",
+          "layout_preference": "manual",
+          "widgets": [
+            {
+              "enabled": true,
+              "name": "wifi_channels"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add a widget",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dashboard",
+        "body": {
+          "key": "dashboard",
+          "layout_preference": "manual",
+          "widgets": [
+            {
+              "enabled": true,
+              "name": "wifi_channels"
+            },
+            {
+              "enabled": true,
+              "name": "wan_activity"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change a widget",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dashboard",
+        "body": {
+          "key": "dashboard",
+          "layout_preference": "manual",
+          "widgets": [
+            {
+              "enabled": false,
+              "name": "wifi_channels"
+            },
+            {
+              "enabled": true,
+              "name": "wan_activity"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a widget",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dashboard",
+        "body": {
+          "key": "dashboard",
+          "layout_preference": "manual",
+          "widgets": [
+            {
+              "enabled": true,
+              "name": "wan_activity"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty the list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/dashboard",
+        "body": {
+          "key": "dashboard",
+          "layout_preference": "manual",
+          "widgets": []
+        }
+      }
+    ]
+  }
+]

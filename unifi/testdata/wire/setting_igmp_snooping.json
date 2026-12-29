@@ -1,0 +1,250 @@
+[
+  {
+    "step": "adopt the section with one member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "enabled": true,
+          "key": "igmp_snooping"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change it",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "enabled": false,
+          "key": "igmp_snooping",
+          "network_ids": []
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every member",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "auto_unknown_traffic_handling": true,
+          "enabled": true,
+          "failover_querier": "aa:bb:cc:dd:ee:02",
+          "fastleave_for_network_ids": [
+            "net-lan"
+          ],
+          "flood_known_protocols": true,
+          "flood_unknown_multicast_for_network_ids": [
+            "net-iot"
+          ],
+          "forward_unknown_mcast_router_ports": true,
+          "key": "igmp_snooping",
+          "network_ids": [
+            "net-lan",
+            "net-iot"
+          ],
+          "primary_querier": "aa:bb:cc:dd:ee:01",
+          "querier_addresses": [
+            {
+              "mac": "aa:bb:cc:dd:ee:01",
+              "network_id": "net-lan",
+              "querier_address": "10.0.0.2",
+              "query_interval": 60
+            }
+          ],
+          "querier_mode": "CUSTOM",
+          "querier_subscription_mode": "CUSTOM",
+          "querier_switches": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "subscription_mode": "CUSTOM",
+          "switches": [
+            "aa:bb:cc:dd:ee:01",
+            "aa:bb:cc:dd:ee:02"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add a querier address",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "auto_unknown_traffic_handling": true,
+          "enabled": true,
+          "failover_querier": "aa:bb:cc:dd:ee:02",
+          "fastleave_for_network_ids": [
+            "net-lan"
+          ],
+          "flood_known_protocols": true,
+          "flood_unknown_multicast_for_network_ids": [
+            "net-iot"
+          ],
+          "forward_unknown_mcast_router_ports": true,
+          "key": "igmp_snooping",
+          "network_ids": [
+            "net-lan",
+            "net-iot"
+          ],
+          "primary_querier": "aa:bb:cc:dd:ee:01",
+          "querier_addresses": [
+            {
+              "mac": "aa:bb:cc:dd:ee:01",
+              "network_id": "net-lan",
+              "querier_address": "10.0.0.2",
+              "query_interval": 60
+            },
+            {
+              "mac": "aa:bb:cc:dd:ee:02",
+              "network_id": "net-lan",
+              "querier_address": "10.0.0.3",
+              "query_interval": 90
+            }
+          ],
+          "querier_mode": "CUSTOM",
+          "querier_subscription_mode": "CUSTOM",
+          "querier_switches": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "subscription_mode": "CUSTOM",
+          "switches": [
+            "aa:bb:cc:dd:ee:01",
+            "aa:bb:cc:dd:ee:02"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change a querier address",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "auto_unknown_traffic_handling": true,
+          "enabled": true,
+          "failover_querier": "aa:bb:cc:dd:ee:02",
+          "fastleave_for_network_ids": [
+            "net-lan"
+          ],
+          "flood_known_protocols": true,
+          "flood_unknown_multicast_for_network_ids": [
+            "net-iot"
+          ],
+          "forward_unknown_mcast_router_ports": true,
+          "key": "igmp_snooping",
+          "network_ids": [
+            "net-lan",
+            "net-iot"
+          ],
+          "primary_querier": "aa:bb:cc:dd:ee:01",
+          "querier_addresses": [
+            {
+              "mac": "aa:bb:cc:dd:ee:01",
+              "network_id": "net-lan",
+              "querier_address": "10.0.0.4",
+              "query_interval": 120
+            },
+            {
+              "mac": "aa:bb:cc:dd:ee:02",
+              "network_id": "net-lan",
+              "querier_address": "10.0.0.3",
+              "query_interval": 90
+            }
+          ],
+          "querier_mode": "CUSTOM",
+          "querier_subscription_mode": "CUSTOM",
+          "querier_switches": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "subscription_mode": "CUSTOM",
+          "switches": [
+            "aa:bb:cc:dd:ee:01",
+            "aa:bb:cc:dd:ee:02"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove a querier address",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "auto_unknown_traffic_handling": true,
+          "enabled": true,
+          "failover_querier": "aa:bb:cc:dd:ee:02",
+          "fastleave_for_network_ids": [
+            "net-lan"
+          ],
+          "flood_known_protocols": true,
+          "flood_unknown_multicast_for_network_ids": [
+            "net-iot"
+          ],
+          "forward_unknown_mcast_router_ports": true,
+          "key": "igmp_snooping",
+          "network_ids": [
+            "net-lan",
+            "net-iot"
+          ],
+          "primary_querier": "aa:bb:cc:dd:ee:01",
+          "querier_addresses": [
+            {
+              "mac": "aa:bb:cc:dd:ee:02",
+              "network_id": "net-lan",
+              "querier_address": "10.0.0.3",
+              "query_interval": 90
+            }
+          ],
+          "querier_mode": "CUSTOM",
+          "querier_subscription_mode": "CUSTOM",
+          "querier_switches": [
+            "aa:bb:cc:dd:ee:01"
+          ],
+          "subscription_mode": "CUSTOM",
+          "switches": [
+            "aa:bb:cc:dd:ee:01",
+            "aa:bb:cc:dd:ee:02"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero value and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/igmp_snooping",
+        "body": {
+          "auto_unknown_traffic_handling": false,
+          "enabled": false,
+          "failover_querier": "",
+          "fastleave_for_network_ids": [],
+          "flood_known_protocols": false,
+          "flood_unknown_multicast_for_network_ids": [],
+          "forward_unknown_mcast_router_ports": false,
+          "key": "igmp_snooping",
+          "network_ids": [],
+          "primary_querier": "",
+          "querier_addresses": [],
+          "querier_mode": "OFF",
+          "querier_switches": [],
+          "switches": []
+        }
+      }
+    ]
+  }
+]

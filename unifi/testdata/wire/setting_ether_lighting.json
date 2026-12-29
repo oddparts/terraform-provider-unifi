@@ -1,0 +1,170 @@
+[
+  {
+    "step": "adopt the section with one override",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ether_lighting",
+        "body": {
+          "key": "ether_lighting",
+          "network_overrides": [
+            {
+              "key": "net-lan",
+              "raw_color_hex": "ff0000"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add speed overrides",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ether_lighting",
+        "body": {
+          "key": "ether_lighting",
+          "network_overrides": [
+            {
+              "key": "net-lan",
+              "raw_color_hex": "ff0000"
+            }
+          ],
+          "speed_overrides": [
+            {
+              "key": "GbE",
+              "raw_color_hex": "00ff00"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "add an element to each list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ether_lighting",
+        "body": {
+          "key": "ether_lighting",
+          "network_overrides": [
+            {
+              "key": "net-lan",
+              "raw_color_hex": "ff0000"
+            },
+            {
+              "key": "net-iot",
+              "raw_color_hex": "0000ff"
+            }
+          ],
+          "speed_overrides": [
+            {
+              "key": "GbE",
+              "raw_color_hex": "00ff00"
+            },
+            {
+              "key": "FE",
+              "raw_color_hex": "ffff00"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "change an element of each list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ether_lighting",
+        "body": {
+          "key": "ether_lighting",
+          "network_overrides": [
+            {
+              "key": "net-lan",
+              "raw_color_hex": "ff8800"
+            },
+            {
+              "key": "net-iot",
+              "raw_color_hex": "0000ff"
+            }
+          ],
+          "speed_overrides": [
+            {
+              "key": "GbE",
+              "raw_color_hex": "00ff88"
+            },
+            {
+              "key": "FE",
+              "raw_color_hex": "ffff00"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "remove an element of each list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ether_lighting",
+        "body": {
+          "key": "ether_lighting",
+          "network_overrides": [
+            {
+              "key": "net-iot",
+              "raw_color_hex": "0000ff"
+            }
+          ],
+          "speed_overrides": [
+            {
+              "key": "FE",
+              "raw_color_hex": "ffff00"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "a zero colour",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ether_lighting",
+        "body": {
+          "key": "ether_lighting",
+          "network_overrides": [
+            {
+              "key": "net-lan",
+              "raw_color_hex": "000000"
+            }
+          ],
+          "speed_overrides": [
+            {
+              "key": "GbE",
+              "raw_color_hex": "000000"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "empty both lists",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/set/setting/ether_lighting",
+        "body": {
+          "key": "ether_lighting",
+          "network_overrides": [],
+          "speed_overrides": []
+        }
+      }
+    ]
+  }
+]
