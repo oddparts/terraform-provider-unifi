@@ -1,0 +1,15 @@
+[
+  {
+    "step": "create with false and an empty list",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/dpigroup",
+        "body": {
+          "enabled": false,
+          "name": "streaming"
+        }
+      }
+    ]
+  }
+]

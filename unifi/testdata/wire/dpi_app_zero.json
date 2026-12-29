@@ -1,0 +1,17 @@
+[
+  {
+    "step": "create with every zero, false and empty list",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/dpiapp",
+        "body": {
+          "blocked": false,
+          "enabled": false,
+          "log": false,
+          "name": "block-streaming"
+        }
+      }
+    ]
+  }
+]

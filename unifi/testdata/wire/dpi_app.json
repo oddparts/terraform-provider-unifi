@@ -1,0 +1,105 @@
+[
+  {
+    "step": "create with only the required attributes",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/default/rest/dpiapp",
+        "body": {
+          "blocked": false,
+          "enabled": true,
+          "log": false,
+          "name": "block-streaming"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change one attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "blocked": true,
+          "enabled": true,
+          "log": false,
+          "name": "block-streaming"
+        }
+      }
+    ]
+  },
+  {
+    "step": "set every optional attribute",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "apps": [
+            262,
+            2097219
+          ],
+          "blocked": true,
+          "cats": [
+            4,
+            8
+          ],
+          "enabled": true,
+          "log": true,
+          "name": "block-streaming",
+          "qos_rate_max_down": 20000,
+          "qos_rate_max_up": 5000
+        }
+      }
+    ]
+  },
+  {
+    "step": "uncapped rates",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "apps": [
+            262,
+            2097219
+          ],
+          "blocked": true,
+          "cats": [
+            4,
+            8
+          ],
+          "enabled": true,
+          "log": true,
+          "name": "block-streaming",
+          "qos_rate_max_down": -1,
+          "qos_rate_max_up": -1
+        }
+      }
+    ]
+  },
+  {
+    "step": "every zero, false and empty list",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "apps": [],
+          "blocked": false,
+          "cats": [],
+          "enabled": false,
+          "log": false,
+          "name": "block-streaming",
+          "qos_rate_max_down": null,
+          "qos_rate_max_up": null
+        }
+      }
+    ]
+  }
+]

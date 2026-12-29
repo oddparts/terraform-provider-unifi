@@ -1,0 +1,37 @@
+[
+  {
+    "step": "create with every optional attribute",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/s/branch/rest/dpigroup",
+        "body": {
+          "dpiapp_ids": [
+            "5f0000000000000000000001",
+            "5f0000000000000000000002"
+          ],
+          "enabled": true,
+          "name": "streaming"
+        }
+      }
+    ]
+  },
+  {
+    "step": "change in another site",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/branch/rest/dpigroup/000000000000000000000001",
+        "body": {
+          "_id": "000000000000000000000001",
+          "dpiapp_ids": [
+            "5f0000000000000000000001",
+            "5f0000000000000000000002"
+          ],
+          "enabled": false,
+          "name": "streaming"
+        }
+      }
+    ]
+  }
+]
