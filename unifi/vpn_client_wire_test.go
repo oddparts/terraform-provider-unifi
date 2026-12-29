@@ -1,9 +1,13 @@
 package unifi
 
 import (
+	"context"
 	"encoding/base64"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 func vpnClientCollections() []*wireCollection {
@@ -116,7 +120,6 @@ func vpnClientScenarios() map[string]wireScenario {
 		"vpn_client_file_without_psk": {steps: []wireStep{
 			{"create from a file with neither DNS nor a preshared key", vpnClientFile(vpnClientFilePeer, nil)},
 		}},
-		"vpn_client_bare": {steps: []wireStep{{"create with no peer and no file", vpnClientWith(nil)}}},
 		"vpn_client_site": {steps: []wireStep{
 			{"create in another site", merged(vpnClientManual(nil), map[string]any{"site": "branch"})},
 			{"change one attribute", merged(vpnClientManual(nil), map[string]any{"site": "branch", "name": "tunnel-2"})},
@@ -149,7 +152,6 @@ func TestVPNClientTraps(t *testing.T) {
 		"preshared key removed": {"", pair(
 			vpnClientManual(map[string]any{"preshared_key_enabled": true, "preshared_key": "shared-key"}), vpnClientManual(nil))},
 		"DNS servers removed": {vpnClientKeepsRemoved, pair(vpnClientManual(map[string]any{"dns_servers": []any{"10.0.0.53"}}), vpnClientManual(nil))},
-		"peer removed":        {vpnClientKeepsRemoved, pair(vpnClientManual(nil), vpnClientWith(nil))},
 		"file without a preshared key updated": {"", pair(
 			vpnClientFile(vpnClientFilePeer, nil), merged(vpnClientFile(vpnClientFilePeer, nil), map[string]any{"name": "tunnel-2"}))},
 		"preshared key emptied": {"", pair(
@@ -226,4 +228,38 @@ func TestVPNClientWriteOnlyKeyStaysOut(t *testing.T) {
 	if state := r.attr(t, "wireguard").String(); strings.Contains(state, "write-only-key") {
 		t.Error("the write-only key is in state")
 	}
+}
+
+func TestVPNClientNeedsAPeerOrAFile(t *testing.T) {
+	r := newWireResource(t, newWireController(t).url, "unifi_vpn_client")
+	config := vpnClientManual(map[string]any{"peer": nil})
+	if errors := validationErrors(t, r, config); len(errors) == 0 {
+		t.Error("a tunnel with neither a peer nor a configuration file is accepted")
+	}
+}
+
+// validationErrors is each error's attribute path, "" for one without.
+func validationErrors(t *testing.T, r *wireResource, config map[string]any) []string {
+	t.Helper()
+	resp, err := r.server.ValidateResourceConfig(context.Background(), &tfprotov6.ValidateResourceConfigRequest{
+		TypeName: r.typeName, Config: dynamicValue(t, r.typ, r.config(t, config)),
+		ClientCapabilities: &tfprotov6.ValidateResourceConfigClientCapabilities{WriteOnlyAttributesAllowed: true},
+	})
+	if err != nil {
+		t.Fatalf("ValidateResourceConfig: %v", err)
+	}
+	var out []string
+	for _, d := range resp.Diagnostics {
+		if d.Severity != tfprotov6.DiagnosticSeverityError {
+			continue
+		}
+		var names []string
+		for _, step := range d.Attribute.Steps() {
+			if name, ok := step.(tftypes.AttributeName); ok {
+				names = append(names, string(name))
+			}
+		}
+		out = append(out, strings.Join(names, "."))
+	}
+	return out
 }

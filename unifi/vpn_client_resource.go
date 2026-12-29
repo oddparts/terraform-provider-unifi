@@ -5,6 +5,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -87,12 +88,13 @@ type vpnClientResource struct {
 }
 
 var (
-	_ resource.Resource                = &vpnClientResource{}
-	_ resource.ResourceWithImportState = &vpnClientResource{}
-	_ resource.ResourceWithIdentity    = &vpnClientResource{}
-	_ resource.ResourceWithModifyPlan  = &vpnClientResource{}
-	_ list.ListResource                = &vpnClientResource{}
-	_ list.ListResourceWithConfigure   = &vpnClientResource{}
+	_ resource.Resource                     = &vpnClientResource{}
+	_ resource.ResourceWithImportState      = &vpnClientResource{}
+	_ resource.ResourceWithIdentity         = &vpnClientResource{}
+	_ resource.ResourceWithModifyPlan       = &vpnClientResource{}
+	_ resource.ResourceWithConfigValidators = &vpnClientResource{}
+	_ list.ListResource                     = &vpnClientResource{}
+	_ list.ListResourceWithConfigure        = &vpnClientResource{}
 )
 
 func newVPNClientKitResource() *vpnClientResource {
@@ -190,6 +192,13 @@ func (r *vpnClientResource) Configure(
 	r.Spec.Patch = vpnClientPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
+}
+
+func (r *vpnClientResource) ConfigValidators(context.Context) []resource.ConfigValidator {
+	wireguard := path.MatchRoot("wireguard")
+	return []resource.ConfigValidator{
+		resourcevalidator.AtLeastOneOf(wireguard.AtName("peer"), wireguard.AtName("configuration")),
+	}
 }
 
 // ModifyPlan turns the preshared key off when it is removed from the

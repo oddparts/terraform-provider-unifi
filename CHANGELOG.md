@@ -117,6 +117,9 @@ All notable changes to this project will be documented in this file.
   `UNIFI_INSECURE` and `UNIFI_CLOUD_CONNECTOR`.** The environment applies only
   when the argument is left out. A configuration that says `false` and relied
   on the variable must drop the argument.
+- **A `unifi_vpn_client` with neither `peer` nor `configuration` is refused at
+  plan time.** Removing `configuration` applied without an error, left the
+  tunnel as it was and planned the same change again.
 - **Importing a VLAN-only `unifi_network` with manual settings no longer plans a
   change of `setting_preference`.**
 - **Importing a `unifi_network` with an outbound NAT entry that has no address
