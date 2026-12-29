@@ -12,6 +12,7 @@ import (
 
 func dynamicDNSKitSpec() resourcekit.Spec[dynamicDnsKitModel, ui.DynamicDNS] {
 	return resourcekit.Spec[dynamicDnsKitModel, ui.DynamicDNS]{
+		Patch:    dynamicDNSPatchBackend(nil),
 		TypeName: "dynamic_dns",
 		Subject:  "Dynamic DNS",
 		IDWire:   "_id",
@@ -55,16 +56,8 @@ func dynamicDNSKitList() resourcekit.ListSpec[ui.DynamicDNS] {
 
 func dynamicDNSKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DynamicDNS] {
 	return resourcekit.Backend[ui.DynamicDNS]{
-		Create: func(ctx context.Context, site string, in *ui.DynamicDNS) (*ui.DynamicDNS, error) {
-			return client.CreateDynamicDNS(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.DynamicDNS, error) {
 			return client.GetDynamicDNS(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.DynamicDNS, fields ...string,
-		) (*ui.DynamicDNS, error) {
-			return client.UpdateDynamicDNSFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteDynamicDNS(ctx, site, id)
@@ -74,5 +67,12 @@ func dynamicDNSKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.DynamicDN
 		},
 		GetID: func(s *ui.DynamicDNS) string { return s.ID },
 		SetID: func(s *ui.DynamicDNS, id string) { s.ID = id },
+	}
+}
+
+func dynamicDNSPatchBackend(client *ui.ApiClient) resourcekit.Patcher[dynamicDnsKitModel, ui.DynamicDNS] {
+	return resourcekit.PatchBackend[dynamicDnsKitModel, ui.DynamicDNS, ui.DynamicDNSPatch]{
+		Create: resourcekit.CreateFrom[dynamicDnsKitModel, ui.DynamicDNS, ui.DynamicDNSPatch](client.CreateDynamicDNS),
+		Patch:  client.PatchDynamicDNS,
 	}
 }

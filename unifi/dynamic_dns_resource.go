@@ -46,6 +46,7 @@ func (r *dynamicDNSKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = dynamicDNSKitBackend(client.ApiClient)
+	r.Spec.Patch = dynamicDNSPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

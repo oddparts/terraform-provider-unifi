@@ -82,7 +82,6 @@ func (w wireTrap) run(t *testing.T) {
 	})
 
 	t.Run("a dropped write is reported", func(t *testing.T) {
-		t.Skip("known: an update succeeds although the controller did not keep the value")
 		r := drop(t)
 		diags, _ := r.tryApply(t, r.config(t, changed))
 		if len(diags) == 0 {
@@ -124,6 +123,19 @@ func (w wireTrap) requireZerosUnreported(t *testing.T, config map[string]any) {
 	r.apply(t, config)
 	col.answer = omitZeros
 	r.requireNoChanges(t, config)
+}
+
+// requireCleared applies from and then to, which leaves out the one attribute
+// stored as wire, and expects the controller to hold "".
+func (w wireTrap) requireCleared(t *testing.T, from, to map[string]any, wire string) {
+	t.Helper()
+	col, _, r := w.start(t)
+	r.apply(t, from)
+	r.apply(t, to)
+	if got := col.docs[0][wire]; got != "" {
+		t.Errorf("%s = %v after removing it, want \"\"", wire, got)
+	}
+	r.requireNoChanges(t, to)
 }
 
 // requireRemovalHandled applies from and then to, which leaves attributes out.

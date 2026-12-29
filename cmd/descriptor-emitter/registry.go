@@ -123,7 +123,7 @@ var surfaces = []surface{
 	{name: "port_forward", schema: resource_port_forward.PortForwardResourceSchema},
 	{name: "port_profile", schema: resource_port_profile.PortProfileResourceSchema},
 	{name: "power_supervisor", schema: resource_power_supervisor.PowerSupervisorResourceSchema},
-	{name: "radius_profile", schema: resource_radius_profile.RadiusProfileResourceSchema},
+	{name: "radius_profile", schema: resource_radius_profile.RadiusProfileResourceSchema, patch: true},
 	// site: the schema has no site attribute (a site is not site-scoped),
 	// so the hand model carries an untagged dummy member for Spec.Site.
 	{name: "site", schema: resource_site.SiteResourceSchema, handModel: true},
@@ -145,7 +145,7 @@ var surfaces = []surface{
 	{name: "dns_record", schema: resource_dns_record.DnsRecordResourceSchema, patch: true, replaces: true},
 	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, patch: true, subject: "DPI Application"},
 	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, patch: true, subject: "DPI Group"},
-	{name: "dynamic_dns", schema: resource_dynamic_dns.DynamicDnsResourceSchema},
+	{name: "dynamic_dns", schema: resource_dynamic_dns.DynamicDnsResourceSchema, patch: true, clearZero: []string{"server"}},
 	{name: "firewall_group", schema: resource_firewall_group.FirewallGroupResourceSchema, patch: true},
 	{name: "firewall_zone", schema: resource_firewall_zone.FirewallZoneResourceSchema},
 	{
@@ -157,7 +157,7 @@ var surfaces = []surface{
 	// shape no generated field kind covers, so the hand descriptor lays a
 	// resourcekit.Float64Field over each with resourcekit.Override.
 	{name: "hotspot_package", schema: resource_hotspot_package.HotspotPackageResourceSchema, patch: true, clearZero: []string{"charged_as"}},
-	{name: "radius_user", schema: resource_radius_user.RadiusUserResourceSchema},
+	{name: "radius_user", schema: resource_radius_user.RadiusUserResourceSchema, patch: true},
 	{name: "schedule_task", schema: resource_schedule_task.ScheduleTaskResourceSchema, patch: true},
 	{name: "setting_auto_speedtest", section: "auto_speedtest", mirror: true, subject: "Auto Speedtest Setting"},
 	{name: "setting_dashboard", section: "dashboard"},

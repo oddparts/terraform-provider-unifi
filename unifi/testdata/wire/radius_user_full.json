@@ -24,7 +24,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/account/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "printer",
           "networkconf_id": "5f0000000000000000000030",
           "tunnel_config_type": "802.1x",

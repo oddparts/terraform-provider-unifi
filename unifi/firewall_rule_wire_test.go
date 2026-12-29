@@ -81,4 +81,10 @@ func TestFirewallRuleTraps(t *testing.T) {
 	t.Run("a removed optional attribute", func(t *testing.T) {
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
+
+	for attr, value := range map[string]string{"src_address": "10.0.2.0/24", "dst_port": "443"} {
+		t.Run("a removed "+attr+" is cleared", func(t *testing.T) {
+			trap.requireCleared(t, merged(trap.base, map[string]any{attr: value}), trap.base, attr)
+		})
+	}
 }

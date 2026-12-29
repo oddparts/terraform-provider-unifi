@@ -63,4 +63,8 @@ func TestHotspotOpTraps(t *testing.T) {
 	t.Run("a removed optional attribute", func(t *testing.T) {
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
+
+	t.Run("a removed note is cleared", func(t *testing.T) {
+		trap.requireCleared(t, trap.full, trap.base, "note")
+	})
 }

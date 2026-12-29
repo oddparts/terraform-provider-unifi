@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"slices"
 	"testing"
 
 	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
@@ -395,49 +394,11 @@ func Test_radiusUserResource_modelToRadiusUser(t *testing.T) {
 }
 
 func Test_radiusUserResource_resolveVLAN(t *testing.T) {
-	// client-independent branches (no network lookup needed)
-	ctx := context.Background()
-	t.Run("explicit vlan wins", func(t *testing.T) {
-		model := &radiusUserKitModel{
-			VLAN:      types.Int64Value(100),
-			NetworkID: types.StringValue("net-abc"),
-		}
-		vlan, diags := resolveRadiusUserVLAN(ctx, nil, model, "default")
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if vlan == nil || *vlan != 100 {
-			t.Fatalf("vlan = %v, want 100", vlan)
-		}
-	})
-
-	t.Run("no vlan and no network_id yields nil", func(t *testing.T) {
-		model := &radiusUserKitModel{
-			VLAN:      types.Int64Null(),
-			NetworkID: types.StringNull(),
-		}
-		vlan, diags := resolveRadiusUserVLAN(ctx, nil, model, "default")
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if vlan != nil {
-			t.Fatalf("vlan = %v, want nil", *vlan)
-		}
-	})
-
-	t.Run("empty network_id string yields nil", func(t *testing.T) {
-		model := &radiusUserKitModel{
-			VLAN:      types.Int64Null(),
-			NetworkID: types.StringValue(""),
-		}
-		vlan, diags := resolveRadiusUserVLAN(ctx, nil, model, "default")
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if vlan != nil {
-			t.Fatalf("vlan = %v, want nil", *vlan)
-		}
-	})
+	// No network named, so no lookup and no client needed.
+	vlan, err := resolveRadiusUserVLAN(context.Background(), nil, "default", "")
+	if err != nil || vlan != nil {
+		t.Fatalf("vlan, err = %v, %v, want nil, nil", vlan, err)
+	}
 }
 
 func Test_radiusUserResource_radiusUserToModel(t *testing.T) {
@@ -549,76 +510,4 @@ func TestAccRadiusUserList_basic(t *testing.T) {
 			},
 		},
 	})
-}
-
-// TestResolveVLAN_DeterministicBranches covers the paths of resolveVLAN that
-// do not touch the controller: an explicit vlan is returned as-is, and with
-// neither vlan nor network_id the result is nil (untagged fallback). The
-// network_id-derivation branch calls GetNetwork and is exercised by
-// acceptance tests against a real controller.
-func TestResolveVLAN_DeterministicBranches(t *testing.T) {
-	ctx := context.Background()
-
-	t.Run("explicit vlan wins", func(t *testing.T) {
-		model := &radiusUserKitModel{
-			VLAN:      types.Int64Value(100),
-			NetworkID: types.StringValue("net-abc"), // ignored when vlan is set
-		}
-		vlan, diags := resolveRadiusUserVLAN(ctx, nil, model, "default")
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if vlan == nil || *vlan != 100 {
-			t.Fatalf("vlan = %v, want 100", vlan)
-		}
-	})
-
-	t.Run("no vlan and no network_id yields nil", func(t *testing.T) {
-		model := &radiusUserKitModel{
-			VLAN:      types.Int64Null(),
-			NetworkID: types.StringNull(),
-		}
-		vlan, diags := resolveRadiusUserVLAN(ctx, nil, model, "default")
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if vlan != nil {
-			t.Fatalf("vlan = %v, want nil", *vlan)
-		}
-	})
-
-	t.Run("empty network_id string yields nil", func(t *testing.T) {
-		model := &radiusUserKitModel{
-			VLAN:      types.Int64Null(),
-			NetworkID: types.StringValue(""),
-		}
-		vlan, diags := resolveRadiusUserVLAN(ctx, nil, model, "default")
-		if diags.HasError() {
-			t.Fatalf("unexpected diags: %v", diags)
-		}
-		if vlan != nil {
-			t.Fatalf("vlan = %v, want nil", *vlan)
-		}
-	})
-}
-
-// BeforeSend derives VLAN from network_id whether or not the plan names it,
-// so vlan must be AlwaysWire in the mask -- otherwise the derived value is
-// computed and then silently dropped from the update.
-func TestRadiusUserWireMaskCarriesTheDerivedVLAN(t *testing.T) {
-	plan := &radiusUserKitModel{
-		NetworkID: types.StringValue("net-abc"),
-		VLAN:      types.Int64Null(),
-	}
-	fields, err := radiusUserKitSpec().WireFields(plan)
-	if err != nil {
-		t.Fatalf("WireFields: %v", err)
-	}
-	if !slices.Contains(fields, "vlan") {
-		t.Errorf("the mask omits vlan, so a network_id change would not move the VLAN: %v", fields)
-	}
-	// The control: an attribute nobody planned and nobody derives stays out.
-	if slices.Contains(fields, "tunnel_config_type") {
-		t.Errorf("the mask names tunnel_config_type, which the plan never set: %v", fields)
-	}
 }

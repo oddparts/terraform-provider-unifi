@@ -55,7 +55,7 @@ func TestRadiusProfileWire(t *testing.T) {
 			"auth_server": []any{changed}, "acct_server": radiusProfileFull()["acct_server"],
 		})},
 		{"remove every server block", radiusProfileZero()},
-	}, "remove every server block")
+	}, "remove every server block") // nothing clears a server list
 }
 
 func TestRadiusProfileWireOtherSite(t *testing.T) {
@@ -75,6 +75,7 @@ func TestRadiusProfileWireZeroCreate(t *testing.T) {
 		{"create with every false, zero interval and an empty server secret", merged(radiusProfileZero(), map[string]any{
 			"auth_server": []any{map[string]any{"secret": ""}},
 		})},
+		// A server with neither address nor secret reads back without one.
 	}, "create with every false, zero interval and an empty server secret")
 }
 
@@ -83,12 +84,10 @@ func TestRadiusProfileTraps(t *testing.T) {
 	trap.run(t)
 
 	t.Run("zeros the controller does not report", func(t *testing.T) {
-		t.Skip("known: a zero interim_update_interval the controller leaves out plans again")
 		trap.requireZerosUnreported(t, radiusProfileZero())
 	})
 
 	t.Run("a server without an address plans nothing", func(t *testing.T) {
-		t.Skip("known: a server with no ip is stored as \"\" in state and plans its removal forever")
 		trap.requirePlansNothing(t, merged(trap.base, map[string]any{
 			"auth_server": []any{map[string]any{"secret": "correct-horse"}},
 		}))
@@ -101,7 +100,6 @@ func TestRadiusProfileTraps(t *testing.T) {
 	})
 
 	t.Run("a server added without a port is written", func(t *testing.T) {
-		t.Skip("known: an update sends the old server list, so the added server is dropped")
 		col, _, r := trap.start(t)
 		r.apply(t, trap.full)
 		r.apply(t, merged(trap.full, map[string]any{"auth_server": []any{
@@ -135,7 +133,7 @@ func TestRadiusProfileTraps(t *testing.T) {
 	})
 
 	t.Run("an unmodelled server key survives an update", func(t *testing.T) {
-		t.Skip("known: an update rewrites the server list and drops keys the provider does not model")
+		t.Skip("known: the SDK's patch writes whole typed server entries, which carry no unmodelled key")
 		col, _, r := trap.start(t)
 		r.apply(t, trap.full)
 		servers, _ := col.docs[0]["auth_servers"].([]any)
@@ -152,7 +150,6 @@ func TestRadiusProfileTraps(t *testing.T) {
 	})
 
 	t.Run("removed server blocks", func(t *testing.T) {
-		t.Skip("known: removing an optional attribute sends nothing and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 }

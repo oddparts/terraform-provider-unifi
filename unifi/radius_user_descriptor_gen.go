@@ -27,43 +27,49 @@ type radiusUserKitModel struct {
 // over these with resourcekit.Override.
 func radiusUserGenFields() []resourcekit.Field[radiusUserKitModel, ui.Account] {
 	return []resourcekit.Field[radiusUserKitModel, ui.Account]{
-		resourcekit.StringField[radiusUserKitModel, ui.Account]{
-			Wire:  "name",
-			Model: func(m *radiusUserKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.Account) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[radiusUserKitModel, ui.Account]{
-			Wire:  "networkconf_id",
-			Model: func(m *radiusUserKitModel) *types.String { return &m.NetworkID },
-			SDK:   func(s *ui.Account) *string { return &s.NetworkID },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[radiusUserKitModel, ui.Account]{
-			Wire:  "tunnel_config_type",
-			Model: func(m *radiusUserKitModel) *types.String { return &m.TunnelConfigType },
-			SDK:   func(s *ui.Account) *string { return &s.TunnelConfigType },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.Int64PtrField[radiusUserKitModel, ui.Account]{
-			Wire:     "tunnel_medium_type",
-			Model:    func(m *radiusUserKitModel) *types.Int64 { return &m.TunnelMediumType },
-			SDK:      func(s *ui.Account) **int64 { return &s.TunnelMediumType },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.Int64PtrField[radiusUserKitModel, ui.Account]{
-			Wire:     "tunnel_type",
-			Model:    func(m *radiusUserKitModel) *types.Int64 { return &m.TunnelType },
-			SDK:      func(s *ui.Account) **int64 { return &s.TunnelType },
-			Elide:    resourcekit.KeepZero,
-			OmitZero: true,
-		},
-		resourcekit.StringField[radiusUserKitModel, ui.Account]{
-			Wire:  "x_password",
-			Model: func(m *radiusUserKitModel) *types.String { return &m.Password },
-			SDK:   func(s *ui.Account) *string { return &s.Password },
-			Elide: resourcekit.KeepZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[radiusUserKitModel, ui.Account]{
+				Wire:  "name",
+				Model: func(m *radiusUserKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.Account) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.StringField[radiusUserKitModel, ui.Account]{
+				Wire:  "networkconf_id",
+				Model: func(m *radiusUserKitModel) *types.String { return &m.NetworkID },
+				SDK:   func(s *ui.Account) *string { return &s.NetworkID },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.NetworkID }),
+		resourcekit.Patched(
+			resourcekit.StringField[radiusUserKitModel, ui.Account]{
+				Wire:  "tunnel_config_type",
+				Model: func(m *radiusUserKitModel) *types.String { return &m.TunnelConfigType },
+				SDK:   func(s *ui.Account) *string { return &s.TunnelConfigType },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.TunnelConfigType }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[radiusUserKitModel, ui.Account]{
+				Wire:     "tunnel_medium_type",
+				Model:    func(m *radiusUserKitModel) *types.Int64 { return &m.TunnelMediumType },
+				SDK:      func(s *ui.Account) **int64 { return &s.TunnelMediumType },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *ui.AccountPatch) *ui.Opt[int64] { return &p.TunnelMediumType }),
+		resourcekit.Patched(
+			resourcekit.Int64PtrField[radiusUserKitModel, ui.Account]{
+				Wire:     "tunnel_type",
+				Model:    func(m *radiusUserKitModel) *types.Int64 { return &m.TunnelType },
+				SDK:      func(s *ui.Account) **int64 { return &s.TunnelType },
+				Elide:    resourcekit.KeepZero,
+				OmitZero: true,
+			}, func(p *ui.AccountPatch) *ui.Opt[int64] { return &p.TunnelType }),
+		resourcekit.Patched(
+			resourcekit.StringField[radiusUserKitModel, ui.Account]{
+				Wire:  "x_password",
+				Model: func(m *radiusUserKitModel) *types.String { return &m.Password },
+				SDK:   func(s *ui.Account) *string { return &s.Password },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.AccountPatch) *ui.Opt[string] { return &p.Password }),
 	}
 }

@@ -86,4 +86,8 @@ func TestHotspotPackageTraps(t *testing.T) {
 	t.Run("a removed optional attribute", func(t *testing.T) {
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
+
+	t.Run("a removed charged_as is cleared", func(t *testing.T) {
+		trap.requireCleared(t, merged(trap.base, map[string]any{"charged_as": "hour"}), trap.base, "charged_as")
+	})
 }

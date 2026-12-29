@@ -63,6 +63,7 @@ func radiusServerParts(object types.Object) (ip string, port *int64, secret stri
 
 func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSProfile] {
 	return resourcekit.Spec[radiusProfileKitModel, ui.RADIUSProfile]{
+		Patch:    radiusProfilePatchBackend(nil),
 		TypeName: "radius_profile",
 		Subject:  "RADIUS Profile",
 		New:      func() *ui.RADIUSProfile { return &ui.RADIUSProfile{} },
@@ -80,18 +81,18 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 		// six are additionally safe because they carry omitempty and drop out
 		// of encoding on their own.
 		Fields: resourcekit.Override(radiusProfileGenFields(), []resourcekit.Field[radiusProfileKitModel, ui.RADIUSProfile]{
-			resourcekit.DurationPtrField[radiusProfileKitModel, ui.RADIUSProfile]{
+			resourcekit.Patched(resourcekit.DurationPtrField[radiusProfileKitModel, ui.RADIUSProfile]{
 				Wire:  "interim_update_interval",
 				Model: func(m *radiusProfileKitModel) *timetypes.GoDuration { return &m.InterimUpdateInterval },
 				SDK:   func(s *ui.RADIUSProfile) **int64 { return &s.InterimUpdateInterval },
 				Units: time.Second,
 				Elide: resourcekit.KeepZero,
-			},
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[int64] { return &p.InterimUpdateInterval }),
 			// The wire names are plural and the Terraform names are not:
 			// acct_server is the block; acct_servers is what the controller
 			// calls it. A mask naming the Terraform spelling would name a key
 			// the encoding does not carry, which WireNameProblems catches.
-			resourcekit.ObjectListField[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfileAcctServers]{
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfileAcctServers]{
 				Wire:      "acct_servers",
 				Model:     func(m *radiusProfileKitModel) *types.List { return &m.AcctServer },
 				SDK:       func(s *ui.RADIUSProfile) *[]ui.RADIUSProfileAcctServers { return &s.AcctServers },
@@ -111,8 +112,8 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 				// record that, not because the zero value ever ships.
 				Unmodelled: []string{"x_secret"},
 				Elide:      resourcekit.NullZero,
-			},
-			resourcekit.ObjectListField[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfileAuthServers]{
+			}, func(p *ui.RADIUSProfilePatch) *ui.OptSlice[ui.RADIUSProfileAcctServers] { return &p.AcctServers }),
+			resourcekit.PatchedSlice(resourcekit.ObjectListField[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfileAuthServers]{
 				Wire:      "auth_servers",
 				Model:     func(m *radiusProfileKitModel) *types.List { return &m.AuthServer },
 				SDK:       func(s *ui.RADIUSProfile) *[]ui.RADIUSProfileAuthServers { return &s.AuthServers },
@@ -128,7 +129,7 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 				// "secret", not unmodelled.
 				Unmodelled: []string{"x_secret"},
 				Elide:      resourcekit.NullZero,
-			},
+			}, func(p *ui.RADIUSProfilePatch) *ui.OptSlice[ui.RADIUSProfileAuthServers] { return &p.AuthServers }),
 		}),
 		// Seeded here as well as in radiusProfileKitBackend, because Configure binds
 		// the real Backend and a unit test calling ToModel on an unconfigured
@@ -166,16 +167,8 @@ func radiusProfileKitList() resourcekit.ListSpec[ui.RADIUSProfile] {
 
 func radiusProfileKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.RADIUSProfile] {
 	return resourcekit.Backend[ui.RADIUSProfile]{
-		Create: func(ctx context.Context, site string, in *ui.RADIUSProfile) (*ui.RADIUSProfile, error) {
-			return client.CreateRADIUSProfile(ctx, site, in)
-		},
 		Read: func(ctx context.Context, site, id string) (*ui.RADIUSProfile, error) {
 			return client.GetRADIUSProfile(ctx, site, id)
-		},
-		UpdateFields: func(
-			ctx context.Context, site string, in *ui.RADIUSProfile, fields ...string,
-		) (*ui.RADIUSProfile, error) {
-			return client.UpdateRADIUSProfileFields(ctx, site, in, fields...)
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteRADIUSProfile(ctx, site, id)
@@ -185,5 +178,12 @@ func radiusProfileKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.RADIUS
 		},
 		GetID: func(s *ui.RADIUSProfile) string { return s.ID },
 		SetID: func(s *ui.RADIUSProfile, id string) { s.ID = id },
+	}
+}
+
+func radiusProfilePatchBackend(client *ui.ApiClient) resourcekit.Patcher[radiusProfileKitModel, ui.RADIUSProfile] {
+	return resourcekit.PatchBackend[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfilePatch]{
+		Create: resourcekit.CreateFrom[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfilePatch](client.CreateRADIUSProfile),
+		Patch:  client.PatchRADIUSProfile,
 	}
 }

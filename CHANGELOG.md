@@ -22,24 +22,14 @@ All notable changes to this project will be documented in this file.
 - **The same now holds for `unifi_wlan_group`, `unifi_hotspot_op`,
   `unifi_dpi_app`, `unifi_dpi_group`, `unifi_dhcp_option`,
   `unifi_client_qos_rate`, `unifi_firewall_group`, `unifi_firewall_rule`,
-  `unifi_hotspot_package`, `unifi_static_route` and
-  `unifi_schedule_task`.** Removing an
-  optional attribute the provider cannot clear is reported the same way, by
-  name, where it failed with "Provider produced inconsistent result".
+  `unifi_hotspot_package`, `unifi_static_route`, `unifi_schedule_task`,
+  `unifi_dynamic_dns`, `unifi_radius_user` and `unifi_radius_profile`.**
+  Removing an optional attribute the provider cannot clear is reported the
+  same way, by name, where it failed with "Provider produced inconsistent
+  result".
 
 ### 🔒 Fixed
 
-- **`unifi_setting`'s `ipsec` block can be written.** Every apply answered
-  `api.err.Invalid`; the provider now uses the endpoint the web UI does.
-- **`unifi_setting` `dashboard.widgets` without `layout_preference` now
-  applies.** The controller keeps widgets only under the manual layout, so
-  the apply failed with "element 0 has vanished". The provider now sets
-  `layout_preference = "manual"` in that case.
-- **Importing `unifi_setting` for another site now reads that site.** The
-  import recorded the provider's own site whatever ID it was given, so the
-  next plan wanted to replace the resource.
-- **The documented `name=` import of `unifi_vpn_server` never worked** and
-  is gone from the docs. Import a VPN server by ID.
 - **Importing a `unifi_device` now reads its `port_override` blocks.** They
   came back empty and stayed so, and a port edited in the UniFi UI never
   showed as drift. An imported device now follows every override the
@@ -56,17 +46,38 @@ All notable changes to this project will be documented in this file.
   with "Provider produced inconsistent result", and every later plan
   tried again.
 - **Removing `note` from a `unifi_hotspot_op`, `src_address` or `dst_port`
-  from a `unifi_firewall_rule`, or `charged_as` from a
-  `unifi_hotspot_package` now clears it.** The apply failed with "Provider
+  from a `unifi_firewall_rule`, `charged_as` from a
+  `unifi_hotspot_package`, or `server` from a `unifi_dynamic_dns` now clears
+  it.** The apply failed with "Provider
   produced inconsistent result".
 - **A `unifi_hotspot_op`, `unifi_dpi_app`, `unifi_dpi_group`,
-  `unifi_firewall_rule`, `unifi_hotspot_package` or `unifi_static_route`
-  attribute configured as `""`, `[]` or `0` no longer plans a change
+  `unifi_firewall_rule`, `unifi_hotspot_package`, `unifi_static_route` or
+  `unifi_radius_user` attribute configured as `""`, `[]` or `0` no longer plans a change
   forever.** State held null for it.
+- **A `unifi_radius_user` with `network_id` can now be created without
+  `site`.** The VLAN lookup went to an empty site and the create failed.
+- **Changing `network_id` on a `unifi_radius_user` that sets no `vlan` now
+  takes the new network's VLAN.** It kept the old one.
+- **A server added to a `unifi_radius_profile` without a `port` is no longer
+  left out of the update.**
+- **A `unifi_radius_profile` server without an `ip`, or a zero
+  `interim_update_interval` the controller leaves out, no longer plans a
+  change forever.**
 - **Importing a `unifi_wlan` now reads its passphrase**, so the next plan is
   empty for a configuration that sets `passphrase`. With `passphrase_wo`,
   the first apply after the import takes the passphrase back out of state;
   until then it is there in plain text. An open network imports none.
+- **`unifi_setting`'s `ipsec` block can be written.** Every apply answered
+  `api.err.Invalid`; the provider now uses the endpoint the web UI does.
+- **`unifi_setting` `dashboard.widgets` without `layout_preference` now
+  applies.** The controller keeps widgets only under the manual layout, so
+  the apply failed with "element 0 has vanished". The provider now sets
+  `layout_preference = "manual"` in that case.
+- **Importing `unifi_setting` for another site now reads that site.** The
+  import recorded the provider's own site whatever ID it was given, so the
+  next plan wanted to replace the resource.
+- **The documented `name=` import of `unifi_vpn_server` never worked** and
+  is gone from the docs. Import a VPN server by ID.
 - **A view-only login no longer plans to set every secret again.** The
   controller leaves secret fields out of its answers to such a login, and a
   refresh wrote them to state as empty. A refresh now keeps the value state

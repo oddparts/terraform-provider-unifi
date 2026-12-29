@@ -50,7 +50,7 @@ func TestRadiusUserWire(t *testing.T) {
 		{"set every optional attribute", radiusUserFull()},
 		{"custom tunnel", with(map[string]any{"tunnel_config_type": "custom", "tunnel_type": 1})},
 		{"empty strings", with(map[string]any{"network_id": "", "password": ""})},
-	}, "empty strings")
+	})
 }
 
 func TestRadiusUserWireNetworkVLAN(t *testing.T) {
@@ -83,7 +83,7 @@ func TestRadiusUserWireZeroCreate(t *testing.T) {
 	r := newWireResource(t, c.url, "unifi_radius_user")
 	requireWire(t, "radius_user_zero", c, r, []wireStep{
 		{"create with empty strings", map[string]any{"name": "printer", "password": "", "network_id": ""}},
-	}, "create with empty strings")
+	})
 }
 
 func TestRadiusUserTraps(t *testing.T) {
@@ -91,12 +91,10 @@ func TestRadiusUserTraps(t *testing.T) {
 	trap.run(t)
 
 	t.Run("a configured empty value plans nothing", func(t *testing.T) {
-		t.Skip("known: a configured empty value or zero reads back as null, so it plans again forever")
 		trap.requirePlansNothing(t, merged(trap.base, map[string]any{"network_id": ""}))
 	})
 
 	t.Run("a network's VLAN is taken in the default site", func(t *testing.T) {
-		t.Skip("known: with site unset, create looks the network up in an empty site and fails")
 		c := newWireController(t, restCollection("default", "account"), radiusUserNetworks())
 		r := newWireResource(t, c.url, "unifi_radius_user")
 		r.apply(t, merged(trap.base, map[string]any{"network_id": radiusUserNetworkID}))
@@ -104,7 +102,6 @@ func TestRadiusUserTraps(t *testing.T) {
 	})
 
 	t.Run("a new network brings its VLAN", func(t *testing.T) {
-		t.Skip("known: changing network_id keeps the old network's VLAN")
 		c := newWireController(t, restCollection("default", "account"), radiusUserNetworks())
 		r := newWireResource(t, c.url, "unifi_radius_user")
 		config := merged(trap.base, map[string]any{"network_id": radiusUserNetworkID, "site": "default"})
@@ -122,7 +119,6 @@ func TestRadiusUserTraps(t *testing.T) {
 	})
 
 	t.Run("a removed optional attribute", func(t *testing.T) {
-		t.Skip("known: removing an optional attribute sends nothing and the apply ends in an inconsistent result")
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
 }

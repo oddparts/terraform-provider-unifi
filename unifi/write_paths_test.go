@@ -59,10 +59,7 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 	seen = append(seen, patchedSurface(t, dnsRecordKitSpec()))
 	seen = append(seen, patchedSurface(t, dpiAppKitSpec()))
 	seen = append(seen, patchedSurface(t, dpiGroupKitSpec()))
-	{
-		backend := dynamicDNSKitBackend(api)
-		record("dynamic_dns", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, dynamicDNSKitSpec()))
 	seen = append(seen, patchedSurface(t, firewallGroupKitSpec()))
 	{
 		backend := firewallPolicyKitBackend(api)
@@ -100,14 +97,8 @@ func TestEveryKitWritePathIsClassified(t *testing.T) {
 		backend := powerSupervisorKitBackend(api)
 		record("power_supervisor", backend.Create != nil, backend.CreateFields != nil)
 	}
-	{
-		backend := radiusProfileKitBackend(api)
-		record("radius_profile", backend.Create != nil, backend.CreateFields != nil)
-	}
-	{
-		backend := radiusUserKitBackend(api)
-		record("radius_user", backend.Create != nil, backend.CreateFields != nil)
-	}
+	seen = append(seen, patchedSurface(t, radiusProfileKitSpec()))
+	seen = append(seen, patchedSurface(t, radiusUserKitSpec()))
 	{
 		backend := siteKitBackend(api)
 		record("site", backend.Create != nil, backend.CreateFields != nil)

@@ -82,6 +82,7 @@ func (r *radiusProfileKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = radiusProfileKitBackend(client.ApiClient)
+	r.Spec.Patch = radiusProfilePatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }

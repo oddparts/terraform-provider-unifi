@@ -31,42 +31,49 @@ type radiusProfileKitModel struct {
 // over these with resourcekit.Override.
 func radiusProfileGenFields() []resourcekit.Field[radiusProfileKitModel, ui.RADIUSProfile] {
 	return []resourcekit.Field[radiusProfileKitModel, ui.RADIUSProfile]{
-		resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
-			Wire:  "accounting_enabled",
-			Model: func(m *radiusProfileKitModel) *types.Bool { return &m.AccountingEnabled },
-			SDK:   func(s *ui.RADIUSProfile) *bool { return &s.AccountingEnabled },
-		},
-		resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
-			Wire:  "interim_update_enabled",
-			Model: func(m *radiusProfileKitModel) *types.Bool { return &m.InterimUpdateEnabled },
-			SDK:   func(s *ui.RADIUSProfile) *bool { return &s.InterimUpdateEnabled },
-		},
-		resourcekit.StringField[radiusProfileKitModel, ui.RADIUSProfile]{
-			Wire:  "name",
-			Model: func(m *radiusProfileKitModel) *types.String { return &m.Name },
-			SDK:   func(s *ui.RADIUSProfile) *string { return &s.Name },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
-			Wire:  "use_usg_acct_server",
-			Model: func(m *radiusProfileKitModel) *types.Bool { return &m.UseUsgAcctServer },
-			SDK:   func(s *ui.RADIUSProfile) *bool { return &s.UseUsgAcctServer },
-		},
-		resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
-			Wire:  "use_usg_auth_server",
-			Model: func(m *radiusProfileKitModel) *types.Bool { return &m.UseUsgAuthServer },
-			SDK:   func(s *ui.RADIUSProfile) *bool { return &s.UseUsgAuthServer },
-		},
-		resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
-			Wire:  "vlan_enabled",
-			Model: func(m *radiusProfileKitModel) *types.Bool { return &m.VLANEnabled },
-			SDK:   func(s *ui.RADIUSProfile) *bool { return &s.VLANEnabled },
-		},
-		resourcekit.StringField[radiusProfileKitModel, ui.RADIUSProfile]{
-			Wire:  "vlan_wlan_mode",
-			Model: func(m *radiusProfileKitModel) *types.String { return &m.VLANWLANMode },
-			SDK:   func(s *ui.RADIUSProfile) *string { return &s.VLANWLANMode },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
+				Wire:  "accounting_enabled",
+				Model: func(m *radiusProfileKitModel) *types.Bool { return &m.AccountingEnabled },
+				SDK:   func(s *ui.RADIUSProfile) *bool { return &s.AccountingEnabled },
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[bool] { return &p.AccountingEnabled }),
+		resourcekit.Patched(
+			resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
+				Wire:  "interim_update_enabled",
+				Model: func(m *radiusProfileKitModel) *types.Bool { return &m.InterimUpdateEnabled },
+				SDK:   func(s *ui.RADIUSProfile) *bool { return &s.InterimUpdateEnabled },
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[bool] { return &p.InterimUpdateEnabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[radiusProfileKitModel, ui.RADIUSProfile]{
+				Wire:  "name",
+				Model: func(m *radiusProfileKitModel) *types.String { return &m.Name },
+				SDK:   func(s *ui.RADIUSProfile) *string { return &s.Name },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[string] { return &p.Name }),
+		resourcekit.Patched(
+			resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
+				Wire:  "use_usg_acct_server",
+				Model: func(m *radiusProfileKitModel) *types.Bool { return &m.UseUsgAcctServer },
+				SDK:   func(s *ui.RADIUSProfile) *bool { return &s.UseUsgAcctServer },
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[bool] { return &p.UseUsgAcctServer }),
+		resourcekit.Patched(
+			resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
+				Wire:  "use_usg_auth_server",
+				Model: func(m *radiusProfileKitModel) *types.Bool { return &m.UseUsgAuthServer },
+				SDK:   func(s *ui.RADIUSProfile) *bool { return &s.UseUsgAuthServer },
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[bool] { return &p.UseUsgAuthServer }),
+		resourcekit.Patched(
+			resourcekit.BoolField[radiusProfileKitModel, ui.RADIUSProfile]{
+				Wire:  "vlan_enabled",
+				Model: func(m *radiusProfileKitModel) *types.Bool { return &m.VLANEnabled },
+				SDK:   func(s *ui.RADIUSProfile) *bool { return &s.VLANEnabled },
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[bool] { return &p.VLANEnabled }),
+		resourcekit.Patched(
+			resourcekit.StringField[radiusProfileKitModel, ui.RADIUSProfile]{
+				Wire:  "vlan_wlan_mode",
+				Model: func(m *radiusProfileKitModel) *types.String { return &m.VLANWLANMode },
+				SDK:   func(s *ui.RADIUSProfile) *string { return &s.VLANWLANMode },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.RADIUSProfilePatch) *ui.Opt[string] { return &p.VLANWLANMode }),
 	}
 }

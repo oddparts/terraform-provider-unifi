@@ -26,41 +26,47 @@ type dynamicDnsKitModel struct {
 // over these with resourcekit.Override.
 func dynamicDnsGenFields() []resourcekit.Field[dynamicDnsKitModel, ui.DynamicDNS] {
 	return []resourcekit.Field[dynamicDnsKitModel, ui.DynamicDNS]{
-		resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
-			Wire:  "host_name",
-			Model: func(m *dynamicDnsKitModel) *types.String { return &m.HostName },
-			SDK:   func(s *ui.DynamicDNS) *string { return &s.HostName },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
-			Wire:  "interface",
-			Model: func(m *dynamicDnsKitModel) *types.String { return &m.Interface },
-			SDK:   func(s *ui.DynamicDNS) *string { return &s.Interface },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
-			Wire:  "login",
-			Model: func(m *dynamicDnsKitModel) *types.String { return &m.Login },
-			SDK:   func(s *ui.DynamicDNS) *string { return &s.Login },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
-			Wire:  "server",
-			Model: func(m *dynamicDnsKitModel) *types.String { return &m.Server },
-			SDK:   func(s *ui.DynamicDNS) *string { return &s.Server },
-			Elide: resourcekit.NullZero,
-		},
-		resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
-			Wire:  "service",
-			Model: func(m *dynamicDnsKitModel) *types.String { return &m.Service },
-			SDK:   func(s *ui.DynamicDNS) *string { return &s.Service },
-			Elide: resourcekit.KeepZero,
-		},
-		resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
-			Wire:  "x_password",
-			Model: func(m *dynamicDnsKitModel) *types.String { return &m.Password },
-			SDK:   func(s *ui.DynamicDNS) *string { return &s.Password },
-			Elide: resourcekit.NullZero,
-		},
+		resourcekit.Patched(
+			resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
+				Wire:  "host_name",
+				Model: func(m *dynamicDnsKitModel) *types.String { return &m.HostName },
+				SDK:   func(s *ui.DynamicDNS) *string { return &s.HostName },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DynamicDNSPatch) *ui.Opt[string] { return &p.HostName }),
+		resourcekit.Patched(
+			resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
+				Wire:  "interface",
+				Model: func(m *dynamicDnsKitModel) *types.String { return &m.Interface },
+				SDK:   func(s *ui.DynamicDNS) *string { return &s.Interface },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DynamicDNSPatch) *ui.Opt[string] { return &p.Interface }),
+		resourcekit.Patched(
+			resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
+				Wire:  "login",
+				Model: func(m *dynamicDnsKitModel) *types.String { return &m.Login },
+				SDK:   func(s *ui.DynamicDNS) *string { return &s.Login },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DynamicDNSPatch) *ui.Opt[string] { return &p.Login }),
+		resourcekit.Patched(
+			resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
+				Wire:  "server",
+				Model: func(m *dynamicDnsKitModel) *types.String { return &m.Server },
+				SDK:   func(s *ui.DynamicDNS) *string { return &s.Server },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DynamicDNSPatch) *ui.Opt[string] { return &p.Server }, resourcekit.ClearZero),
+		resourcekit.Patched(
+			resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
+				Wire:  "service",
+				Model: func(m *dynamicDnsKitModel) *types.String { return &m.Service },
+				SDK:   func(s *ui.DynamicDNS) *string { return &s.Service },
+				Elide: resourcekit.KeepZero,
+			}, func(p *ui.DynamicDNSPatch) *ui.Opt[string] { return &p.Service }),
+		resourcekit.Patched(
+			resourcekit.StringField[dynamicDnsKitModel, ui.DynamicDNS]{
+				Wire:  "x_password",
+				Model: func(m *dynamicDnsKitModel) *types.String { return &m.Password },
+				SDK:   func(s *ui.DynamicDNS) *string { return &s.Password },
+				Elide: resourcekit.NullZero,
+			}, func(p *ui.DynamicDNSPatch) *ui.Opt[string] { return &p.Password }),
 	}
 }

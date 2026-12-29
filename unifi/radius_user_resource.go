@@ -2,10 +2,12 @@ package unifi
 
 import (
 	"context"
+	"fmt"
 
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	ui "oddparts.dev/go-unifi/unifi"
 )
@@ -44,68 +46,84 @@ func (r *radiusUserKitResource) Configure(
 		return
 	}
 	r.Spec.Backend = radiusUserKitBackend(client.ApiClient)
-	// Bound here rather than in the spec because it needs the client, the same
-	// seam Backend uses.
-	r.Spec.BeforeSend = radiusUserDeriveVLAN(client.ApiClient)
+	r.Spec.Patch = radiusUserPatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
 }
 
-// radiusUserDeriveVLAN fills in the account's VLAN before the write.
-//
-// It reads the effective model, not the config: an explicit vlan the plan
-// didn't mention still lives in state, and reading config would re-derive it from network_id, silently overriding a pinned VLAN.
-func radiusUserDeriveVLAN(
-	client *ui.ApiClient,
-) func(context.Context, *radiusUserKitModel, *radiusUserKitModel, radiusUserKitModel, *ui.Account, any) diag.Diagnostics {
-	return func(
-		ctx context.Context,
-		_ *radiusUserKitModel,
-		effective *radiusUserKitModel,
-		_ radiusUserKitModel,
-		sdk *ui.Account,
-		_ any,
-	) diag.Diagnostics {
-		site := effective.Site.ValueString()
-		vlan, diags := resolveRadiusUserVLAN(ctx, client, effective, site)
-		if diags.HasError() {
-			return diags
+// radiusUserPatchBackend derives the VLAN for a write that leaves it open: the
+// controller stores none when it is only given networkconf_id.
+func radiusUserPatchBackend(client *ui.ApiClient) resourcekit.Patcher[radiusUserKitModel, ui.Account] {
+	create := resourcekit.CreateFrom[radiusUserKitModel, ui.Account, ui.AccountPatch](client.CreateAccount)
+	derive := func(ctx context.Context, site string, p *ui.AccountPatch) (*int64, error) {
+		network, ok := p.NetworkID.Get()
+		if !ok {
+			return nil, nil
 		}
-		sdk.VLAN = vlan
-		return diags
+		return resolveRadiusUserVLAN(ctx, client, site, network)
+	}
+	return resourcekit.PatchBackend[radiusUserKitModel, ui.Account, ui.AccountPatch]{
+		Create: func(
+			ctx context.Context, site string, c resourcekit.Change[radiusUserKitModel], p *ui.AccountPatch,
+		) (*ui.Account, error) {
+			if p.VLAN.IsZero() {
+				vlan, err := derive(ctx, site, p)
+				if err != nil {
+					return nil, err
+				}
+				if vlan != nil {
+					p.VLAN = ui.Set(*vlan)
+				}
+			}
+			return create(ctx, site, c, p)
+		},
+		Patch: func(ctx context.Context, site, id string, p *ui.AccountPatch) (*ui.Account, error) {
+			if p.VLAN.IsZero() {
+				vlan, err := derive(ctx, site, p)
+				if err != nil {
+					return nil, err
+				}
+				// An update with no VLAN has always said so with a null.
+				p.VLAN = ui.Null[int64]()
+				if vlan != nil {
+					p.VLAN = ui.Set(*vlan)
+				}
+			}
+			return client.PatchAccount(ctx, site, id, p)
+		},
 	}
 }
 
-// resolveRadiusUserVLAN determines the VLAN to assign to the account.
-//
-// The controller leaves `vlan` blank when only networkconf_id is sent, so an
-// explicit `vlan` always wins over one inherited via `network_id` (#67); being computed and stable, it won't re-derive on a later network_id change alone.
-func resolveRadiusUserVLAN(
+// ModifyPlan leaves the VLAN open when the account moves to another network and
+// none is configured, so that the new network's takes its place.
+func (r *radiusUserKitResource) ModifyPlan(
 	ctx context.Context,
-	client *ui.ApiClient,
-	model *radiusUserKitModel,
-	site string,
-) (*int64, diag.Diagnostics) {
-	var diags diag.Diagnostics
-
-	if !model.VLAN.IsNull() && !model.VLAN.IsUnknown() {
-		return model.VLAN.ValueInt64Pointer(), diags
+	req resource.ModifyPlanRequest,
+	resp *resource.ModifyPlanResponse,
+) {
+	r.Resource.ModifyPlan(ctx, req, resp)
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
 	}
-
-	networkID := model.NetworkID.ValueString()
-	if model.NetworkID.IsNull() || networkID == "" {
-		return nil, diags
+	var vlan types.Int64
+	var prior, planned types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("vlan"), &vlan)...)
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("network_id"), &prior)...)
+	resp.Diagnostics.Append(resp.Plan.GetAttribute(ctx, path.Root("network_id"), &planned)...)
+	moved := !planned.Equal(prior) && (planned.IsUnknown() || planned.ValueString() != "")
+	if vlan.IsNull() && moved {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("vlan"), types.Int64Unknown())...)
 	}
+}
 
+// resolveRadiusUserVLAN is the VLAN of the network the account names (#67).
+func resolveRadiusUserVLAN(ctx context.Context, client *ui.ApiClient, site, networkID string) (*int64, error) {
+	if networkID == "" {
+		return nil, nil
+	}
 	network, err := client.GetNetwork(ctx, site, networkID)
 	if err != nil {
-		diags.AddError(
-			"Error Deriving VLAN from network_id",
-			"Could not look up network "+networkID+
-				" to derive the account VLAN: "+resourcekit.DiagErrorText(err),
-		)
-		return nil, diags
+		return nil, fmt.Errorf("look up network %s to derive the account VLAN: %w", networkID, err)
 	}
-
-	return network.VLAN, diags
+	return network.VLAN, nil
 }

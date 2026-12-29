@@ -25,7 +25,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "accounting_enabled": false,
           "interim_update_enabled": false,
           "interim_update_interval": 3600,
@@ -44,7 +43,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "accounting_enabled": true,
           "acct_servers": [
             {
@@ -78,7 +76,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "accounting_enabled": true,
           "acct_servers": [
             {
@@ -117,7 +114,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "accounting_enabled": true,
           "acct_servers": [
             {
@@ -156,7 +152,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "accounting_enabled": true,
           "acct_servers": [
             {
@@ -190,7 +185,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "accounting_enabled": true,
           "acct_servers": [
             {
@@ -224,7 +218,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "accounting_enabled": false,
           "acct_servers": [
             {
@@ -258,7 +251,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "accounting_enabled": false,
           "interim_update_enabled": false,
           "interim_update_interval": 0,

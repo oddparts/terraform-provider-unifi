@@ -21,7 +21,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/account/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "printer",
           "tunnel_medium_type": 6,
           "tunnel_type": 3,
@@ -38,7 +37,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/account/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "printer",
           "networkconf_id": "5f0000000000000000000030",
           "tunnel_config_type": "802.1x",
@@ -57,7 +55,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/account/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "printer",
           "networkconf_id": "5f0000000000000000000030",
           "tunnel_config_type": "custom",
@@ -76,7 +73,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/account/000000000000000000000001",
         "body": {
-          "_id": "000000000000000000000001",
           "name": "printer",
           "networkconf_id": "",
           "tunnel_config_type": "802.1x",
