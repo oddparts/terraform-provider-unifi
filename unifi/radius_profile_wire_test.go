@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -76,10 +77,9 @@ func TestRadiusProfileWireZeroCreate(t *testing.T) {
 	r := newWireResource(t, c.url, "unifi_radius_profile")
 	requireWire(t, "radius_profile_zero", c, r, []wireStep{
 		{"create with every false, zero interval and an empty server secret", merged(radiusProfileZero(), map[string]any{
-			"auth_server": []any{map[string]any{"secret": ""}},
+			"auth_server": []any{radiusProfileServer("10.0.0.5", map[string]any{"secret": ""})},
 		})},
-		// A server with neither address nor secret reads back without one.
-	}, "create with every false, zero interval and an empty server secret")
+	})
 }
 
 func TestRadiusProfileTraps(t *testing.T) {
@@ -90,10 +90,26 @@ func TestRadiusProfileTraps(t *testing.T) {
 		trap.requireZerosUnreported(t, radiusProfileZero())
 	})
 
-	t.Run("a server without an address plans nothing", func(t *testing.T) {
-		trap.requirePlansNothing(t, merged(trap.base, map[string]any{
+	t.Run("a stored server without an address plans nothing", func(t *testing.T) {
+		col, _, r := trap.start(t)
+		col.docs = []map[string]any{{
+			"_id": communityID, "name": "corp",
+			"auth_servers": []any{map[string]any{"port": 1812, "x_secret": "correct-horse"}},
+		}}
+		r.importID(t, communityID)
+		r.requireNoChanges(t, merged(trap.base, map[string]any{
 			"auth_server": []any{map[string]any{"secret": "correct-horse"}},
 		}))
+	})
+
+	t.Run("adding a server without an address is refused", func(t *testing.T) {
+		_, _, r := trap.start(t)
+		plan := r.tryPlan(t, r.config(t, merged(trap.base, map[string]any{
+			"auth_server": []any{map[string]any{"secret": "correct-horse"}},
+		})))
+		if text := protoErrorText(plan.Diagnostics); !strings.Contains(text, "Missing Server Address") {
+			t.Errorf("the plan reports %q", text)
+		}
 	})
 
 	t.Run("an empty server secret plans nothing", func(t *testing.T) {

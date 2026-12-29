@@ -404,6 +404,17 @@ func tfValue(t *testing.T, typ tftypes.Type, value any) tftypes.Value {
 // plan refreshes nothing; it proposes what core would and returns the plan.
 func (r *wireResource) plan(t *testing.T, config tftypes.Value) (tftypes.Value, *tfprotov6.PlanResourceChangeResponse) {
 	t.Helper()
+	resp := r.tryPlan(t, config)
+	requireNoProtoErrors(t, "PlanResourceChange", resp.Diagnostics)
+	planned, err := resp.PlannedState.Unmarshal(r.typ)
+	if err != nil {
+		t.Fatalf("decode the plan: %v", err)
+	}
+	return planned, resp
+}
+
+func (r *wireResource) tryPlan(t *testing.T, config tftypes.Value) *tfprotov6.PlanResourceChangeResponse {
+	t.Helper()
 	proposed := proposedObject(t, r.schema.Block, r.state, config)
 	resp, err := r.server.PlanResourceChange(context.Background(), &tfprotov6.PlanResourceChangeRequest{
 		TypeName:         r.typeName,
@@ -416,12 +427,7 @@ func (r *wireResource) plan(t *testing.T, config tftypes.Value) (tftypes.Value, 
 	if err != nil {
 		t.Fatalf("PlanResourceChange: %v", err)
 	}
-	requireNoProtoErrors(t, "PlanResourceChange", resp.Diagnostics)
-	planned, err := resp.PlannedState.Unmarshal(r.typ)
-	if err != nil {
-		t.Fatalf("decode the plan: %v", err)
-	}
-	return planned, resp
+	return resp
 }
 
 // tryApply validates, plans and applies config, and returns the apply's

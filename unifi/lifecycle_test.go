@@ -51,6 +51,8 @@ type lifecycleObject struct {
 	trueWhenAbsent string
 	// kept names attributes the controller will not clear, so a removal is an error.
 	kept map[string]string
+	// refused names attributes whose removal is refused at plan, space separated.
+	refused string
 	// reimport names what the first plan after an import may change.
 	reimport map[string]string
 	// skip names attributes no case can cover, with the reason.
@@ -360,6 +362,13 @@ func (run *lifecycleRun) changeAlone(t *testing.T, created lifecycleState, shape
 	removed, ok := wireReplace(shape, steps, nil)
 	config, _ := removed.(map[string]any)
 	if !ok || !run.valid(t, config) {
+		return
+	}
+	if slices.Contains(strings.Fields(run.refused), path) {
+		text := protoErrorText(run.r.tryPlan(t, run.r.config(t, config)).Diagnostics)
+		if !strings.Contains(text, steps[len(steps)-1]) {
+			t.Errorf("removing %s should be refused at plan: %q", path, text)
+		}
 		return
 	}
 	if reason := run.kept[path]; reason != "" {

@@ -242,8 +242,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 		},
 		"unifi_radius_profile": simple("radiusprofile", radiusProfileBase(), radiusProfileFull()).keeps("acct_server", "auth_server").with(func(o *lifecycleObject) {
 			o.identity = "acct_servers.ip acct_servers.port auth_servers.ip auth_servers.port"
-			o.kept["acct_server.ip"] = "the controller refuses a server without an address"
-			o.kept["auth_server.ip"] = o.kept["acct_server.ip"]
+			o.refused = "acct_server.ip auth_server.ip"
 		}),
 		"unifi_radius_user": radiusUserLifecycle(),
 		"unifi_account":     radiusUserLifecycle(),

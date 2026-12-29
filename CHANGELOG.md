@@ -128,6 +128,9 @@ All notable changes to this project will be documented in this file.
   ignored.
 - **A `unifi_vpn_client` with both `peer` and `configuration` is refused at plan
   time.** The peer was ignored.
+- **Adding a `unifi_radius_profile` server without an `ip` is refused at plan
+  time.** The controller refused it during the apply. A stored server without
+  one still plans no change.
 - **The data source `unifi_client_info` can be read again.** Since v0.118.0
   every read failed with "Value Conversion Error" on `usage_bytes`.
 - **A `unifi_vpn_client` with neither `peer` nor `configuration` is refused at

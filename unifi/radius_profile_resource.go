@@ -5,7 +5,9 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/list"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/ubiquiti-community/terraform-provider-unifi/internal/resourcekit"
 	"github.com/ubiquiti-community/terraform-provider-unifi/unifi/util"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -20,6 +22,7 @@ var (
 	_ resource.ResourceWithImportState  = &radiusProfileKitResource{}
 	_ resource.ResourceWithIdentity     = &radiusProfileKitResource{}
 	_ resource.ResourceWithUpgradeState = &radiusProfileKitResource{}
+	_ resource.ResourceWithModifyPlan   = &radiusProfileKitResource{}
 	_ list.ListResource                 = &radiusProfileKitResource{}
 	_ list.ListResourceWithConfigure    = &radiusProfileKitResource{}
 )
@@ -85,4 +88,34 @@ func (r *radiusProfileKitResource) Configure(
 	r.Spec.Patch = radiusProfilePatchBackend(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version
+}
+
+// ModifyPlan refuses to write a server without an address, as the controller
+// does. Its default profile holds one, so an unchanged list passes.
+func (r *radiusProfileKitResource) ModifyPlan(
+	ctx context.Context,
+	req resource.ModifyPlanRequest,
+	resp *resource.ModifyPlanResponse,
+) {
+	r.Resource.ModifyPlan(ctx, req, resp)
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+	for _, name := range []string{"auth_server", "acct_server"} {
+		var held, planned types.List
+		if !req.State.Raw.IsNull() {
+			resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root(name), &held)...)
+		}
+		resp.Diagnostics.Append(resp.Plan.GetAttribute(ctx, path.Root(name), &planned)...)
+		if planned.Equal(held) {
+			continue
+		}
+		for i, element := range planned.Elements() {
+			server, _ := element.(types.Object)
+			if ip, ok := server.Attributes()["ip"].(types.String); ok && ip.IsNull() {
+				resp.Diagnostics.AddAttributeError(path.Root(name).AtListIndex(i).AtName("ip"),
+					"Missing Server Address", "The controller does not accept a RADIUS server without an address. Set `ip`.")
+			}
+		}
+	}
 }

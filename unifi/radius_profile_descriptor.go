@@ -32,7 +32,7 @@ func radiusServerObject(ip string, port *int64, secret string) (types.Object, di
 		portValue = types.Int64Value(*port)
 	}
 	return types.ObjectValue(radiusServerAttrTypes(), map[string]attr.Value{
-		"ip":     types.StringValue(ip),
+		"ip":     util.StringValueOrNull(&ip),
 		"port":   portValue,
 		"secret": types.StringValue(secret),
 	})
