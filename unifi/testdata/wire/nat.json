@@ -179,7 +179,6 @@
           "enabled": true,
           "exclude": false,
           "in_interface": "net1",
-          "ip_address": "10.0.0.10",
           "ip_version": "IPV4",
           "is_predefined": false,
           "logging": true,

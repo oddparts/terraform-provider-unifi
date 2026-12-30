@@ -56,6 +56,19 @@ func TestNATWire(t *testing.T) {
 	})
 }
 
+func TestNATMasqueradeUpdatesCarryNoAddress(t *testing.T) {
+	col, c, r := natStored(t)
+	config := merged(natFull(), map[string]any{"type": "MASQUERADE"})
+	r.apply(t, config)
+	col.docs[0]["ip_address"] = "10.0.0.10" // as an earlier version of this provider left it
+	r.apply(t, merged(config, map[string]any{"description": "changed"}))
+	for i, write := range c.takeWrites() {
+		if address, ok := write.Body["ip_address"]; ok {
+			t.Errorf("update %d sent the address %v", i+1, address)
+		}
+	}
+}
+
 // A rule without a rule_index gets the lowest one no other rule holds.
 func TestNATAllocatedIndexWire(t *testing.T) {
 	c := newWireController(t, natCollection(

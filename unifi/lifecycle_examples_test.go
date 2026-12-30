@@ -156,6 +156,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 		"unifi_nat": {
 			collections: func() []*wireCollection { return []*wireCollection{natCollection()} },
 			shapes:      []map[string]any{natBase(), natFull()},
+			wires:       map[string]string{"type": "ip_address"},
 		},
 		"unifi_network": {
 			collections: func() []*wireCollection { return []*wireCollection{networkCollection()} },

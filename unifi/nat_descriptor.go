@@ -369,5 +369,11 @@ func natPatchBackend(
 			}
 			return updated, natDuplicateIndexError(err, site, sent)
 		},
+		Complete: func(_ context.Context, _, _ string, c resourcekit.Change[natKitModel], p *ui.NatPatch) error {
+			if c.Next.Type.ValueString() == "MASQUERADE" {
+				p.IPAddress = ui.Delete[string]()
+			}
+			return nil
+		},
 	}
 }

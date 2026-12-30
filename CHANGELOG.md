@@ -41,6 +41,8 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **Changing a `unifi_nat` to `MASQUERADE` now removes `ip_address` from the
+  rule.** The update sent the old address again.
 - **A data source that finds an object by `name` fails when several have that
   name.** It returned the first, so `unifi_network` could give a WAN for a LAN of
   the same name. This applies to `unifi_network`, `unifi_ap_group`,
