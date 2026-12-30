@@ -277,6 +277,18 @@ func putAll[E any](ctx context.Context, to *ui.OptSlice[E], v interface {
 	return diags
 }
 
+// deviceChanged leaves out of an entry the members that before writes alike, and
+// reports whether any are left.
+func deviceChanged[E any](entry, before E) (E, bool) {
+	now, was := reflect.ValueOf(&entry).Elem(), reflect.ValueOf(before)
+	for i := range now.NumField() {
+		if reflect.DeepEqual(now.Field(i).Interface(), was.Field(i).Interface()) {
+			now.Field(i).SetZero()
+		}
+	}
+	return entry, !now.IsZero()
+}
+
 // deviceWritePorts writes one patch per port, the last block for it winning. It
 // reads the configuration, as the plan also holds what a read filled in.
 func deviceWritePorts(ctx context.Context, c deviceChange, p *devicePatch) diag.Diagnostics {
@@ -291,14 +303,23 @@ func deviceWritePorts(ctx context.Context, c deviceChange, p *devicePatch) diag.
 	removed, d := deviceRemovedPorts(ctx, c, blocks)
 	diags.Append(d...)
 	p.RemovedPorts = removed
+	before := map[int64]ui.DevicePortOverridesPatch{}
+	if c.Prior != nil && known(c.Prior.PortOverride) {
+		var prior []portOverrideModel
+		diags.Append(c.Prior.PortOverride.ElementsAs(ctx, &prior, false)...)
+		for _, m := range prior {
+			before[m.Index.ValueInt64()], _ = devicePortPatch(ctx, m)
+		}
+	}
 	at := map[int64]int{}
 	for _, m := range blocks {
 		port, d := devicePortPatch(ctx, m)
 		diags.Append(d...)
-		if m.Index.IsUnknown() || reflect.ValueOf(port).IsZero() {
+		index := m.Index.ValueInt64()
+		port, changed := deviceChanged(port, before[index])
+		if m.Index.IsUnknown() || !changed {
 			continue
 		}
-		index := m.Index.ValueInt64()
 		port.PortIDX = ui.Set(index)
 		if i, ok := at[index]; ok {
 			p.Ports[i] = port
@@ -403,12 +424,21 @@ func deviceWriteRadios(ctx context.Context, c deviceChange, p *devicePatch) diag
 	}
 	var blocks []radioTableModel
 	diags := c.Config.RadioTable.ElementsAs(ctx, &blocks, false)
+	before := map[string]ui.DeviceRadioTablePatch{}
+	if c.Prior != nil && known(c.Prior.RadioTable) {
+		var prior []radioTableModel
+		diags.Append(c.Prior.RadioTable.ElementsAs(ctx, &prior, false)...)
+		for _, m := range prior {
+			before[m.Name.ValueString()], _ = deviceRadioPatch(m)
+		}
+	}
 	at := map[string]int{}
 	for _, m := range blocks {
 		radio, d := deviceRadioPatch(m)
 		diags.Append(d...)
 		name := m.Name.ValueString()
-		if name == "" || reflect.ValueOf(radio).IsZero() {
+		radio, changed := deviceChanged(radio, before[name])
+		if name == "" || !changed {
 			continue
 		}
 		radio.Name = ui.Set(name)
@@ -487,18 +517,29 @@ func deviceWriteOutlets(ctx context.Context, c deviceChange, p *devicePatch) dia
 		diags = c.Config.OutletOverrides.ElementsAs(ctx, &outlets, false)
 		declared = make([]int64, 0, len(outlets))
 	}
+	before := map[int64]outletOverrideModel{}
+	if c.Prior != nil && known(c.Prior.OutletOverrides) {
+		var prior []outletOverrideModel
+		diags.Append(c.Prior.OutletOverrides.ElementsAs(ctx, &prior, false)...)
+		for _, m := range prior {
+			before[m.Index.ValueInt64()] = m
+		}
+	}
 	for _, m := range outlets {
 		outlet := jsonObject{"index": m.Index.ValueInt64()}
-		if known(m.Name) {
+		was, held := before[m.Index.ValueInt64()]
+		if known(m.Name) && !m.Name.Equal(was.Name) {
 			outlet["name"] = m.Name.ValueString()
 		}
-		if known(m.RelayState) {
+		if known(m.RelayState) && !m.RelayState.Equal(was.RelayState) {
 			outlet["relay_state"] = m.RelayState.ValueBool()
 		}
-		if known(m.CycleEnabled) {
+		if known(m.CycleEnabled) && !m.CycleEnabled.Equal(was.CycleEnabled) {
 			outlet["cycle_enabled"] = m.CycleEnabled.ValueBool()
 		}
-		p.Outlets = append(p.Outlets, outlet)
+		if !held || len(outlet) > 1 {
+			p.Outlets = append(p.Outlets, outlet)
+		}
 		declared = append(declared, m.Index.ValueInt64())
 	}
 	if held, _ := ctx.Value(devicePortsContext{}).(*devicePorts); held != nil {

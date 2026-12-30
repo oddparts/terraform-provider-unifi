@@ -39,7 +39,6 @@
           "_id": "6b088ab956be2b5725b73ba0",
           "port_overrides": [
             {
-              "autoneg": false,
               "dot1x_idle_timeout": 300,
               "excluded_networkconf_ids": [
                 "6b088ab956be2b5725b73ba1"
@@ -87,7 +86,6 @@
                 1,
                 2
               ],
-              "autoneg": false,
               "dot1x_idle_timeout": 300,
               "excluded_networkconf_ids": [
                 "6b088ab956be2b5725b73ba1"

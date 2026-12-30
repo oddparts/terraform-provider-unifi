@@ -93,6 +93,7 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   UI between the plan and the apply was put back. If the controller holds
   another value than the configuration for something the update did not
   change, the apply warns and the next plan shows it.
+  On `unifi_device` this holds for each setting of a port, outlet or radio.
 - **A write-only secret (`passphrase_wo`, `pre_shared_key_wo`,
   `private_key_wo`) is now sent on an update only when its `_wo_version`
   changes, or when it replaces the ordinary attribute.** It went out with every

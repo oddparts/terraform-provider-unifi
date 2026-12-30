@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -406,6 +407,8 @@ type devicePorts struct {
 	outlets []int64
 	// outletsReset marks a write that reset some of them.
 	outletsReset bool
+	// prior and plan are set for an update.
+	prior, plan *deviceKitModel
 }
 
 // deviceOutletsKey is the private-state key that holds devicePorts.outlets.
@@ -475,6 +478,78 @@ func deviceMirrorPortOverrides(
 	mirrored, d := types.SetValue(types.ObjectType{AttrTypes: attrTypes}, elements)
 	diags.Append(d...)
 	return mirrored, diags
+}
+
+// deviceKeepUnsent puts the planned value back where someone changed a member
+// since the refresh and the update did not send it. Terraform insists on the
+// plan here, and the next refresh shows the change.
+func deviceKeepUnsent(
+	ctx context.Context, list, key string, prior, planned, read []attr.Value,
+) ([]attr.Value, diag.Diagnostics) {
+	byKey := func(elements []attr.Value) map[string]types.Object {
+		entries := map[string]types.Object{}
+		for _, element := range elements {
+			if object, ok := element.(types.Object); ok {
+				entries[object.Attributes()[key].String()] = object
+			}
+		}
+		return entries
+	}
+	before, answer := byKey(prior), byKey(read)
+	kept := slices.Clone(read)
+	var differs []string
+	for i, element := range planned {
+		want, _ := element.(types.Object)
+		id := want.Attributes()[key].String()
+		was, held := before[id]
+		got, found := answer[id]
+		if !held {
+			continue
+		}
+		unsent, members, same := was.Attributes(), got.Attributes(), true
+		for name, value := range want.Attributes() {
+			if value.IsUnknown() {
+				continue
+			}
+			if !value.Equal(unsent[name]) {
+				same = false
+			} else if found && !value.IsNull() {
+				if !sameValue(ctx, value, members[name]) {
+					differs = append(differs, fmt.Sprintf("%s[%s].%s", list, id, name))
+				}
+				members[name] = value
+			}
+		}
+		if found {
+			at := slices.IndexFunc(kept, got.Equal)
+			kept[at] = types.ObjectValueMust(got.AttributeTypes(ctx), members)
+		} else if same {
+			kept = slices.Insert(kept, min(i, len(kept)), attr.Value(was))
+			differs = append(differs, fmt.Sprintf("%s[%s]", list, id))
+		}
+	}
+	var diags diag.Diagnostics
+	if len(differs) > 0 {
+		sort.Strings(differs)
+		diags.AddWarning("Device Differs On The Controller",
+			"Someone changed these since the plan, and this update left them alone: "+strings.Join(differs, ", ")+
+				". The next plan will propose the configured value.")
+	}
+	return kept, diags
+}
+
+// sameValue also takes a zero for an absence, and two spellings for one value.
+func sameValue(ctx context.Context, a, b attr.Value) bool {
+	if a.Equal(b) || resourcekit.IsZero(ctx, a) && resourcekit.IsZero(ctx, b) {
+		return true
+	}
+	known, ok := a.(basetypes.StringValuableWithSemanticEquals)
+	other, ok2 := b.(basetypes.StringValuable)
+	if !ok || !ok2 {
+		return false
+	}
+	same, _ := known.StringSemanticEquals(ctx, other)
+	return same
 }
 
 func deviceUnreported(value attr.Value) bool {
@@ -558,6 +633,12 @@ func deviceReadPorts(
 	if mirrored, d := deviceMirrorPortOverrides(ctx, model.PortOverride, sdk.PortOverrides, networks); !d.HasError() {
 		ports.whole = mirrored.Equal(model.PortOverride)
 	}
+	if ports.plan != nil && known(ports.plan.PortOverride) && known(model.PortOverride) {
+		elements, d := deviceKeepUnsent(ctx, "port_override", "index", ports.prior.PortOverride.Elements(),
+			ports.plan.PortOverride.Elements(), model.PortOverride.Elements())
+		diags.Append(d...)
+		model.PortOverride = types.SetValueMust(model.PortOverride.ElementType(ctx), elements)
+	}
 	return diags
 }
 
@@ -595,6 +676,12 @@ func deviceReadOutlets(
 			elements = append(elements, outlet)
 		}
 	}
+	if declared && held.plan != nil && known(held.plan.OutletOverrides) {
+		kept, d := deviceKeepUnsent(ctx, "outlet_overrides", "index", held.prior.OutletOverrides.Elements(),
+			held.plan.OutletOverrides.Elements(), elements)
+		diags.Append(d...)
+		elements = kept
+	}
 	list, d := types.ListValue(types.ObjectType{AttrTypes: outletOverrideAttrTypes()}, elements)
 	diags.Append(d...)
 	model.OutletOverrides = list
@@ -617,6 +704,12 @@ func deviceReadRadios(
 	reconciled, diags := deviceReconcileRadioTable(ctx, model.RadioTable, sdk.RadioTable)
 	if !diags.HasError() {
 		model.RadioTable = reconciled
+	}
+	if held, _ := ctx.Value(devicePortsContext{}).(*devicePorts); held != nil && held.plan != nil && known(held.plan.RadioTable) {
+		elements, d := deviceKeepUnsent(ctx, "radio_table", "name", held.prior.RadioTable.Elements(),
+			held.plan.RadioTable.Elements(), model.RadioTable.Elements())
+		diags.Append(d...)
+		model.RadioTable = types.ListValueMust(model.RadioTable.ElementType(ctx), elements)
 	}
 	return diags
 }

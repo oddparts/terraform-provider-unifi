@@ -86,7 +86,6 @@
               "port_idx": 5
             },
             {
-              "autoneg": false,
               "isolation": true,
               "port_idx": 6
             }

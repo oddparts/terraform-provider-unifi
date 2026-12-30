@@ -37,7 +37,6 @@
               "min_rssi": -75,
               "min_rssi_enabled": true,
               "name": "wifi0",
-              "radio": "ng",
               "sens_level": -80,
               "sens_level_enabled": true,
               "tx_power": "12",
@@ -61,17 +60,11 @@
             {
               "antenna_gain": 0,
               "antenna_id": 0,
-              "channel": "6",
               "hard_noise_floor_enabled": false,
-              "ht": 40,
               "loadbalance_enabled": false,
-              "maxsta": 60,
               "min_rssi_enabled": false,
               "name": "wifi0",
-              "radio": "ng",
               "sens_level_enabled": false,
-              "tx_power": "12",
-              "tx_power_mode": "custom",
               "vwire_enabled": false
             }
           ]
@@ -113,10 +106,6 @@
           "_id": "6b088ab956be2b5725b73ba0",
           "radio_table": [
             {
-              "channel": "11",
-              "name": "wifi0"
-            },
-            {
               "name": "wifi1",
               "tx_power_mode": "low"
             },
@@ -131,21 +120,7 @@
   },
   {
     "step": "one radio less",
-    "writes": [
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
-        "body": {
-          "_id": "6b088ab956be2b5725b73ba0",
-          "radio_table": [
-            {
-              "name": "wifi1",
-              "tx_power_mode": "low"
-            }
-          ]
-        }
-      }
-    ]
+    "writes": null
   },
   {
     "step": "a radio that names no member",

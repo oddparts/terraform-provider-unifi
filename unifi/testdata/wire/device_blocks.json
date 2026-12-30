@@ -54,7 +54,6 @@
         "body": {
           "outlet_overrides": [
             {
-              "cycle_enabled": false,
               "index": 1,
               "name": "modem",
               "relay_state": false

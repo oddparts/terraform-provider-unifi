@@ -367,7 +367,9 @@ func (r *deviceKitResource) Update(
 ) {
 	mirror, diags := req.Private.GetKey(ctx, devicePortsKey)
 	resp.Diagnostics.Append(diags...)
-	ports := &devicePorts{imported: len(mirror) > 0}
+	ports := &devicePorts{imported: len(mirror) > 0, prior: &deviceKitModel{}, plan: &deviceKitModel{}}
+	resp.Diagnostics.Append(req.State.Get(ctx, ports.prior)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, ports.plan)...)
 	if ports.imported && json.Unmarshal(mirror, &ports.applied) != nil {
 		ports.applied = nil // only imported so far
 	}
