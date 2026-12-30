@@ -6,6 +6,9 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 const clientMAC = "00:11:22:33:44:55"
@@ -225,9 +228,10 @@ func TestClientDriftIsSeen(t *testing.T) {
 	}))
 	for attribute, change := range map[string]map[string]any{
 		"name": {"name": "other"}, "blocked": {"blocked": false}, "fixed_ip": {"use_fixedip": false},
-		"local_dns_record": {"local_dns_record_enabled": false}, "network_id": {"virtual_network_override_id": "net9"},
-		"groups":   {"network_members_group_ids": []any{"eeeeeeeeeeeeeeeeeeeeeee2"}},
-		"qos_rate": {"usergroup_id": "fffffffffffffffffffffff1"},
+		"local_dns_record": {"local_dns_record_enabled": false}, "network_id": {"virtual_network_override_enabled": false},
+		"fixed_ap_mac": {"fixed_ap_enabled": false},
+		"groups":       {"network_members_group_ids": []any{"eeeeeeeeeeeeeeeeeeeeeee2"}},
+		"qos_rate":     {"usergroup_id": "fffffffffffffffffffffff1"},
 	} {
 		client.requireDriftSeen(t, attribute, change)
 	}
@@ -373,6 +377,27 @@ func clientFilter(name, value string) map[string]any {
 	return map[string]any{"filter": []any{map[string]any{"name": name, "value": value}}}
 }
 
+// A client whose override is off is on the network it was seen on.
+func TestClientListFiltersIgnoreDisabledValues(t *testing.T) {
+	for _, tc := range []struct {
+		name, value string
+		want        []string
+	}{
+		{"network_id", "net1", []string{"off"}},
+		{"network_id", "net2", []string{"on"}},
+		{"fixed_ip", "10.0.0.9", []string{"on"}},
+	} {
+		var names []string
+		for _, result := range listResults(t, NewClientListResource(),
+			lookupClient(t, clientListCollections(0)...), clientFilter(tc.name, tc.value)) {
+			names = append(names, result.DisplayName)
+		}
+		if !reflect.DeepEqual(names, tc.want) {
+			t.Errorf("%s = %s lists %q, want %q", tc.name, tc.value, names, tc.want)
+		}
+	}
+}
+
 // Without the active clients a filter on them cannot be answered, and a host
 // name is only missing.
 func TestClientListReportsAFailedLookup(t *testing.T) {
@@ -396,3 +421,26 @@ func TestClientListReportsAFailedLookup(t *testing.T) {
 	}
 }
 
+func TestClientDataSourcesIgnoreDisabledValues(t *testing.T) {
+	off, on := false, true
+	for _, tc := range []struct {
+		name    string
+		flag    *bool
+		network string
+		address bool
+	}{{"off", &off, "net1", false}, {"on", &on, "net2", true}, {"not reported", nil, "net2", true}} {
+		values := clientListEntryValues(new(clientWithoutDisabled(ui.Client{
+			NetworkID: new("net1"), VirtualNetworkOverrideID: new("net2"), VirtualNetworkOverrideEnabled: tc.flag,
+			FixedIP: new("10.0.0.9"), UseFixedIP: tc.flag, FixedApMAC: new(clientMAC), FixedApEnabled: tc.flag,
+			LocalDNSRecord: new("printer.example"), LocalDNSRecordEnabled: tc.flag,
+		})), nil)
+		if got := values["network_id"]; !got.Equal(types.StringValue(tc.network)) {
+			t.Errorf("%s: network_id = %s, want %s", tc.name, got, tc.network)
+		}
+		for _, name := range []string{"fixed_ip", "fixed_ap_mac", "local_dns_record"} {
+			if values[name].IsNull() == tc.address {
+				t.Errorf("%s: %s = %s", tc.name, name, values[name])
+			}
+		}
+	}
+}

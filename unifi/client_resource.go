@@ -173,7 +173,8 @@ func (r *clientKitResource) List(
 	fixedIPFilter := postFilters["fixed_ip"]
 
 	stream.Results = func(push func(list.ListResult) bool) {
-		for _, client := range clients {
+		for _, stored := range clients {
+			client := clientWithoutDisabled(stored)
 			info := infoByUserID[client.ID]
 
 			if groupIDFilter != "" {
@@ -254,7 +255,7 @@ func (r *clientKitResource) List(
 			// ToModel has no groups to resolve ids with, so the two fields that
 			// need them are read again.
 			var model clientModel
-			result.Diagnostics.Append(r.Spec.ToModel(ctx, &client, &model, site)...)
+			result.Diagnostics.Append(r.Spec.ToModel(ctx, &stored, &model, site)...)
 			in := resourcekit.Received[clientModel]{Prefetched: groups}
 			result.Diagnostics.Append(clientReadQoSRate(ctx, &client, in, &model)...)
 			result.Diagnostics.Append(clientReadGroups(ctx, &client, in, &model)...)

@@ -300,6 +300,27 @@ func clientReadDefaults(
 	return nil
 }
 
+// clientWithoutDisabled is client without the values whose switch is off: the
+// controller keeps such a value and ignores it.
+func clientWithoutDisabled(client ui.Client) ui.Client {
+	for _, pair := range []struct {
+		flag  *bool
+		value **string
+	}{
+		{client.UseFixedIP, &client.FixedIP},
+		{client.FixedApEnabled, &client.FixedApMAC},
+		{client.LocalDNSRecordEnabled, &client.LocalDNSRecord},
+		{client.VirtualNetworkOverrideEnabled, &client.VirtualNetworkOverrideID},
+	} {
+		if clientSwitchedOff(pair.flag) {
+			*pair.value = nil
+		}
+	}
+	return client
+}
+
+func clientSwitchedOff(flag *bool) bool { return flag != nil && !*flag }
+
 func clientReadQoSRate(
 	ctx context.Context, sdk *ui.Client, in resourcekit.Received[clientModel], model *clientModel,
 ) diag.Diagnostics {
@@ -510,6 +531,8 @@ func clientUpdateGroupIfNeeded(
 	return existing.ID, diags
 }
 
+// clientKitSpec reads a value whose switch is off as unset: the controller
+// keeps the last one.
 func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 	return resourcekit.Spec[clientModel, ui.Client]{
 		Patch:    clientPatchBackend(nil),
@@ -564,9 +587,12 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 				clientFlag(func(m *clientModel) clientText { return m.FixedAPMAC },
 					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedApMAC },
 					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.FixedApEnabled }),
-				nil),
-			// The controller keeps the last address and DNS record after their
-			// switch goes off, so off reads as empty.
+				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+					if clientSwitchedOff(s.FixedApEnabled) {
+						m.FixedAPMAC = hwtypes.NewMACAddressNull()
+					}
+					return nil
+				}),
 			resourcekit.Extend(
 				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
 					Wire:  "fixed_ip",
@@ -609,7 +635,12 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 				clientFlag(func(m *clientModel) clientText { return m.NetworkID },
 					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.VirtualNetworkOverrideID },
 					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.VirtualNetworkOverrideEnabled }),
-				nil),
+				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+					if clientSwitchedOff(s.VirtualNetworkOverrideEnabled) && !m.NetworkID.IsNull() {
+						m.NetworkID = types.StringValue("")
+					}
+					return nil
+				}),
 			resourcekit.CustomField[clientModel, ui.Client, ui.ClientPatch]{
 				Wires: []string{"usergroup_id"}, Write: clientWriteQoSRate, Read: clientReadQoSRate,
 			},

@@ -287,6 +287,7 @@ func (d *clientListDataSource) Read(
 
 	clientObjects := make([]basetypes.ObjectValue, 0, len(clients))
 	for _, c := range clients {
+		c = clientWithoutDisabled(c)
 		info := infoByUserID[c.ID]
 		v := clientListEntryValues(&c, info)
 

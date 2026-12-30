@@ -105,7 +105,7 @@ func (d *clientDataSource) Read(
 		return
 	}
 
-	client, err := d.client.GetClient(ctx, site, macResp.ID)
+	stored, err := d.client.GetClient(ctx, site, macResp.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading Client",
@@ -113,6 +113,8 @@ func (d *clientDataSource) Read(
 		)
 		return
 	}
+
+	client := clientWithoutDisabled(*stored)
 
 	// For some reason the IP address is only on the MAC endpoint
 	client.LastSeen = macResp.LastSeen
@@ -169,7 +171,7 @@ func (d *clientDataSource) Read(
 
 	state.FixedAPMAC = util.MACValueOrNull(client.FixedApMAC)
 
-	state.NetworkID = networkIDValue(client)
+	state.NetworkID = networkIDValue(&client)
 
 	if len(client.NetworkMembersGroupIDs) > 0 {
 		groups, err := d.client.ListNetworkMembersGroups(ctx, site)
