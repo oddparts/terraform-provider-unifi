@@ -169,6 +169,15 @@
   },
   {
     "step": "remove every server block",
-    "writes": null
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/radiusprofile/000000000000000000000001",
+        "body": {
+          "acct_servers": [],
+          "auth_servers": []
+        }
+      }
+    ]
   }
 ]

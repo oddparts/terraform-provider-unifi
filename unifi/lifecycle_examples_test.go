@@ -249,7 +249,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 				"destination.matching_target": "destination.matching_target_type",
 			},
 		},
-		"unifi_radius_profile": simple("radiusprofile", radiusProfileBase(), radiusProfileFull()).keeps("acct_server", "auth_server").with(func(o *lifecycleObject) {
+		"unifi_radius_profile": simple("radiusprofile", radiusProfileBase(), radiusProfileFull()).with(func(o *lifecycleObject) {
 			o.identity = "acct_servers.ip acct_servers.port auth_servers.ip auth_servers.port"
 			o.refused = "acct_server.ip auth_server.ip"
 		}),

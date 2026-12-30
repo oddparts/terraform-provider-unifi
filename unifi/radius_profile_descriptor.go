@@ -119,7 +119,7 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 				// record that, not because the zero value ever ships.
 				Unmodelled: []string{"x_secret"},
 				Elide:      resourcekit.NullZero,
-			}, func(p *ui.RADIUSProfilePatch) *ui.OptSlice[ui.RADIUSProfileAcctServers] { return &p.AcctServers }),
+			}, func(p *ui.RADIUSProfilePatch) *ui.OptSlice[ui.RADIUSProfileAcctServers] { return &p.AcctServers }, resourcekit.ClearZero),
 			resourcekit.PatchedSlice(resourcekit.ObjectListField[radiusProfileKitModel, ui.RADIUSProfile, ui.RADIUSProfileAuthServers]{
 				Wire:      "auth_servers",
 				Model:     func(m *radiusProfileKitModel) *types.List { return &m.AuthServer },
@@ -136,7 +136,7 @@ func radiusProfileKitSpec() resourcekit.Spec[radiusProfileKitModel, ui.RADIUSPro
 				// "secret", not unmodelled.
 				Unmodelled: []string{"x_secret"},
 				Elide:      resourcekit.NullZero,
-			}, func(p *ui.RADIUSProfilePatch) *ui.OptSlice[ui.RADIUSProfileAuthServers] { return &p.AuthServers }),
+			}, func(p *ui.RADIUSProfilePatch) *ui.OptSlice[ui.RADIUSProfileAuthServers] { return &p.AuthServers }, resourcekit.ClearZero),
 		}),
 		// Seeded here as well as in radiusProfileKitBackend, because Configure binds
 		// the real Backend and a unit test calling ToModel on an unconfigured

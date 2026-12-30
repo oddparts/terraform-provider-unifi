@@ -177,6 +177,9 @@ part of `api_url`.** Error messages leave those parts of an address out too.
 - **Removing `network_id` from a `unifi_radius_user` that sets no `vlan` now
   removes the VLAN it came with.** Network 10 cannot remove a VLAN and refuses
   the update.
+- **Removing `acct_server` or `auth_server` blocks from
+  `unifi_radius_profile` now removes the servers from the controller.** It used
+  to leave them there and fail the apply.
 - **Filtering the `unifi_client` list by `network_name` now fails when the
   controller does not say who is connected.** It returned no clients.
 - **A `unifi_device` `port_override` block without `op_mode` no longer plans

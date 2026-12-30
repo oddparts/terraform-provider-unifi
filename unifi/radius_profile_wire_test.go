@@ -59,7 +59,7 @@ func TestRadiusProfileWire(t *testing.T) {
 			"auth_server": []any{changed}, "acct_server": radiusProfileFull()["acct_server"],
 		})},
 		{"remove every server block", radiusProfileZero()},
-	}, "remove every server block") // nothing clears a server list
+	})
 }
 
 func TestRadiusProfileWireOtherSite(t *testing.T) {
