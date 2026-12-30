@@ -4,11 +4,15 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -358,6 +362,43 @@ func TestFirewallPolicyOrderKeepsWhatNetwork11LeavesUnresolved(t *testing.T) {
 		if state, err := resp.NewState.Unmarshal(r.typ); err != nil || !state.Equal(r.state) {
 			t.Errorf("version %s: state became %v, %v; want it kept", version, state, err)
 		}
+	}
+}
+
+func TestFirewallPolicyOrderRehomeNeedsOneZonePair(t *testing.T) {
+	const source, destination, first, second = "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb",
+		"000000000000000000000001", "000000000000000000000002"
+	for name, test := range map[string]struct {
+		zones map[string]string
+		other movedPolicy
+		want  string
+	}{
+		"one pair":                     {nil, movedPolicy{"u-2", "u-a", "u-b"}, "u-a:u-b"},
+		"policies apart":               {nil, movedPolicy{"u-2", "u-a", "u-c"}, ""},
+		"zones and policies apart":     {map[string]string{source: "u-z"}, movedPolicy{"u-2", "u-a", "u-b"}, ""},
+		"zones and policies in accord": {map[string]string{source: "u-a", destination: "u-b"}, movedPolicy{"u-2", "u-a", "u-b"}, "u-a:u-b"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var zones, policies sync.Map
+			for old, current := range test.zones {
+				zones.Store(old, current)
+			}
+			policies.Store(first, movedPolicy{"u-1", "u-a", "u-b"})
+			policies.Store(second, test.other)
+			model := firewallPolicyOrderKitModel{
+				ID: types.StringValue(source + ":" + destination), SourceZoneID: types.StringValue(source),
+				DestinationZoneID: types.StringValue(destination), AfterPredefinedIDs: types.ListNull(types.StringType),
+				BeforePredefinedIDs: types.ListValueMust(types.StringType, []attr.Value{types.StringValue(first), types.StringValue(second)}),
+			}
+			prior := model
+			moved, err := firewallPolicyOrderRehome(&model, &zones, &policies)
+			switch {
+			case test.want == "" && (err == nil || !reflect.DeepEqual(model, prior)):
+				t.Errorf("got %v, error %v; want the state kept and an error", model, err)
+			case test.want != "" && (err != nil || !moved || model.ID.ValueString() != test.want):
+				t.Errorf("moved to %s, error %v; want %s", model.ID, err, test.want)
+			}
+		})
 	}
 }
 

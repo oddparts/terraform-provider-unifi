@@ -76,7 +76,14 @@ func (r *firewallPolicyOrderKitResource) Read(
 		return
 	}
 	current := prior
-	moved := r.movedZones != nil && firewallPolicyOrderRehome(&current, r.movedZones, r.movedPolicies)
+	moved := false
+	if r.movedZones != nil {
+		var err error
+		if moved, err = firewallPolicyOrderRehome(&current, r.movedZones, r.movedPolicies); err != nil {
+			resp.Diagnostics.AddError(resourcekit.StaleIDSummary, resourcekit.DiagErrorText(err))
+			return
+		}
+	}
 	if moved {
 		resp.Diagnostics.Append(req.State.Set(ctx, &current)...)
 	}
@@ -214,11 +221,21 @@ func (firewallPolicyOrderValidator) ValidateResource(
 
 // firewallPolicyOrderRehome moves prior to the ids Network 11 gave its zones
 // and policies, and reports whether any changed. A built-in zone is only known
-// through a listed policy, which the refresh of that policy has recorded.
-func firewallPolicyOrderRehome(prior *firewallPolicyOrderKitModel, zones, policies *sync.Map) bool {
+// through a listed policy, which the refresh of that policy has recorded. It
+// changes nothing when they do not all lead to one zone pair.
+func firewallPolicyOrderRehome(prior *firewallPolicyOrderKitModel, zones, policies *sync.Map) (bool, error) {
 	source, destination := prior.SourceZoneID.ValueString(), prior.DestinationZoneID.ValueString()
 	from, to := movedZone(zones, source), movedZone(zones, destination)
 	changed := false
+	var apart []string
+	follow := func(zone *string, old, current string) {
+		if *zone == old && legacyID.MatchString(old) {
+			*zone = current
+		}
+		if *zone != current {
+			apart = append(apart, current)
+		}
+	}
 	move := func(ids types.List) types.List {
 		if ids.IsNull() {
 			return ids
@@ -228,20 +245,29 @@ func firewallPolicyOrderRehome(prior *firewallPolicyOrderKitModel, zones, polici
 			id, _ := value.(types.String)
 			if found, ok := policies.Load(id.ValueString()); ok {
 				policy := found.(movedPolicy) //nolint:forcetypeassert // only firewallPolicyRehome stores here
-				from, to, changed = policy.source, policy.destination, true
+				follow(&from, source, policy.source)
+				follow(&to, destination, policy.destination)
+				changed = true
 				id = types.StringValue(policy.id)
 			}
 			out = append(out, id)
 		}
 		return types.ListValueMust(types.StringType, out)
 	}
-	prior.BeforePredefinedIDs, prior.AfterPredefinedIDs = move(prior.BeforePredefinedIDs), move(prior.AfterPredefinedIDs)
-	if !changed && from == source && to == destination {
-		return false
+	before, after := move(prior.BeforePredefinedIDs), move(prior.AfterPredefinedIDs)
+	if len(apart) > 0 {
+		return false, fmt.Errorf("the policies in the order %s are between different zones on Network 11 (%s to %s, and %s), "+
+			"so the provider cannot tell which zone pair it orders. State is kept as it was.\n\n"+
+			"To recover, run terraform state rm <address>, then import the order again as "+
+			"<site>:<source-zone-id>:<destination-zone-id>", prior.ID.ValueString(), from, to, strings.Join(apart, ", "))
 	}
+	if !changed && from == source && to == destination {
+		return false, nil
+	}
+	prior.BeforePredefinedIDs, prior.AfterPredefinedIDs = before, after
 	prior.SourceZoneID, prior.DestinationZoneID = types.StringValue(from), types.StringValue(to)
 	prior.ID = types.StringValue(firewallPolicyOrderID(from, to))
-	return true
+	return true, nil
 }
 
 func movedZone(zones *sync.Map, id string) string {

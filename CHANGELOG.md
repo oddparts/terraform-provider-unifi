@@ -199,7 +199,8 @@ part of `api_url`.** Error messages leave those parts of an address out too.
 - **A `unifi_firewall_policy_order` with a zone or policy the provider cannot
   find after an upgrade to Network 11 now stops the refresh with
   `Stale Pre-Network-11 ID` and keeps its state.** It used to drop those
-  policies from the order.
+  policies from the order. It also stops if the policies turn out to be between
+  different zones.
 - **Creating a `unifi_bgp` on a site that already has a BGP configuration
   fails.** The create replaced that configuration. The error gives the ID to
   import it by.
