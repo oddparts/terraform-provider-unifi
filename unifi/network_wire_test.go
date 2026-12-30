@@ -506,6 +506,8 @@ func TestNetworkDriftIsSeen(t *testing.T) {
 	network.requireDriftSeen(t, "purpose", map[string]any{"purpose": "guest"})
 	network.requireDriftSeen(t, "stop", map[string]any{"dhcpd_stop": "10.20.0.99"})
 	network.requireDriftSeen(t, "wins", map[string]any{"dhcpd_wins_enabled": false})
+	networkFixture(networkWith(map[string]any{"multicast_dns": false})).
+		requireDriftSeen(t, "multicast_dns", map[string]any{"mdns_enabled": true})
 }
 
 // A controller that forces multicast_dns off must not make the plan repeat.

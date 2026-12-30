@@ -52,7 +52,7 @@ func TestEditBetweenPlanAndApplySurvives(t *testing.T) {
 		},
 		"LAN": {
 			"unifi_network", networkCollection(), lan, nested(lan, "dhcp_server", map[string]any{"leasetime": "12h"}),
-			map[string]any{"dhcpd_stop": "10.20.0.99", "dhcpd_dns_1": "10.9.9.9", "igmp_snooping": true, "name": "renamed"},
+			map[string]any{"dhcpd_stop": "10.20.0.99", "dhcpd_dns_1": "10.9.9.9", "igmp_snooping": true, "mdns_enabled": true, "name": "renamed"},
 		},
 		"firewall policy, another endpoint": {
 			"unifi_firewall_policy", firewallPolicyCollection(), firewallPolicyFull(),

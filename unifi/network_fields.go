@@ -51,13 +51,11 @@ func networkWriteMulticastDNS(_ context.Context, c networkChange, p *ui.LANPatch
 	return nil
 }
 
-// Some controllers force mdns_enabled off on a corporate network, so a value
-// already known stands.
+// Some controllers force mdns_enabled off on a corporate network, so an on that
+// is already known stands. None forces it on.
 func networkReadMulticastDNS(_ context.Context, sdk *ui.Network, in networkReceived, model *netModel) diag.Diagnostics {
-	model.MulticastDNS = in.Known.MulticastDNS
-	if model.MulticastDNS.IsNull() || model.MulticastDNS.IsUnknown() {
-		model.MulticastDNS = types.BoolValue(util.OrZero(sdk.MdnsEnabled)) //nolint:staticcheck // the only wire for a released attribute
-	}
+	enabled := util.OrZero(sdk.MdnsEnabled) //nolint:staticcheck // the only wire for a released attribute
+	model.MulticastDNS = types.BoolValue(enabled || in.Known.MulticastDNS.ValueBool())
 	return nil
 }
 

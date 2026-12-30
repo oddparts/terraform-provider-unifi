@@ -41,6 +41,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **Changing `multicast_dns` from off to on outside Terraform now shows as drift
+  on `unifi_network`.** A change from on to off is still not shown, because some
+  gateways always report it as off.
 - **`unifi_network`, `unifi_wan`, `unifi_vpn_client`, `unifi_vpn_server` and
   `unifi_site_to_site_vpn` refuse a network of another kind.** The controller
   keeps them all in one place, so a WAN could be imported as a `unifi_network`
