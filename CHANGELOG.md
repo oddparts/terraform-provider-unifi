@@ -41,6 +41,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **Updating a `unifi_port_profile` whose `tagged_vlan_mgmt` is `custom` without
+  a network list keeps the networks excluded on the controller.** The update
+  sent an empty list, which let every network through.
 - **`port_override.tagged_networkconf_ids` on `unifi_device` now takes
   effect.** It was accepted and ignored with a warning. The provider now writes
   it as `tagged_vlan_mgmt = "custom"` and the matching exclusion list, or

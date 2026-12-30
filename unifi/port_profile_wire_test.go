@@ -317,6 +317,27 @@ func TestPortProfileNewNetworkIsSeen(t *testing.T) {
 	}
 }
 
+// Naming the mode alone is no reason to let the excluded networks through.
+func TestPortProfileCustomModeKeepsExclusions(t *testing.T) {
+	config := map[string]any{"tagged_vlan_mgmt": "custom"}
+	stored := map[string]any{
+		"_id": "0000000000000000000000b1", "name": "trunk", "forward": "customize", "tagged_vlan_mgmt": "custom",
+		"excluded_networkconf_ids": []any{portProfileIoT},
+	}
+	collections := portProfileCollections()
+	collections[0].docs = []map[string]any{stored}
+	r := newWireResource(t, newWireController(t, collections...).url, "unifi_port_profile")
+	r.importID(t, "0000000000000000000000b1")
+	r.apply(t, merged(config, map[string]any{"name": "uplink", "native_networkconf_id": portProfileLAN}))
+	if got := fmt.Sprint(stored["excluded_networkconf_ids"]); got != fmt.Sprint([]any{portProfileIoT}) {
+		t.Errorf("the new native network left the exclusions %s", got)
+	}
+	r.apply(t, merged(config, map[string]any{"name": "uplink", "excluded_networkconf_ids": []any{}}))
+	if got := fmt.Sprint(stored["excluded_networkconf_ids"]); got != "[]" {
+		t.Errorf("an empty list left the exclusions %s", got)
+	}
+}
+
 // A profile that says nothing about VLANs leaves what somebody set by hand.
 func TestPortProfileKeepsUndeclaredExclusions(t *testing.T) {
 	col, _, r := portProfileFixture(portProfileWith(nil)).apply(t)

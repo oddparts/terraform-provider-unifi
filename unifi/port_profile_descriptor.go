@@ -202,6 +202,11 @@ func portProfileVLANField() resourcekit.CustomField[ppModel, ppSDK, ppPatch] {
 			if err := applyPortProfileVLANConfig(config, universe, p); err != nil {
 				diags.AddError("Invalid tagged network selection", resourcekit.DiagErrorText(err))
 			}
+			// Exclusions the configuration does not mention stay as they are.
+			if !config.TaggedConfigured && !config.ExcludedConfigured && config.Mode == "custom" &&
+				c.Prior != nil && c.Prior.TaggedVLANMgmt.ValueString() == "custom" {
+				p.ExcludedNetworkIDs = ui.OptSlice[string]{}
+			}
 			return diags
 		},
 		Read: func(ctx context.Context, sdk *ppSDK, in resourcekit.Received[ppModel], model *ppModel) diag.Diagnostics {
