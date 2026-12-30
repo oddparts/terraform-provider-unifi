@@ -16,9 +16,9 @@
       "automerge": false
     },
     {
-      "description": "The Network 10 image is the SDK's oldest supported release, so its version moves with the SDK. Only its digest is refreshed.",
+      "description": "The Network 10 and 11 images are the oldest and newest releases the SDK serves, and the acceptance lanes expect those versions, so both move with the SDK. Only their digests are refreshed.",
       "matchPackageNames": ["ghcr.io/oddparts/unifi-network", "ghcr.io/oddparts/unifi-os-server"],
-      "matchCurrentValue": "/^10\\./",
+      "matchCurrentValue": "/^1[01]\\./",
       "matchUpdateTypes": ["minor", "patch"],
       "enabled": false
     }
