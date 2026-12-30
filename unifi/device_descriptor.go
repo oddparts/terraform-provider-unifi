@@ -252,6 +252,11 @@ func deviceReconcilePortOverrides(
 		if !found && devicePortSetsSomething(ctx, pm) {
 			continue
 		}
+		reconcileBool := reconcileBool
+		if !found {
+			// None is set, and a false here would look like a declared one.
+			reconcileBool = func(types.Bool, bool) types.Bool { return types.BoolNull() }
+		}
 
 		updated := pm
 
@@ -362,7 +367,8 @@ func deviceReconcilePortOverrides(
 }
 
 // devicePortSetsSomething reports a block whose loss on the controller is
-// drift. The controller has nothing to lose for one that sets nothing.
+// drift. The controller has nothing to lose for one that sets nothing. Off and
+// zero are settings.
 func devicePortSetsSomething(ctx context.Context, m portOverrideModel) bool {
 	object, _ := types.ObjectValueFrom(ctx, m.AttributeTypes(), m)
 	for name, value := range object.Attributes() {
@@ -374,7 +380,7 @@ func devicePortSetsSomething(ctx context.Context, m portOverrideModel) bool {
 				continue
 			}
 		}
-		if known(value) && !resourcekit.IsZero(ctx, value) {
+		if known(value) {
 			return true
 		}
 	}

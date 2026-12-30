@@ -746,6 +746,17 @@ func TestDevicePortDriftIsSeen(t *testing.T) {
 	}
 }
 
+// Switching something off is a setting too.
+func TestDeviceOffPortOverrideDeletedOutsideIsSeen(t *testing.T) {
+	for name, value := range map[string]any{"autoneg": false, "stormctrl_bcast_rate": 0} {
+		config := deviceDeclaring(map[string]any{"index": 1, name: value})
+		col, _, r := wireFixture{"unifi_device", deviceSwitch, config}.apply(t)
+		r.requireNoChanges(t, config)
+		col.docs[0]["port_overrides"] = []any{}
+		requireChangeOf(t, r.changes(t, config), "port_override")
+	}
+}
+
 func TestDevicePortOverrideDeletedOutsideIsSeen(t *testing.T) {
 	config := deviceDeclaring(portBlock(1, "a"), portBlock(2, "b"))
 	col, _, r := wireFixture{"unifi_device", deviceSwitchWithPorts, config}.apply(t)
