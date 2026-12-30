@@ -165,8 +165,8 @@ func vpnServerFixture(config map[string]any) wireFixture {
 }
 
 // Without a key in the configuration the provider makes one, which no
-// recording can hold. All else is sent as if the key had been stated, and
-// later updates repeat it.
+// recording can hold. All else is sent as if the key had been stated, and no
+// later update repeats it: the controller's may be newer.
 func TestVPNServerGeneratesAKeyOnce(t *testing.T) {
 	stated, generated := vpnServerWireguard(nil), vpnServerWith("wireguard", map[string]any{}, nil)
 	_, c, r := vpnServerFixture(stated).apply(t)
@@ -209,6 +209,35 @@ func TestVPNServerTraps(t *testing.T) {
 		"private key removed":     {"", pair(vpnServerWireguard(nil), vpnServerWith("wireguard", map[string]any{}, nil))},
 		"port removed":            {"", pair(vpnServerWith("wireguard", map[string]any{"port": 51999}, nil), vpnServerWith("wireguard", map[string]any{}, nil))},
 	})
+}
+
+// What the controller issued is its own to change: an update that has an older
+// copy in state leaves it alone.
+func TestVPNServerUpdateKeepsRotatedCredentials(t *testing.T) {
+	for name, tc := range map[string]struct {
+		config map[string]any
+		keys   []string
+	}{
+		"openvpn": {vpnServerOpenVPN(nil), []string{
+			"x_server_crt", "x_server_key", "x_dh_key", "x_shared_client_key", "x_shared_client_crt", "x_auth_key", "x_ca_crt", "x_ca_key",
+		}},
+		"wireguard": {vpnServerWith("wireguard", map[string]any{}, nil), []string{"x_wireguard_private_key"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			col, _, r := vpnServerFixture(tc.config).apply(t)
+			col.store = nil
+			rotated := base64.StdEncoding.EncodeToString([]byte("another example of 32 bytes....!"))
+			for _, key := range tc.keys {
+				col.docs[0][key] = rotated
+			}
+			r.tryApply(t, r.config(t, merged(tc.config, map[string]any{"name": "road-2"})))
+			for _, key := range tc.keys {
+				if col.docs[0][key] != rotated {
+					t.Errorf("the rename put the old %s back", key)
+				}
+			}
+		})
+	}
 }
 
 // It does not reach the controller.
