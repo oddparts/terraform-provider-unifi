@@ -159,6 +159,7 @@ jobs:
         env:
           MARKER: ${{ matrix.marker }}
           EMULATED: ${{ matrix.emulated }}
+          RUN: ${{ !matrix.upgrade && inputs.run || '' }}
         # gotestsum leaves skipped off the root element, so count the cases.
         run: |
           root=$(grep -m1 '<testsuites ' junit.xml) || { echo "::error::no junit.xml report"; exit 1; }
@@ -170,6 +171,35 @@ jobs:
           # These need the emulated devices, so here a skip means the fleet broke.
           if [ -n "$EMULATED" ] && grep '"Action":"skip"' acctest.json | grep -E '"Test":"(TestAccDeviceActions_|TestAccSettingResource_dohCustomServers")'; then
             echo "::error::a test that needs an emulated device skipped"; exit 1
+          fi
+          # A pattern that matches only unit tests passes without reaching the controller.
+          grep -q '"Action":"pass".*"Test":"TestAcc' acctest.json || { echo "::error::no acceptance test passed"; exit 1; }
+          if [ -n "$EMULATED" ] && [ -z "$RUN" ]; then
+            for name in \
+              TestAccAPGroupFramework_withDevices \
+              TestAccDeviceActions_locateAndRestart \
+              TestAccDeviceActions_portPowerCycle \
+              TestAccDeviceActions_upgrade \
+              TestAccDeviceDataSource_byMAC \
+              TestAccDeviceFramework_basic \
+              TestAccDeviceFramework_opModeSwitchRoundTrips \
+              TestAccDeviceFramework_outletOverrides \
+              TestAccDeviceFramework_portOverrideDriftSeenOnRefresh \
+              TestAccDeviceFramework_portOverrideLeavesOtherPortsAlone \
+              TestAccDeviceFramework_portOverrideNoClobberOnApply \
+              TestAccDeviceFramework_portOverrideRemoval \
+              TestAccDeviceFramework_portOverrideRenameMixedPorts \
+              TestAccDeviceFramework_radioTableImport \
+              TestAccDeviceFramework_radioTableMergePreservesUndeclared \
+              TestAccDeviceList_basic \
+              TestAccPortAction_persistsPoeOverride \
+              TestAccScheduleTaskFramework_basic \
+              TestAccSettingResource_dohCustomServers \
+              TestAccUpgradeFromRelease/device/previous_release \
+              TestAccUpgradeFromRelease/schedule_task/previous_release
+            do
+              grep -q "\"Action\":\"pass\".*\"Test\":\"$name\"" acctest.json || { echo "::error::$name never passed"; exit 1; }
+            done
           fi
 
       # upload-artifact v4 and later refuse a non-GitHub server as GHES, so
