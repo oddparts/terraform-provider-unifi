@@ -556,6 +556,29 @@ func TestNetworkVLANOnlyKeepsWhatIsNotReported(t *testing.T) {
 	r.requireAttr(t, "subnet", "10.40.0.1/24")
 }
 
+// A false that never reaches the controller is reported before the apply.
+func TestNetworkVLANOnlyReportsAnIgnoredFalse(t *testing.T) {
+	r := newWireResource(t, newWireController(t, networkCollection()).url, "unifi_network")
+	for _, tc := range []struct {
+		config map[string]any
+		want   int
+	}{
+		{map[string]any{"name": "transit", "vlan": 40, "purpose": "vlan-only", "internet_access": false}, 1},
+		{map[string]any{"name": "transit", "vlan": 40, "purpose": "vlan-only"}, 0},
+		{map[string]any{"name": "lan", "purpose": "corporate", "subnet": "10.40.0.1/24", "internet_access": false}, 0},
+	} {
+		resp, err := r.server.ValidateResourceConfig(t.Context(), &tfprotov6.ValidateResourceConfigRequest{
+			TypeName: r.typeName, Config: dynamicValue(t, r.typ, r.config(t, tc.config)),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(resp.Diagnostics) != tc.want {
+			t.Errorf("%v warns %q, want %d warnings", tc.config, protoWarningText(resp.Diagnostics), tc.want)
+		}
+	}
+}
+
 const networkHotspotZone = "ccccccccccccccccccccccc1"
 
 func networkZoneCollection(keys ...string) *wireCollection {

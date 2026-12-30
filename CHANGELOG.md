@@ -75,6 +75,9 @@ All notable changes to this project will be documented in this file.
   the same change in one apply, or when the controller shows only a mask for a
   secret. Changing one such entry at a time works, and so does a new secret on an
   entry that can be told apart.
+- **A VLAN-only `unifi_network` now warns about a `false` or `0` that never
+  reaches the controller**, such as `internet_access = false`. It already
+  warned about other values.
 - **`unifi_wlan` and `unifi_dns_record` now fail an update when the
   controller accepts a configured value and stores something else.** The
   apply used to report success with the configured value in state, and the

@@ -77,11 +77,12 @@ func droppedOnWrite(subject string, network *ui.Network) diag.Diagnostics {
 	return diags
 }
 
-// isEmpty counts a pointer to a zero value as unset: the encoder drops one the
-// same way it drops nil, and there is no value in it to lose.
+// isEmpty counts an empty text or list as unset, as there is no value in it to
+// lose. A false or a zero is one the configuration states.
 func isEmpty(field reflect.Value) bool {
 	if field.Kind() == reflect.Ptr && !field.IsNil() {
-		return field.Elem().IsZero()
+		field = field.Elem()
+		return field.Kind() == reflect.String && field.IsZero()
 	}
-	return field.IsZero()
+	return field.IsZero() || field.Kind() == reflect.Slice && field.Len() == 0
 }

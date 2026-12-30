@@ -81,21 +81,15 @@ func TestAnUnsetFieldIsNotReported(t *testing.T) {
 }
 
 // The limit of the method, named rather than left to be discovered:
-// ipsec_pfs on a site-vpn is dropped when false, because the encoder tags
-// it omitempty where the struct does not. This helper cannot report that
-// -- by the time a value reaches the SDK struct, "the practitioner set
-// false" and "the practitioner said nothing" are the same zero. That's
-// why site_to_site_vpn's descriptor suppresses that write directly
-// instead of relying on a warning.
-func TestAZeroFieldIsNotReportedEvenWhereTheEncoderWouldDropIt(t *testing.T) {
-	network := &ui.Network{Purpose: new(ui.PurposeSiteVPN), IPSecPfs: new(true)}
-	if diags := droppedOnWrite("site-to-site VPN", network); len(diags) != 0 {
-		t.Fatalf("pfs=true is carried and must not warn: %v", diags)
+// A false or a zero is as much a setting as any other value.
+func TestAConfiguredFalseIsReported(t *testing.T) {
+	network := &ui.Network{Purpose: new(ui.PurposeVLANOnly), InternetAccessEnabled: new(false), DHCPDLeaseTime: new(int64(0))}
+	if diags := droppedOnWrite("vlan-only network", network); len(diags) != 2 {
+		t.Errorf("reported %v, want the false and the zero", diags)
 	}
-	// pfs=false is a zero field, so it's correctly not reported here.
 	network = &ui.Network{Purpose: new(ui.PurposeSiteVPN), IPSecPfs: new(false)}
 	if diags := droppedOnWrite("site-to-site VPN", network); len(diags) != 0 {
-		t.Fatalf("a zero field must not be reported, or every unset attribute warns: %v", diags)
+		t.Errorf("reported %v, though the false is sent", diags)
 	}
 }
 
