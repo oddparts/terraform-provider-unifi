@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"reflect"
@@ -62,6 +63,46 @@ func TestAccBGPConfig_structured(t *testing.T) {
 		// The controller stores only the rendered FRR config, so an import
 		// cannot recover the structured attributes it was rendered from.
 		[]string{"asn", "router_id", "peers"}))
+}
+
+// TestAccBGPConfig_existing creates over a configuration made elsewhere.
+func TestAccBGPConfig_existing(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("TF_ACC not set")
+	}
+	if !testAccSiteHasBGPGateway(t) {
+		t.Skip("the site has no BGP-capable gateway")
+	}
+	ctx, site := context.Background(), testAccDeviceSite()
+	client, err := testAccRawClient(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	made, err := client.CreateBGPConfig(ctx, site, &unifi.BGPConfig{
+		Enabled: new(false), Description: new("made elsewhere"), Config: new("router bgp 65010\n"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := client.DeleteBGPConfig(ctx, site); err != nil {
+			t.Errorf("remove the configuration: %v", err)
+		}
+	})
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { preCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: testAccBGPConfigConfig, ExpectError: regexp.MustCompile(`already\s+has\s+a\s+BGP\s+configuration`),
+		}},
+	})
+	held, err := client.GetBGPConfig(ctx, site)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if held.ID != made.ID || held.Description == nil || *held.Description != "made elsewhere" {
+		t.Errorf("the refused create changed the configuration: %+v", held)
+	}
 }
 
 // testAccBGPCase is the test case for config: the expected 404 on a site
@@ -184,15 +225,19 @@ func bgpUdapiCaps(raw any) (int64, error) {
 func testAccBGPCheckDestroy(state *terraform.State) error {
 	client, err := testAccRawClient(context.Background())
 	if err != nil {
-		return nil //nolint:nilerr // The test framework already reports destroy failures.
+		return err
 	}
 	for _, rs := range state.RootModule().Resources {
 		if rs.Type != "unifi_bgp" {
 			continue
 		}
 		stored, err := client.GetBGPConfig(context.Background(), testAccDeviceSite())
+		var gone *unifi.NotFoundError
+		if errors.As(err, &gone) {
+			continue
+		}
 		if err != nil {
-			continue // nothing stored is a destroyed config
+			return err
 		}
 		if stored.ID == rs.Primary.ID {
 			return fmt.Errorf("unifi_bgp %s still exists on site %q", rs.Primary.ID, testAccDeviceSite())

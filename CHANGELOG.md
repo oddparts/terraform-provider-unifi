@@ -200,6 +200,9 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   find after an upgrade to Network 11 now stops the refresh with
   `Stale Pre-Network-11 ID` and keeps its state.** It used to drop those
   policies from the order.
+- **Creating a `unifi_bgp` on a site that already has a BGP configuration
+  fails.** The create replaced that configuration. The error gives the ID to
+  import it by.
 - **`config` of `unifi_bgp` is now sensitive**, because an FRRouting
   configuration can hold neighbor passwords. Plans show `(sensitive value)`
   instead of the text, and an output that uses it needs `sensitive = true`.

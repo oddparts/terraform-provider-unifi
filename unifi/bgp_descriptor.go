@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"text/template"
 
@@ -204,6 +205,14 @@ func bgpKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.BGPConfig] {
 
 func bgpPatchBackend(client *ui.ApiClient) resourcekit.Patcher[bgpKitModel, ui.BGPConfig] {
 	create := func(ctx context.Context, site string, in *ui.BGPConfig) (*ui.BGPConfig, error) {
+		// A site has one configuration, and the POST would replace it.
+		var unset *ui.NotFoundError
+		if held, err := client.GetBGPConfig(ctx, site); err == nil {
+			return nil, fmt.Errorf("site %q already has a BGP configuration, which this create would replace. "+
+				"Nothing was written. To manage it, run terraform import <address> %s:%s", site, site, held.ID)
+		} else if !errors.As(err, &unset) {
+			return nil, err
+		}
 		// The endpoint can answer a create with not-found while the BGP
 		// feature is still coming up; retry those, as the hand-written
 		// resource did, and fail on anything else immediately.

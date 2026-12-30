@@ -71,18 +71,14 @@ func TestBGPStructuredWire(t *testing.T) {
 	})
 }
 
-// A create over a configuration the site already has replaces it whole.
-func TestBGPCreateOverExistingWire(t *testing.T) {
+func TestBGPCreateRefusesAnExistingConfiguration(t *testing.T) {
 	col := bgpWireCollection()
-	col.docs = []map[string]any{{
-		"_id": "aaaaaaaaaaaaaaaaaaaaaaa1", "enabled": true, "frr_bgpd_config": "router bgp 1\n",
-		"description": "made in the UI", "uploaded_file_name": "ui.conf", "future_key": "mine",
-	}}
+	col.docs = []map[string]any{{"_id": "aaaaaaaaaaaaaaaaaaaaaaa1", "enabled": false, "frr_bgpd_config": "router bgp 1\n"}}
 	c := newWireController(t, col)
 	r := newWireResource(t, c.url, "unifi_bgp")
-	requireWire(t, "bgp_existing", c, r, []wireStep{
-		{"create over an existing configuration", bgpWireStructured(bgpWirePeer("spine", nil))},
-	})
+	diags, _ := r.tryApply(t, r.config(t, bgpWireStructured(bgpWirePeer("spine", nil))))
+	requireDiagnostic(t, diags, "terraform import <address> default:aaaaaaaaaaaaaaaaaaaaaaa1")
+	requireNoWrites(t, c)
 }
 
 // The create is retried while the controller answers not-found, four times in all.
