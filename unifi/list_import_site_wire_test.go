@@ -23,8 +23,17 @@ func TestListedIdentityImportsFromItsSite(t *testing.T) {
 		"unifi_firewall_group": {path: "/api/s/branch/rest/firewallgroup", v1: true, docs: []map[string]any{
 			{"_id": deviceID, "name": "hosts", "group_type": "address-group", "group_members": []any{"10.0.0.1"}},
 		}},
+		"unifi_hotspot_op": {path: "/api/s/branch/rest/hotspotop", v1: true, docs: []map[string]any{
+			{"_id": deviceID, "name": "desk"},
+		}},
+		"unifi_hotspot_package": {path: "/api/s/branch/rest/hotspotpackage", v1: true, docs: []map[string]any{
+			{"_id": deviceID, "name": "day", "trial_duration_minutes": 60},
+		}},
 		"unifi_vpn_server": {path: "/api/s/branch/rest/networkconf", v1: true, docs: []map[string]any{
 			{"_id": deviceID, "name": "vpn", "purpose": "remote-user-vpn", "vpn_type": "l2tp-server"},
+		}},
+		"unifi_wireguard_peer": {path: "/v2/api/site/branch/wireguard/net1/users", batch: true, docs: []map[string]any{
+			{"_id": deviceID, "name": "laptop", "network_id": "net1", "interface_ip": "10.6.0.2", "public_key": wireguardPeerPublicKey},
 		}},
 		"unifi_wlan": {path: "/api/s/branch/rest/wlanconf", v1: true, docs: []map[string]any{
 			{"_id": deviceID, "name": "office", "security": "open"},
@@ -51,6 +60,9 @@ func TestListedIdentityImportsFromItsSite(t *testing.T) {
 				values[name] = tftypes.NewValue(attribute, nil)
 			}
 			values["site"] = tftypes.NewValue(tftypes.String, "branch")
+			if _, nested := values["network_id"]; nested {
+				values["network_id"] = tftypes.NewValue(tftypes.String, "net1")
+			}
 			stream, err := checkedAs[tfprotov6.ListResourceServer](t, r.server).ListResource(ctx, &tfprotov6.ListResourceRequest{
 				TypeName: typeName, Config: protoObject(t, typ, values), Limit: 10,
 			})

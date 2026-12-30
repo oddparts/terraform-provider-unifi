@@ -302,7 +302,8 @@ accepts three forms:
   {...} }`): core hands the handle through `req.Identity` instead of
   `req.ID`. Every managed surface but one declares an identity of `id`
   (`RequiredForImport`) and `site` (`OptionalForImport`), and `ImportState`
-  reads it as a fallback when `req.ID` is empty. `unifi_setting` does not implement
+  reads it as a fallback when `req.ID` is empty. `unifi_wireguard_peer` adds the
+  required `network_id`. `unifi_setting` does not implement
   `resource.ResourceWithIdentity` at all, so it imports by `site:id`/`id`
   only. The identity is also *set* on the import response itself, not only
   in the following `Read`. Leaving it null there produces a confusing

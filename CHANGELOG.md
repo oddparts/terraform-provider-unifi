@@ -351,6 +351,8 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   clears them.** Groups given to the client in the UniFi UI were removed.
 - **Taking over an existing client with `unifi_client` no longer unblocks
   it**, unless the configuration sets `blocked = false`.
+- **A `unifi_wireguard_peer` found by `terraform query` can be imported.** Its
+  identity held only the ID, and now has `network_id` and `site` too.
 - **Dropping the last DNS server from the configuration file of a
   `unifi_vpn_client` now fails with a message that says what to do.** The
   controller cannot remove it, and the change was lost without a word.

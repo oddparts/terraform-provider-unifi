@@ -1,6 +1,12 @@
 package unifi
 
-import "testing"
+import (
+	"context"
+	"reflect"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+)
 
 // wireguardPeerCollection stores, beside each write, what the controller
 // assigns a peer and a key the provider does not model.
@@ -77,6 +83,24 @@ func TestWireguardPeerImportPlansNothing(t *testing.T) {
 			r.requireAttr(t, "preshared_key", wireguardPeerPSK)
 			r.requireNoChanges(t, config)
 		})
+	}
+}
+
+// Identities held only the id before, and a refresh fills in the rest.
+func TestWireguardPeerRefreshCompletesTheIdentity(t *testing.T) {
+	_, _, r, _ := wireguardPeerStored(t)
+	upgraded, err := r.server.UpgradeResourceIdentity(context.Background(), &tfprotov6.UpgradeResourceIdentityRequest{
+		TypeName: r.typeName, Version: 3, RawIdentity: &tfprotov6.RawState{JSON: []byte(`{"id":"` + wireguardPeerID + `"}`)},
+	})
+	if err != nil {
+		t.Fatalf("UpgradeResourceIdentity: %v", err)
+	}
+	requireNoProtoErrors(t, "UpgradeResourceIdentity", upgraded.Diagnostics)
+	want := r.identity
+	r.identity = upgraded.UpgradedIdentity
+	r.refresh(t)
+	if !reflect.DeepEqual(r.identity, want) {
+		t.Errorf("the refreshed identity is %+v, want %+v as the create gave", r.identity, want)
 	}
 }
 

@@ -8,6 +8,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
@@ -49,6 +51,30 @@ func NewWireguardPeerResource() resource.Resource { return newWireguardPeerKitRe
 
 func NewWireguardPeerListResource() list.ListResource { return newWireguardPeerKitResource() }
 
+// IdentitySchema adds the parent network, without which a peer has no address.
+func (r *wireguardPeerKitResource) IdentitySchema(
+	ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse,
+) {
+	r.Resource.IdentitySchema(ctx, req, resp)
+	resp.IdentitySchema.Attributes["network_id"] = identityschema.StringAttribute{RequiredForImport: true}
+}
+
+// identify completes the identity from the state, also one stored by a version
+// that kept only the id.
+func (r *wireguardPeerKitResource) identify(
+	ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity,
+) (diags diag.Diagnostics) {
+	if identity == nil || state.Raw.IsNull() {
+		return nil
+	}
+	for _, name := range []string{"network_id", "site"} {
+		var value types.String
+		diags.Append(state.GetAttribute(ctx, path.Root(name), &value)...)
+		diags.Append(identity.SetAttribute(ctx, path.Root(name), value)...)
+	}
+	return diags
+}
+
 func (r *wireguardPeerKitResource) Configure(
 	_ context.Context,
 	req resource.ConfigureRequest,
@@ -82,6 +108,7 @@ func (r *wireguardPeerKitResource) Create(
 	}
 	r.Spec.Backend = r.scopedBackend(networkID.ValueString())
 	r.Resource.Create(ctx, req, resp)
+	resp.Diagnostics.Append(r.identify(ctx, resp.State, resp.Identity)...)
 }
 
 // Update binds the same way Create does.
@@ -97,6 +124,7 @@ func (r *wireguardPeerKitResource) Update(
 	}
 	r.Spec.Backend = r.scopedBackend(networkID.ValueString())
 	r.Resource.Update(ctx, req, resp)
+	resp.Diagnostics.Append(r.identify(ctx, resp.State, resp.Identity)...)
 }
 
 // Read rebinds the backend to the network the peer belongs to, then runs the
@@ -114,6 +142,7 @@ func (r *wireguardPeerKitResource) Read(
 	}
 	r.Spec.Backend = r.scopedBackend(networkID.ValueString())
 	r.Resource.Read(ctx, req, resp)
+	resp.Diagnostics.Append(r.identify(ctx, resp.State, resp.Identity)...)
 }
 
 // Delete rebinds the same way Read does.
@@ -133,25 +162,24 @@ func (r *wireguardPeerKitResource) Delete(
 
 // ImportState accepts "site:network_id:id" or "network_id:id" for the
 // default site: the parent network is part of a peer's address, so the
-// kit's uniform "site:id" form cannot name one.
+// kit's uniform "site:id" form cannot name one. An identity names the same
+// three.
 func (r *wireguardPeerKitResource) ImportState(
 	ctx context.Context,
 	req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
+	var site, networkID, id types.String
 	idParts := strings.Split(req.ID, ":")
-
-	var handle string
-	switch len(idParts) {
-	case 3:
-		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("site"), idParts[0])...)
-		resp.Diagnostics.Append(
-			resp.State.SetAttribute(ctx, path.Root("network_id"), idParts[1])...)
-		handle = idParts[2]
-	case 2:
-		resp.Diagnostics.Append(
-			resp.State.SetAttribute(ctx, path.Root("network_id"), idParts[0])...)
-		handle = idParts[1]
+	switch {
+	case req.ID == "" && req.Identity != nil:
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("site"), &site)...)
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("network_id"), &networkID)...)
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("id"), &id)...)
+	case len(idParts) == 3:
+		site, networkID, id = types.StringValue(idParts[0]), types.StringValue(idParts[1]), types.StringValue(idParts[2])
+	case len(idParts) == 2:
+		networkID, id = types.StringValue(idParts[0]), types.StringValue(idParts[1])
 	default:
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
@@ -159,12 +187,15 @@ func (r *wireguardPeerKitResource) ImportState(
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), handle)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("site"), site)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("network_id"), networkID)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 	// Identity is set here too, not only in Read: the framework pre-populates
 	// the post-import read's identity from this response, and leaving it null
 	// turns a clean not-found into "Missing Resource Identity After Read".
 	if resp.Identity != nil {
-		resp.Diagnostics.Append(resp.Identity.SetAttribute(ctx, path.Root("id"), handle)...)
+		resp.Diagnostics.Append(resp.Identity.SetAttribute(ctx, path.Root("id"), id)...)
+		resp.Diagnostics.Append(r.identify(ctx, resp.State, resp.Identity)...)
 	}
 }
 
@@ -252,6 +283,8 @@ func (r *wireguardPeerKitResource) List(
 			result.Diagnostics.Append(r.Spec.ToModel(ctx, peer, &model, site)...)
 			model.Timeouts = timeoutsNullValue()
 			result.Diagnostics.Append(result.Resource.Set(ctx, model)...)
+			result.Diagnostics.Append(result.Identity.SetAttribute(ctx, path.Root("network_id"), config.NetworkID)...)
+			result.Diagnostics.Append(result.Identity.SetAttribute(ctx, path.Root("site"), site)...)
 
 			if !push(result) {
 				return
