@@ -31,6 +31,7 @@ func settingTraps() []settingTrap {
 		{
 			section: "auto_speedtest", watched: "cron_expr", wire: "cron_expr", value: "0 3 * * *", drift: "0 4 * * *",
 			other: "enabled", otherWire: "enabled", otherValue: true,
+			seed: map[string]any{"enabled": true},
 		},
 		{
 			section: "connectivity", watched: "uplink_host", wire: "uplink_host", value: "10.0.0.1", drift: "10.0.0.2",
@@ -55,6 +56,7 @@ func settingTraps() []settingTrap {
 		{
 			section: "dpi", watched: "enabled", wire: "enabled", value: true, drift: false,
 			other: "fingerprinting_enabled", otherWire: "fingerprintingEnabled", otherValue: true,
+			seed: map[string]any{"fingerprintingEnabled": true},
 		},
 		{
 			section: "ether_lighting", watched: "network_overrides", wire: "network_overrides",
@@ -97,6 +99,7 @@ func settingTraps() []settingTrap {
 		{
 			section: "lcm", watched: "brightness", wire: "brightness", value: 50, drift: 90,
 			other: "idle_timeout", otherWire: "idle_timeout", otherValue: 300,
+			seed: map[string]any{"enabled": false, "sync": true, "touch_event": false},
 		},
 		{
 			section: "locale", watched: "timezone", wire: "timezone",
@@ -138,6 +141,10 @@ func settingTraps() []settingTrap {
 		{
 			section: "syslog", key: "rsyslogd", watched: "ip", wire: "ip", value: "10.0.0.5", drift: "10.0.0.6",
 			other: "port", otherWire: "port", otherValue: 514,
+			seed: map[string]any{
+				"debug": true, "enabled": true, "log_all_contents": true, "netconsole_enabled": true,
+				"this_controller": true, "this_controller_encrypted_only": true,
+			},
 		},
 		{
 			section: "teleport", watched: "subnet_cidr", wire: "subnet_cidr",
