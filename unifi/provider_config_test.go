@@ -1,6 +1,8 @@
 package unifi
 
 import (
+	"bytes"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,10 +12,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/hashicorp/terraform-plugin-log/tflogtest"
 )
 
 // configureProvider configures the provider and returns its errors as text.
 func configureProvider(t *testing.T, set map[string]any) string {
+	t.Helper()
+	return configureProviderIn(t.Context(), t, set)
+}
+
+func configureProviderIn(ctx context.Context, t *testing.T, set map[string]any) string {
 	t.Helper()
 	server, err := providerserver.NewProtocol6WithError(New())()
 	if err != nil {
@@ -24,7 +32,7 @@ func configureProvider(t *testing.T, set map[string]any) string {
 		t.Fatal(err)
 	}
 	typ, _ := schemas.Provider.ValueType().(tftypes.Object)
-	resp, err := server.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{
+	resp, err := server.ConfigureProvider(ctx, &tfprotov6.ConfigureProviderRequest{
 		Config: dynamicValue(t, typ, tfValue(t, typ, set)),
 	})
 	if err != nil {
@@ -126,5 +134,34 @@ func TestUnknownConfigurationIsRefused(t *testing.T) {
 		if got := configureProvider(t, config); got != "" {
 			t.Errorf("an unknown %s gives %q", name, got)
 		}
+	}
+}
+
+func TestProviderLogsNoLogin(t *testing.T) {
+	controller := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"meta":{"server_version":"10.6.101"}}`))
+	}))
+	t.Cleanup(controller.Close)
+	origin := strings.TrimPrefix(controller.URL, "https://")
+	for name, address := range map[string]string{
+		"plain": controller.URL, "with a login": "https://url-user:url-secret@" + origin + "/?token=url-token",
+		"broken": "https://url-user:url-secret@" + origin + "/%zz",
+	} {
+		t.Run(name, func(t *testing.T) {
+			var log bytes.Buffer
+			ctx := tflogtest.RootLogger(t.Context(), &log)
+			configureProviderIn(ctx, t, map[string]any{
+				"api_url": address, "api_key": "api-secret", "username": "login-user", "password": "login-secret", "allow_insecure": true,
+			})
+			for _, private := range []string{"login-user", "login-secret", "api-secret", "url-user", "url-secret", "url-token"} {
+				if strings.Contains(log.String(), private) {
+					t.Errorf("the log holds %s: %s", private, log.String())
+				}
+			}
+			if name != "broken" && !strings.Contains(log.String(), origin) {
+				t.Errorf("the log does not name the controller: %s", log.String())
+			}
+		})
 	}
 }

@@ -41,6 +41,8 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **The debug log no longer holds the user name, or a login or query that is
+  part of `api_url`.**
 - **A provider argument that is not known during the plan is refused.** The
   environment or the default took its place, so an `api_url` that came from
   another resource could send the API key to the controller in `UNIFI_API`.

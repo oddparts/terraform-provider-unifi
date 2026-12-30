@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"sync"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -108,10 +109,24 @@ func convertToFields(keysAndValues []any) (map[string]any, error) {
 		}
 
 		if key, ok := keysAndValues[i].(string); ok {
-			additionalFields[key] = keysAndValues[i+1]
+			additionalFields[key] = withoutLogin(keysAndValues[i+1])
 		} else {
 			return nil, fmt.Errorf("key %v is not a string", keysAndValues[i])
 		}
 	}
 	return additionalFields, nil
+}
+
+var urlLogin = regexp.MustCompile(`://[^/?#\s]*@`)
+
+// withoutLogin takes the user name and password out of any URL in value.
+func withoutLogin(value any) any {
+	text, ok := value.(string)
+	if err, isError := value.(error); isError {
+		text, ok = err.Error(), true
+	}
+	if !ok || !urlLogin.MatchString(text) {
+		return value
+	}
+	return urlLogin.ReplaceAllString(text, "://")
 }

@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"net/url"
 	"os"
 	"sync"
 
@@ -190,6 +191,15 @@ func refuseUnknown(config unifiProviderModel, cloudConnector, hasAPIKey bool) di
 	return diags
 }
 
+// origin is an address without the login, path and query it can hold.
+func origin(address string) string {
+	parsed, err := url.Parse(address)
+	if err != nil {
+		return ""
+	}
+	return parsed.Scheme + "://" + parsed.Host
+}
+
 func (p *unifiProvider) Configure(
 	ctx context.Context,
 	req provider.ConfigureRequest,
@@ -255,15 +265,10 @@ func (p *unifiProvider) Configure(
 		site = "default"
 	}
 
-	ctx = tflog.SetField(ctx, "unifi_api_url", apiUrl)
-	ctx = tflog.SetField(ctx, "unifi_api_key", apiKey)
-	ctx = tflog.SetField(ctx, "unifi_username", username)
-	ctx = tflog.SetField(ctx, "unifi_password", password)
+	ctx = tflog.SetField(ctx, "unifi_api_url", origin(apiUrl))
 	ctx = tflog.SetField(ctx, "unifi_site", site)
 	ctx = tflog.SetField(ctx, "unifi_allow_insecure", allowInsecure)
 	ctx = tflog.SetField(ctx, "unifi_cloud_connector", cloudConnector)
-	ctx = tflog.MaskFieldValuesWithFieldKeys(ctx, "unifi_api_key")
-	ctx = tflog.MaskFieldValuesWithFieldKeys(ctx, "unifi_password")
 
 	tflog.Debug(ctx, "Creating Unifi client")
 
