@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -219,7 +219,7 @@ func trafficRouteReadDestination(
 	answer, diags := trafficRouteDestinationFromAPI(ctx, sdk)
 	m.Destination = answer
 	known := in.Known.Destination
-	if known.IsNull() || known.IsUnknown() || trafficRouteRangeHasPorts(ctx, known) {
+	if known.IsNull() || known.IsUnknown() {
 		return diags
 	}
 	sent, d := trafficRouteDestination(ctx, known)
@@ -230,19 +230,6 @@ func trafficRouteReadDestination(
 		m.Destination = known
 	}
 	return diags
-}
-
-// trafficRouteRangeHasPorts reports ports on an address range, which the wire
-// cannot hold.
-func trafficRouteRangeHasPorts(ctx context.Context, destination types.Object) bool {
-	var dest destinationModel
-	var ips []destinationIPModel
-	if destination.As(ctx, &dest, basetypes.ObjectAsOptions{}).HasError() || dest.IP.ElementsAs(ctx, &ips, false).HasError() {
-		return false
-	}
-	return slices.ContainsFunc(ips, func(ip destinationIPModel) bool {
-		return strings.Contains(ip.Address.ValueString(), "-") && len(ip.Ports.Elements()) > 0
-	})
 }
 
 func trafficRouteWriteSource(
@@ -335,9 +322,8 @@ func trafficRouteDestination(ctx context.Context, object types.Object) (*ui.Traf
 // arrays: an entry containing a hyphen becomes an ip_ranges record and anything
 // else an ip_addresses one, and only an ip_addresses entry carries ports.
 //
-// ok is false when a port could not be parsed, which is the one condition that
-// aborted the whole conversion before this was a function of its own. The
-// partial result is returned with it and the caller discards it.
+// ok is false when an entry cannot be sent as it is configured. The caller
+// discards the partial result.
 func trafficRouteDestinationIPToAPI(
 	ctx context.Context,
 	diags *diag.Diagnostics,
@@ -350,6 +336,12 @@ func trafficRouteDestinationIPToAPI(
 		address := ip.Address.ValueString()
 
 		if strings.Contains(address, "-") {
+			if len(ip.Ports.Elements()) > 0 {
+				diags.AddAttributeError(path.Root("destination").AtName("ip"), "Ports On An Address Range", fmt.Sprintf(
+					"The controller cannot limit the range %s to ports, so the route would take all of its traffic. "+
+						"Write the range as subnets, which can have ports, or remove ports.", address))
+				return nil, nil, false
+			}
 			parts := strings.SplitN(address, "-", 2)
 			entry := ui.TrafficRouteIPRanges{
 				Start:   new(strings.TrimSpace(parts[0])),
@@ -367,7 +359,8 @@ func trafficRouteDestinationIPToAPI(
 			Address: new(address),
 			Version: new(ui.TrafficRouteIPVersionV4),
 		}
-		if ipAddr, err := netip.ParseAddr(address); err == nil && ipAddr.Is6() {
+		subnet, _, _ := strings.Cut(address, "/")
+		if ipAddr, err := netip.ParseAddr(subnet); err == nil && ipAddr.Is6() {
 			entry.Version = new(ui.TrafficRouteIPVersionV6)
 		}
 

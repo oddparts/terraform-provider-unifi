@@ -1,8 +1,11 @@
 package unifi
 
 import (
+	"context"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 )
 
 const (
@@ -140,8 +143,6 @@ func trafficRouteSourceSteps() []wireStep {
 	}
 }
 
-const trafficRouteRangePorts = "ports of an address range are never sent"
-
 func trafficRouteScenarios() map[string]wireScenario {
 	return map[string]wireScenario{
 		"traffic_route":           {steps: trafficRouteSteps()},
@@ -209,7 +210,6 @@ func TestTrafficRouteTraps(t *testing.T) {
 		}}))},
 		"port range before port": {configs: pair(bare, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.0.1", "8000-8080", "443")}}))},
 		"range with spaces":      {configs: pair(bare, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.2.1 - 10.20.2.9")}}))},
-		"range with ports":       {trafficRouteRangePorts, pair(bare, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.2.1-10.20.2.9", "443")}}))},
 	})
 }
 
@@ -229,6 +229,46 @@ func TestTrafficRouteRefusals(t *testing.T) {
 		}
 		if writes := c.takeWrites(); len(writes) > 0 {
 			t.Errorf("%s: sent %v", want, writes)
+		}
+	}
+}
+
+// The wire has no ports on a range, so sending it would route every port.
+func TestTrafficRouteRefusesPortsOnARange(t *testing.T) {
+	c := newWireController(t, trafficRouteCollections()...)
+	r := newWireResource(t, c.url, "unifi_traffic_route")
+	config := r.config(t, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP("10.20.2.1-10.20.2.9", "443")}}))
+	valid, err := r.server.ValidateResourceConfig(context.Background(), &tfprotov6.ValidateResourceConfigRequest{
+		TypeName: r.typeName, Config: dynamicValue(t, r.typ, config),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireDiagnostic(t, valid.Diagnostics, "Ports On An Address Range")
+
+	// An address known only at apply gets past validation.
+	planned, plan := r.plan(t, config)
+	applied, err := r.server.ApplyResourceChange(context.Background(), &tfprotov6.ApplyResourceChangeRequest{
+		TypeName: r.typeName, PriorState: dynamicValue(t, r.typ, r.state), PlannedState: dynamicValue(t, r.typ, planned),
+		Config: dynamicValue(t, r.typ, config), PlannedPrivate: plan.PlannedPrivate,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireDiagnostic(t, applied.Diagnostics, "Ports On An Address Range")
+	requireNoWrites(t, c)
+}
+
+func TestTrafficRouteSubnetVersion(t *testing.T) {
+	for address, want := range map[string]string{
+		"10.20.1.0/24": "v4", "2001:db8::/64": "v6", "2001:db8::1": "v6", "10.20.0.1": "v4",
+	} {
+		c := newWireController(t, trafficRouteCollections()...)
+		r := newWireResource(t, c.url, "unifi_traffic_route")
+		r.apply(t, trafficRouteTo(map[string]any{"ip": []any{trafficRouteIP(address)}}))
+		sent, _ := c.takeWrites()[0].Body["ip_addresses"].([]any)
+		if entry, _ := sent[0].(map[string]any); entry["ip_version"] != want {
+			t.Errorf("%s was sent as %v, want %s", address, entry["ip_version"], want)
 		}
 	}
 }

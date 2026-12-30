@@ -200,11 +200,18 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   find after an upgrade to Network 11 now stops the refresh with
   `Stale Pre-Network-11 ID` and keeps its state.** It used to drop those
   policies from the order.
+- **An address range with `ports` in the `destination` of a
+  `unifi_traffic_route` is refused at plan time.** The controller cannot limit
+  a range to ports. The provider dropped them, and the route took all traffic
+  to the range. Write the range as subnets, which can have ports, or remove
+  `ports`.
 ### 🔒 Fixed
 
 - **An object that `terraform query` finds on another site can be imported by
   its identity.** The identity held the ID alone, so the import looked for the
   object on the provider's own site.
+- **An IPv6 subnet in the `destination` of a `unifi_traffic_route` is now sent
+  as IPv6.** It was sent as IPv4.
 - **`allow_insecure = false` and `cloud_connector = false` now win over
   `UNIFI_INSECURE` and `UNIFI_CLOUD_CONNECTOR`.** The environment applies only
   when the argument is left out. A configuration that says `false` and relied
