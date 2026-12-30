@@ -211,7 +211,9 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   its identity.** The identity held the ID alone, so the import looked for the
   object on the provider's own site.
 - **Updating a `unifi_ospf_router` no longer brings back an authentication key
-  that was replaced in the UniFi UI.** The update sent the key from state.
+  that was replaced or removed in the UniFi UI.** The update sent the key from
+  state. If the controller hides a key, the update now fails instead of
+  overwriting it.
 - **An IPv6 subnet in the `destination` of a `unifi_traffic_route` is now sent
   as IPv6.** It was sent as IPv4.
 - **`allow_insecure = false` and `cloud_connector = false` now win over

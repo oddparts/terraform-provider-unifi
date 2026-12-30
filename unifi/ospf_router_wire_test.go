@@ -137,56 +137,66 @@ func TestOSPFRouterImportPlansNothing(t *testing.T) {
 	ospfRouterRequireKeys(t, col)
 }
 
-// A controller that withholds the keys from a login does not remove them from state.
-func TestOSPFRouterWithheldKeysAreSentBack(t *testing.T) {
-	col, _, r := ospfRouterStored(t)
-	col.answer = func(doc map[string]any) {
-		interfaces := doc["interfaces"].([]any) //nolint:forcetypeassert // the fake holds what was sent
-		shown := make([]any, len(interfaces))
-		for i, element := range interfaces {
-			object := maps.Clone(element.(map[string]any)) //nolint:forcetypeassert // the fake holds what was sent
-			delete(object, "plain_text_authentication_key")
-			if _, ok := object["md5_authentication_keys"]; ok {
-				object["md5_authentication_keys"] = []any{map[string]any{"id": 1}}
-			}
-			shown[i] = object
-		}
-		doc["interfaces"] = shown
-	}
-	r.requireNoChanges(t, ospfRouterConfig())
-	col.store = nil
-	r.apply(t, merged(ospfRouterConfig(), map[string]any{"interfaces": []any{
+// ospfRouterInterface is the stored interface at a position, to edit.
+func ospfRouterInterface(col *wireCollection, at int) map[string]any {
+	return col.docs[0]["interfaces"].([]any)[at].(map[string]any) //nolint:forcetypeassert // the fake holds what was sent
+}
+
+func ospfRouterNewCost() map[string]any {
+	return merged(ospfRouterBase(), map[string]any{"interfaces": []any{
 		map[string]any{"network_id": "net1", "cost": 20}, map[string]any{"network_id": "net2"},
-	}}))
-	ospfRouterRequireKeys(t, col)
+	}})
+}
+
+func TestOSPFRouterRemovedKeysStayRemoved(t *testing.T) {
+	col, _, r := ospfRouterStored(t)
+	col.store = nil
+	delete(ospfRouterInterface(col, 0), "plain_text_authentication_key")
+	delete(ospfRouterInterface(col, 1), "md5_authentication_keys")
+	r.requireNoChanges(t, ospfRouterConfig())
+	r.apply(t, ospfRouterNewCost())
+	if got := ospfRouterInterface(col, 0)["plain_text_authentication_key"]; got != nil {
+		t.Errorf("the update brought back the key %v", got)
+	}
+	if got := ospfRouterInterface(col, 1)["md5_authentication_keys"]; got != nil {
+		t.Errorf("the update brought back the keys %v", got)
+	}
+	r.requireNoChanges(t, ospfRouterNewCost())
+}
+
+func TestOSPFRouterRefusesToStoreAMask(t *testing.T) {
+	for name, hide := range map[string]func(*wireCollection){
+		"plain text": func(col *wireCollection) { ospfRouterInterface(col, 0)["plain_text_authentication_key"] = "****" },
+		"MD5": func(col *wireCollection) {
+			ospfRouterInterface(col, 1)["md5_authentication_keys"] = []any{map[string]any{"id": 1, "key": "****"}}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			col, c, r := ospfRouterStored(t)
+			hide(col)
+			diags, _ := r.tryApply(t, r.config(t, ospfRouterNewCost()))
+			requireDiagnostic(t, diags, "shows only a mask in place of a secret")
+			requireNoWrites(t, c)
+		})
+	}
 }
 
 // A key rotated on the controller after the plan was made is the one it keeps.
 func TestOSPFRouterRotatedKeysSurvive(t *testing.T) {
 	col, _, r := ospfRouterStored(t)
-	r.requireNoChanges(t, ospfRouterConfig())
 	col.store = nil
-	interfaces := col.docs[0]["interfaces"].([]any) //nolint:forcetypeassert // the fake holds what was sent
-	first := interfaces[0].(map[string]any)         //nolint:forcetypeassert // the fake holds what was sent
-	second := interfaces[1].(map[string]any)        //nolint:forcetypeassert // the fake holds what was sent
-	first["plain_text_authentication_key"] = "net1-rotated"
+	ospfRouterInterface(col, 0)["plain_text_authentication_key"] = "net1-rotated"
 	rotated := []any{map[string]any{"id": 1, "key": "net2-rotated"}, map[string]any{"id": 2, "key": "net2-second"}}
-	second["md5_authentication_keys"] = rotated
+	ospfRouterInterface(col, 1)["md5_authentication_keys"] = rotated
 
-	config := merged(ospfRouterBase(), map[string]any{"interfaces": []any{
-		map[string]any{"network_id": "net1", "cost": 20}, map[string]any{"network_id": "net2"},
-	}})
-	r.apply(t, config)
-	interfaces = col.docs[0]["interfaces"].([]any) //nolint:forcetypeassert // the fake holds what was sent
-	first = interfaces[0].(map[string]any)         //nolint:forcetypeassert // the fake holds what was sent
-	second = interfaces[1].(map[string]any)        //nolint:forcetypeassert // the fake holds what was sent
-	if got := first["plain_text_authentication_key"]; got != "net1-rotated" {
+	r.apply(t, ospfRouterNewCost())
+	if got := ospfRouterInterface(col, 0)["plain_text_authentication_key"]; got != "net1-rotated" {
 		t.Errorf("the net1 key is %v after the update", got)
 	}
-	if got, want := fmt.Sprint(second["md5_authentication_keys"]), fmt.Sprint(rotated); got != want {
+	if got, want := fmt.Sprint(ospfRouterInterface(col, 1)["md5_authentication_keys"]), fmt.Sprint(rotated); got != want {
 		t.Errorf("the net2 keys are %s after the update, want %s", got, want)
 	}
-	r.requireNoChanges(t, config)
+	r.requireNoChanges(t, ospfRouterNewCost())
 }
 
 func TestOSPFRouterRemovedInterfacesAreCleared(t *testing.T) {

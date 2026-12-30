@@ -89,9 +89,8 @@ func ospfAreaFromAPI(ctx context.Context, e ui.OSPFRouterAreas) (types.Object, d
 
 // ospfInterfaceToAPI encodes one interfaces element. The whole interfaces
 // list is written on every update that carries it, so every member goes out.
-// The Computed-only authentication keys are what state holds for the interface
-// serving the same network, by the ElementKeys below. The write replaces them
-// with the controller's own, unless it withholds them.
+// The write takes the read-only authentication keys from the controller, not
+// from state, which can hold one that was replaced or removed since.
 func ospfInterfaceToAPI(ctx context.Context, object types.Object) (ui.OSPFRouterInterfaces, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	var m ospfRouterInterfacesModel
@@ -100,24 +99,13 @@ func ospfInterfaceToAPI(ctx context.Context, object types.Object) (ui.OSPFRouter
 		return ui.OSPFRouterInterfaces{}, diags
 	}
 	out := ui.OSPFRouterInterfaces{
-		AuthenticationType:         new(m.AuthenticationType.ValueString()),
-		Cost:                       m.Cost.ValueInt64Pointer(),
-		DeadInterval:               m.DeadInterval.ValueInt64Pointer(),
-		HelloInterval:              m.HelloInterval.ValueInt64Pointer(),
-		NetworkID:                  new(m.NetworkID.ValueString()),
-		PassiveInterface:           new(m.PassiveInterface.ValueBool()),
-		PlainTextAuthenticationKey: new(m.PlainTextAuthenticationKey.ValueString()),
-		Priority:                   m.Priority.ValueInt64Pointer(),
-	}
-	if !m.Md5AuthenticationKeys.IsNull() && !m.Md5AuthenticationKeys.IsUnknown() {
-		var keys []ospfRouterInterfacesMd5AuthenticationKeysModel
-		diags.Append(m.Md5AuthenticationKeys.ElementsAs(ctx, &keys, false)...)
-		for _, key := range keys {
-			out.Md5AuthenticationKeys = append(out.Md5AuthenticationKeys, ui.OSPFRouterMd5AuthenticationKeys{
-				ID:  key.ID.ValueInt64Pointer(),
-				Key: new(key.Key.ValueString()),
-			})
-		}
+		AuthenticationType: new(m.AuthenticationType.ValueString()),
+		Cost:               m.Cost.ValueInt64Pointer(),
+		DeadInterval:       m.DeadInterval.ValueInt64Pointer(),
+		HelloInterval:      m.HelloInterval.ValueInt64Pointer(),
+		NetworkID:          new(m.NetworkID.ValueString()),
+		PassiveInterface:   new(m.PassiveInterface.ValueBool()),
+		Priority:           m.Priority.ValueInt64Pointer(),
 	}
 	return out, diags
 }
@@ -299,9 +287,8 @@ func ospfRouterPatchBackend(client *ui.ApiClient) resourcekit.Patcher[ospfRouter
 	return resourcekit.PatchBackend[ospfRouterKitModel, ui.OSPFRouter, ui.OSPFRouterPatch]{
 		Create: resourcekit.CreateFrom[ospfRouterKitModel, ui.OSPFRouter, ui.OSPFRouterPatch](client.CreateOSPFRouter),
 		Patch: keepingV2(client, "ospf/router", client.PatchOSPFRouter, client.GetOSPFRouter, keepRules{
-			"areas":                              {by: "area_id"},
-			"interfaces":                         {by: "network_id", fresh: "plain_text_authentication_key md5_authentication_keys"},
-			"interfaces.md5_authentication_keys": {by: "id"},
+			"areas":      {by: "area_id"},
+			"interfaces": {by: "network_id", besides: "plain_text_authentication_key md5_authentication_keys"},
 		}),
 	}
 }

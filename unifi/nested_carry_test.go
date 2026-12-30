@@ -13,7 +13,6 @@ import (
 	resource_content_filtering "oddparts.dev/terraform-provider-unifi/internal/generated/resource_content_filtering"
 	"oddparts.dev/terraform-provider-unifi/internal/generated/resource_firewall_policy"
 	"oddparts.dev/terraform-provider-unifi/internal/generated/resource_nat"
-	"oddparts.dev/terraform-provider-unifi/internal/generated/resource_ospf_router"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
@@ -165,104 +164,6 @@ func TestNatFilterUpdateKeepsAddressMatchingType(t *testing.T) {
 			}
 		})
 	}
-}
-
-// An OSPF interface's authentication keys, set in the controller's UI,
-// survive an update that changes only the interfaces' cost, and stay with
-// their network when the list is reordered. Each planned element is planned
-// through the served schema against the prior element at the same position,
-// as Terraform pairs list elements; the keys must still reach the interface
-// serving their network.
-func TestOspfInterfaceUpdateKeepsAuthenticationKeys(t *testing.T) {
-	ctx := context.Background()
-	members := checkedAs[schema.ListNestedAttribute](t,
-		resource_ospf_router.OspfRouterResourceSchema(ctx).Attributes["interfaces"]).NestedObject.Attributes
-	elementType := types.ObjectType{AttrTypes: ospfRouterInterfacesAttrTypes}
-
-	stored := func(network, plain string, keyID int64, key string) types.Object {
-		cost := int64(10)
-		object, diags := ospfInterfaceFromAPI(ctx, ui.OSPFRouterInterfaces{
-			NetworkID: new(network), AuthenticationType: new("md5"), Cost: &cost,
-			Md5AuthenticationKeys:      []ui.OSPFRouterMd5AuthenticationKeys{{ID: &keyID, Key: new(key)}},
-			PlainTextAuthenticationKey: new(plain),
-		})
-		if diags.HasError() {
-			t.Fatalf("decode: %v", diags)
-		}
-		return object
-	}
-	priorA := stored("net-a", "plain-a", 1, "md5-a")
-	priorB := stored("net-b", "plain-b", 2, "md5-b")
-	prior := ospfRouterKitModel{Interfaces: types.ListValueMust(elementType, []attr.Value{priorA, priorB})}
-
-	// planned configures every member but the keys, from the interface it
-	// stands for, against the prior element at its position.
-	planned := func(configured, positional types.Object) attr.Value {
-		config := map[string]attr.Value{}
-		for name, value := range configured.Attributes() {
-			config[name] = value
-		}
-		delete(config, "md5_authentication_keys")
-		delete(config, "plain_text_authentication_key")
-		config["cost"] = types.Int64Value(20)
-		return planWithPrior(t, members, ospfRouterInterfacesAttrTypes, positional, config)
-	}
-
-	tests := map[string][]attr.Value{
-		"same order": {planned(priorA, priorA), planned(priorB, priorB)},
-		"reordered":  {planned(priorB, priorA), planned(priorA, priorB)},
-	}
-	want := map[string]struct {
-		plain string
-		id    int64
-		key   string
-	}{"net-a": {"plain-a", 1, "md5-a"}, "net-b": {"plain-b", 2, "md5-b"}}
-	for name, elements := range tests {
-		t.Run(name, func(t *testing.T) {
-			for _, sent := range sentInterfaces(t, &prior, elements) {
-				w := want[util.OrZero(sent.NetworkID)]
-				if util.OrZero(sent.PlainTextAuthenticationKey) != w.plain {
-					t.Errorf("%s: plain_text_authentication_key sent as %q, want %q",
-						util.OrZero(sent.NetworkID), util.OrZero(sent.PlainTextAuthenticationKey), w.plain)
-				}
-				if len(sent.Md5AuthenticationKeys) != 1 || util.OrZero(sent.Md5AuthenticationKeys[0].Key) != w.key ||
-					sent.Md5AuthenticationKeys[0].ID == nil || *sent.Md5AuthenticationKeys[0].ID != w.id {
-					t.Errorf("%s: md5_authentication_keys sent as %+v, want key %d %q",
-						util.OrZero(sent.NetworkID), sent.Md5AuthenticationKeys, w.id, w.key)
-				}
-				if sent.Cost == nil || *sent.Cost != 20 {
-					t.Errorf("%s: cost sent as %v, want the configured 20", util.OrZero(sent.NetworkID), sent.Cost)
-				}
-			}
-		})
-	}
-
-	// An interface whose network had no stored interface carries nothing.
-	t.Run("new network", func(t *testing.T) {
-		sent := sentInterfaces(t, &prior, []attr.Value{planned(stored("net-c", "", 3, ""), priorA)})[0]
-		if util.OrZero(sent.PlainTextAuthenticationKey) != "" || len(sent.Md5AuthenticationKeys) != 0 {
-			t.Errorf("net-c carried %q and %+v, want nothing", util.OrZero(sent.PlainTextAuthenticationKey), sent.Md5AuthenticationKeys)
-		}
-	})
-}
-
-func sentInterfaces(t *testing.T, prior *ospfRouterKitModel, planned []attr.Value) []ui.OSPFRouterInterfaces {
-	t.Helper()
-	plan := ospfRouterKitModel{Interfaces: types.ListValueMust(
-		types.ObjectType{AttrTypes: ospfRouterInterfacesAttrTypes}, planned)}
-	body, diags := ospfRouterKitSpec().PatchBody(t.Context(), &plan, prior)
-	if diags.HasError() {
-		t.Fatal(diags)
-	}
-	raw, err := json.Marshal(body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var sent ui.OSPFRouter
-	if err := json.Unmarshal(raw, &sent); err != nil {
-		t.Fatal(err)
-	}
-	return sent.Interfaces
 }
 
 // A firewall policy endpoint's v1.117 members, set in the controller's UI,

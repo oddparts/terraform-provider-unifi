@@ -58,11 +58,71 @@ func TestAccOspfRouter_basic(t *testing.T) {
 	})
 }
 
+// TestAccOspfRouter_keepsKeys sets a key as the UI does. The controller must
+// show it to an administrator, as an update sends back what it shows.
+func TestAccOspfRouter_keepsKeys(t *testing.T) {
+	const key = "tfacc-ospf"
+	ctx := context.Background()
+	config := func(cost int) string {
+		return testAccOspfRouterInterfaceConfig("10.255.0.2", fmt.Sprintf(`
+  interfaces = [{
+    network_id          = unifi_network.ospf.id
+    authentication_type = "plain"
+    cost                = %d
+  }]`, cost))
+	}
+	shown := func(set bool) error {
+		client, err := testAccOspfRouterRawClient(ctx)
+		if err != nil {
+			return err
+		}
+		routers, err := client.ListOSPFRouter(ctx, "default")
+		if err != nil {
+			return err
+		}
+		for _, router := range routers {
+			if set && len(router.Interfaces) == 1 {
+				router.Interfaces[0].PlainTextAuthenticationKey = new(key)
+				patch := &ui.OSPFRouterPatch{Interfaces: ui.SetSlice(router.Interfaces)}
+				if _, err := client.PatchOSPFRouter(ctx, "default", router.ID, patch); err != nil {
+					return err
+				}
+			}
+			held, err := client.GetOSPFRouter(ctx, "default", router.ID)
+			if err != nil {
+				return err
+			}
+			if len(held.Interfaces) != 1 || held.Interfaces[0].PlainTextAuthenticationKey == nil ||
+				*held.Interfaces[0].PlainTextAuthenticationKey != key {
+				return fmt.Errorf("the controller does not show the key of router %s", router.ID)
+			}
+		}
+		return nil
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { preCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccOspfRouterCheckDestroy,
+		Steps: []resource.TestStep{
+			{Config: config(10)},
+			{
+				PreConfig: func() {
+					if err := shown(true); err != nil {
+						t.Fatal(err)
+					}
+				},
+				Config: config(20),
+				Check:  func(*terraform.State) error { return shown(false) },
+			},
+		},
+	})
+}
+
 func testAccOspfRouterCheckDestroy(state *terraform.State) error {
 	ctx := context.Background()
 	client, err := testAccOspfRouterRawClient(ctx)
 	if err != nil {
-		return nil //nolint:nilerr // The test framework already reports destroy failures.
+		return err
 	}
 
 	for _, rs := range state.RootModule().Resources {
@@ -87,6 +147,10 @@ func testAccOspfRouterRawClient(ctx context.Context) (*ui.ApiClient, error) {
 }
 
 func testAccOspfRouterConfig(routerID string, announceDefaultRoute bool) string {
+	return testAccOspfRouterInterfaceConfig(routerID, fmt.Sprintf("  announce_default_route = %t", announceDefaultRoute))
+}
+
+func testAccOspfRouterInterfaceConfig(routerID, more string) string {
 	return fmt.Sprintf(`
 resource "unifi_network" "ospf" {
   name   = "tf-acc-ospf-net"
@@ -95,8 +159,8 @@ resource "unifi_network" "ospf" {
 }
 
 resource "unifi_ospf_router" "test" {
-  router_id              = %[1]q
-  announce_default_route = %[2]t
+  router_id = %[1]q
+%[2]s
 
   areas = [{
     area_id     = "0.0.0.0"
@@ -105,5 +169,5 @@ resource "unifi_ospf_router" "test" {
     network_ids = [unifi_network.ospf.id]
   }]
 }
-`, routerID, announceDefaultRoute)
+`, routerID, more)
 }
