@@ -70,6 +70,10 @@ type Client struct {
 	// policyOrderLocks keeps a firewall policy from being created or deleted
 	// between an order's read of its zone pair and its write.
 	policyOrderLocks siteLocks
+	// deviceLocks serializes the writes to one device. Its ports, radios and
+	// outlets are lists the controller replaces whole, so two writes that read
+	// the same list would lose one of the changes.
+	deviceLocks siteLocks
 }
 
 // GetSiteName returns the site name for this client.

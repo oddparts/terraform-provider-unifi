@@ -38,13 +38,14 @@ type deviceChange = resourcekit.Change[deviceKitModel]
 
 // devicePatchBackend writes a device. Its create adopts one: a device is
 // hardware the controller has already heard from.
-func devicePatchBackend(client *ui.ApiClient) resourcekit.Patcher[deviceKitModel, ui.Device] {
+func devicePatchBackend(client *ui.ApiClient, locks *siteLocks) resourcekit.Patcher[deviceKitModel, ui.Device] {
 	return resourcekit.PatchBackend[deviceKitModel, ui.Device, devicePatch]{
 		Create: func(ctx context.Context, site string, c deviceChange, p *devicePatch) (*ui.Device, error) {
 			id, err := deviceAdopt(ctx, client, site, c.Plan)
 			if err != nil {
 				return nil, err
 			}
+			defer locks.lock(deviceLockKey(site, id))()
 			created, err := writeDevice(ctx, client, site, id, p)
 			if err != nil {
 				return nil, err
@@ -54,11 +55,15 @@ func devicePatchBackend(client *ui.ApiClient) resourcekit.Patcher[deviceKitModel
 			return created, nil
 		},
 		Patch: func(ctx context.Context, site, id string, p *devicePatch) (*ui.Device, error) {
+			defer locks.lock(deviceLockKey(site, id))()
 			return writeDevice(ctx, client, site, id, p)
 		},
 		Trim: deviceOnlyConfigured,
 	}
 }
+
+// deviceLockKey names one device for Client.deviceLocks.
+func deviceLockKey(site, id string) string { return site + "/" + id }
 
 // deviceOnlyConfigured drops what the plan merely carried over from state. An
 // attribute has the name of the member it writes.

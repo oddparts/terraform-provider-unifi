@@ -118,6 +118,7 @@ func (a *portAction) Invoke(
 		return
 	}
 
+	defer a.client.deviceLocks.lock(deviceLockKey(a.client.Site, device.ID))()
 	_, err = a.client.PatchDevicePorts(ctx, a.client.Site, device.ID, []ui.DevicePortOverridesPatch{{
 		PortIDX: ui.Set(portNumber),
 		PoeMode: ui.Set(poeMode),

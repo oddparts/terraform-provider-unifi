@@ -786,7 +786,7 @@ func deviceKitSpec() resourcekit.Spec[deviceKitModel, ui.Device] {
 		ID:       func(m *deviceKitModel) *types.String { return &m.ID },
 		Site:     func(m *deviceKitModel) *types.String { return &m.Site },
 		Timeouts: func(m *deviceKitModel) *timeouts.Value { return &m.Timeouts },
-		Patch:    devicePatchBackend(nil),
+		Patch:    devicePatchBackend(nil, nil),
 		// Fields is one literal because an instrument parses this file rather
 		// than running it; assembling it via helper calls would make every
 		// field in it read as missing.

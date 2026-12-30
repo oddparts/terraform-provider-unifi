@@ -2,12 +2,18 @@ package unifi
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
 	fwaction "github.com/hashicorp/terraform-plugin-framework/action"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
@@ -46,6 +52,53 @@ func TestAccPortAction_persistsPoeOverride(t *testing.T) {
 			},
 		}},
 	})
+}
+
+// Two writes that both read the overrides before either stores them would keep
+// only one change.
+func TestPortWritesToOneDeviceTakeTurns(t *testing.T) {
+	col := storedSwitch(port(1, "uplink"), port(2, "printer"))
+	c := newWireController(t, col)
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.Method == http.MethodPut {
+			time.Sleep(200 * time.Millisecond)
+		}
+		c.handle(t, w, req)
+	}))
+	defer slow.Close()
+	r := newWireResource(t, slow.URL, "unifi_device")
+	r.importID(t, deviceID)
+
+	schemas, err := servedSchemas()
+	if err != nil {
+		t.Fatal(err)
+	}
+	typ, ok := schemas.ActionSchemas["unifi_port"].Schema.ValueType().(tftypes.Object)
+	if !ok {
+		t.Fatal("the unifi_port schema is not an object")
+	}
+	config := dynamicValue(t, typ, tfValue(t, typ, map[string]any{"device_mac": deviceMAC, "port_number": 2, "poe_mode": "off"}))
+	server := checkedAs[tfprotov6.ActionServer](t, r.server)
+	done := make(chan error, 1)
+	go func() {
+		stream, err := server.InvokeAction(context.Background(), &tfprotov6.InvokeActionRequest{ActionType: "unifi_port", Config: config})
+		if err == nil {
+			for event := range stream.Events {
+				if end, ok := event.Type.(tfprotov6.CompletedInvokeActionEventType); ok && len(end.Diagnostics) > 0 {
+					err = errors.New(protoErrorText(end.Diagnostics))
+				}
+			}
+		}
+		done <- err
+	}()
+	r.apply(t, withPorts(portBlock(1, "trunk")))
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	stored, _ := col.docs[0]["port_overrides"].([]any)
+	if got := fmt.Sprint(stored); !strings.Contains(got, "name:trunk") || !strings.Contains(got, "poe_mode:off") {
+		t.Errorf("the switch holds %v, want port 1 renamed and port 2 without PoE", got)
+	}
 }
 
 func testAccPortActionConfig(mac string, port int64, poeMode string) string {
