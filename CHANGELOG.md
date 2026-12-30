@@ -205,6 +205,9 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   a range to ports. The provider dropped them, and the route took all traffic
   to the range. Write the range as subnets, which can have ports, or remove
   `ports`.
+- **Importing a `unifi_bgp` with an ID that is not the site's fails.** It used
+  to import the configuration of the site instead.
+
 ### 🔒 Fixed
 
 - **An object that `terraform query` finds on another site can be imported by

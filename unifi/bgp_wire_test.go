@@ -1,8 +1,11 @@
 package unifi
 
 import (
+	"context"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 )
 
 // bgpWireCollection stores, beside each write, what the controller reports
@@ -115,6 +118,25 @@ func TestBGPImportPlansNothing(t *testing.T) {
 	r := newWireResource(t, c.url, "unifi_bgp")
 	r.importID(t, "000000000000000000000001")
 	r.requireNoChanges(t, config)
+}
+
+// A site has one configuration, so an id says only whether it is the right site.
+func TestBGPImportRefusesAnotherID(t *testing.T) {
+	_, c, r := bgpWireStored(t, map[string]any{"enabled": true})
+	for id, wanted := range map[string]bool{
+		"aaaaaaaaaaaaaaaaaaaaaaa9": false, "default:aaaaaaaaaaaaaaaaaaaaaaa9": false, "default:000000000000000000000001": true,
+	} {
+		resp, err := r.server.ImportResourceState(context.Background(), &tfprotov6.ImportResourceStateRequest{TypeName: r.typeName, ID: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !wanted {
+			requireDiagnostic(t, resp.Diagnostics, `site "default" has the ID 000000000000000000000001`)
+		} else {
+			requireNoProtoErrors(t, "ImportResourceState", resp.Diagnostics)
+		}
+	}
+	requireNoWrites(t, c)
 }
 
 // The structured attributes are not read back, so an import is one update away

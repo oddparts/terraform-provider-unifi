@@ -64,6 +64,10 @@ func TestImportExamplesAreAccepted(t *testing.T) {
 				if wan, ok := r.(*wanKitResource); ok {
 					importer = &wan.Resource
 				}
+				// The BGP one asks the controller which id the site has.
+				if bgp, ok := r.(*bgpKitResource); ok {
+					importer = &bgp.Resource
+				}
 				importer.ImportState(ctx, resource.ImportStateRequest{ID: handle}, resp)
 				if resp.Diagnostics.HasError() {
 					t.Fatal(resp.Diagnostics)
