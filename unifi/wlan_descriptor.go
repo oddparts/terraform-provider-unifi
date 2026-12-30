@@ -512,7 +512,12 @@ func wlanKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.WLAN] {
 			return client.GetWLAN(ctx, site, id)
 		},
 		ReadByName: func(ctx context.Context, site, name string) (*ui.WLAN, error) {
-			return client.GetWLANByName(ctx, site, name)
+			wlans, err := client.ListWLAN(ctx, site)
+			if err != nil {
+				return nil, err
+			}
+			return onlyNamed(wlans, "WLAN", "WLANs", name,
+				func(s *ui.WLAN) *string { return s.Name }, func(s *ui.WLAN) string { return s.ID })
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteWLAN(ctx, site, id)

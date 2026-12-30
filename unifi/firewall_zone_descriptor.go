@@ -2,7 +2,6 @@ package unifi
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -104,31 +103,13 @@ func firewallZoneKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Firewal
 		Read: func(ctx context.Context, site, id string) (*ui.FirewallZone, error) {
 			return client.GetFirewallZone(ctx, site, id)
 		},
-		// ReadByName resolves a name-based import: go-unifi has no
-		// GetFirewallZoneByName (unlike GetNetworkByName/GetWLANByName), so
-		// this scans ListFirewallZone instead, and refuses an ambiguous name
-		// rather than returning whichever match came first.
 		ReadByName: func(ctx context.Context, site, name string) (*ui.FirewallZone, error) {
 			zones, err := client.ListFirewallZone(ctx, site)
 			if err != nil {
 				return nil, err
 			}
-			var found *ui.FirewallZone
-			for i := range zones {
-				if util.OrZero(zones[i].Name) != name {
-					continue
-				}
-				if found != nil {
-					return nil, fmt.Errorf(
-						"multiple firewall zones named %q on site %q; import by id instead",
-						name, site)
-				}
-				found = &zones[i]
-			}
-			if found == nil {
-				return nil, &ui.NotFoundError{Type: "FirewallZone", Attr: "Name", Value: name}
-			}
-			return found, nil
+			return onlyNamed(zones, "FirewallZone", "firewall zones", name,
+				func(s *ui.FirewallZone) *string { return s.Name }, func(s *ui.FirewallZone) string { return s.ID })
 		},
 		Delete: func(ctx context.Context, site, id string) error {
 			return client.DeleteFirewallZone(ctx, site, id)

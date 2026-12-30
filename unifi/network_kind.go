@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
@@ -91,18 +90,8 @@ func (k networkKind) readByName(ctx context.Context, client *ui.ApiClient, site,
 	if err != nil {
 		return nil, err
 	}
-	networks = slices.DeleteFunc(networks, func(n ui.Network) bool { return util.OrZero(n.Name) != name })
-	switch len(networks) {
-	case 0:
-		return nil, fmt.Errorf("no network named %q that %s manages", name, k.resource)
-	case 1:
-		return &networks[0], nil
-	}
-	ids := make([]string, len(networks))
-	for i, n := range networks {
-		ids[i] = n.ID
-	}
-	return nil, fmt.Errorf("%d networks are named %q, so import by ID: %s", len(ids), name, strings.Join(ids, ", "))
+	return onlyNamed(networks, k.resource+" network", "networks", name,
+		func(n *ui.Network) *string { return n.Name }, func(n *ui.Network) string { return n.ID })
 }
 
 // backend is the kit's backend for the networks of this kind, without a name

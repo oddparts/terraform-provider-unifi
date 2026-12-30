@@ -41,6 +41,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **A `name=` import of `unifi_wlan` or `unifi_site` fails when two share the
+  name, and names their IDs.** It took the first. For `unifi_firewall_zone` the
+  error now names the IDs too.
 - **Changing `multicast_dns` from off to on outside Terraform now shows as drift
   on `unifi_network`.** A change from on to off is still not shown, because some
   gateways always report it as off.

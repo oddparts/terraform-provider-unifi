@@ -111,7 +111,12 @@ func siteKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Site] {
 			return client.GetSite(ctx, id)
 		},
 		ReadByName: func(ctx context.Context, _, name string) (*ui.Site, error) {
-			return client.GetSiteByName(ctx, name)
+			sites, err := client.ListSites(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return onlyNamed(sites, "Site", "sites", name,
+				func(s *ui.Site) *string { return s.Name }, func(s *ui.Site) string { return s.ID })
 		},
 		Delete: func(ctx context.Context, _, id string) error {
 			_, err := client.DeleteSite(ctx, id)
