@@ -194,8 +194,8 @@ func lifecycleObjects() map[string]lifecycleObject {
 				"destination_ips.interface": {"destination_ips.interface": "wan2"}, "wan.interface": {"wan.interface": "wan2"},
 			},
 			identity: "destination_ips.interface",
-			kept: keptByController("name", "wan", "wan.interface", "wan.ip_address", "wan.port", "forward", "forward.ip", "forward.port",
-				"source_limiting", "source_limiting.firewall_group_id"),
+			kept: keptByController("name", "wan", "wan.interface", "wan.port", "forward", "forward.ip", "forward.port",
+				"source_limiting.firewall_group_id"),
 		},
 		"unifi_port_profile": {
 			collections: func() []*wireCollection { return portProfileCollections()[:2] },

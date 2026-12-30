@@ -34,15 +34,35 @@ func portForwardWanField() portForwardCustomField {
 			diags := c.Plan.WAN.As(ctx, &wan, basetypes.ObjectAsOptions{})
 			portForwardSetMember(&p.PfwdInterface, wan.Interface)
 			portForwardSetMember(&p.DestinationIP, wan.IPAddress)
+			// The controller refuses an empty address. "any" lifts the limit.
+			if c.Prior != nil && wan.IPAddress.IsNull() && !portForwardIPAddress(c.Prior).IsNull() {
+				p.DestinationIP = ui.Set(portForwardAny)
+			}
 			portForwardSetMember(&p.DstPort, wan.Port)
 			return diags
 		},
-		Read: func(ctx context.Context, sdk *ui.PortForward, _ resourcekit.Received[portForwardKitModel], model *portForwardKitModel) diag.Diagnostics {
+		Read: func(ctx context.Context, sdk *ui.PortForward, in resourcekit.Received[portForwardKitModel], model *portForwardKitModel) diag.Diagnostics {
+			if !in.Known.WAN.IsNull() && portForwardIPAddress(&in.Known).IsNull() && util.OrZero(sdk.DestinationIP) == portForwardAny {
+				unlimited := *sdk
+				unlimited.DestinationIP = nil
+				sdk = &unlimited
+			}
 			object, diags := decodePortForwardWan(ctx, sdk)
 			model.WAN = object
 			return diags
 		},
 	}
+}
+
+// portForwardAny is the address that limits nothing.
+const portForwardAny = "any"
+
+func portForwardIPAddress(m *portForwardKitModel) types.String {
+	address, ok := m.WAN.Attributes()["ip_address"].(types.String)
+	if !ok {
+		return types.StringNull()
+	}
+	return address
 }
 
 func decodePortForwardWan(ctx context.Context, sdk *ui.PortForward) (types.Object, diag.Diagnostics) {
@@ -101,13 +121,17 @@ func decodePortForwardForward(ctx context.Context, sdk *ui.PortForward) (types.O
 func portForwardSourceLimitingConfigured(sdk *ui.PortForward) bool {
 	return util.OrZero(sdk.SrcLimitingEnabled) ||
 		util.OrZero(sdk.SrcFirewallGroupID) != "" ||
-		(util.OrZero(sdk.Src) != "" && util.OrZero(sdk.Src) != "any")
+		(util.OrZero(sdk.Src) != "" && util.OrZero(sdk.Src) != portForwardAny)
 }
 
 func portForwardSourceLimitingField() portForwardCustomField {
 	return portForwardCustomField{
 		Wires: []string{"src", "src_limiting_enabled", "src_firewall_group_id", "src_limiting_type"},
 		Write: func(ctx context.Context, c resourcekit.Change[portForwardKitModel], p *ui.PortForwardPatch) diag.Diagnostics {
+			if c.Plan.SourceLimiting.IsNull() && c.Prior != nil && !c.Prior.SourceLimiting.IsNull() {
+				p.Src, p.SrcLimitingEnabled = ui.Set(portForwardAny), ui.Set(false)
+				return nil
+			}
 			if c.Plan.SourceLimiting.IsNull() || c.Plan.SourceLimiting.IsUnknown() {
 				return nil
 			}
@@ -133,8 +157,10 @@ func portForwardSourceLimitingField() portForwardCustomField {
 		Read: func(ctx context.Context, sdk *ui.PortForward, in resourcekit.Received[portForwardKitModel], model *portForwardKitModel) diag.Diagnostics {
 			// A rule moved from a firewall group to an address still stores the
 			// group, which it no longer uses.
+			// The controller cannot forget it either when the block is removed.
+			removed := in.Known.SourceLimiting.IsNull() && !in.Imported && !util.OrZero(sdk.SrcLimitingEnabled)
 			known, isKnown := in.Known.SourceLimiting.Attributes()["firewall_group_id"]
-			if isKnown && known.IsNull() && util.OrZero(sdk.SrcLimitingType) == "ip" {
+			if removed || isKnown && known.IsNull() && util.OrZero(sdk.SrcLimitingType) == "ip" {
 				unused := *sdk
 				unused.SrcFirewallGroupID = new("")
 				sdk = &unused

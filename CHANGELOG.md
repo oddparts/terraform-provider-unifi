@@ -205,6 +205,10 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   a range to ports. The provider dropped them, and the route took all traffic
   to the range. Write the range as subnets, which can have ports, or remove
   `ports`.
+- **Removing `source_limiting` or `wan.ip_address` from a
+  `unifi_port_forward` now lifts the limit.** It stayed on the controller and
+  the apply failed. The rule is then open to every source, or to every address
+  of the WAN.
 - **Importing a `unifi_bgp` with an ID that is not the site's fails.** It used
   to import the configuration of the site instead.
 

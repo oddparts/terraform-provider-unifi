@@ -3,12 +3,10 @@ package unifi
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -505,7 +503,7 @@ var sourceLimitingWires = []string{
 	"src_limiting_type",
 }
 
-func TestPortForwardUpdateLeavesSourceLimitingThePlanDoesNotDeclare(t *testing.T) {
+func TestPortForwardUpdateLiftsSourceLimitingThePlanRemoves(t *testing.T) {
 	ctx := context.Background()
 	server := &forwardServer{rules: []map[string]any{{
 		"_id": "pf-1", "name": "web", "proto": "tcp", "enabled": true,
@@ -529,15 +527,12 @@ func TestPortForwardUpdateLeavesSourceLimitingThePlanDoesNotDeclare(t *testing.T
 
 	resp := &fwresource.UpdateResponse{State: state, Identity: &identity}
 	r.Update(ctx, fwresource.UpdateRequest{Config: tfsdk.Config(plan), Plan: tfsdk.Plan(plan), State: state}, resp)
-	if got := fmt.Sprint(resp.Diagnostics); !strings.Contains(got, "source_limiting") {
-		t.Errorf("Update: %s, want an error saying source_limiting is still stored", got)
+	if resp.Diagnostics.HasError() {
+		t.Errorf("Update: %v", resp.Diagnostics)
 	}
 	body := server.lastBody(t)
-	for _, wire := range sourceLimitingWires {
-		if _, sent := body[wire]; sent {
-			t.Errorf("%s reached the controller although the plan declares no "+
-				"source_limiting block", wire)
-		}
+	if string(body["src"]) != `"any"` || string(body["src_limiting_enabled"]) != "false" {
+		t.Errorf("sent src = %s and src_limiting_enabled = %s, want the limit lifted", body["src"], body["src_limiting_enabled"])
 	}
 
 	// Now with a plan that does declare the block: every one that changed must travel.

@@ -119,15 +119,34 @@ func TestPortForwardDefaultSourceReadsAsNoBlock(t *testing.T) {
 	r.requireNoChanges(t, config)
 }
 
-func TestPortForwardRemovedBlockIsCleared(t *testing.T) {
-	for _, block := range []string{"wan", "forward", "source_limiting", "name"} {
-		t.Run(block, func(t *testing.T) {
-			t.Skip("known: the controller refuses an empty string for these; the apply reports it")
-			_, _, r := portForwardStored(t)
-			config := portForwardFull()
-			delete(config, block)
+// The controller refuses an empty value for these and keeps an omitted one.
+func TestPortForwardRemovalThatCannotBeWrittenIsReported(t *testing.T) {
+	fixture := wireFixture{
+		"unifi_port_forward", func() []*wireCollection { return []*wireCollection{portForwardCollection()} }, portForwardFull(),
+	}
+	for _, attribute := range []string{"wan", "forward", "name"} {
+		t.Run(attribute, func(t *testing.T) { fixture.requireRemovalReported(t, attribute) })
+	}
+}
+
+func TestPortForwardRemovedSourceLimitingIsLifted(t *testing.T) {
+	for name, limit := range map[string]map[string]any{
+		"address":        {"ip": "198.51.100.0/24", "enabled": true, "type": "ip"},
+		"firewall group": {"firewall_group_id": "fg1", "enabled": true, "type": "firewall_group"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			col, _, r := portForwardStored(t)
+			r.apply(t, merged(portForwardFull(), map[string]any{"source_limiting": limit}))
+			config := merged(portForwardFull(), map[string]any{"source_limiting": nil})
 			r.apply(t, config)
+			if doc := col.docs[0]; doc["src"] != "any" || doc["src_limiting_enabled"] != false {
+				t.Errorf("the controller still limits to %v (enabled %v)", doc["src"], doc["src_limiting_enabled"])
+			}
 			r.requireNoChanges(t, config)
+			col.docs[0]["src_limiting_enabled"] = true
+			if len(r.changes(t, config)) == 0 {
+				t.Error("source limiting turned on again plans nothing")
+			}
 		})
 	}
 }
@@ -152,12 +171,15 @@ func TestPortForwardGroupToAddress(t *testing.T) {
 	r.requireNoChanges(t, portForwardFull())
 }
 
-func TestPortForwardRemovedMemberIsCleared(t *testing.T) {
-	t.Skip("known: the controller refuses an empty destination_ip and keeps an omitted one; the apply reports it")
-	_, _, r := portForwardStored(t)
+func TestPortForwardRemovedAddressIsLifted(t *testing.T) {
+	col, _, r := portForwardStored(t)
 	config := merged(portForwardFull(), map[string]any{"wan": map[string]any{"interface": "wan", "port": "443"}})
 	r.apply(t, config)
+	if got := col.docs[0]["destination_ip"]; got != "any" {
+		t.Errorf("destination_ip = %v after removing it, want any", got)
+	}
 	r.requireNoChanges(t, config)
+	r.apply(t, merged(config, map[string]any{"wan": map[string]any{"interface": "wan", "port": "443", "ip_address": "any"}}))
 }
 
 func TestPortForwardEmptyDestinationListPlansNothing(t *testing.T) {
