@@ -169,8 +169,10 @@ func clientWriteQoSRate(
 	ctx context.Context, c resourcekit.Change[clientModel], p *ui.ClientPatch,
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
-	if c.Prior != nil && c.Next.QoSRate.Equal(c.Prior.QoSRate) {
-		return diags // resolving it could re-rate a group nobody changed
+	// Left out of the configuration, the group stays whatever it is by now. An
+	// unchanged block is not resolved: that could re-rate a group nobody changed.
+	if c.Prior != nil && (c.Config.QoSRate.IsNull() || c.Next.QoSRate.Equal(c.Prior.QoSRate)) {
+		return diags
 	}
 	// Not Next's block: it has the id of the group the client is leaving.
 	block := c.Plan.QoSRate
@@ -178,9 +180,6 @@ func clientWriteQoSRate(
 		block = c.Next.QoSRate
 	}
 	if block.IsNull() || block.IsUnknown() {
-		if c.Prior != nil {
-			p.UserGroupID = ui.Set("")
-		}
 		return diags
 	}
 	var qos qosRateModel
@@ -201,13 +200,11 @@ func clientWriteGroups(
 	ctx context.Context, c resourcekit.Change[clientModel], p *ui.ClientPatch,
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
-	if c.Prior != nil && c.Next.Groups.Equal(c.Prior.Groups) {
+	// Left out of the configuration, the groups stay whatever they are by now.
+	if c.Prior != nil && (c.Config.Groups.IsNull() || c.Next.Groups.Equal(c.Prior.Groups)) {
 		return diags
 	}
 	if c.Next.Groups.IsNull() || c.Next.Groups.IsUnknown() {
-		if c.Prior != nil {
-			p.NetworkMembersGroupIDs = ui.SetSlice[string](nil)
-		}
 		return diags
 	}
 	var names []string

@@ -328,6 +328,8 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   everything that referred to it.
 - **Updating a WireGuard `unifi_vpn_server` whose private key the login may not
   see no longer gives it a new key.**
+- **Updating a `unifi_client` that sets no `groups` or `qos_rate` no longer
+  clears them.** Groups given to the client in the UniFi UI were removed.
 - **Taking over an existing client with `unifi_client` no longer unblocks
   it**, unless the configuration sets `blocked = false`.
 - **Importing `unifi_vpn_client` reads the private key and the preshared key**

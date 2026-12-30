@@ -193,6 +193,32 @@ func TestClientSwitchesStayOff(t *testing.T) {
 	}
 }
 
+// Groups and limits set on the controller since the plan stay, when the
+// configuration names neither.
+func TestClientRenameKeepsGroupsSetSinceThePlan(t *testing.T) {
+	groups, limit := []any{"eeeeeeeeeeeeeeeeeeeeeee1"}, "fffffffffffffffffffffff2"
+	for name, held := range map[string]map[string]any{
+		"none in state": {},
+		"others in state": {
+			"network_members_group_ids": []any{"eeeeeeeeeeeeeeeeeeeeeee2"}, "usergroup_id": "fffffffffffffffffffffff1",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			col, _, r := clientFixture(clientWith(nil)).apply(t)
+			maps.Copy(col.docs[0], held)
+			r.refresh(t)
+			col.docs[0]["network_members_group_ids"], col.docs[0]["usergroup_id"] = groups, limit
+			r.tryApply(t, r.config(t, clientWith(map[string]any{"name": "printer"})))
+			if got := col.docs[0]["network_members_group_ids"]; !reflect.DeepEqual(got, groups) {
+				t.Errorf("network_members_group_ids = %v, want %v", got, groups)
+			}
+			if got := col.docs[0]["usergroup_id"]; got != limit {
+				t.Errorf("usergroup_id = %v, want %v", got, limit)
+			}
+		})
+	}
+}
+
 func TestClientDriftIsSeen(t *testing.T) {
 	client := clientFixture(clientFull(map[string]any{
 		"groups": []any{"cameras"}, "qos_rate": map[string]any{"name": "slow", "max_up": 500, "max_down": 1000},
