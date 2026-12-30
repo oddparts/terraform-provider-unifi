@@ -41,6 +41,10 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **An empty `passphrase_wo`, `pre_shared_key_wo` or `private_key_wo` is
+  refused**, also when the value is known only during the apply. It sent
+  nothing and used up the new `_wo_version`, so the old secret stayed in use and
+  the corrected value was not sent either. Where no secret is needed, use `null`.
 - **State written by this version cannot be read by an earlier one.** The
   schema or identity version of nearly every resource rises. Back up the state
   before upgrading.

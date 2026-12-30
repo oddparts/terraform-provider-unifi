@@ -4,7 +4,9 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
@@ -96,6 +98,27 @@ func (f SecretField[M, S, P]) Apply(_ context.Context, c Change[M], p *P) diag.D
 func RotatesWriteOnly(plain, plainBefore types.String, version, versionBefore types.Int64) bool {
 	return !version.IsNull() && !version.Equal(versionBefore) ||
 		plain.IsNull() && !plainBefore.IsNull()
+}
+
+// emptyWriteOnly refuses an empty write-only value, which can be known only
+// during the apply. Nothing would be sent, and its version would be used up.
+func emptyWriteOnly(ctx context.Context, config tfsdk.Config) diag.Diagnostics {
+	var diags diag.Diagnostics
+	err := tftypes.Walk(config.Raw, func(at *tftypes.AttributePath, value tftypes.Value) (bool, error) {
+		if !value.Type().Is(tftypes.String) || !value.Equal(tftypes.NewValue(tftypes.String, "")) {
+			return true, nil
+		}
+		attribute, err := config.Schema.AttributeAtTerraformPath(ctx, at)
+		if err == nil && attribute.IsWriteOnly() {
+			diags.AddError("Empty Write-Only Value", dottedPath(at)+" is empty, so nothing was sent and the old "+
+				"value stays in use. Give it a value, or leave it out or null.")
+		}
+		return true, nil // an element of a list has no attribute of its own
+	})
+	if err != nil {
+		diags.AddError("Error Reading The Configuration", err.Error())
+	}
+	return diags
 }
 
 // UnsentWriteOnly warns that a write-only secret without a version stayed

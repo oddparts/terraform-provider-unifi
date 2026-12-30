@@ -12802,6 +12802,7 @@
           "description": "Write-only equivalent of `pre_shared_key` (Terraform 1.11+). Used at apply time but never written to state, so it can be sourced from an ephemeral resource (e.g. a Vault secret). Mutually exclusive with `pre_shared_key`; pair with `pre_shared_key_wo_version` to rotate it.",
           "description_kind": "markdown",
           "validators": [
+            "stringvalidator.lengthAtLeastValidator: string length must be at least 1",
             "schemavalidator.ConflictsWithValidator: Ensure that if an attribute is set, these are not set: \"[pre_shared_key]\""
           ]
         },
@@ -13655,6 +13656,7 @@
           "description": "Write-only equivalent of `private_key` (Terraform 1.11+). Used at apply time but never written to state, so it can be sourced from an ephemeral resource (e.g. a Vault secret). Mutually exclusive with `private_key`; pair with `private_key_wo_version` to rotate it.",
           "description_kind": "markdown",
           "validators": [
+            "stringvalidator.lengthAtLeastValidator: string length must be at least 1",
             "schemavalidator.AtLeastOneOfValidator: Ensure that at least one attribute from this collection is set: [\u003c.private_key,\u003c.private_key_wo]",
             "schemavalidator.ConflictsWithValidator: Ensure that if an attribute is set, these are not set: \"[\u003c.private_key]\""
           ]
@@ -15554,6 +15556,7 @@
           "description": "Write-only equivalent of `passphrase` (Terraform 1.11+). Used at apply time but never written to state, so it can be sourced from an ephemeral resource (e.g. a Vault secret). Mutually exclusive with `passphrase`; pair with `passphrase_wo_version` to rotate it.",
           "description_kind": "markdown",
           "validators": [
+            "stringvalidator.lengthAtLeastValidator: string length must be at least 1",
             "schemavalidator.ConflictsWithValidator: Ensure that if an attribute is set, these are not set: \"[passphrase]\""
           ]
         },

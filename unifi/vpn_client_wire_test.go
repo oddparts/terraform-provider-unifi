@@ -132,8 +132,7 @@ func TestVPNClientWireCoverage(t *testing.T) {
 		`wireguard.configuration.filename=""`: "never sent; the traps cover it",
 		`wireguard.peer.ip=""`:                vpnClientRefusesEmpty, `wireguard.peer.public_key=""`: vpnClientRefusesEmpty,
 		`wireguard.preshared_key=""`: vpnClientRefusesEmpty, `wireguard.private_key=""`: vpnClientRefusesEmpty,
-		`wireguard.private_key_wo=""`: "an empty write-only key counts as none, so nothing is written",
-		`site=""`:                     "an empty site is the provider's own site, as if unset",
+		`site=""`: "an empty site is the provider's own site, as if unset",
 	}, vpnClientScenarios())
 }
 

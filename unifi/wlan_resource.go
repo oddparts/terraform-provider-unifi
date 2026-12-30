@@ -85,6 +85,7 @@ func (r *wlanFrameworkResource) Schema(
 		Sensitive: true,
 		WriteOnly: true,
 		Validators: []validator.String{
+			stringvalidator.LengthAtLeast(1),
 			stringvalidator.ConflictsWith(path.MatchRoot("passphrase")),
 		},
 	}

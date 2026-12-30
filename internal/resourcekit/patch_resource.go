@@ -30,6 +30,7 @@ func (r *Resource[M, S]) createPatched(
 ) *M {
 	var config M
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	resp.Diagnostics.Append(emptyWriteOnly(ctx, req.Config)...)
 	if resp.Diagnostics.HasError() {
 		return nil
 	}
@@ -60,6 +61,7 @@ func (r *Resource[M, S]) updatePatched(
 ) *M {
 	var config M
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	resp.Diagnostics.Append(emptyWriteOnly(ctx, req.Config)...)
 	next := r.Spec.fillPlanned(plan, prior)
 	site := r.Site(&next)
 	id := r.Spec.ID(prior).ValueString()

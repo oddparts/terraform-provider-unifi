@@ -155,6 +155,7 @@ func (r *vpnClientResource) Schema(
 		Sensitive: true,
 		WriteOnly: true,
 		Validators: []validator.String{
+			stringvalidator.LengthAtLeast(1),
 			stringvalidator.AtLeastOneOf(
 				path.MatchRelative().AtParent().AtName("private_key"),
 				path.MatchRelative().AtParent().AtName("private_key_wo"),
