@@ -251,6 +251,12 @@ func (r *Resource[M, S]) receive(
 	*r.Spec.ID(model) = types.StringValue(r.Spec.Backend.GetID(sdk))
 	*r.Spec.Site(model) = types.StringValue(site)
 	eachAttribute(&in.Known, model, reconcile(ctx))
+	for _, field := range r.Spec.Fields {
+		inner, _ := checked(field)
+		if index, ok := inner.(Int64PtrField[M, S]); ok && index.OmitUnknown && *index.SDK(sdk) == nil {
+			*index.Model(model) = types.Int64Null() // which is not the zero reconcile takes it for
+		}
+	}
 	return diags
 }
 

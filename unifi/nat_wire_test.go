@@ -204,3 +204,18 @@ func TestNATDriftIsSeen(t *testing.T) {
 		t.Error("an address changed on the controller plans nothing")
 	}
 }
+
+// Losing an index is drift, also when the index was zero.
+func TestAnIndexTheControllerLostIsNotZero(t *testing.T) {
+	col := natCollection()
+	r := newWireResource(t, newWireController(t, col).url, "unifi_nat")
+	config := merged(natFull(), map[string]any{"rule_index": 0})
+	r.apply(t, config)
+	r.requireNoChanges(t, config)
+	delete(col.docs[0], "rule_index")
+	r.refresh(t)
+	r.requireAttr(t, "rule_index", nil)
+	if len(r.changes(t, config)) == 0 {
+		t.Error("the plan does not put the index back")
+	}
+}
