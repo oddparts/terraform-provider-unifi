@@ -3,6 +3,8 @@ package unifi
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -62,7 +64,7 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 		})
 	}
 	// Registered last so it runs first, releasing the network and profiles.
-	testAccClearPortOverrides(t, client, site, mac)
+	testAccRestoreDevice(t, client, site, mac, "port_overrides")
 
 	a, b := profiles[0], profiles[1]
 	ports := func(label, lastProfile string) []testPort {
@@ -132,20 +134,42 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 	})
 }
 
-// testAccClearPortOverrides leaves the device without port settings when the
-// test ends.
-func testAccClearPortOverrides(t *testing.T, client *unifi.ApiClient, site, mac string) {
+// testAccRestoreDevice puts the device's name and the given lists back as they
+// are now when the test ends.
+func testAccRestoreDevice(t *testing.T, client *unifi.ApiClient, site, mac string, lists ...string) {
 	t.Helper()
 	ctx := context.Background()
-	t.Cleanup(func() {
+	find := func() (jsonObject, error) {
 		device, err := client.GetDeviceByMAC(ctx, site, mac)
-		if err == nil {
+		if err != nil {
+			return nil, err
+		}
+		return storedV1(ctx, client, "api/s/"+url.PathEscape(site)+"/stat/device", device.ID)
+	}
+	before, err := find()
+	if err != nil {
+		t.Fatalf("read the device's settings to restore them later: %v", err)
+	}
+	body := jsonObject{}
+	if name, ok := before["name"]; ok {
+		body["name"] = name
+	}
+	for _, list := range lists {
+		stored, _ := before[list].([]any)
+		if len(stored) == 0 && list == "port_overrides" {
 			// Network 11 keeps the entries after an empty list; one bare entry replaces them.
-			err = client.Do(ctx, "PUT", "api/s/"+site+"/rest/device/"+device.ID,
-				map[string]any{"port_overrides": []any{map[string]any{"port_idx": 1}}}, nil)
+			stored = []any{jsonObject{"port_idx": 1}}
+		}
+		body[list] = append([]any{}, stored...)
+	}
+	t.Cleanup(func() {
+		device, err := find()
+		if err == nil {
+			err = client.Do(ctx, http.MethodPut,
+				fmt.Sprintf("api/s/%s/rest/device/%v", url.PathEscape(site), device["_id"]), body, nil)
 		}
 		if err != nil {
-			t.Errorf("clear the port overrides: %v", err)
+			t.Errorf("restore the device's settings: %v", err)
 		}
 	})
 }
@@ -173,7 +197,7 @@ func TestAccDeviceFramework_portOverrideRemoval(t *testing.T) {
 		}
 	}
 	const foreign = 6
-	testAccClearPortOverrides(t, client, site, mac)
+	testAccRestoreDevice(t, client, site, mac, "port_overrides")
 
 	names := func(want map[int64]string) resource.TestCheckFunc {
 		return func(*terraform.State) error {

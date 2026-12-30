@@ -179,6 +179,8 @@ func TestAccDeviceFramework_portOverrideLeavesOtherPortsAlone(t *testing.T) {
 	site := testAccDeviceSite()
 	ctx := context.Background()
 
+	testAccRestoreDevice(t, client, site, mac, "port_overrides")
+
 	// A freshly adopted device reports no port_overrides at all -- there is
 	// nothing to compare against until something has been written -- so
 	// both ports are seeded first, with a matched mask, before the apply.
@@ -287,6 +289,8 @@ func TestAccDeviceFramework_portOverrideNoClobberOnApply(t *testing.T) {
 	site := testAccDeviceSite()
 	ctx := context.Background()
 
+	testAccRestoreDevice(t, client, site, mac, "port_overrides")
+
 	// Seed the port with a matched mask so the apply's declared write has an
 	// existing entry to merge onto, matching the other live test's approach.
 	seed, err := client.GetDeviceByMAC(ctx, site, mac)
@@ -339,6 +343,7 @@ func TestAccDeviceFramework_portOverrideDriftSeenOnRefresh(t *testing.T) {
 	site := testAccDeviceSite()
 	ctx := context.Background()
 
+	testAccRestoreDevice(t, client, site, mac, "port_overrides")
 	cfg := testAccDeviceFrameworkConfig_driftMembers(mac, portIDX)
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
@@ -398,6 +403,7 @@ func TestAccDeviceFramework_opModeSwitchRoundTrips(t *testing.T) {
 	}
 	const portIDX = 1
 
+	testAccRestoreDevice(t, testAccRawDeviceClient(t), testAccDeviceSite(), mac, "port_overrides")
 	cfg := testAccDeviceFrameworkConfig_opModeSwitch(mac, portIDX)
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
@@ -2073,6 +2079,8 @@ func TestAccDeviceFramework_radioTableMergePreservesUndeclared(t *testing.T) {
 		}
 	}
 
+	testAccRestoreDevice(t, client, site, mac, "radio_table")
+
 	// Seed maxsta -- a member the config below never names -- and wait for it.
 	if _, err := client.PatchDeviceRadios(ctx, site, device.ID,
 		[]unifi.DeviceRadioTablePatch{{Name: unifi.Set(radioName), Maxsta: unifi.Set[int64](seededMaxsta)}}); err != nil {
@@ -2143,7 +2151,9 @@ func TestAccDeviceFramework_radioTableImport(t *testing.T) {
 		t.Skipf("%s not set; skipping radio_table import test", acctestenv.EnvAccAPMAC)
 	}
 	preCheck(t)
-	_, radio := testAccAPRadio(t, testAccRawDeviceClient(t), testAccDeviceSite(), mac)
+	client, site := testAccRawDeviceClient(t), testAccDeviceSite()
+	_, radio := testAccAPRadio(t, client, site, mac)
+	testAccRestoreDevice(t, client, site, mac, "radio_table")
 	config := func(members string) string {
 		return fmt.Sprintf(`
 resource "unifi_device" "test" {

@@ -2,14 +2,20 @@ package unifi
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"os/exec"
 	"runtime/debug"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
 )
 
 var providerFactories = map[string]func() (tfprotov6.ProviderServer, error){
@@ -22,6 +28,12 @@ var _ *unifi.ApiClient
 
 func TestMain(m *testing.M) {
 	if os.Getenv("TF_ACC") == "" {
+		// Only these name a controller or a device, so without them no test can touch one.
+		for _, variable := range os.Environ() {
+			if name, _, _ := strings.Cut(variable, "="); strings.HasPrefix(name, "UNIFI_") {
+				_ = os.Unsetenv(name)
+			}
+		}
 		// The plan and apply of a large schema is mostly garbage: collect it less often.
 		debug.SetGCPercent(400)
 		// short circuit non acceptance test runs
@@ -34,6 +46,27 @@ func TestMain(m *testing.M) {
 	}
 
 	os.Exit(runAcceptanceTests(m))
+}
+
+// TestNoControllerIsTouchedWithoutTFACC runs the live tests with everything
+// but TF_ACC set, as in a shell set up for the provider.
+func TestNoControllerIsTouchedWithoutTFACC(t *testing.T) {
+	var requests atomic.Int64
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer server.Close()
+	const mac = "=00:15:6d:00:00:01"
+	command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestAcc|[Pp]robe")
+	command.Env = append(os.Environ(), "TF_ACC=", "UNIFI_SKIP_CONTAINER=1",
+		"UNIFI_API="+server.URL, "UNIFI_API_KEY=test-key", "UNIFI_USERNAME=admin", "UNIFI_PASSWORD=test",
+		acctestenv.EnvAccDeviceMAC+mac, acctestenv.EnvAccAPMAC+mac, acctestenv.EnvAccPDUMAC+mac,
+		acctestenv.EnvAccLiveSwitchMAC+mac, acctestenv.EnvAccGatewayMAC+mac)
+	output, err := command.CombinedOutput()
+	if n := requests.Load(); n != 0 || err != nil {
+		t.Errorf("the live tests sent %d requests without TF_ACC (%v):\n%s", n, err, output)
+	}
 }
 
 func preCheck(t *testing.T) {

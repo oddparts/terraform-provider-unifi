@@ -24,6 +24,15 @@ func TestAccPortAction_persistsPoeOverride(t *testing.T) {
 		t.Skipf("%s not set; skipping port action acceptance test", acctestenv.EnvAccDeviceMAC)
 	}
 
+	client := testAccRawDeviceClient(t)
+	device, err := client.GetDeviceByMAC(t.Context(), "default", mac)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if util.OrZero(device.Adopted) { // one still pending has no settings to restore
+		testAccRestoreDevice(t, client, "default", mac, "port_overrides")
+	}
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

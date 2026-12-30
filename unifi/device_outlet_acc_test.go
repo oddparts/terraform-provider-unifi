@@ -39,8 +39,8 @@ func TestAccDeviceFramework_outletOverrides(t *testing.T) {
 			t.Fatalf("change the outlets outside Terraform: %v", err)
 		}
 	}
+	testAccRestoreDevice(t, client, site, mac, "outlet_overrides")
 	store(map[string]any{"index": 6, "name": "tfacc-foreign", "relay_state": false})
-	t.Cleanup(func() { store([]map[string]any{}...) })
 
 	// A PDU refills a reset outlet at its next report, so wait for longer.
 	settled := func(name string, off bool) resource.TestCheckFunc {
