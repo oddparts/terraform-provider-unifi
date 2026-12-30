@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -47,7 +48,7 @@ const UOSBoot = testkit.UOSBoot
 func StartUOSConsole(ctx context.Context, logf func(string, ...any), image string) (*UOSConsole, error) {
 	booted, err := testkit.Run(ctx, testkit.Options{
 		Image: image,
-		Logf:  logf,
+		Logf:  redactingLogf(logf),
 		// Without it systemd remounts / read-only on shutdown; older images
 		// do not set it themselves.
 		Env: map[string]string{"container": "docker"},
@@ -56,6 +57,16 @@ func StartUOSConsole(ctx context.Context, logf func(string, ...any), image strin
 		return &UOSConsole{}, err
 	}
 	return &UOSConsole{booted: booted, APIURL: booted.RootURL, APIKey: booted.APIKey}, nil
+}
+
+// seedKey is the console's API key as some seeds print it, which the boot
+// diagnostics of a failed start copy from the container's log.
+var seedKey = regexp.MustCompile(`(API key (?:from \S+|'[^']*'): )[A-Za-z0-9._-]+`)
+
+func redactingLogf(logf func(string, ...any)) func(string, ...any) {
+	return func(format string, args ...any) {
+		logf("%s", seedKey.ReplaceAllString(fmt.Sprintf(format, args...), "${1}[REDACTED]"))
+	}
 }
 
 // Upgrade runs the image's offline in-place upgrade to the staged Network
