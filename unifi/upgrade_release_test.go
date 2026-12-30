@@ -1,6 +1,8 @@
 package unifi
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -9,6 +11,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -44,10 +47,8 @@ type upgradeCase struct {
 	community string
 	// before and after are HCL values; both empty when nothing can change.
 	before, after string
-	// oursOnly marks a type ubiquiti-community/unifi does not have.
+	// oursOnly marks a type with no ubiquiti-community/unifi state to take over.
 	oursOnly bool
-	// unreleased marks a type no published release has, so no state to upgrade.
-	unreleased bool
 	// servedAs is the SDK type to skip on when a release stops serving it.
 	servedAs string
 	// macEnv names the adopted device the config needs, passed as %[2]q.
@@ -182,7 +183,7 @@ resource "unifi_firewall_policy" "test" {
     port_matching_type = "SPECIFIC"
   }
 }`},
-	{name: "firewall_policy_order", unreleased: true, before: `[unifi_firewall_policy.a.id, unifi_firewall_policy.b.id]`, after: `[unifi_firewall_policy.b.id, unifi_firewall_policy.a.id]`, config: `
+	{name: "firewall_policy_order", before: `[unifi_firewall_policy.a.id, unifi_firewall_policy.b.id]`, after: `[unifi_firewall_policy.b.id, unifi_firewall_policy.a.id]`, config: `
 resource "unifi_firewall_zone" "dependency" {
   name = "tfacc-up-order-zone"
 }
@@ -327,7 +328,7 @@ resource "unifi_port_profile" "test" {
   autoneg = true
   op_mode = "switch"
 }`},
-	{name: "qos_rule", unreleased: true, before: `"tfacc-up-qosrule"`, after: `"tfacc-up-qosrule-2"`, config: `
+	{name: "qos_rule", oursOnly: true, before: `"tfacc-up-qosrule"`, after: `"tfacc-up-qosrule-2"`, config: `
 resource "unifi_qos_rule" "test" {
   name                = %s
   objective           = "LIMIT"
@@ -335,7 +336,7 @@ resource "unifi_qos_rule" "test" {
   source              = { matching_target = "ANY" }
   destination         = { matching_target = "ANY" }
 }`},
-	{name: "acl_rule", unreleased: true, before: `"tfacc-up-aclrule"`, after: `"tfacc-up-aclrule-2"`, config: `
+	{name: "acl_rule", before: `"tfacc-up-aclrule"`, after: `"tfacc-up-aclrule-2"`, config: `
 resource "unifi_network" "dependency" {
   name   = "tfacc-up-acl-net"
   subnet = "10.231.23.1/24"
@@ -355,7 +356,7 @@ resource "unifi_acl_rule" "test" {
     ips  = ["192.0.2.0/24"]
   }
 }`},
-	{name: "wan_sla", unreleased: true, before: `"tfacc-up-wansla"`, after: `"tfacc-up-wansla-2"`, config: `
+	{name: "wan_sla", oursOnly: true, before: `"tfacc-up-wansla"`, after: `"tfacc-up-wansla-2"`, config: `
 resource "unifi_wan_sla" "test" {
   name                = %s
   monitor_health_type = "ALL"
@@ -550,11 +551,12 @@ func TestAccUpgradeFromRelease(t *testing.T) {
 	}
 	preCheck(t)
 	releases := mirrorReleases(t)
+	served := map[string]map[string]bool{}
+	for source, release := range releases {
+		served[source] = releaseServes(t, release)
+	}
 	for _, c := range upgradeCases {
 		t.Run(c.name, func(t *testing.T) {
-			if c.unreleased {
-				t.Skip("no published release has this resource")
-			}
 			if c.servedAs != "" {
 				skipUnlessServed(t, c.servedAs)
 			}
@@ -574,6 +576,10 @@ func TestAccUpgradeFromRelease(t *testing.T) {
 					continue
 				}
 				t.Run(source.test, func(t *testing.T) {
+					// No state to upgrade from a release without the type.
+					if release := releases[source.test]; !served[source.test]["unifi_"+c.name] {
+						t.Skipf("%s %s has no unifi_%s", release.Source, release.VersionConstraint, c.name)
+					}
 					community := source.namespace == "ubiquiti-community"
 					// Their release waits for Connected after every device update.
 					if community && c.name == "device" && !testAccDeviceConnected(t, mac) {
@@ -737,6 +743,54 @@ func mirrorReleases(t *testing.T) map[string]resource.ExternalProvider {
 	return releases
 }
 
+// releaseServes asks terraform for the release's own schema.
+func releaseServes(t *testing.T, release resource.ExternalProvider) map[string]bool {
+	t.Helper()
+	dir := t.TempDir()
+	config := fmt.Sprintf("terraform {\n  required_providers {\n    unifi = {\n"+
+		"      source  = %q\n      version = %q\n    }\n  }\n}\n", release.Source, release.VersionConstraint)
+	if err := os.WriteFile(filepath.Join(dir, "main.tf"), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	terraform := func(args ...string) []byte {
+		command := exec.CommandContext(t.Context(), cmp.Or(os.Getenv("TF_ACC_TERRAFORM_PATH"), "terraform"), args...)
+		command.Dir = dir
+		var stderr bytes.Buffer
+		command.Stderr = &stderr
+		out, err := command.Output()
+		if err != nil {
+			t.Fatalf("terraform %s: %v\n%s", strings.Join(args, " "), err, &stderr)
+		}
+		return out
+	}
+	terraform("init", "-input=false")
+	types, err := schemaResourceTypes(terraform("providers", "schema", "-json"), release.Source)
+	if err != nil {
+		t.Fatalf("read the schema of %s: %v", release.Source, err)
+	}
+	return types
+}
+
+// schemaResourceTypes reads `terraform providers schema -json`.
+func schemaResourceTypes(schema []byte, source string) (map[string]bool, error) {
+	var parsed struct {
+		Providers map[string]struct {
+			Resources map[string]json.RawMessage `json:"resource_schemas"`
+		} `json:"provider_schemas"`
+	}
+	if err := json.Unmarshal(schema, &parsed); err != nil {
+		return nil, err
+	}
+	types := map[string]bool{}
+	for name := range parsed.Providers[source].Resources {
+		types[name] = true
+	}
+	if len(types) == 0 {
+		return nil, fmt.Errorf("no resources for %s", source)
+	}
+	return types, nil
+}
+
 func fetchJSON(t *testing.T, url string, into any) {
 	t.Helper()
 	if err := json.Unmarshal(fetch(t, url), into); err != nil {
@@ -868,5 +922,17 @@ func TestPlanDiffShowsNoValues(t *testing.T) {
 		if !strings.Contains(got, "server") || strings.Contains(got, secret) {
 			t.Errorf("%s: %q", name, got)
 		}
+	}
+}
+
+func TestSchemaResourceTypes(t *testing.T) {
+	const source = "registry.terraform.io/oddparts/unifi"
+	types, err := schemaResourceTypes([]byte(`{"provider_schemas":{"`+source+`":`+
+		`{"resource_schemas":{"unifi_qos_rule":{}}}}}`), source)
+	if err != nil || !types["unifi_qos_rule"] || types["unifi_wan_sla"] {
+		t.Errorf("types %v: %v", types, err)
+	}
+	if _, err := schemaResourceTypes([]byte(`{}`), source); err == nil {
+		t.Error("a schema without the provider lists no error")
 	}
 }
