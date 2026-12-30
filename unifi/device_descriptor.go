@@ -404,6 +404,8 @@ type devicePorts struct {
 	applied  []int64
 	// outlets are those the last apply declared, nil when it left them out.
 	outlets []int64
+	// outletsReset marks a write that reset some of them.
+	outletsReset bool
 }
 
 // deviceOutletsKey is the private-state key that holds devicePorts.outlets.
@@ -567,7 +569,7 @@ func deviceReadOutlets(
 	var diags diag.Diagnostics
 	held, _ := ctx.Value(devicePortsContext{}).(*devicePorts)
 	declared := held != nil && held.outlets != nil
-	if !declared && in.Written && known(in.Known.OutletOverrides) {
+	if !declared && in.Written && (held == nil || !held.outletsReset) && known(in.Known.OutletOverrides) {
 		model.OutletOverrides = in.Known.OutletOverrides // nothing was sent
 		return nil
 	}

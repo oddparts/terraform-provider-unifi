@@ -498,7 +498,7 @@ func deviceWriteOutlets(ctx context.Context, c deviceChange, p *devicePatch) dia
 	}
 	if held, _ := ctx.Value(devicePortsContext{}).(*devicePorts); held != nil {
 		p.RemovedOutlets = slices.DeleteFunc(held.outlets, func(outlet int64) bool { return slices.Contains(declared, outlet) })
-		held.outlets = declared
+		held.outlets, held.outletsReset = declared, len(p.RemovedOutlets) > 0
 	}
 	if declared != nil && len(declared) == 0 {
 		p.RemovedOutlets, p.OutletOverrides = nil, ui.SetSlice([]ui.DeviceOutletOverrides{})

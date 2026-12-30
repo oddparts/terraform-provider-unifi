@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 const (
@@ -457,6 +458,15 @@ func TestDeviceOutletsMergeByIndex(t *testing.T) {
 
 			requireChangeOf(t, r.changes(t, deviceWith(nil)), "outlet_overrides")
 			r.apply(t, deviceWith(nil))
+			var held []tftypes.Value
+			if err := r.attr(t, "outlet_overrides").As(&held); err != nil || len(held) != 2 {
+				t.Errorf("state holds the outlets %v after the reset, want both", held)
+			}
+			for _, outlet := range held {
+				if name := members(t, outlet)["name"]; name.Equal(tftypes.NewValue(tftypes.String, "modem")) {
+					t.Errorf("state still names a reset outlet: %v", outlet)
+				}
+			}
 			reset := map[string]any{"index": 1.0, "relay_state": false} // and still off
 			requireStored(other, reset)
 			r.requireNoChanges(t, deviceWith(nil))
