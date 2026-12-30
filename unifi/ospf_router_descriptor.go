@@ -90,8 +90,8 @@ func ospfAreaFromAPI(ctx context.Context, e ui.OSPFRouterAreas) (types.Object, d
 // ospfInterfaceToAPI encodes one interfaces element. The whole interfaces
 // list is written on every update that carries it, so every member goes out.
 // The Computed-only authentication keys are what state holds for the interface
-// serving the same network, by the ElementKeys below: a write that left them
-// out would clear keys set in the controller's UI.
+// serving the same network, by the ElementKeys below. The write replaces them
+// with the controller's own, unless it withholds them.
 func ospfInterfaceToAPI(ctx context.Context, object types.Object) (ui.OSPFRouterInterfaces, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	var m ospfRouterInterfacesModel
@@ -300,7 +300,7 @@ func ospfRouterPatchBackend(client *ui.ApiClient) resourcekit.Patcher[ospfRouter
 		Create: resourcekit.CreateFrom[ospfRouterKitModel, ui.OSPFRouter, ui.OSPFRouterPatch](client.CreateOSPFRouter),
 		Patch: keepingV2(client, "ospf/router", client.PatchOSPFRouter, client.GetOSPFRouter, keepRules{
 			"areas":                              {by: "area_id"},
-			"interfaces":                         {by: "network_id"},
+			"interfaces":                         {by: "network_id", fresh: "plain_text_authentication_key md5_authentication_keys"},
 			"interfaces.md5_authentication_keys": {by: "id"},
 		}),
 	}

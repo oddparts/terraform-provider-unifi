@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"fmt"
 	"maps"
 	"testing"
 )
@@ -158,6 +159,34 @@ func TestOSPFRouterWithheldKeysAreSentBack(t *testing.T) {
 		map[string]any{"network_id": "net1", "cost": 20}, map[string]any{"network_id": "net2"},
 	}}))
 	ospfRouterRequireKeys(t, col)
+}
+
+// A key rotated on the controller after the plan was made is the one it keeps.
+func TestOSPFRouterRotatedKeysSurvive(t *testing.T) {
+	col, _, r := ospfRouterStored(t)
+	r.requireNoChanges(t, ospfRouterConfig())
+	col.store = nil
+	interfaces := col.docs[0]["interfaces"].([]any) //nolint:forcetypeassert // the fake holds what was sent
+	first := interfaces[0].(map[string]any)         //nolint:forcetypeassert // the fake holds what was sent
+	second := interfaces[1].(map[string]any)        //nolint:forcetypeassert // the fake holds what was sent
+	first["plain_text_authentication_key"] = "net1-rotated"
+	rotated := []any{map[string]any{"id": 1, "key": "net2-rotated"}, map[string]any{"id": 2, "key": "net2-second"}}
+	second["md5_authentication_keys"] = rotated
+
+	config := merged(ospfRouterBase(), map[string]any{"interfaces": []any{
+		map[string]any{"network_id": "net1", "cost": 20}, map[string]any{"network_id": "net2"},
+	}})
+	r.apply(t, config)
+	interfaces = col.docs[0]["interfaces"].([]any) //nolint:forcetypeassert // the fake holds what was sent
+	first = interfaces[0].(map[string]any)         //nolint:forcetypeassert // the fake holds what was sent
+	second = interfaces[1].(map[string]any)        //nolint:forcetypeassert // the fake holds what was sent
+	if got := first["plain_text_authentication_key"]; got != "net1-rotated" {
+		t.Errorf("the net1 key is %v after the update", got)
+	}
+	if got, want := fmt.Sprint(second["md5_authentication_keys"]), fmt.Sprint(rotated); got != want {
+		t.Errorf("the net2 keys are %s after the update, want %s", got, want)
+	}
+	r.requireNoChanges(t, config)
 }
 
 func TestOSPFRouterRemovedInterfacesAreCleared(t *testing.T) {

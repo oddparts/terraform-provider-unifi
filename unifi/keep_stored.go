@@ -29,6 +29,9 @@ type elementRule struct {
 	by string
 	// besides names members the SDK knows and this provider does not manage.
 	besides string
+	// fresh names members the configuration cannot set, whose stored value
+	// goes before the one sent.
+	fresh string
 }
 
 type keepRules map[string]elementRule
@@ -305,6 +308,12 @@ func (rules keepRules) object(at string, typ reflect.Type, sent, stored jsonObje
 	known := wireTypes(typ)
 	for name, value := range stored {
 		switch {
+		case slices.Contains(strings.Fields(rules[at].fresh), name):
+			if value = rules.freshest(at+"."+name, sent[name], value); masked(value) {
+				lost = append(lost, at)
+			} else if value != nil {
+				sent[name] = value
+			}
 		case rules.manages(at, known, name):
 			lost = append(lost, rules.value(at+"."+name, known[name], sent[name], value)...)
 		case masked(value):
@@ -314,6 +323,38 @@ func (rules keepRules) object(at string, typ reflect.Type, sent, stored jsonObje
 		}
 	}
 	return lost
+}
+
+// freshest is stored, with what the controller withheld filled in from sent.
+func (rules keepRules) freshest(at string, sent, stored any) any {
+	if canonical(stored) == "" {
+		return sent
+	}
+	held, ok := stored.([]any)
+	if !ok {
+		if masked(stored) && sent != nil {
+			return sent
+		}
+		return stored
+	}
+	known, _ := sent.([]any)
+	for _, element := range held {
+		object, _ := element.(jsonObject)
+		for _, candidate := range known {
+			before, _ := candidate.(jsonObject)
+			if slices.ContainsFunc(strings.Fields(rules[at].by), func(name string) bool {
+				return canonical(before[name]) != canonical(object[name])
+			}) {
+				continue
+			}
+			for name, value := range before {
+				if canonical(object[name]) == "" || masked(object[name]) {
+					object[name] = value
+				}
+			}
+		}
+	}
+	return held
 }
 
 func (rules keepRules) manages(at string, known map[string]reflect.Type, name string) bool {
