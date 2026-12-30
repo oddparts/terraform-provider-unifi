@@ -41,6 +41,10 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **A provider argument that is not known during the plan is refused.** The
+  environment or the default took its place, so an `api_url` that came from
+  another resource could send the API key to the controller in `UNIFI_API`.
+  Apply what the value comes from first, with `-target`.
 - **An empty `passphrase_wo`, `pre_shared_key_wo` or `private_key_wo` is
   refused**, also when the value is known only during the apply. It sent
   nothing and used up the new `_wo_version`, so the old secret stayed in use and

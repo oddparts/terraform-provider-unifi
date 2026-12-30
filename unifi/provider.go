@@ -6,7 +6,9 @@ import (
 	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework/action"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -152,10 +154,40 @@ func (p *unifiProvider) Schema(
 // boolOrEnv reads the environment only for a value the configuration leaves
 // out, so that an explicit false holds.
 func boolOrEnv(value types.Bool, name string) bool {
-	if value.IsNull() || value.IsUnknown() {
+	if value.IsNull() {
 		return os.Getenv(name) == "true"
 	}
 	return value.ValueBool()
+}
+
+// refuseUnknown stops at a value that is known only after another apply. The
+// environment or a default in its place can name another controller.
+func refuseUnknown(config unifiProviderModel, cloudConnector, hasAPIKey bool) diag.Diagnostics {
+	used := []struct {
+		name  string
+		value attr.Value
+		used  bool
+	}{
+		{"cloud_connector", config.CloudConnector, true},
+		{"api_url", config.ApiUrl, !cloudConnector},
+		{"allow_insecure", config.AllowInsecure, !cloudConnector},
+		{"hardware_id", config.HardwareID, cloudConnector},
+		{"api_key", config.ApiKey, true},
+		{"username", config.Username, !cloudConnector && !hasAPIKey},
+		{"password", config.Password, !cloudConnector && !hasAPIKey},
+		{"site", config.Site, true},
+	}
+	var diags diag.Diagnostics
+	for _, a := range used {
+		if a.used && a.value.IsUnknown() {
+			diags.AddAttributeError(path.Root(a.name), "Unknown Provider Configuration",
+				"The value of "+a.name+" is not known yet, because it comes from something that has still to be "+
+					"applied. The provider sent nothing, as the controller to use is not certain. Apply what the "+
+					"value comes from first, with -target, and then everything. Or give a value that is known "+
+					"during the plan, such as an input variable.")
+		}
+	}
+	return diags
 }
 
 func (p *unifiProvider) Configure(
@@ -200,6 +232,11 @@ func (p *unifiProvider) Configure(
 
 	allowInsecure := boolOrEnv(config.AllowInsecure, "UNIFI_INSECURE")
 	cloudConnector := boolOrEnv(config.CloudConnector, "UNIFI_CLOUD_CONNECTOR")
+
+	resp.Diagnostics.Append(refuseUnknown(config, cloudConnector, apiKey != "")...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	hardwareID := config.HardwareID.ValueString()
 	if hardwareID == "" {

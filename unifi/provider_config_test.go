@@ -64,3 +64,67 @@ func TestExplicitFalseBeatsTheEnvironment(t *testing.T) {
 		t.Errorf("cloud_connector = false still uses the cloud connector: %q", got)
 	}
 }
+
+// A value that is not known yet is no value left out, so the environment does
+// not stand in for it: that could be another controller, or another login.
+func TestUnknownConfigurationIsRefused(t *testing.T) {
+	var requests atomic.Int32
+	controller := func() string {
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			requests.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.6.101"}}`))
+		}))
+		t.Cleanup(server.Close)
+		return server.URL
+	}
+	configured, environment := controller(), controller()
+	for name, value := range map[string]string{
+		"UNIFI_API": environment, "UNIFI_API_KEY": "environment-key", "UNIFI_USERNAME": "environment",
+		"UNIFI_PASSWORD": "environment", "UNIFI_SITE": "environment", "UNIFI_INSECURE": "true",
+		"UNIFI_CLOUD_CONNECTOR": "", "UNIFI_HARDWARE_ID": "environment",
+	} {
+		t.Setenv(name, value)
+	}
+	base := map[string]any{"api_url": configured, "api_key": "test-key", "allow_insecure": true}
+	login := map[string]any{"api_url": configured, "username": "admin", "password": "test-password", "allow_insecure": true}
+	unknown := func(name string, over map[string]any) map[string]any {
+		return merged(over, map[string]any{name: tftypes.UnknownValue})
+	}
+	for name, tc := range map[string]struct {
+		attribute string
+		config    map[string]any
+	}{
+		"api_url":         {"api_url", unknown("api_url", base)},
+		"api_key":         {"api_key", unknown("api_key", base)},
+		"site":            {"site", unknown("site", base)},
+		"allow_insecure":  {"allow_insecure", unknown("allow_insecure", base)},
+		"cloud_connector": {"cloud_connector", unknown("cloud_connector", base)},
+		"hardware_id":     {"hardware_id", unknown("hardware_id", merged(base, map[string]any{"cloud_connector": true}))},
+		"username":        {"username", unknown("username", login)},
+		"password":        {"password", unknown("password", login)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if name == "username" || name == "password" {
+				t.Setenv("UNIFI_API_KEY", "")
+			}
+			got := configureProvider(t, tc.config)
+			if !strings.Contains(got, "Unknown Provider Configuration") || !strings.Contains(got, tc.attribute) ||
+				!strings.Contains(got, "-target") {
+				t.Errorf("an unknown %s gives %q", tc.attribute, got)
+			}
+			if sent := requests.Swap(0); sent != 0 {
+				t.Errorf("an unknown %s sent %d requests", tc.attribute, sent)
+			}
+		})
+	}
+	// What the provider does not use may stay unknown.
+	for name, config := range map[string]map[string]any{
+		"password beside an API key":            unknown("password", base),
+		"hardware_id without a cloud connector": unknown("hardware_id", base),
+	} {
+		if got := configureProvider(t, config); got != "" {
+			t.Errorf("an unknown %s gives %q", name, got)
+		}
+	}
+}
