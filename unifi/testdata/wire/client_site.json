@@ -23,7 +23,6 @@
         "method": "POST",
         "path": "/api/s/branch/rest/user",
         "body": {
-          "blocked": false,
           "fixed_ap_enabled": false,
           "local_dns_record_enabled": false,
           "mac": "00:11:22:33:44:55",

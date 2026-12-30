@@ -22,7 +22,6 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": false,
         "description": "Specifies whether this client should be blocked from the network.",
         "plan_modifiers": [
           "boolplanmodifier.UseNonNullStateForUnknown()"

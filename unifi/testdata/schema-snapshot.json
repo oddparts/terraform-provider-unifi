@@ -753,7 +753,7 @@
           "description": "Specifies whether this client should be blocked from the network.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "display_name": {

@@ -286,6 +286,30 @@ func TestClientCreateAdoptsAKnownClient(t *testing.T) {
 	r.requireNoChanges(t, config)
 }
 
+// Taking over a blocked client unblocks it only when the configuration says so.
+func TestClientCreateKeepsAKnownClientBlocked(t *testing.T) {
+	for name, tc := range map[string]struct {
+		config map[string]any
+		want   bool
+	}{
+		"left out": {clientWith(nil), true},
+		"false":    {clientWith(map[string]any{"blocked": false}), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			collections := clientKnown()
+			collections[0].docs[0]["blocked"] = true
+			c := newWireController(t, collections...)
+			r := newWireResource(t, c.url, "unifi_client")
+			r.apply(t, tc.config)
+			if got := collections[0].docs[0]["blocked"]; got != tc.want {
+				t.Errorf("blocked = %v after the takeover, want %v", got, tc.want)
+			}
+			r.requireAttr(t, "blocked", tc.want)
+			r.requireNoChanges(t, tc.config)
+		})
+	}
+}
+
 func TestClientCreateRefusesAKnownClient(t *testing.T) {
 	c := newWireController(t, clientKnown()...)
 	r := newWireResource(t, c.url, "unifi_client")
