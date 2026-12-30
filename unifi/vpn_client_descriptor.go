@@ -129,6 +129,8 @@ func vpnClientPatchBackend(client *ui.ApiClient) resourcekit.Patcher[vpnClientKi
 				vpnClientBranch(in)
 				return client.CreateNetwork(ctx, site, in)
 			}),
-		Patch: client.PatchNetworkVPNClient,
+		Patch:    client.PatchNetworkVPNClient,
+		Always:   []string{"vpn_type"},
+		Together: [][]string{{"dhcpd_dns_1", "dhcpd_dns_2"}},
 	}
 }

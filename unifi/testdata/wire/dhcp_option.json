@@ -21,10 +21,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
         "body": {
-          "code": "152",
-          "name": "boot-server",
-          "signed": false,
-          "type": "ipaddress"
+          "code": "152"
         }
       }
     ]
@@ -52,10 +49,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
         "body": {
-          "code": "151",
-          "name": "lease-hint",
           "signed": false,
-          "type": "integer",
           "width": 32
         }
       }

@@ -49,12 +49,17 @@ func dashboardKitSpec() resourcekit.Spec[settingDashboardModel, settings.Dashboa
 func dashboardPatcher(client *ui.ApiClient) resourcekit.Patcher[settingDashboardModel, settings.Dashboard] {
 	return resourcekit.PatchBackend[settingDashboardModel, settings.Dashboard, settings.DashboardPatch]{
 		Patch: func(ctx context.Context, site, _ string, p *settings.DashboardPatch) (*settings.Dashboard, error) {
-			// The controller drops widgets unless the layout is manual, so send
-			// the layout the web UI would when the configuration leaves it out.
-			if widgets, _ := p.Widgets.Get(); len(widgets) > 0 && p.LayoutPreference.IsZero() {
+			return patchSetting[settings.Dashboard](ctx, client, site, p)
+		},
+		// The controller drops widgets unless the layout is manual, so send
+		// the layout the web UI would when the configuration leaves it out.
+		Complete: func(
+			_ context.Context, _, _ string, c resourcekit.Change[settingDashboardModel], p *settings.DashboardPatch,
+		) error {
+			if widgets, _ := p.Widgets.Get(); len(widgets) > 0 && !known(c.Plan.LayoutPreference) {
 				p.LayoutPreference = ui.Set("manual")
 			}
-			return patchSetting[settings.Dashboard](ctx, client, site, p)
+			return nil
 		},
 	}
 }

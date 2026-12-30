@@ -26,15 +26,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
         "body": {
-          "action": "upgrade",
-          "cron_expr": "0 4 * * *",
-          "execute_only_once": true,
-          "name": "nightly-upgrade",
-          "upgrade_targets": [
-            {
-              "mac": "00:00:5e:00:53:01"
-            }
-          ]
+          "cron_expr": "0 4 * * *"
         }
       }
     ]
@@ -46,15 +38,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
         "body": {
-          "action": "upgrade",
-          "cron_expr": "0 3 * * *",
-          "execute_only_once": true,
-          "name": "nightly-upgrade",
-          "upgrade_targets": [
-            {
-              "mac": "00:00:5e:00:53:01"
-            }
-          ]
+          "cron_expr": "0 3 * * *"
         }
       }
     ]
@@ -66,10 +50,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
         "body": {
-          "action": "upgrade",
-          "cron_expr": "0 3 * * *",
-          "execute_only_once": true,
-          "name": "nightly-upgrade",
           "upgrade_targets": [
             {
               "mac": "00:00:5e:00:53:01"
@@ -89,10 +69,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
         "body": {
-          "action": "upgrade",
-          "cron_expr": "0 3 * * *",
-          "execute_only_once": true,
-          "name": "nightly-upgrade",
           "upgrade_targets": [
             {
               "mac": "00:00:5e:00:53:01"
@@ -112,10 +88,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
         "body": {
-          "action": "upgrade",
-          "cron_expr": "0 3 * * *",
-          "execute_only_once": true,
-          "name": "nightly-upgrade",
           "upgrade_targets": [
             {
               "mac": "00:00:5e:00:53:03"
@@ -132,7 +104,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/scheduletask/000000000000000000000001",
         "body": {
-          "action": "upgrade",
           "cron_expr": "",
           "execute_only_once": false,
           "name": "",

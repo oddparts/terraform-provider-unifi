@@ -55,7 +55,6 @@
           "action": "ALLOW",
           "connection_states": [],
           "create_allow_respond": false,
-          "description": "",
           "destination": {
             "iid": "iid2",
             "match_opposite_iid": true,
@@ -86,8 +85,7 @@
           "predefined": false,
           "protocol": "all",
           "schedule": {
-            "mode": "ALWAYS",
-            "time_all_day": false
+            "mode": "ALWAYS"
           },
           "source": {
             "iid": "iid1",

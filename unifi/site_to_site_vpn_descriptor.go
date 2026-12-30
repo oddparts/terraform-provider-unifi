@@ -99,6 +99,7 @@ func siteToSiteVPNKitSpec() resourcekit.Spec[s2sModel, ui.Network] {
 				WriteOnly: func(m *s2sModel) *types.String { return &m.PreSharedKeyWO },
 				SDK:       func(s *ui.Network) **string { return &s.IPSecPreSharedKey },
 				Patch:     func(p *ui.SiteVPNPatch) *ui.Opt[string] { return &p.IPSecPreSharedKey },
+				Version:   func(m *s2sModel) *types.Int64 { return &m.PreSharedKeyWOVersion },
 			},
 			resourcekit.CustomField[s2sModel, ui.Network, ui.SiteVPNPatch]{
 				Wires: []string{"ipsec_encryption", "ipsec_ike_encryption"},

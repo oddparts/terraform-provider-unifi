@@ -405,7 +405,9 @@ func wlanKitSpec() resourcekit.Spec[wlanKitModel, ui.WLAN] {
 				WriteOnly: func(m *wlanKitModel) *types.String { return &m.PassphraseWO },
 				SDK:       func(s *ui.WLAN) **string { return &s.Passphrase },
 				Patch:     func(p *ui.WLANPatch) *ui.Opt[string] { return &p.Passphrase },
+				Version:   func(m *wlanKitModel) *types.Int64 { return &m.PassphraseWOVersion },
 				InUse:     func(s *ui.WLAN) bool { return util.OrZero(s.Security) == "wpapsk" },
+				Needs:     func(m *wlanKitModel) bool { return m.Security.ValueString() == "wpapsk" },
 			},
 			resourcekit.Extend(resourcekit.PatchedSlice(
 				resourcekit.StringSetField[wlanKitModel, ui.WLAN]{
@@ -529,5 +531,10 @@ func wlanPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wlanKitModel, ui
 			"private_preshared_keys": {by: "networkconf_id"},
 			"schedule_with_duration": {by: "start_days_of_week start_hour start_minute"},
 		}),
+		Together: [][]string{
+			{"schedule_with_duration", "schedule_enabled"},
+			{"minrate_ng_data_rate_kbps", "minrate_ng_enabled"},
+			{"minrate_na_data_rate_kbps", "minrate_na_enabled"},
+		},
 	}
 }

@@ -85,7 +85,7 @@ func TestSiteDescriptorRoundTripsTheSite(t *testing.T) {
 		Name:        types.StringValue("default"),
 		Description: types.StringValue("Default site"),
 	}
-	body, diags := spec.PatchBody(ctx, &model, &model)
+	body, diags := spec.PatchBody(ctx, &model, &siteKitModel{Name: model.Name})
 	if diags.HasError() {
 		t.Fatalf("PatchBody: %v", diags)
 	}

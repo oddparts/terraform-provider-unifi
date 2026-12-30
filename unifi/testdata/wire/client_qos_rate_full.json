@@ -20,8 +20,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/usergroup/000000000000000000000001",
         "body": {
-          "name": "guests",
-          "qos_rate_max_down": 20000,
           "qos_rate_max_up": 2000
         }
       }

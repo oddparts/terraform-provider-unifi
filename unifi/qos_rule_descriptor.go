@@ -331,7 +331,8 @@ func qosRuleKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.QOSRule] {
 
 func qosRulePatchBackend(client *ui.ApiClient) resourcekit.Patcher[qosRuleKitModel, ui.QOSRule] {
 	return resourcekit.PatchBackend[qosRuleKitModel, ui.QOSRule, ui.QOSRulePatch]{
-		Create: resourcekit.CreateFrom[qosRuleKitModel, ui.QOSRule, ui.QOSRulePatch](client.CreateQOSRule),
-		Patch:  client.PatchQOSRule,
+		Create:   resourcekit.CreateFrom[qosRuleKitModel, ui.QOSRule, ui.QOSRulePatch](client.CreateQOSRule),
+		Patch:    client.PatchQOSRule,
+		Together: [][]string{{"schedule"}},
 	}
 }

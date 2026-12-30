@@ -32,19 +32,8 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/networkconf/000000000000000000000001",
         "body": {
-          "enabled": true,
-          "ip_subnet": "10.50.0.2/24",
           "name": "tunnel-2",
-          "vpn_client_default_route": false,
-          "vpn_client_pull_dns": false,
-          "vpn_type": "wireguard-client",
-          "wireguard_client_mode": "manual",
-          "wireguard_client_peer_ip": "10.99.0.1",
-          "wireguard_client_peer_port": 51820,
-          "wireguard_client_peer_public_key": "peer-public-key",
-          "wireguard_client_preshared_key_enabled": false,
-          "wireguard_interface": "wan",
-          "x_wireguard_private_key": "client-private-key"
+          "vpn_type": "wireguard-client"
         }
       }
     ]

@@ -119,5 +119,6 @@ func wireguardPeerPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wiregua
 			networkID, _ := p.NetworkID.Get()
 			return client.PatchWireGuardPeer(ctx, site, networkID, id, p)
 		},
+		Always: []string{"network_id"},
 	}
 }

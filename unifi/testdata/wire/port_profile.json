@@ -40,21 +40,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk-2",
-          "native_networkconf_id": "",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false
+          "name": "desk-2"
         }
       }
     ]
@@ -66,23 +52,19 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
           "dot1x_ctrl": "mac_based",
           "dot1x_idle_timeout": 300,
           "egress_rate_limit_kbps": 5000,
           "egress_rate_limit_kbps_enabled": true,
           "fec_mode": "rs-fec",
-          "forward": "native",
           "full_duplex": true,
           "isolation": true,
-          "lldpmed_enabled": true,
           "lldpmed_notify_enabled": true,
           "multicast_router_networkconf_ids": [
             "0000000000000000000000a1"
           ],
           "name": "desk",
           "native_networkconf_id": "0000000000000000000000a1",
-          "op_mode": "switch",
           "poe_mode": "auto",
           "port_keepalive_enabled": true,
           "port_security_enabled": true,
@@ -119,18 +101,13 @@
           "autoneg": false,
           "dot1x_ctrl": "force_unauthorized",
           "dot1x_idle_timeout": 0,
-          "egress_rate_limit_kbps": 5000,
           "egress_rate_limit_kbps_enabled": false,
           "fec_mode": "disabled",
-          "forward": "native",
           "full_duplex": false,
           "isolation": false,
           "lldpmed_enabled": false,
           "lldpmed_notify_enabled": false,
           "multicast_router_networkconf_ids": [],
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a1",
-          "op_mode": "switch",
           "poe_mode": "off",
           "port_keepalive_enabled": false,
           "port_security_enabled": false,
@@ -145,11 +122,9 @@
           "stormctrl_bcast_level": 0,
           "stormctrl_mcast_enabled": false,
           "stormctrl_mcast_level": 0,
-          "stormctrl_type": "level",
           "stormctrl_ucast_enabled": false,
           "stormctrl_ucast_level": 0,
-          "stp_port_mode": false,
-          "voice_networkconf_id": "0000000000000000000000a2"
+          "stp_port_mode": false
         }
       }
     ]

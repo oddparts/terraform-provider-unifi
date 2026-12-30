@@ -41,14 +41,9 @@
         "path": "/api/s/branch/rest/networkconf/000000000000000000000001",
         "body": {
           "attr_hidden_id": "WAN",
-          "enabled": true,
           "name": "Internet",
           "purpose": "wan",
-          "report_wan_event": false,
-          "wan_dslite_remote_host_auto": false,
-          "wan_networkgroup": "WAN",
-          "wan_vlan": 0,
-          "wan_vlan_enabled": false
+          "wan_networkgroup": "WAN"
         }
       }
     ]

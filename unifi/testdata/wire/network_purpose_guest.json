@@ -70,16 +70,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpguard_enabled": false,
-          "enabled": true,
-          "igmp_snooping": false,
-          "mdns_enabled": false,
-          "name": "lab",
-          "network_isolation_enabled": false,
-          "networkgroup": "LAN",
-          "purpose": "vlan-only",
-          "vlan": 50,
-          "vlan_enabled": true
+          "purpose": "vlan-only"
         }
       }
     ]

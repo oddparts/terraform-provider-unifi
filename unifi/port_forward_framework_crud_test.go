@@ -489,11 +489,8 @@ func TestPortForwardUpdateSendsTheseKeys(t *testing.T) {
 		keys = append(keys, key)
 	}
 	slices.Sort(keys)
-	t.Logf("update sent %d keys: %v", len(keys), keys)
-	for _, required := range []string{"name", "proto", "dst_port", "fwd", "fwd_port"} {
-		if !slices.Contains(keys, required) {
-			t.Errorf("the update did not send %s, which the plan sets", required)
-		}
+	if !slices.Equal(keys, []string{"name"}) {
+		t.Errorf("the update sent %v, want only the name", keys)
 	}
 }
 
@@ -543,7 +540,7 @@ func TestPortForwardUpdateLeavesSourceLimitingThePlanDoesNotDeclare(t *testing.T
 		}
 	}
 
-	// Now with a plan that does declare the block: every one of the four must travel.
+	// Now with a plan that does declare the block: every one that changed must travel.
 	declared := portForwardModel(t, "pf-1")
 	declared.SourceLimiting = portForwardSourceLimiting(t, "203.0.113.0/24", "grp-9", true,
 		types.StringValue("firewall_group"))
@@ -558,7 +555,7 @@ func TestPortForwardUpdateLeavesSourceLimitingThePlanDoesNotDeclare(t *testing.T
 	}
 	body = server.lastBody(t)
 	for _, wire := range sourceLimitingWires {
-		if _, sent := body[wire]; !sent {
+		if _, sent := body[wire]; !sent && wire != "src_limiting_enabled" {
 			t.Errorf("%s did not reach the controller although the plan declares the block; "+
 				"the apply drops a value the practitioner set", wire)
 		}

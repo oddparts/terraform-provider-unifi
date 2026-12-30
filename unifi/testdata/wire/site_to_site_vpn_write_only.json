@@ -36,17 +36,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "enabled": true,
-          "ipsec_dynamic_routing": false,
-          "ipsec_interface": "wan",
-          "ipsec_key_exchange": "ikev2",
-          "ipsec_peer_ip": "203.0.113.9",
-          "ipsec_pfs": false,
-          "name": "office",
-          "remote_vpn_subnets": [
-            "10.20.0.0/24"
-          ],
-          "x_ipsec_pre_shared_key": "placeholder-key-one"
+          "name": "office"
         }
       }
     ]
@@ -58,16 +48,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "enabled": true,
-          "ipsec_dynamic_routing": false,
-          "ipsec_interface": "wan",
-          "ipsec_key_exchange": "ikev2",
-          "ipsec_peer_ip": "203.0.113.9",
-          "ipsec_pfs": false,
-          "name": "office",
-          "remote_vpn_subnets": [
-            "10.20.0.0/24"
-          ],
           "x_ipsec_pre_shared_key": "placeholder-key-two"
         }
       }

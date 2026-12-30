@@ -21,10 +21,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
         "body": {
-          "blocked": true,
-          "enabled": true,
-          "log": false,
-          "name": "block-streaming"
+          "blocked": true
         }
       }
     ]
@@ -40,14 +37,11 @@
             262,
             2097219
           ],
-          "blocked": true,
           "cats": [
             4,
             8
           ],
-          "enabled": true,
           "log": true,
-          "name": "block-streaming",
           "qos_rate_max_down": 20000,
           "qos_rate_max_up": 5000
         }
@@ -61,18 +55,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dpiapp/000000000000000000000001",
         "body": {
-          "apps": [
-            262,
-            2097219
-          ],
-          "blocked": true,
-          "cats": [
-            4,
-            8
-          ],
-          "enabled": true,
-          "log": true,
-          "name": "block-streaming",
           "qos_rate_max_down": -1,
           "qos_rate_max_up": -1
         }
@@ -90,10 +72,7 @@
           "blocked": false,
           "cats": [],
           "enabled": false,
-          "log": false,
-          "name": "block-streaming",
-          "qos_rate_max_down": -1,
-          "qos_rate_max_up": -1
+          "log": false
         }
       }
     ]

@@ -90,6 +90,7 @@ func PatchedAs[M, S, P, T, W any](
 			set:  func(v T) ui.Opt[W] { return ui.Set(as(v)) },
 			null: ui.Null[W], remove: ui.Delete[W],
 		},
+		nested: narrowOpt[W],
 	}
 }
 
@@ -115,6 +116,8 @@ type patched[M, S, P, T, O any] struct {
 	to    func(*P) *O
 	opt   opt[T, O]
 	clear []Clear
+	// nested narrows a member that is a patch of its own.
+	nested func(now, was *O)
 }
 
 // Inner exposes the wrapped field to the descriptor checks.
@@ -179,7 +182,8 @@ func (f patched[M, S, P, T, O]) member(p any) any {
 }
 
 // Patcher is the write half of a Spec on the patch path, with the patch type
-// hidden from everything that does not write.
+// hidden from everything that does not write. An update that has nothing to
+// send returns neither an object nor an error.
 type Patcher[M, S any] interface {
 	create(ctx context.Context, fields []Field[M, S], site string, c Change[M]) (*S, diag.Diagnostics, error)
 	update(ctx context.Context, fields []Field[M, S], site, id string, c Change[M]) (*S, diag.Diagnostics, error)
@@ -195,6 +199,16 @@ type PatchBackend[M, S, P any] struct {
 	Patch  func(ctx context.Context, site, id string, p *P) (*S, error)
 	// Trim, when set, takes members back out of a patch before it is sent.
 	Trim func(c Change[M], p *P)
+	// Always names the members every update carries, for a controller that
+	// refuses or misreads one without them.
+	Always []string
+	// Together names members that mean something only as a set: when one
+	// changed, the update carries all of them. One name on its own is a nested
+	// object that goes whole.
+	Together [][]string
+	// Complete, when set, adds what an update of the changed members has to
+	// carry besides.
+	Complete func(ctx context.Context, site, id string, c Change[M], p *P) error
 }
 
 func (b PatchBackend[M, S, P]) create(
@@ -211,9 +225,14 @@ func (b PatchBackend[M, S, P]) create(
 func (b PatchBackend[M, S, P]) update(
 	ctx context.Context, fields []Field[M, S], site, id string, c Change[M],
 ) (*S, diag.Diagnostics, error) {
-	p, diags := b.patch(ctx, fields, c)
-	if diags.HasError() {
+	p, changed, diags := b.changes(ctx, fields, c)
+	if diags.HasError() || !changed {
 		return nil, diags, nil
+	}
+	if b.Complete != nil {
+		if err := b.Complete(ctx, site, id, c, p); err != nil {
+			return nil, diags, err
+		}
 	}
 	updated, err := b.Patch(context.WithValue(ctx, warnings{}, &diags), site, id, p)
 	return updated, diags, err
@@ -247,7 +266,7 @@ func (b PatchBackend[M, S, P]) patch(
 func (b PatchBackend[M, S, P]) body(
 	ctx context.Context, fields []Field[M, S], c Change[M],
 ) ([]byte, diag.Diagnostics) {
-	p, diags := b.patch(ctx, fields, c)
+	p, _, diags := b.changes(ctx, fields, c)
 	body, err := json.Marshal(p)
 	if err != nil {
 		diags.AddError("Error Encoding The Patch", err.Error())

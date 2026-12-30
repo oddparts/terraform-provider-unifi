@@ -26,12 +26,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "enabled": true,
-          "gateway_type": "default",
-          "name": "to-lab",
-          "static-route_distance": 5,
-          "static-route_network": "10.20.0.0/16",
-          "static-route_type": "nexthop-route"
+          "static-route_distance": 5
         }
       }
     ]
@@ -43,14 +38,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "enabled": true,
           "gateway_device": "00:00:5e:00:53:01",
           "gateway_type": "switch",
-          "name": "to-lab",
           "static-route_distance": 1,
-          "static-route_network": "10.20.0.0/16",
-          "static-route_nexthop": "10.0.0.254",
-          "static-route_type": "nexthop-route"
+          "static-route_nexthop": "10.0.0.254"
         }
       }
     ]
@@ -63,13 +54,7 @@
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
           "enabled": false,
-          "gateway_device": "00:00:5e:00:53:01",
-          "gateway_type": "default",
-          "name": "to-lab",
-          "static-route_distance": 1,
-          "static-route_network": "10.20.0.0/16",
-          "static-route_nexthop": "10.0.0.254",
-          "static-route_type": "nexthop-route"
+          "gateway_type": "default"
         }
       }
     ]
@@ -81,12 +66,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "enabled": false,
-          "gateway_type": "default",
-          "name": "to-lab",
-          "static-route_distance": 1,
           "static-route_interface": "WAN2",
-          "static-route_network": "10.20.0.0/16",
           "static-route_type": "interface-route"
         }
       }
@@ -99,11 +79,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/routing/000000000000000000000001",
         "body": {
-          "enabled": false,
-          "gateway_type": "default",
-          "name": "to-lab",
-          "static-route_distance": 1,
-          "static-route_network": "10.20.0.0/16",
           "static-route_type": "blackhole"
         }
       }

@@ -24,13 +24,7 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/account/000000000000000000000001",
         "body": {
-          "name": "printer",
-          "networkconf_id": "5f0000000000000000000030",
-          "tunnel_config_type": "802.1x",
-          "tunnel_medium_type": 6,
-          "tunnel_type": 13,
-          "vlan": 21,
-          "x_password": "correct-horse"
+          "vlan": 21
         }
       }
     ]

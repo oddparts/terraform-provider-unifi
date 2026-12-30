@@ -23,13 +23,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "",
-          "mac": "00:11:22:33:44:55",
-          "name": "printer",
-          "network_members_group_ids": [],
-          "note": "",
-          "usergroup_id": ""
+          "name": "printer"
         }
       }
     ]
@@ -48,12 +42,8 @@
           "fixed_ip": "10.0.0.9",
           "local_dns_record": "printer.example",
           "local_dns_record_enabled": true,
-          "mac": "00:11:22:33:44:55",
-          "name": "printer",
-          "network_members_group_ids": [],
           "note": "second floor",
           "use_fixedip": true,
-          "usergroup_id": "",
           "virtual_network_override_enabled": true,
           "virtual_network_override_id": "net1"
         }
@@ -67,21 +57,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "Printer",
-          "fixed_ap_enabled": true,
-          "fixed_ap_mac": "00:11:22:33:44:66",
-          "fixed_ip": "10.0.0.9",
-          "local_dns_record": "printer.example",
-          "local_dns_record_enabled": true,
-          "mac": "00:11:22:33:44:55",
-          "name": "printer",
-          "network_members_group_ids": [],
-          "note": "second floor",
-          "use_fixedip": true,
-          "usergroup_id": "",
-          "virtual_network_override_enabled": true,
-          "virtual_network_override_id": "net1"
+          "blocked": false
         }
       }
     ]
@@ -94,18 +70,12 @@
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
           "blocked": true,
-          "display_name": "Printer",
           "fixed_ap_enabled": true,
           "fixed_ap_mac": "AA:BB:CC:DD:EE:FF",
           "fixed_ip": "10.0.0.10",
           "local_dns_record": "p.example",
           "local_dns_record_enabled": true,
-          "mac": "00:11:22:33:44:55",
-          "name": "printer",
-          "network_members_group_ids": [],
-          "note": "second floor",
           "use_fixedip": true,
-          "usergroup_id": "",
           "virtual_network_override_enabled": true,
           "virtual_network_override_id": "net2"
         }
@@ -119,19 +89,12 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": true,
-          "display_name": "Printer",
           "fixed_ap_enabled": true,
           "fixed_ap_mac": "00:11:22:33:44:66",
           "fixed_ip": "",
           "local_dns_record": "",
           "local_dns_record_enabled": false,
-          "mac": "00:11:22:33:44:55",
-          "name": "printer",
-          "network_members_group_ids": [],
-          "note": "second floor",
           "use_fixedip": false,
-          "usergroup_id": "",
           "virtual_network_override_enabled": true,
           "virtual_network_override_id": "net1"
         }
@@ -140,21 +103,7 @@
   },
   {
     "step": "remove everything",
-    "writes": [
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/user/000000000000000000000001",
-        "body": {
-          "blocked": true,
-          "display_name": "Printer",
-          "mac": "00:11:22:33:44:55",
-          "name": "printer",
-          "network_members_group_ids": [],
-          "note": "second floor",
-          "usergroup_id": ""
-        }
-      }
-    ]
+    "writes": null
   },
   {
     "step": "empty every other string",
@@ -163,13 +112,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": true,
           "display_name": "",
-          "mac": "00:11:22:33:44:55",
           "name": "",
-          "network_members_group_ids": [],
           "note": "",
-          "usergroup_id": "",
           "virtual_network_override_enabled": false,
           "virtual_network_override_id": ""
         }

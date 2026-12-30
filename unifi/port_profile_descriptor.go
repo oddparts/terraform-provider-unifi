@@ -194,6 +194,9 @@ func portProfileVLANField() resourcekit.CustomField[ppModel, ppSDK, ppPatch] {
 			if diags.HasError() {
 				return diags
 			}
+			if c.Prior != nil && portProfileVLANUnchanged(c.Next, c.Prior) {
+				return diags
+			}
 			networks, _ := c.Prefetched.([]ui.Network)
 			universe := portProfileTaggedNetworkUniverse(networks, c.Next.NativeNetworkconfID.ValueString())
 			if err := applyPortProfileVLANConfig(config, universe, p); err != nil {
@@ -214,6 +217,14 @@ func portProfileVLANField() resourcekit.CustomField[ppModel, ppSDK, ppPatch] {
 			return diags
 		},
 	}
+}
+
+func portProfileVLANUnchanged(next, prior *ppModel) bool {
+	return next.TaggedNetworkconfIDs.Equal(prior.TaggedNetworkconfIDs) &&
+		next.ExcludedNetworkconfIDs.Equal(prior.ExcludedNetworkconfIDs) &&
+		next.TaggedVLANMgmt.Equal(prior.TaggedVLANMgmt) &&
+		next.Forward.Equal(prior.Forward) &&
+		next.NativeNetworkconfID.Equal(prior.NativeNetworkconfID)
 }
 
 // portProfileReadNotify reads an off lldpmed_notify_enabled as unset when

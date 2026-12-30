@@ -23,12 +23,7 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/dpigroup/000000000000000000000001",
         "body": {
-          "dpiapp_ids": [
-            "5f0000000000000000000001",
-            "5f0000000000000000000002"
-          ],
-          "enabled": false,
-          "name": "streaming"
+          "enabled": false
         }
       }
     ]

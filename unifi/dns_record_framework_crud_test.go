@@ -261,9 +261,7 @@ func TestDNSRecordUpdateWritesOnlyThePlannedFields(t *testing.T) {
 	if backend.updated == nil || backend.updatedID != "rec-1" {
 		t.Fatalf("the update went to %q: %+v", backend.updatedID, backend.updated)
 	}
-	want := ui.DNSRecordPatch{
-		Enabled: ui.Set(true), Key: ui.Set("host.example"), RecordType: ui.Set("A"), Value: ui.Set("10.0.0.2"),
-	}
+	want := ui.DNSRecordPatch{Value: ui.Set("10.0.0.2")}
 	if *backend.updated != want {
 		t.Errorf("the update carried %+v, want %+v", *backend.updated, want)
 	}

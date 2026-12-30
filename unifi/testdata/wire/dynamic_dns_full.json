@@ -23,11 +23,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/dynamicdns/000000000000000000000001",
         "body": {
-          "host_name": "lab.example.com",
-          "interface": "wan2",
-          "login": "lab",
-          "server": "members.example.net",
-          "service": "dyndns",
           "x_password": "battery-staple"
         }
       }

@@ -37,7 +37,6 @@
         "path": "/v2/api/site/default/nat/000000000000000000000004",
         "body": {
           "_id": "000000000000000000000004",
-          "description": "",
           "destination_filter": {
             "filter_type": "NONE",
             "invert_address": false,
@@ -45,7 +44,6 @@
           },
           "enabled": true,
           "exclude": false,
-          "ip_address": "",
           "ip_version": "IPV4",
           "is_predefined": false,
           "logging": true,
@@ -70,7 +68,6 @@
         "path": "/v2/api/site/default/nat/000000000000000000000004",
         "body": {
           "_id": "000000000000000000000004",
-          "description": "",
           "destination_filter": {
             "filter_type": "NONE",
             "invert_address": false,
@@ -78,7 +75,6 @@
           },
           "enabled": true,
           "exclude": false,
-          "ip_address": "",
           "ip_version": "IPV4",
           "is_predefined": false,
           "logging": true,

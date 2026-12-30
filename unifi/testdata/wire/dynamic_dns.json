@@ -21,9 +21,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dynamicdns/000000000000000000000001",
         "body": {
-          "host_name": "branch.example.com",
-          "interface": "wan",
-          "service": "dyndns"
+          "host_name": "branch.example.com"
         }
       }
     ]
@@ -36,10 +34,8 @@
         "path": "/api/s/default/rest/dynamicdns/000000000000000000000001",
         "body": {
           "host_name": "lab.example.com",
-          "interface": "wan",
           "login": "lab",
           "server": "members.example.net",
-          "service": "dyndns",
           "x_password": "correct-horse"
         }
       }

@@ -44,7 +44,7 @@ func TestPortProfileAutonegReadsAnAbsentKeyAsNull(t *testing.T) {
 // other attribute would write a value the controller never stored.
 func TestPortProfileAutonegNullStaysOffTheWire(t *testing.T) {
 	model := portProfileKitModel{Autoneg: types.BoolNull(), Name: types.StringValue("legacy")}
-	body, diags := portProfileKitSpec().PatchBody(context.Background(), &model, &model)
+	body, diags := portProfileKitSpec().PatchBody(context.Background(), &model, &portProfileKitModel{})
 	if diags.HasError() {
 		t.Fatalf("PatchBody: %v", diags)
 	}

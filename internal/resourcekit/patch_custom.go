@@ -59,24 +59,55 @@ type SecretField[M, S, P any] struct {
 	WriteOnly func(*M) *types.String
 	SDK       func(*S) **string
 	Patch     func(*P) *ui.Opt[string]
+	// Version is the counter that goes with the write-only attribute.
+	Version func(*M) *types.Int64
 	// InUse says the object uses the secret at all; nil means always. An
 	// import leaves out a secret that is merely left over.
 	InUse func(*S) bool
+	// Needs is InUse for the model: an update that starts using the secret
+	// has to send it.
+	Needs func(*M) bool
 }
 
 func (f SecretField[M, S, P]) WireName() string { return f.Wire }
 
-// Apply writes the configured value on every write. The write-only one cannot
-// be compared, so nothing says whether the controller already holds it.
+// Apply writes the plain value as any other, and the write-only one when
+// RotatesWriteOnly says so.
 func (f SecretField[M, S, P]) Apply(_ context.Context, c Change[M], p *P) diag.Diagnostics {
 	value := *f.Model(c.Plan)
 	if writeOnly := *f.WriteOnly(c.Config); writeOnly.ValueString() != "" {
+		starts := c.Prior != nil && f.Needs != nil && f.Needs(c.Next) && !f.Needs(c.Prior)
+		if c.Prior != nil && !starts &&
+			!RotatesWriteOnly(value, *f.Model(c.Prior), *f.Version(c.Next), *f.Version(c.Prior)) {
+			return UnsentWriteOnly(f.Wire, *f.Version(c.Next))
+		}
 		value = writeOnly
 	}
 	if value.ValueString() != "" {
 		*f.Patch(p) = ui.Set(value.ValueString())
 	}
 	return nil
+}
+
+// RotatesWriteOnly reports an update that has to send a write-only secret. It
+// cannot be compared, and sending one that did not change would undo a change
+// made on the controller, so it takes a new version or a plain value given up
+// for the write-only one.
+func RotatesWriteOnly(plain, plainBefore types.String, version, versionBefore types.Int64) bool {
+	return !version.IsNull() && !version.Equal(versionBefore) ||
+		plain.IsNull() && !plainBefore.IsNull()
+}
+
+// UnsentWriteOnly warns that a write-only secret without a version stayed
+// home, as a changed one looks the same.
+func UnsentWriteOnly(name string, version types.Int64) diag.Diagnostics {
+	if !version.IsNull() {
+		return nil
+	}
+	return diag.Diagnostics{diag.NewWarningDiagnostic("Write-Only Secret Not Sent",
+		"This update did not send the write-only value for "+name+": Terraform cannot tell whether it changed, and "+
+			"sending it could undo a change made on the controller. To send a new value, set its _wo_version "+
+			"attribute, and change that with every rotation.")}
 }
 
 // receive tells apart the reasons a secret is missing from an answer: one the

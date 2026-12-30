@@ -185,7 +185,8 @@ func contentFilteringKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Con
 
 func contentFilteringPatchBackend(client *ui.ApiClient) resourcekit.Patcher[contentFilteringKitModel, ui.ContentFiltering] {
 	return resourcekit.PatchBackend[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringPatch]{
-		Create: resourcekit.CreateFrom[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringPatch](client.CreateContentFiltering),
-		Patch:  client.PatchContentFiltering,
+		Create:   resourcekit.CreateFrom[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringPatch](client.CreateContentFiltering),
+		Patch:    client.PatchContentFiltering,
+		Together: [][]string{{"schedule"}},
 	}
 }

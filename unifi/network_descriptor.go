@@ -75,13 +75,41 @@ func networkPatchBackend(client *ui.ApiClient) resourcekit.Patcher[netModel, ui.
 				networkCreateDefaults(in)
 				return client.CreateNetwork(ctx, site, in)
 			}),
-		Patch: func(ctx context.Context, site, id string, p *ui.LANPatch) (*ui.Network, error) {
-			if purpose, _ := p.Purpose.Get(); purpose == ui.PurposeVLANOnly {
-				p = networkVLANOnlyPatch(p)
+		Patch: write,
+		Trim: func(c networkChange, p *ui.LANPatch) {
+			if purpose, _ := p.Purpose.Get(); c.Prior != nil && purpose == ui.PurposeVLANOnly {
+				*p = *networkVLANOnlyPatch(p)
 			}
-			return write(ctx, site, id, p)
+		},
+		Together: [][]string{
+			{"vlan", "vlan_enabled"},
+			{"dhcpguard_enabled", "dhcpd_ip_1", "dhcpd_ip_2", "dhcpd_ip_3"},
+			{"dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4"},
+			{"dhcpd_ntp_1", "dhcpd_ntp_2"},
+			{"dhcpd_wins_1", "dhcpd_wins_2"},
+			{"dhcpdv6_dns_1", "dhcpdv6_dns_2", "dhcpdv6_dns_3", "dhcpdv6_dns_4"},
+		},
+		Complete: func(ctx context.Context, site, id string, _ networkChange, p *ui.LANPatch) error {
+			return networkKeepGuarding(ctx, client, site, id, p)
 		},
 	}
+}
+
+// networkKeepGuarding repeats the stored second and third DHCP server of a
+// guarded network: the controller clears both when an update leaves them out.
+func networkKeepGuarding(ctx context.Context, client *ui.ApiClient, site, id string, p *ui.LANPatch) error {
+	if !p.DHCPguardEnabled.IsZero() {
+		return nil
+	}
+	stored, err := client.GetNetwork(ctx, site, id)
+	if err != nil {
+		return err
+	}
+	if util.OrZero(stored.DHCPguardEnabled) {
+		setText(&p.DHCPDIP2, types.StringPointerValue(stored.DHCPDIP2))
+		setText(&p.DHCPDIP3, types.StringPointerValue(stored.DHCPDIP3))
+	}
+	return nil
 }
 
 // networkVLANOnlyPatch keeps what a VLAN-only network stores. The SDK's own

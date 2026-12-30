@@ -74,6 +74,10 @@ func (r *Resource[M, S]) updatePatched(
 	updated, diags, err := r.Spec.Patch.update(ctx, r.Spec.Fields, site, id,
 		Change[M]{Config: &config, Plan: plan, Prior: prior, Next: &next, Prefetched: prefetched})
 	resp.Diagnostics.Append(diags...)
+	if updated == nil && err == nil && !diags.HasError() {
+		// Nothing the controller stores changed.
+		updated, err = r.Spec.Backend.Read(ctx, site, id)
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Error Updating "+r.Spec.Subject, DiagErrorText(err))
 	}
@@ -91,7 +95,8 @@ func (r *Resource[M, S]) updatePatched(
 // finish turns the answer to a write into state. State holds what the
 // controller reported; a value the practitioner wrote and the controller did
 // not keep is an error naming the attribute. On create it is a warning, as an
-// error would taint the new object and have the next apply replace it.
+// error would taint the new object and have the next apply replace it. It is a
+// warning too for a value the update did not send, because it did not change.
 func (r *Resource[M, S]) finish(
 	ctx context.Context, w written[M, S], state *tfsdk.State,
 ) (*M, diag.Diagnostics) {
@@ -99,14 +104,20 @@ func (r *Resource[M, S]) finish(
 	if diags.HasError() {
 		return model, diags
 	}
-	dropped := r.dropped(w, state)
-	if len(dropped) > 0 && r.Spec.Backend.Read != nil {
+	dropped, stale := r.dropped(w, state)
+	if len(dropped)+len(stale) > 0 && r.Spec.Backend.Read != nil {
 		// An answer to a write can be partial, so ask before accusing.
 		again, err := r.Spec.Backend.Read(ctx, w.site, r.Spec.Backend.GetID(w.answer))
 		if err == nil {
 			model, diags = r.settle(ctx, w, again, state)
-			dropped = r.dropped(w, state)
+			dropped, stale = r.dropped(w, state)
 		}
+	}
+	if len(stale) > 0 {
+		diags.AddWarning(r.Spec.Subject+" Differs On The Controller",
+			"The controller holds another value than the configuration for: "+strings.Join(stale, ", ")+
+				". The configuration did not change it, so this update left it alone. The next plan will "+
+				"propose the configured value.")
 	}
 	if diags.HasError() || len(dropped) == 0 {
 		return model, diags
@@ -145,16 +156,23 @@ func (r *Resource[M, S]) settle(
 	return &model, diags
 }
 
-// dropped names what the practitioner asked for and state does not hold. A
-// value nobody configured is different: core still insists on what was
-// planned, so the plan's stands until the next refresh.
-func (r *Resource[M, S]) dropped(w written[M, S], state *tfsdk.State) []string {
-	var names []string
+// dropped names what the practitioner asked for and state does not hold, and
+// apart from that what the update had no change to send for. There, and for a
+// value nobody configured, core still insists on what was planned, so the
+// plan's stands until the next refresh.
+func (r *Resource[M, S]) dropped(w written[M, S], state *tfsdk.State) (names, stale []string) {
 	for _, at := range Unmet(w.plan.Raw, state.Raw) {
 		configured, asked := valueAt(w.config.Raw, at)
 		planned, _ := valueAt(w.plan.Raw, at)
 		before, had := valueAt(w.prior, at)
 		removed := planned.IsNull() && had && !before.IsNull()
+		if unchanged(w.prior, w.plan.Raw, at) {
+			if asked && !configured.IsNull() {
+				stale = append(stale, dottedPath(at))
+			}
+			state.Raw = replaceAt(state.Raw, at, planned)
+			continue
+		}
 		if asked && !configured.IsNull() || removed {
 			names = append(names, dottedPath(at))
 			continue
@@ -162,7 +180,23 @@ func (r *Resource[M, S]) dropped(w written[M, S], state *tfsdk.State) []string {
 		state.Raw = replaceAt(state.Raw, at, planned)
 	}
 	slices.Sort(names)
-	return slices.Compact(names)
+	slices.Sort(stale)
+	return slices.Compact(names), slices.Compact(stale)
+}
+
+// unchanged reports that prior and plan hold the same at a path, or at the
+// list it is in, which is written whole.
+func unchanged(prior, plan tftypes.Value, at *tftypes.AttributePath) bool {
+	whole := tftypes.NewAttributePath()
+	for _, step := range at.Steps() {
+		if _, name := step.(tftypes.AttributeName); !name {
+			break
+		}
+		whole = tftypes.NewAttributePathWithSteps(append(whole.Steps(), step))
+	}
+	before, had := valueAt(prior, whole)
+	planned, ok := valueAt(plan, whole)
+	return !prior.IsNull() && had && ok && planned.IsFullyKnown() && before.Equal(planned)
 }
 
 func valueAt(root tftypes.Value, at *tftypes.AttributePath) (tftypes.Value, bool) {

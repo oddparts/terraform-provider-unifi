@@ -154,7 +154,9 @@ func TestOSPFRouterWithheldKeysAreSentBack(t *testing.T) {
 	}
 	r.requireNoChanges(t, ospfRouterConfig())
 	col.store = nil
-	r.apply(t, merged(ospfRouterConfig(), map[string]any{"router_id": "10.0.0.9"}))
+	r.apply(t, merged(ospfRouterConfig(), map[string]any{"interfaces": []any{
+		map[string]any{"network_id": "net1", "cost": 20}, map[string]any{"network_id": "net2"},
+	}}))
 	ospfRouterRequireKeys(t, col)
 }
 

@@ -307,6 +307,9 @@ type wireResource struct {
 	state    tftypes.Value
 	identity *tfprotov6.ResourceIdentityData
 	private  []byte
+
+	// afterPlan runs between an apply's plan and its writes.
+	afterPlan func()
 }
 
 // servedSchemas is built once: it takes longer than everything else a test does.
@@ -449,6 +452,9 @@ func (r *wireResource) tryApply(t *testing.T, config tftypes.Value) (diags []*tf
 		r.destroy(t)
 		r.state, r.identity, r.private = tftypes.NewValue(r.typ, nil), nil, nil
 		planned, plan = r.plan(t, config)
+	}
+	if r.afterPlan != nil {
+		r.afterPlan()
 	}
 	applied, err := r.server.ApplyResourceChange(ctx, &tfprotov6.ApplyResourceChangeRequest{
 		TypeName:        r.typeName,

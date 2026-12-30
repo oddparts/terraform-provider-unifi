@@ -102,12 +102,18 @@ func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.Power
 func powerSupervisorWriteSettings(
 	_ context.Context, c resourcekit.Change[powerSupervisorKitModel], p *ui.PowerSupervisorPatch,
 ) diag.Diagnostics {
-	seconds := func(d timetypes.GoDuration) ui.Opt[int] { return ui.Set(int(util.DurationUnits(d, time.Second))) }
-	p.Settings = ui.Set(ui.PowerSupervisorSettingsPatch{
-		HeartbeatInterval: seconds(c.Next.HeartbeatInterval),
-		SilenceThreshold:  seconds(c.Next.SilenceThreshold),
-		PowerOffDuration:  seconds(c.Next.PowerOffDuration),
-	})
+	var settings ui.PowerSupervisorSettingsPatch
+	seconds := func(to *ui.Opt[int], duration func(*powerSupervisorKitModel) timetypes.GoDuration) {
+		if c.Prior == nil || !duration(c.Next).Equal(duration(c.Prior)) {
+			*to = ui.Set(int(util.DurationUnits(duration(c.Next), time.Second)))
+		}
+	}
+	seconds(&settings.HeartbeatInterval, func(m *powerSupervisorKitModel) timetypes.GoDuration { return m.HeartbeatInterval })
+	seconds(&settings.SilenceThreshold, func(m *powerSupervisorKitModel) timetypes.GoDuration { return m.SilenceThreshold })
+	seconds(&settings.PowerOffDuration, func(m *powerSupervisorKitModel) timetypes.GoDuration { return m.PowerOffDuration })
+	if settings != (ui.PowerSupervisorSettingsPatch{}) {
+		p.Settings = ui.Set(settings)
+	}
 	return nil
 }
 

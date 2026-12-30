@@ -398,6 +398,8 @@ func vpnServerPatchBackend(client *ui.ApiClient) resourcekit.Patcher[vpnServerKi
 				in.Purpose = new(ui.PurposeUserVPN)
 				return client.CreateNetwork(ctx, site, in)
 			}),
-		Patch: client.PatchNetworkUserVPN,
+		Patch:    client.PatchNetworkUserVPN,
+		Always:   []string{"vpn_type"},
+		Together: [][]string{{"dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4"}},
 	}
 }

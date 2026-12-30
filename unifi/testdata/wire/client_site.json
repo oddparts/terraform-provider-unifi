@@ -44,15 +44,7 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "",
-          "mac": "00:11:22:33:44:55",
-          "name": "tablet",
-          "network_members_group_ids": [
-            "000000000000000000000003"
-          ],
-          "note": "",
-          "usergroup_id": "000000000000000000000003"
+          "name": "tablet"
         }
       }
     ]

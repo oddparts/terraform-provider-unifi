@@ -583,6 +583,7 @@ func firewallPolicyPatchBackend(
 			firewallPolicyFillSchedule(ctx, client.GetFirewallPolicy, site, id, p)
 			return client.PatchFirewallPolicy(ctx, site, id, p)
 		},
+		Together: [][]string{{"schedule"}},
 	}
 }
 

@@ -31,19 +31,9 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/dpiapp/000000000000000000000001",
         "body": {
-          "apps": [
-            262,
-            2097219
-          ],
-          "blocked": true,
           "cats": [
             4
-          ],
-          "enabled": true,
-          "log": true,
-          "name": "block-streaming",
-          "qos_rate_max_down": 20000,
-          "qos_rate_max_up": 5000
+          ]
         }
       }
     ]

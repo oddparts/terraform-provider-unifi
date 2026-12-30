@@ -611,15 +611,17 @@ func TestVPNClientUpdateSendsOnlyWhatTheConfigurationSets(t *testing.T) {
 		"wireguard_client_peer_ip",
 		"wireguard_client_peer_port",
 		"wireguard_client_preshared_key",
+		"wireguard_interface",
+		"x_wireguard_private_key",
 	} {
 		if _, sent := body[unwritten]; sent {
-			t.Errorf("%s reached the controller although nothing sets it", unwritten)
+			t.Errorf("%s reached the controller although nothing changes it", unwritten)
 		}
 	}
 	// The other half, and not optional: everything above is also absent from
 	// a write that sends nothing at all, which is the write-drop pointing
 	// the other way.
-	for _, written := range []string{"name", "vpn_type", "x_wireguard_private_key", "wireguard_interface"} {
+	for _, written := range []string{"name", "vpn_type"} {
 		if _, sent := body[written]; !sent {
 			t.Errorf("%s did not reach the controller", written)
 		}

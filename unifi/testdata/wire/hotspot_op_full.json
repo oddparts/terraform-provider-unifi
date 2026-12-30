@@ -20,9 +20,7 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/hotspotop/000000000000000000000001",
         "body": {
-          "name": "frontdesk",
-          "note": "back office",
-          "x_password": "correct-horse"
+          "note": "back office"
         }
       }
     ]

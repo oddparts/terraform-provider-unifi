@@ -27,10 +27,7 @@ import (
 // which the compiler has no field for: an update to hotspotpackage
 // that names any field but neither trial_duration_minutes nor hours is
 // refused with api.err.InvalidHotspotPackageDuration, even when the stored
-// package already carries a duration. Nothing here has to reach for that
-// specially -- a Required attribute is never null in a plan, so
-// trial_duration_minutes goes out alongside whatever else changed, on every
-// update this resource makes.
+// package already carries a duration, so every update carries it (Always).
 //
 // The controller's sanitizer is in fact an exclusive-or keyed on amount: zero
 // wants trial_duration_minutes and refuses hours, non-zero wants hours and
@@ -124,5 +121,7 @@ func hotspotPackagePatchBackend(client *ui.ApiClient) resourcekit.Patcher[hotspo
 	return resourcekit.PatchBackend[hotspotPackageKitModel, ui.HotspotPackage, ui.HotspotPackagePatch]{
 		Create: resourcekit.CreateFrom[hotspotPackageKitModel, ui.HotspotPackage, ui.HotspotPackagePatch](client.CreateHotspotPackage),
 		Patch:  client.PatchHotspotPackage,
+		// The controller refuses an update without a duration.
+		Always: []string{"trial_duration_minutes", "hours"},
 	}
 }

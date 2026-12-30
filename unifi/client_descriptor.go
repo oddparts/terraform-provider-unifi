@@ -62,6 +62,13 @@ func clientPatchBackend(client *ui.ApiClient) resourcekit.Patcher[clientModel, u
 			return client.PatchClient(ctx, site, existing.ID, p)
 		},
 		Patch: client.PatchClient,
+		// The controller ignores a value whose switch is off.
+		Together: [][]string{
+			{"fixed_ip", "use_fixedip"},
+			{"fixed_ap_mac", "fixed_ap_enabled"},
+			{"local_dns_record", "local_dns_record_enabled"},
+			{"virtual_network_override_id", "virtual_network_override_enabled"},
+		},
 	}
 }
 
@@ -162,6 +169,9 @@ func clientWriteQoSRate(
 	ctx context.Context, c resourcekit.Change[clientModel], p *ui.ClientPatch,
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
+	if c.Prior != nil && c.Next.QoSRate.Equal(c.Prior.QoSRate) {
+		return diags // resolving it could re-rate a group nobody changed
+	}
 	// Not Next's block: it has the id of the group the client is leaving.
 	block := c.Plan.QoSRate
 	if block.IsUnknown() {
@@ -191,6 +201,9 @@ func clientWriteGroups(
 	ctx context.Context, c resourcekit.Change[clientModel], p *ui.ClientPatch,
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
+	if c.Prior != nil && c.Next.Groups.Equal(c.Prior.Groups) {
+		return diags
+	}
 	if c.Next.Groups.IsNull() || c.Next.Groups.IsUnknown() {
 		if c.Prior != nil {
 			p.NetworkMembersGroupIDs = ui.SetSlice[string](nil)

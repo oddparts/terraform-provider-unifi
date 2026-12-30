@@ -222,6 +222,19 @@ it. For a controller endpoint that merges, that is the whole request. For one
 that replaces the object, the SDK reads the stored object and applies the
 patch to it before sending it back.
 
+An update builds that patch twice, from the plan and from the prior state, and
+sends the members that differ. Someone may have changed another setting in the
+UniFi UI after the plan, and a write must not put it back. A member the prior
+state could not write counts as changed. Nested objects are compared member by
+member where the endpoint merges them. `PatchBackend` names what must travel
+besides: `Always` for members every update needs, `Together` for members that
+mean something only as a set, `Complete` for what has to be looked up. When
+nothing differs, nothing is written.
+
+A write-only secret cannot be compared. `SecretField` sends it on create, when
+its `_wo_version` changes, when it takes over from the ordinary attribute and
+when the object starts needing it.
+
 `PatchBackend.Create` gets the patch and the change. Most surfaces use
 `CreateFrom`, which turns the patch into the SDK struct an ordinary create
 takes. A surface whose create adopts an object the controller already holds
@@ -240,7 +253,9 @@ After a write, state holds what the controller answered. If a value the plan
 set is not in the answer, the kit reads the object again, since an answer can
 be partial. If the value is still missing, an update fails with an error that
 names the attribute. A create warns instead, because an error would taint the
-new object and the next apply would replace it.
+new object and the next apply would replace it. So does an update for a value
+it had no change to send for: state keeps the planned value and the next plan
+shows the difference.
 
 `Received[M]` is the counterpart for reading: a field that needs more than the
 answer gets the model as it was known (the plan after a write, the state on a

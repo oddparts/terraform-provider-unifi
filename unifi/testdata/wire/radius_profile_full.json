@@ -40,27 +40,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/radiusprofile/000000000000000000000001",
         "body": {
-          "accounting_enabled": true,
-          "acct_servers": [
-            {
-              "ip": "10.0.0.5",
-              "port": 1813,
-              "x_secret": "correct-horse"
-            }
-          ],
-          "auth_servers": [
-            {
-              "ip": "10.0.0.5",
-              "port": 1812,
-              "x_secret": "correct-horse"
-            }
-          ],
-          "interim_update_enabled": true,
-          "interim_update_interval": 600,
-          "name": "corp",
-          "use_usg_acct_server": true,
-          "use_usg_auth_server": true,
-          "vlan_enabled": true,
           "vlan_wlan_mode": "optional"
         }
       }

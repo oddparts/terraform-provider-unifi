@@ -183,11 +183,9 @@ func TestVPNServerGeneratesAKeyOnce(t *testing.T) {
 	if raw, err := base64.StdEncoding.DecodeString(key); err != nil || len(raw) != 32 {
 		t.Errorf("the create sent a key of %d bytes, %v", len(raw), err)
 	}
-	if writes[1].Body["x_wireguard_private_key"] != key {
-		t.Error("the update sent another key")
+	if _, sent := want["x_wireguard_private_key"]; sent {
+		t.Error("the update sent the key, which did not change")
 	}
-	delete(want, "x_wireguard_private_key")
-	delete(writes[1].Body, "x_wireguard_private_key")
 	if !reflect.DeepEqual(writes[1].Body, want) {
 		t.Errorf("the update sent %v, want %v", writes[1].Body, want)
 	}
@@ -311,8 +309,8 @@ func TestVPNServerWithheldSecrets(t *testing.T) {
 		col.answer = func(doc map[string]any) { delete(doc, key) }
 		r.requireNoChanges(t, config)
 		r.apply(t, merged(config, map[string]any{"name": "road-2"}))
-		if writes := c.takeWrites(); writes[0].Body[key] != col.docs[0][key] || writes[0].Body[key] == nil {
-			t.Errorf("the update after a withheld %s does not repeat it", key)
+		if _, sent := c.takeWrites()[0].Body[key]; sent || col.docs[0][key] == nil {
+			t.Errorf("the update after a withheld %s does not leave it alone", key)
 		}
 	}
 }

@@ -67,6 +67,8 @@ func wanPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wanKitModel, ui.N
 			return adopted, err
 		},
 		Patch: patch,
+		// See wanWriteGroup.
+		Always: []string{"purpose", "wan_networkgroup", "attr_hidden_id"},
 	}
 }
 

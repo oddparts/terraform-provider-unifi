@@ -55,50 +55,45 @@ func (r *radiusUserKitResource) Configure(
 // controller stores none when it is only given networkconf_id.
 func radiusUserPatchBackend(client *ui.ApiClient) resourcekit.Patcher[radiusUserKitModel, ui.Account] {
 	create := resourcekit.CreateFrom[radiusUserKitModel, ui.Account, ui.AccountPatch](client.CreateAccount)
-	derive := func(ctx context.Context, site string, p *ui.AccountPatch) (*int64, error) {
-		network, ok := p.NetworkID.Get()
-		if !ok {
-			return nil, nil
-		}
-		return resolveRadiusUserVLAN(ctx, client, site, network)
-	}
 	return resourcekit.PatchBackend[radiusUserKitModel, ui.Account, ui.AccountPatch]{
 		Create: func(
 			ctx context.Context, site string, c resourcekit.Change[radiusUserKitModel], p *ui.AccountPatch,
 		) (*ui.Account, error) {
 			if p.VLAN.IsZero() {
-				vlan, err := derive(ctx, site, p)
+				vlan, err := resolveRadiusUserVLAN(ctx, client, site, c.Next.NetworkID.ValueString())
 				if err != nil {
 					return nil, err
 				}
-				if vlan != nil {
-					p.VLAN = ui.Set(*vlan)
-				}
+				setPresent(&p.VLAN, vlan)
 			}
 			return create(ctx, site, c, p)
 		},
-		Patch: func(ctx context.Context, site, id string, p *ui.AccountPatch) (*ui.Account, error) {
-			if p.VLAN.IsZero() {
-				vlan, err := derive(ctx, site, p)
+		Patch: client.PatchAccount,
+		Complete: func(
+			ctx context.Context, site, id string, c resourcekit.Change[radiusUserKitModel], p *ui.AccountPatch,
+		) error {
+			open := !known(c.Plan.VLAN)
+			moved := !c.Plan.VLAN.Equal(c.Prior.VLAN) || !c.Next.NetworkID.Equal(c.Prior.NetworkID)
+			if !open || !moved {
+				return nil
+			}
+			vlan, err := resolveRadiusUserVLAN(ctx, client, site, c.Next.NetworkID.ValueString())
+			if err != nil {
+				return err
+			}
+			if vlan == nil {
+				stored, err := client.GetAccount(ctx, site, id)
 				if err != nil {
-					return nil, err
+					return err
 				}
-				if vlan == nil {
-					stored, err := client.GetAccount(ctx, site, id)
-					if err != nil {
-						return nil, err
-					}
-					// The controller refuses a null. Zero clears a VLAN on
-					// Network 11 and fails the update on 10, which cannot.
-					if stored.VLAN != nil && *stored.VLAN != 0 {
-						vlan = new(int64)
-					}
-				}
-				if vlan != nil {
-					p.VLAN = ui.Set(*vlan)
+				// The controller refuses a null. Zero clears a VLAN on
+				// Network 11 and fails the update on 10, which cannot.
+				if stored.VLAN != nil && *stored.VLAN != 0 {
+					vlan = new(int64)
 				}
 			}
-			return client.PatchAccount(ctx, site, id, p)
+			setPresent(&p.VLAN, vlan)
+			return nil
 		},
 	}
 }

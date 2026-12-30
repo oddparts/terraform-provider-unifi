@@ -31,23 +31,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_enabled": false,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
-          "local_port": 1194,
           "name": "road-2",
-          "openvpn_encryption_cipher": "AES_256_CBC",
-          "openvpn_mode": "server",
-          "setting_preference": "manual",
-          "vpn_type": "openvpn-server",
-          "x_auth_key": "issued-x_auth_key",
-          "x_ca_crt": "issued-x_ca_crt",
-          "x_ca_key": "issued-x_ca_key",
-          "x_dh_key": "issued-x_dh_key",
-          "x_server_crt": "issued-x_server_crt",
-          "x_server_key": "issued-x_server_key",
-          "x_shared_client_crt": "issued-x_shared_client_crt",
-          "x_shared_client_key": "issued-x_shared_client_key"
+          "vpn_type": "openvpn-server"
         }
       }
     ]
@@ -59,25 +44,12 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_enabled": false,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
           "local_port": 1195,
           "name": "road",
           "openvpn_encryption_cipher": "AES_128_CBC",
           "openvpn_interface": "wan2",
           "openvpn_local_wan_ip": "198.51.100.4",
-          "openvpn_mode": "server",
-          "setting_preference": "manual",
-          "vpn_type": "openvpn-server",
-          "x_auth_key": "issued-x_auth_key",
-          "x_ca_crt": "issued-x_ca_crt",
-          "x_ca_key": "issued-x_ca_key",
-          "x_dh_key": "issued-x_dh_key",
-          "x_server_crt": "issued-x_server_crt",
-          "x_server_key": "issued-x_server_key",
-          "x_shared_client_crt": "issued-x_shared_client_crt",
-          "x_shared_client_key": "issued-x_shared_client_key"
+          "vpn_type": "openvpn-server"
         }
       }
     ]
@@ -89,25 +61,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_enabled": false,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
-          "local_port": 1195,
-          "name": "road",
           "openvpn_encryption_cipher": "AES_192_CBC",
-          "openvpn_interface": "wan2",
-          "openvpn_local_wan_ip": "198.51.100.4",
           "openvpn_mode": "site-to-site",
-          "setting_preference": "manual",
-          "vpn_type": "openvpn-server",
-          "x_auth_key": "issued-x_auth_key",
-          "x_ca_crt": "issued-x_ca_crt",
-          "x_ca_key": "issued-x_ca_key",
-          "x_dh_key": "issued-x_dh_key",
-          "x_server_crt": "issued-x_server_crt",
-          "x_server_key": "issued-x_server_key",
-          "x_shared_client_crt": "issued-x_shared_client_crt",
-          "x_shared_client_key": "issued-x_shared_client_key"
+          "vpn_type": "openvpn-server"
         }
       }
     ]
@@ -119,25 +75,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_enabled": false,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
-          "local_port": 1195,
-          "name": "road",
           "openvpn_encryption_cipher": "BF_CBC",
-          "openvpn_interface": "wan2",
-          "openvpn_local_wan_ip": "198.51.100.4",
           "openvpn_mode": "client",
-          "setting_preference": "manual",
-          "vpn_type": "openvpn-server",
-          "x_auth_key": "issued-x_auth_key",
-          "x_ca_crt": "issued-x_ca_crt",
-          "x_ca_key": "issued-x_ca_key",
-          "x_dh_key": "issued-x_dh_key",
-          "x_server_crt": "issued-x_server_crt",
-          "x_server_key": "issued-x_server_key",
-          "x_shared_client_crt": "issued-x_shared_client_crt",
-          "x_shared_client_key": "issued-x_shared_client_key"
+          "vpn_type": "openvpn-server"
         }
       }
     ]
@@ -151,25 +91,8 @@
         "body": {
           "dhcpd_dns_1": "10.0.0.53",
           "dhcpd_dns_enabled": true,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
-          "local_port": 1195,
-          "name": "road",
-          "openvpn_encryption_cipher": "BF_CBC",
-          "openvpn_interface": "wan2",
-          "openvpn_local_wan_ip": "198.51.100.4",
-          "openvpn_mode": "client",
           "radiusprofile_id": "0000000000000000000000aa",
-          "setting_preference": "manual",
-          "vpn_type": "openvpn-server",
-          "x_auth_key": "issued-x_auth_key",
-          "x_ca_crt": "issued-x_ca_crt",
-          "x_ca_key": "issued-x_ca_key",
-          "x_dh_key": "issued-x_dh_key",
-          "x_server_crt": "issued-x_server_crt",
-          "x_server_key": "issued-x_server_key",
-          "x_shared_client_crt": "issued-x_shared_client_crt",
-          "x_shared_client_key": "issued-x_shared_client_key"
+          "vpn_type": "openvpn-server"
         }
       }
     ]

@@ -261,6 +261,9 @@ func lifecycleObjects() map[string]lifecycleObject {
 			shapes: []map[string]any{siteToSiteVPNBase(), merged(siteToSiteVPNBase(), map[string]any{
 				"pre_shared_key_wo": "placeholder-key-one", "pre_shared_key_wo_version": 1,
 			}), siteToSiteVPNFull()},
+			change: map[string]map[string]any{
+				"pre_shared_key_wo": {"pre_shared_key_wo": "placeholder-key-two", "pre_shared_key_wo_version": 2},
+			},
 			reimport:       map[string]string{"pre_shared_key": readBack, "pre_shared_key_wo_version": readBack},
 			trueWhenAbsent: "enabled",
 		},
@@ -282,7 +285,10 @@ func lifecycleObjects() map[string]lifecycleObject {
 		"unifi_vpn_client": {
 			collections: func() []*wireCollection { return []*wireCollection{networkCollection()} },
 			shapes:      []map[string]any{vpnClientManual(nil), vpnClientFileSteps()[0].config, vpnClientWriteOnlySteps()[0].config, vpnClientManualSteps()[2].config},
-			kept:        keptByController("wireguard.dns_servers"),
+			change: map[string]map[string]any{
+				"wireguard.private_key_wo": {"wireguard.private_key_wo": "write-only-key-2", "wireguard.private_key_wo_version": 2},
+			},
+			kept: keptByController("wireguard.dns_servers"),
 			wires: map[string]string{
 				"wireguard.configuration": "wireguard_client_preshared_key wireguard_client_preshared_key_enabled x_wireguard_private_key",
 			},
@@ -333,6 +339,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 				}),
 			},
 			change: map[string]map[string]any{
+				"passphrase_wo":                  {"passphrase_wo": "battery-staple", "passphrase_wo_version": 2},
 				"wlan_band":                      {"wlan_band": "5g", "wlan_bands": []any{"5g"}},
 				"wlan_bands":                     {"wlan_band": "5g", "wlan_bands": []any{"5g"}},
 				"private_preshared_keys_enabled": {"private_preshared_keys_enabled": false, "private_preshared_keys": nil},

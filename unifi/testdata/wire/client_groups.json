@@ -26,16 +26,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "",
-          "mac": "00:11:22:33:44:55",
-          "name": "",
           "network_members_group_ids": [
             "eeeeeeeeeeeeeeeeeeeeeee1",
             "eeeeeeeeeeeeeeeeeeeeeee2"
-          ],
-          "note": "",
-          "usergroup_id": ""
+          ]
         }
       }
     ]
@@ -65,17 +59,11 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "",
-          "mac": "00:11:22:33:44:55",
-          "name": "",
           "network_members_group_ids": [
             "eeeeeeeeeeeeeeeeeeeeeee1",
             "000000000000000000000003",
             "000000000000000000000004"
-          ],
-          "note": "",
-          "usergroup_id": ""
+          ]
         }
       }
     ]
@@ -87,15 +75,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "",
-          "mac": "00:11:22:33:44:55",
-          "name": "",
           "network_members_group_ids": [
             "000000000000000000000003"
-          ],
-          "note": "",
-          "usergroup_id": ""
+          ]
         }
       }
     ]
@@ -107,15 +89,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "",
-          "mac": "00:11:22:33:44:55",
-          "name": "",
-          "network_members_group_ids": [
-            "000000000000000000000003"
-          ],
-          "note": "attic",
-          "usergroup_id": ""
+          "note": "attic"
         }
       }
     ]
@@ -127,13 +101,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "",
-          "mac": "00:11:22:33:44:55",
-          "name": "",
-          "network_members_group_ids": [],
-          "note": "attic",
-          "usergroup_id": ""
+          "network_members_group_ids": []
         }
       }
     ]

@@ -45,27 +45,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [
             "0000000000000000000000a2",
             "0000000000000000000000a3"
-          ],
-          "forward": "customize",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
-          "tagged_vlan_mgmt": "custom"
+          ]
         }
       }
     ]
@@ -77,26 +60,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [
             "0000000000000000000000a2"
           ],
-          "forward": "customize",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
-          "tagged_vlan_mgmt": "custom"
+          "native_networkconf_id": "0000000000000000000000a3"
         }
       }
     ]
@@ -108,23 +75,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [],
           "forward": "native",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
           "tagged_vlan_mgmt": "block_all"
         }
       }
@@ -137,23 +89,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [],
           "forward": "customize",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
           "tagged_vlan_mgmt": "custom"
         }
       }
@@ -166,27 +103,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [
             "0000000000000000000000a2",
             "0000000000000000000000a3"
-          ],
-          "forward": "customize",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
-          "tagged_vlan_mgmt": "custom"
+          ]
         }
       }
     ]
@@ -198,24 +118,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
-          "excluded_networkconf_ids": [],
-          "forward": "customize",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
-          "tagged_vlan_mgmt": "custom"
+          "excluded_networkconf_ids": []
         }
       }
     ]
@@ -227,23 +130,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [],
           "forward": "all",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
           "tagged_vlan_mgmt": "auto"
         }
       }
@@ -256,23 +144,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [],
           "forward": "native",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
           "tagged_vlan_mgmt": "block_all"
         }
       }
@@ -285,23 +158,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [],
           "forward": "customize",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
           "tagged_vlan_mgmt": "custom"
         }
       }
@@ -314,26 +172,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [
             "0000000000000000000000a1"
-          ],
-          "forward": "customize",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
-          "tagged_vlan_mgmt": "custom"
+          ]
         }
       }
     ]
@@ -345,23 +186,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
           "excluded_networkconf_ids": [],
           "forward": "all",
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false,
           "tagged_vlan_mgmt": "auto"
         }
       }
@@ -374,21 +200,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portconf/000000000000000000000001",
         "body": {
-          "autoneg": true,
-          "dot1x_ctrl": "force_authorized",
-          "egress_rate_limit_kbps_enabled": false,
-          "full_duplex": false,
-          "isolation": false,
-          "lldpmed_enabled": true,
-          "name": "desk-2",
-          "native_networkconf_id": "0000000000000000000000a3",
-          "op_mode": "switch",
-          "port_keepalive_enabled": false,
-          "port_security_enabled": false,
-          "stormctrl_bcast_enabled": false,
-          "stormctrl_mcast_enabled": false,
-          "stormctrl_ucast_enabled": false,
-          "stp_port_mode": false
+          "name": "desk-2"
         }
       }
     ]

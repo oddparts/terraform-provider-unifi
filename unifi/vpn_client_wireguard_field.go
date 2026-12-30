@@ -20,7 +20,13 @@ func vpnClientWriteWireguard(
 	var network ui.Network
 	diags := encodeVPNClientWireguard(ctx, c.Next.Wireguard, &network)
 	if key, ok := c.Config.Wireguard.Attributes()["private_key_wo"].(types.String); ok && key.ValueString() != "" {
-		network.WireguardPrivateKey = key.ValueStringPointer()
+		if rotates, version, d := vpnClientRotatesKey(ctx, c); d.HasError() || rotates {
+			diags.Append(d...)
+			network.WireguardPrivateKey = key.ValueStringPointer()
+		} else {
+			network.WireguardPrivateKey = nil // nor a file's, which it stands in for
+			diags.Append(resourcekit.UnsentWriteOnly("wireguard.private_key", version)...)
+		}
 	}
 	if c.Prior != nil && !c.Prior.Wireguard.IsNull() && network.DHCPDDNS1 != nil && network.DHCPDDNS2 == nil {
 		var before ui.Network
@@ -43,6 +49,21 @@ func vpnClientWriteWireguard(
 	setPresent(&p.DHCPDDNS1, network.DHCPDDNS1)
 	setPresent(&p.DHCPDDNS2, network.DHCPDDNS2)
 	return diags
+}
+
+// vpnClientRotatesKey is resourcekit.RotatesWriteOnly for a tunnel, whose key
+// can also have come from its configuration file.
+func vpnClientRotatesKey(
+	ctx context.Context, c resourcekit.Change[vpnClientKitModel],
+) (rotates bool, version types.Int64, diags diag.Diagnostics) {
+	var now, was wireguardModel
+	diags = c.Next.Wireguard.As(ctx, &now, basetypes.ObjectAsOptions{})
+	if c.Prior == nil || c.Prior.Wireguard.IsNull() {
+		return true, now.PrivateKeyWOVersion, diags
+	}
+	diags.Append(c.Prior.Wireguard.As(ctx, &was, basetypes.ObjectAsOptions{})...)
+	return resourcekit.RotatesWriteOnly(now.PrivateKey, was.PrivateKey, now.PrivateKeyWOVersion, was.PrivateKeyWOVersion) ||
+		now.Configuration.IsNull() && !was.Configuration.IsNull(), now.PrivateKeyWOVersion, diags
 }
 
 // setPresent sets a patch member from an optional value.

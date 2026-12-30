@@ -702,5 +702,6 @@ func trafficRoutePatchBackend(client *ui.ApiClient) resourcekit.Patcher[trafficR
 			"ip_ranges":      {by: "ip_start ip_stop"},
 			"target_devices": {by: "type client_mac network_id"},
 		}),
+		Together: [][]string{{"matching_target", "domains", "regions", "ip_addresses", "ip_ranges"}},
 	}
 }

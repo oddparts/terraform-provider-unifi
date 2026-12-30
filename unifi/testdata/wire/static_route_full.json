@@ -27,14 +27,7 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/routing/000000000000000000000001",
         "body": {
-          "enabled": true,
-          "gateway_device": "00:00:5e:00:53:01",
-          "gateway_type": "switch",
-          "name": "to-lab",
-          "static-route_distance": 1,
-          "static-route_network": "10.20.0.0/16",
-          "static-route_nexthop": "10.0.0.253",
-          "static-route_type": "nexthop-route"
+          "static-route_nexthop": "10.0.0.253"
         }
       }
     ]

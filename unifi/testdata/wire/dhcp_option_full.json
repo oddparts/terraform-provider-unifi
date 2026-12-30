@@ -22,10 +22,6 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/dhcpoption/000000000000000000000001",
         "body": {
-          "code": "151",
-          "name": "lease-hint",
-          "signed": true,
-          "type": "integer",
           "width": 8
         }
       }

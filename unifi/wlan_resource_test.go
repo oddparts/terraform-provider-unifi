@@ -869,9 +869,9 @@ func TestApplyEnhancedIotOverrides(t *testing.T) {
 func TestWLANMacFilterPolicyStaysOffTheWireWhenUnset(t *testing.T) {
 	ctx := context.Background()
 	spec := wlanKitSpec()
-	macFilter := func(policy types.String) types.Object {
+	macFilter := func(enabled bool, policy types.String) types.Object {
 		object, diags := types.ObjectValue(wlanMacFilterModel{}.AttributeTypes(), map[string]attr.Value{
-			"enabled": types.BoolValue(false),
+			"enabled": types.BoolValue(enabled),
 			"list":    types.SetNull(types.StringType),
 			"policy":  policy,
 		})
@@ -884,7 +884,7 @@ func TestWLANMacFilterPolicyStaysOffTheWireWhenUnset(t *testing.T) {
 		return wlanKitModel{
 			Name:      types.StringValue("test"),
 			Security:  types.StringValue("wpapsk"),
-			MACFilter: macFilter(policy),
+			MACFilter: macFilter(false, policy),
 			PrivatePresharedKeys: types.ListNull(
 				types.ObjectType{AttrTypes: wlanPrivatePresharedKeysAttrTypes},
 			),
@@ -902,6 +902,7 @@ func TestWLANMacFilterPolicyStaysOffTheWireWhenUnset(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			model := plan(policy)
 			prior := plan(types.StringNull())
+			prior.MACFilter = macFilter(true, types.StringNull())
 			body, diags := spec.PatchBody(ctx, &model, &prior)
 			if diags.HasError() {
 				t.Fatalf("PatchBody() diagnostics: %v", diags)
@@ -919,8 +920,8 @@ func TestWLANMacFilterPolicyStaysOffTheWireWhenUnset(t *testing.T) {
 	}
 
 	// The control: a configured policy is written.
-	model := plan(types.StringValue("allow"))
-	body, diags := spec.PatchBody(ctx, &model, &model)
+	model, prior := plan(types.StringValue("allow")), plan(types.StringNull())
+	body, diags := spec.PatchBody(ctx, &model, &prior)
 	if diags.HasError() || body["mac_filter_policy"] != "allow" {
 		t.Errorf("mac_filter_policy = %v (%v), want the configured allow", body["mac_filter_policy"], diags)
 	}

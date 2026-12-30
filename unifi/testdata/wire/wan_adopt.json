@@ -52,19 +52,9 @@
         "path": "/api/s/default/rest/networkconf/dddddddddddddddddddddd02",
         "body": {
           "attr_hidden_id": "WAN2",
-          "enabled": true,
           "name": "Backup 2",
           "purpose": "wan",
-          "report_wan_event": true,
-          "wan_dslite_remote_host_auto": false,
-          "wan_load_balance_type": "weighted",
-          "wan_load_balance_weight": 30,
-          "wan_networkgroup": "WAN2",
-          "wan_smartq_enabled": true,
-          "wan_smartq_up_rate": 777,
-          "wan_type": "pppoe",
-          "wan_vlan": 0,
-          "wan_vlan_enabled": false
+          "wan_networkgroup": "WAN2"
         }
       }
     ]
@@ -77,19 +67,10 @@
         "path": "/api/s/default/rest/networkconf/dddddddddddddddddddddd02",
         "body": {
           "attr_hidden_id": "WAN2",
-          "enabled": true,
           "name": "Backup",
           "purpose": "wan",
-          "report_wan_event": true,
-          "wan_dslite_remote_host_auto": false,
-          "wan_load_balance_type": "weighted",
-          "wan_load_balance_weight": 30,
           "wan_networkgroup": "WAN2",
-          "wan_smartq_enabled": true,
-          "wan_smartq_up_rate": 1000,
-          "wan_type": "pppoe",
-          "wan_vlan": 0,
-          "wan_vlan_enabled": false
+          "wan_smartq_up_rate": 1000
         }
       }
     ]

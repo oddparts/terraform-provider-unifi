@@ -19,7 +19,6 @@
         "method": "PUT",
         "path": "/api/s/default/rest/hotspotop/000000000000000000000001",
         "body": {
-          "name": "frontdesk",
           "x_password": "battery-staple"
         }
       }
@@ -32,9 +31,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/hotspotop/000000000000000000000001",
         "body": {
-          "name": "frontdesk",
-          "note": "lobby desk",
-          "x_password": "battery-staple"
+          "note": "lobby desk"
         }
       }
     ]
@@ -46,9 +43,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/hotspotop/000000000000000000000001",
         "body": {
-          "name": "frontdesk",
-          "note": "",
-          "x_password": "battery-staple"
+          "note": ""
         }
       }
     ]

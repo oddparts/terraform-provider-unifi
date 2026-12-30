@@ -53,39 +53,25 @@
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
           "attr_hidden_id": "WAN",
-          "enabled": true,
-          "igmp_proxy_for": "all",
           "igmp_proxy_upstream": true,
           "ipv6_wan_delegation_type": "pd",
-          "name": "Internet 1",
           "purpose": "wan",
-          "report_wan_event": false,
-          "upnp_enabled": true,
           "upnp_secure_mode": true,
-          "wan_dhcp_cos": 2,
           "wan_dhcp_options": [
             {
               "optionNumber": 60,
               "value": "vendor"
             }
           ],
-          "wan_dhcpv6_pd_size": 56,
-          "wan_dhcpv6_pd_size_auto": false,
-          "wan_dns1": "10.0.0.53",
           "wan_dns2": "10.0.0.54",
-          "wan_dslite_remote_host_auto": false,
-          "wan_egress_qos": 3,
           "wan_egress_qos_enabled": true,
           "wan_failover_priority": 2,
-          "wan_load_balance_type": "failover-only",
           "wan_networkgroup": "WAN",
           "wan_provider_capabilities": {
             "download_kilobits_per_second": 1000000,
             "upload_kilobits_per_second": 1000
           },
-          "wan_smartq_enabled": true,
           "wan_smartq_up_rate": 1000,
-          "wan_vlan": 100,
           "wan_vlan_enabled": true
         }
       }
@@ -99,40 +85,9 @@
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
           "attr_hidden_id": "WAN",
-          "enabled": true,
-          "igmp_proxy_for": "all",
-          "igmp_proxy_upstream": true,
-          "ipv6_wan_delegation_type": "pd",
           "name": "uplink-2",
           "purpose": "wan",
-          "report_wan_event": false,
-          "upnp_enabled": true,
-          "upnp_secure_mode": true,
-          "wan_dhcp_cos": 2,
-          "wan_dhcp_options": [
-            {
-              "optionNumber": 60,
-              "value": "vendor"
-            }
-          ],
-          "wan_dhcpv6_pd_size": 56,
-          "wan_dhcpv6_pd_size_auto": false,
-          "wan_dns1": "10.0.0.53",
-          "wan_dns2": "10.0.0.54",
-          "wan_dslite_remote_host_auto": false,
-          "wan_egress_qos": 3,
-          "wan_egress_qos_enabled": true,
-          "wan_failover_priority": 2,
-          "wan_load_balance_type": "failover-only",
-          "wan_networkgroup": "WAN",
-          "wan_provider_capabilities": {
-            "download_kilobits_per_second": 1000000,
-            "upload_kilobits_per_second": 1000
-          },
-          "wan_smartq_enabled": true,
-          "wan_smartq_up_rate": 1000,
-          "wan_vlan": 100,
-          "wan_vlan_enabled": true
+          "wan_networkgroup": "WAN"
         }
       }
     ]

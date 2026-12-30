@@ -33,16 +33,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpguard_enabled": false,
-          "enabled": true,
-          "igmp_snooping": false,
-          "mdns_enabled": false,
-          "name": "transit-2",
-          "network_isolation_enabled": false,
-          "networkgroup": "LAN",
-          "purpose": "vlan-only",
-          "vlan": 40,
-          "vlan_enabled": true
+          "name": "transit-2"
         }
       }
     ]
@@ -59,11 +50,7 @@
           "dhcpguard_enabled": true,
           "enabled": false,
           "igmp_snooping": true,
-          "mdns_enabled": false,
-          "name": "transit-2",
           "network_isolation_enabled": true,
-          "networkgroup": "LAN",
-          "purpose": "vlan-only",
           "vlan": 41,
           "vlan_enabled": true
         }
@@ -77,18 +64,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_ip_1": "10.40.0.1",
           "dhcpd_ip_2": "10.40.0.2",
-          "dhcpguard_enabled": true,
-          "enabled": false,
-          "igmp_snooping": true,
-          "mdns_enabled": true,
-          "name": "transit-2",
-          "network_isolation_enabled": true,
-          "networkgroup": "LAN",
-          "purpose": "vlan-only",
-          "vlan": 41,
-          "vlan_enabled": true
+          "mdns_enabled": true
         }
       }
     ]

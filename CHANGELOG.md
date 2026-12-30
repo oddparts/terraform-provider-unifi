@@ -58,6 +58,17 @@ All notable changes to this project will be documented in this file.
 - **A redirect to another host name, or from https to http, is now refused**,
   because it would carry the API key or password there. Set `api_url` to the
   address the controller redirects to.
+- **An update now sends only what changed since the last refresh.** It used to
+  send every configured attribute, so a setting someone changed in the UniFi
+  UI between the plan and the apply was put back. If the controller holds
+  another value than the configuration for something the update did not
+  change, the apply warns and the next plan shows it.
+- **A write-only secret (`passphrase_wo`, `pre_shared_key_wo`,
+  `private_key_wo`) is now sent on an update only when its `_wo_version`
+  changes, or when it replaces the ordinary attribute.** It went out with every
+  update, which undid a password changed in the UI. If you rotate one without
+  `_wo_version`, set that attribute and raise it with each new value; without
+  it, an update warns that the secret was not sent.
 - **`unifi_wlan` and `unifi_dns_record` now fail an update when the
   controller accepts a configured value and stores something else.** The
   apply used to report success with the configured value in state, and the

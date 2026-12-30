@@ -29,14 +29,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_enabled": false,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
-          "l2tp_allow_weak_ciphers": false,
           "name": "road-2",
-          "setting_preference": "manual",
-          "vpn_type": "l2tp-server",
-          "x_ipsec_pre_shared_key": "shared-key"
+          "vpn_type": "l2tp-server"
         }
       }
     ]
@@ -48,14 +42,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_enabled": false,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
           "l2tp_allow_weak_ciphers": true,
           "l2tp_interface": "wan2",
           "l2tp_local_wan_ip": "198.51.100.4",
           "name": "road",
-          "setting_preference": "manual",
           "vpn_type": "l2tp-server",
           "x_ipsec_pre_shared_key": "shared-key-2"
         }
@@ -69,16 +59,10 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_enabled": false,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
           "l2tp_allow_weak_ciphers": false,
           "l2tp_interface": "wan",
           "l2tp_local_wan_ip": "any",
-          "name": "road",
-          "setting_preference": "manual",
-          "vpn_type": "l2tp-server",
-          "x_ipsec_pre_shared_key": "shared-key-2"
+          "vpn_type": "l2tp-server"
         }
       }
     ]
@@ -92,14 +76,7 @@
         "body": {
           "dhcpd_dns_1": "10.0.0.53",
           "dhcpd_dns_enabled": true,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
-          "l2tp_allow_weak_ciphers": false,
-          "l2tp_interface": "wan",
-          "l2tp_local_wan_ip": "any",
-          "name": "road",
           "radiusprofile_id": "0000000000000000000000aa",
-          "setting_preference": "manual",
           "vpn_type": "l2tp-server",
           "x_ipsec_pre_shared_key": "shared-key"
         }

@@ -30,14 +30,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_enabled": false,
-          "enabled": true,
-          "ip_subnet": "10.60.0.1/24",
-          "local_port": 51820,
           "name": "road-2",
-          "setting_preference": "manual",
-          "vpn_type": "wireguard-server",
-          "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
+          "vpn_type": "wireguard-server"
         }
       }
     ]
@@ -54,12 +48,10 @@
           "dhcpd_dns_3": "10.0.0.55",
           "dhcpd_dns_4": "10.0.0.56",
           "dhcpd_dns_enabled": true,
-          "enabled": true,
           "ip_subnet": "10.61.0.1/24",
           "local_port": 51999,
           "name": "road",
           "radiusprofile_id": "0000000000000000000000aa",
-          "setting_preference": "manual",
           "vpn_type": "wireguard-server",
           "wireguard_interface": "wan2",
           "wireguard_local_wan_ip": "198.51.100.4",
@@ -75,20 +67,9 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_1": "10.0.0.53",
-          "dhcpd_dns_2": "10.0.0.54",
-          "dhcpd_dns_3": "10.0.0.55",
-          "dhcpd_dns_4": "10.0.0.56",
-          "dhcpd_dns_enabled": true,
           "enabled": false,
           "ip_subnet": "10.60.0.1/24",
-          "local_port": 51999,
-          "name": "road",
-          "radiusprofile_id": "0000000000000000000000aa",
-          "setting_preference": "manual",
           "vpn_type": "wireguard-server",
-          "wireguard_interface": "wan2",
-          "wireguard_local_wan_ip": "198.51.100.4",
           "x_wireguard_private_key": "YW4gZXhhbXBsZSBrZXkgb2YgMzIgYnl0ZXMuLi4uLiE="
         }
       }

@@ -35,22 +35,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "dhcpd_dns_1": "10.0.0.53",
-          "dhcpd_dns_2": "10.0.0.54",
-          "enabled": true,
-          "ip_subnet": "10.50.0.2/24",
           "name": "tunnel-2",
-          "vpn_client_default_route": false,
-          "vpn_client_pull_dns": false,
-          "vpn_type": "wireguard-client",
-          "wireguard_client_mode": "manual",
-          "wireguard_client_peer_ip": "10.99.0.2",
-          "wireguard_client_peer_port": 51821,
-          "wireguard_client_peer_public_key": "file-peer-key",
-          "wireguard_client_preshared_key": "file-preshared-key",
-          "wireguard_client_preshared_key_enabled": true,
-          "wireguard_interface": "wan",
-          "x_wireguard_private_key": "client-private-key"
+          "vpn_type": "wireguard-client"
         }
       }
     ]
@@ -64,20 +50,8 @@
         "body": {
           "dhcpd_dns_1": "10.0.0.53",
           "dhcpd_dns_2": "",
-          "enabled": true,
-          "ip_subnet": "10.50.0.2/24",
           "name": "tunnel",
-          "vpn_client_default_route": false,
-          "vpn_client_pull_dns": false,
-          "vpn_type": "wireguard-client",
-          "wireguard_client_mode": "manual",
-          "wireguard_client_peer_ip": "10.99.0.2",
-          "wireguard_client_peer_port": 51821,
-          "wireguard_client_peer_public_key": "file-peer-key",
-          "wireguard_client_preshared_key": "file-preshared-key",
-          "wireguard_client_preshared_key_enabled": true,
-          "wireguard_interface": "wan",
-          "x_wireguard_private_key": "client-private-key"
+          "vpn_type": "wireguard-client"
         }
       }
     ]
@@ -91,48 +65,14 @@
         "body": {
           "dhcpd_dns_1": "10.0.0.63",
           "dhcpd_dns_2": "10.0.0.64",
-          "enabled": true,
-          "ip_subnet": "10.50.0.2/24",
-          "name": "tunnel",
-          "vpn_client_default_route": false,
-          "vpn_client_pull_dns": false,
-          "vpn_type": "wireguard-client",
-          "wireguard_client_mode": "manual",
-          "wireguard_client_peer_ip": "10.99.0.2",
-          "wireguard_client_peer_port": 51821,
-          "wireguard_client_peer_public_key": "file-peer-key",
-          "wireguard_client_preshared_key": "file-preshared-key",
-          "wireguard_client_preshared_key_enabled": true,
-          "wireguard_interface": "wan",
-          "x_wireguard_private_key": "client-private-key"
+          "vpn_type": "wireguard-client"
         }
       }
     ]
   },
   {
     "step": "a file without DNS",
-    "writes": [
-      {
-        "method": "PUT",
-        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
-        "body": {
-          "enabled": true,
-          "ip_subnet": "10.50.0.2/24",
-          "name": "tunnel",
-          "vpn_client_default_route": false,
-          "vpn_client_pull_dns": false,
-          "vpn_type": "wireguard-client",
-          "wireguard_client_mode": "manual",
-          "wireguard_client_peer_ip": "10.99.0.2",
-          "wireguard_client_peer_port": 51821,
-          "wireguard_client_peer_public_key": "file-peer-key",
-          "wireguard_client_preshared_key": "file-preshared-key",
-          "wireguard_client_preshared_key_enabled": true,
-          "wireguard_interface": "wan",
-          "x_wireguard_private_key": "client-private-key"
-        }
-      }
-    ]
+    "writes": null
   },
   {
     "step": "a stated preshared key beside the file",
@@ -141,20 +81,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "enabled": true,
-          "ip_subnet": "10.50.0.2/24",
-          "name": "tunnel",
-          "vpn_client_default_route": false,
-          "vpn_client_pull_dns": false,
           "vpn_type": "wireguard-client",
-          "wireguard_client_mode": "manual",
-          "wireguard_client_peer_ip": "10.99.0.2",
-          "wireguard_client_peer_port": 51821,
-          "wireguard_client_peer_public_key": "file-peer-key",
-          "wireguard_client_preshared_key": "shared-key",
-          "wireguard_client_preshared_key_enabled": true,
-          "wireguard_interface": "wan",
-          "x_wireguard_private_key": "client-private-key"
+          "wireguard_client_preshared_key": "shared-key"
         }
       }
     ]
@@ -166,19 +94,11 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "enabled": true,
-          "ip_subnet": "10.50.0.2/24",
-          "name": "tunnel",
-          "vpn_client_default_route": false,
-          "vpn_client_pull_dns": false,
           "vpn_type": "wireguard-client",
-          "wireguard_client_mode": "manual",
           "wireguard_client_peer_ip": "10.99.0.1",
           "wireguard_client_peer_port": 51820,
           "wireguard_client_peer_public_key": "peer-public-key",
-          "wireguard_client_preshared_key_enabled": false,
-          "wireguard_interface": "wan",
-          "x_wireguard_private_key": "client-private-key"
+          "wireguard_client_preshared_key_enabled": false
         }
       }
     ]
@@ -190,20 +110,12 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
-          "enabled": true,
-          "ip_subnet": "10.50.0.2/24",
-          "name": "tunnel",
-          "vpn_client_default_route": false,
-          "vpn_client_pull_dns": false,
           "vpn_type": "wireguard-client",
-          "wireguard_client_mode": "manual",
           "wireguard_client_peer_ip": "10.99.0.2",
           "wireguard_client_peer_port": 51821,
           "wireguard_client_peer_public_key": "file-peer-key",
           "wireguard_client_preshared_key": "file-preshared-key",
-          "wireguard_client_preshared_key_enabled": true,
-          "wireguard_interface": "wan",
-          "x_wireguard_private_key": "client-private-key"
+          "wireguard_client_preshared_key_enabled": true
         }
       }
     ]

@@ -23,12 +23,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/account/000000000000000000000001",
         "body": {
-          "name": "scanner",
-          "networkconf_id": "5f0000000000000000000030",
-          "tunnel_medium_type": 6,
-          "tunnel_type": 3,
-          "vlan": 30,
-          "x_password": "correct-horse"
+          "name": "scanner"
         }
       }
     ]
@@ -40,12 +35,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/account/000000000000000000000001",
         "body": {
-          "name": "scanner",
           "networkconf_id": "5f0000000000000000000031",
-          "tunnel_medium_type": 6,
-          "tunnel_type": 3,
-          "vlan": 31,
-          "x_password": "correct-horse"
+          "vlan": 31
         }
       }
     ]
@@ -57,12 +48,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/account/000000000000000000000001",
         "body": {
-          "name": "scanner",
           "networkconf_id": "5f0000000000000000000030",
-          "tunnel_medium_type": 6,
-          "tunnel_type": 3,
-          "vlan": 40,
-          "x_password": "correct-horse"
+          "vlan": 40
         }
       }
     ]

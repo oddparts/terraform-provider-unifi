@@ -6,13 +6,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/user/000000000000000000000001",
         "body": {
-          "blocked": false,
-          "display_name": "",
-          "mac": "00:11:22:33:44:55",
-          "name": "printer",
-          "network_members_group_ids": [],
-          "note": "",
-          "usergroup_id": ""
+          "name": "printer"
         }
       }
     ]

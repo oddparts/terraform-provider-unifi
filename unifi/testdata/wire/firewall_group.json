@@ -25,9 +25,7 @@
           "group_members": [
             "10.0.0.10",
             "10.0.1.0/24"
-          ],
-          "group_type": "address-group",
-          "name": "lab-hosts"
+          ]
         }
       }
     ]
@@ -43,8 +41,7 @@
             "443",
             "8000-8100"
           ],
-          "group_type": "port-group",
-          "name": "lab-hosts"
+          "group_type": "port-group"
         }
       }
     ]
@@ -59,8 +56,7 @@
           "group_members": [
             "2001:db8::10"
           ],
-          "group_type": "ipv6-address-group",
-          "name": "lab-hosts"
+          "group_type": "ipv6-address-group"
         }
       }
     ]
@@ -73,8 +69,7 @@
         "path": "/api/s/default/rest/firewallgroup/000000000000000000000001",
         "body": {
           "group_members": [],
-          "group_type": "address-group",
-          "name": "lab-hosts"
+          "group_type": "address-group"
         }
       }
     ]

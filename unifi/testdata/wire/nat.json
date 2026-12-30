@@ -45,7 +45,6 @@
           },
           "enabled": true,
           "exclude": false,
-          "ip_address": "",
           "ip_version": "IPV4",
           "is_predefined": false,
           "logging": false,

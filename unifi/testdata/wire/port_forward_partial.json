@@ -25,16 +25,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/portforward/000000000000000000000001",
         "body": {
-          "dst_port": "443",
-          "enabled": true,
-          "fwd": "10.0.0.10",
           "fwd_port": "8443",
-          "log": false,
-          "pfwd_interface": "both",
-          "proto": "tcp_udp",
-          "src": "198.51.100.7",
-          "src_limiting_enabled": false,
-          "src_limiting_type": "ip"
+          "pfwd_interface": "both"
         }
       }
     ]
