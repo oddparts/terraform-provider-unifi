@@ -3,7 +3,6 @@ package unifi
 import (
 	"context"
 	"reflect"
-	"slices"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/cidrtypes"
@@ -29,46 +28,17 @@ func strPtrOrNull(ptr *string) types.String {
 }
 
 func networkKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
-	return resourcekit.Backend[ui.Network]{
-		Read: func(ctx context.Context, site, id string) (*ui.Network, error) {
-			return client.GetNetwork(ctx, site, id)
-		},
-		ReadByName: func(ctx context.Context, site, name string) (*ui.Network, error) {
-			return client.GetNetworkByName(ctx, site, name)
-		},
-		// Delete needs the name but Backend.Delete only gets a site and id; one
-		// read answers it, and the object is about to be destroyed anyway.
-		Delete: func(ctx context.Context, site, id string) error {
-			existing, err := client.GetNetwork(ctx, site, id)
-			if err != nil {
-				return err
-			}
-			name := ""
-			if existing.Name != nil {
-				name = *existing.Name
-			}
-			return client.DeleteNetwork(ctx, site, id, name)
-		},
-		List:  networksOf(client, ui.PurposeCorporate, ui.PurposeGuest, ui.PurposeVLANOnly),
-		GetID: func(s *ui.Network) string { return s.ID },
+	backend := lanNetworks.backend(client)
+	backend.ReadByName = func(ctx context.Context, site, name string) (*ui.Network, error) {
+		return lanNetworks.readByName(ctx, client, site, name)
 	}
-}
-
-// networksOf lists the networks of the given purposes. LANs, WANs and VPNs
-// share one collection on the controller.
-func networksOf(client *ui.ApiClient, purposes ...string) func(context.Context, string) ([]ui.Network, error) {
-	return func(ctx context.Context, site string) ([]ui.Network, error) {
-		all, err := client.ListNetwork(ctx, site)
-		return slices.DeleteFunc(all, func(n ui.Network) bool {
-			return !slices.Contains(purposes, util.OrZero(n.Purpose))
-		}), err
-	}
+	return backend
 }
 
 func networkPatchBackend(client *ui.ApiClient) resourcekit.Patcher[netModel, ui.Network] {
-	write := keepingV1(client, "networkconf", client.PatchNetworkLAN, client.GetNetwork, keepRules{
+	write := checkedPatch(client, lanNetworks, keepingV1(client, "networkconf", client.PatchNetworkLAN, client.GetNetwork, keepRules{
 		"nat_outbound_ip_addresses": {by: "wan_network_group"},
-	})
+	}))
 	return resourcekit.PatchBackend[netModel, ui.Network, ui.LANPatch]{
 		Create: resourcekit.CreateFrom[netModel, ui.Network, ui.LANPatch](
 			func(ctx context.Context, site string, in *ui.Network) (*ui.Network, error) {

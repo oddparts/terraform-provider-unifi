@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -218,53 +219,28 @@ func wanKitList() resourcekit.ListSpec[ui.Network] {
 }
 
 func wanKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
-	return resourcekit.Backend[ui.Network]{
-		Read: func(ctx context.Context, site, id string) (*ui.Network, error) {
-			return client.GetNetwork(ctx, site, id)
-		},
-		ReadByName: func(ctx context.Context, site, name string) (*ui.Network, error) {
-			return client.GetNetworkByName(ctx, site, name)
-		},
-		// Delete's body carries the name, which the kit's Delete signature
-		// doesn't pass, so this reads the object for it. A controller refuses
-		// to delete a WAN outright ("NoDelete"); the hand resource dropped it
-		// from state and left the controller alone, and so does this. Only a
-		// WAN this resource created gets here: wanKitResource.Delete releases
-		// an adopted one before the kit runs.
-		Delete: func(ctx context.Context, site, id string) error {
-			existing, err := client.GetNetwork(ctx, site, id)
-			if err != nil {
-				return err
-			}
-			name := ""
-			if existing.Name != nil {
-				name = *existing.Name
-			}
-			err = client.DeleteNetwork(ctx, site, id, name)
-			if err != nil && strings.Contains(err.Error(), "NoDelete") {
-				return nil
-			}
-			return err
-		},
-		// One networkconf endpoint serves all seven purposes; without the
-		// filter a WAN list would return corporate LANs as well. The group
-		// check matches the hand List, which skipped a WAN-purposed document
-		// with no interface behind it.
-		List: func(ctx context.Context, site string) ([]ui.Network, error) {
-			all, err := client.ListNetwork(ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			out := make([]ui.Network, 0, len(all))
-			for _, n := range all {
-				if util.OrZero(n.Purpose) == ui.PurposeWAN && n.WANNetworkGroup != nil {
-					out = append(out, n)
-				}
-			}
-			return out, nil
-		},
-		GetID: func(s *ui.Network) string { return s.ID },
+	backend := wanNetworks.backend(client)
+	backend.ReadByName = func(ctx context.Context, site, name string) (*ui.Network, error) {
+		return wanNetworks.readByName(ctx, client, site, name)
 	}
+	// A controller refuses to delete a WAN outright ("NoDelete"); the hand
+	// resource dropped it from state and left the controller alone, and so does
+	// this. Only a WAN this resource created gets here: wanKitResource.Delete
+	// releases an adopted one before the kit runs.
+	remove := backend.Delete
+	backend.Delete = func(ctx context.Context, site, id string) error {
+		err := remove(ctx, site, id)
+		if err != nil && strings.Contains(err.Error(), "NoDelete") {
+			return nil
+		}
+		return err
+	}
+	// The hand List skipped a WAN with no interface behind it.
+	backend.List = func(ctx context.Context, site string) ([]ui.Network, error) {
+		wans, err := wanNetworks.list(ctx, client, site)
+		return slices.DeleteFunc(wans, func(n ui.Network) bool { return n.WANNetworkGroup == nil }), err
+	}
+	return backend
 }
 
 // dnsAddrValue maps a controller WAN DNS address pointer to a Terraform

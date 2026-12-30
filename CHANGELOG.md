@@ -41,6 +41,15 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **`unifi_network`, `unifi_wan`, `unifi_vpn_client`, `unifi_vpn_server` and
+  `unifi_site_to_site_vpn` refuse a network of another kind.** The controller
+  keeps them all in one place, so a WAN could be imported as a `unifi_network`
+  and then changed or deleted as one. The error names the resource to use. If
+  such a network is already in your state, refresh fails until you take it out
+  with `terraform state rm`, which leaves the network alone. `unifi_vpn_client`
+  also refuses OpenVPN clients, and `unifi_site_to_site_vpn` anything but IPsec.
+- **A `name=` import of `unifi_network` or `unifi_wan` looks only at that kind,
+  and fails when two share the name.** It took the first network of any kind.
 - **Updating a `unifi_port_profile` whose `tagged_vlan_mgmt` is `custom` without
   a network list keeps the networks excluded on the controller.** The update
   sent an empty list, which let every network through.

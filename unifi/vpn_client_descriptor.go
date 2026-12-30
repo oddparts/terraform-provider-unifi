@@ -100,26 +100,7 @@ func vpnClientKitList() resourcekit.ListSpec[ui.Network] {
 }
 
 func vpnClientKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
-	return resourcekit.Backend[ui.Network]{
-		Read: func(ctx context.Context, site, id string) (*ui.Network, error) {
-			return client.GetNetwork(ctx, site, id)
-		},
-		// The controller's delete call requires the network's name, which
-		// Backend.Delete's site/id signature doesn't carry, so this reads it first.
-		Delete: func(ctx context.Context, site, id string) error {
-			existing, err := client.GetNetwork(ctx, site, id)
-			if err != nil {
-				return err
-			}
-			name := ""
-			if existing.Name != nil {
-				name = *existing.Name
-			}
-			return client.DeleteNetwork(ctx, site, id, name)
-		},
-		List:  networksOf(client, ui.PurposeVPNClient),
-		GetID: func(s *ui.Network) string { return s.ID },
-	}
+	return vpnClientNetworks.backend(client)
 }
 
 func vpnClientPatchBackend(client *ui.ApiClient) resourcekit.Patcher[vpnClientKitModel, ui.Network] {
@@ -129,7 +110,7 @@ func vpnClientPatchBackend(client *ui.ApiClient) resourcekit.Patcher[vpnClientKi
 				vpnClientBranch(in)
 				return client.CreateNetwork(ctx, site, in)
 			}),
-		Patch:    client.PatchNetworkVPNClient,
+		Patch:    checkedPatch(client, vpnClientNetworks, client.PatchNetworkVPNClient),
 		Always:   []string{"vpn_type"},
 		Together: [][]string{{"dhcpd_dns_1", "dhcpd_dns_2"}},
 	}

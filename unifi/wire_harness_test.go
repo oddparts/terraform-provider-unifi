@@ -505,6 +505,13 @@ func (r *wireResource) apply(t *testing.T, set map[string]any) {
 // destroy plans and applies the resource's removal.
 func (r *wireResource) destroy(t *testing.T) []*tfprotov6.Diagnostic {
 	t.Helper()
+	diags := r.tryDestroy(t)
+	requireNoProtoErrors(t, "ApplyResourceChange", diags)
+	return diags
+}
+
+func (r *wireResource) tryDestroy(t *testing.T) []*tfprotov6.Diagnostic {
+	t.Helper()
 	ctx := context.Background()
 	gone := dynamicValue(t, r.typ, tftypes.NewValue(r.typ, nil))
 	plan, err := r.server.PlanResourceChange(ctx, &tfprotov6.PlanResourceChangeRequest{
@@ -522,7 +529,6 @@ func (r *wireResource) destroy(t *testing.T) []*tfprotov6.Diagnostic {
 	if err != nil {
 		t.Fatalf("ApplyResourceChange: %v", err)
 	}
-	requireNoProtoErrors(t, "ApplyResourceChange", applied.Diagnostics)
 	return applied.Diagnostics
 }
 

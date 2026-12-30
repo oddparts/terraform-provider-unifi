@@ -163,44 +163,7 @@ func siteToSiteVPNKitList() resourcekit.ListSpec[ui.Network] {
 }
 
 func siteToSiteVPNKitBackend(client *ui.ApiClient) resourcekit.Backend[ui.Network] {
-	return resourcekit.Backend[ui.Network]{
-		Read: func(ctx context.Context, site, id string) (*ui.Network, error) {
-			return client.GetNetwork(ctx, site, id)
-		},
-		// Delete's body carries the name, which the kit's Delete signature
-		// doesn't pass, so this reads the object for it. Whether the
-		// controller truly requires the name isn't verifiable from code, so
-		// it isn't dropped to save a round trip on the one operation with no
-		// way back.
-		Delete: func(ctx context.Context, site, id string) error {
-			existing, err := client.GetNetwork(ctx, site, id)
-			if err != nil {
-				return err
-			}
-			var name string
-			if existing.Name != nil {
-				name = *existing.Name
-			}
-			return client.DeleteNetwork(ctx, site, id, name)
-		},
-		// Lists every network and narrows to this purpose: the controller has
-		// one networkconf endpoint for all seven kinds, so without the filter
-		// a site-to-site VPN list would return corporate LANs as well.
-		List: func(ctx context.Context, site string) ([]ui.Network, error) {
-			all, err := client.ListNetwork(ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			out := make([]ui.Network, 0, len(all))
-			for _, n := range all {
-				if util.OrZero(n.Purpose) == ui.PurposeSiteVPN {
-					out = append(out, n)
-				}
-			}
-			return out, nil
-		},
-		GetID: func(s *ui.Network) string { return s.ID },
-	}
+	return siteVPNNetworks.backend(client)
 }
 
 func siteToSiteVPNPatchBackend(client *ui.ApiClient) resourcekit.Patcher[s2sModel, ui.Network] {
@@ -211,7 +174,7 @@ func siteToSiteVPNPatchBackend(client *ui.ApiClient) resourcekit.Patcher[s2sMode
 				in.Purpose, in.VPNType = kind.Purpose, kind.VPNType
 				return client.CreateNetwork(ctx, site, in)
 			}),
-		Patch: client.PatchNetworkSiteVPN,
+		Patch: checkedPatch(client, siteVPNNetworks, client.PatchNetworkSiteVPN),
 	}
 }
 
