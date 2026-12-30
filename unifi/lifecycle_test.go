@@ -52,6 +52,8 @@ type lifecycleObject struct {
 	trueWhenAbsent string
 	// kept names attributes the controller will not clear, so a removal is an error.
 	kept map[string]string
+	// recreates names attributes whose change replaces the object, space separated.
+	recreates string
 	// refused names attributes whose removal is refused at plan, space separated.
 	refused string
 	// reimport names what the first plan after an import may change.
@@ -101,6 +103,8 @@ type lifecycleSubject struct {
 	sdkType string
 	// lost records which of identity did lose a member.
 	lost sync.Map
+	// recreated records which of recreates did replace the object.
+	recreated sync.Map
 }
 
 func TestLifecycle(t *testing.T) {
@@ -160,6 +164,11 @@ func TestLifecycle(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			t.Cleanup(func() {
+				for _, path := range strings.Fields(s.recreates) {
+					if _, ok := s.recreated.Load(path); !ok && !t.Failed() {
+						t.Errorf("changing %s never replaced the object", path)
+					}
+				}
 				for _, at := range strings.Fields(s.identity) {
 					if _, lost := s.lost.Load(at); !lost && !t.Failed() {
 						t.Errorf("no write lost an unmodelled member to %s", at)
@@ -392,9 +401,16 @@ func (run *lifecycleRun) step(t *testing.T, config map[string]any, changed bool,
 	t.Helper()
 	before := run.stored(t)
 	run.r.apply(t, config)
-	replaced := run.deleted(run.c.takeWrites())
+	replaced := run.r.replaced || run.deleted(run.c.takeWrites())
 	run.r.requireNoChanges(t, config)
 	if replaced {
+		for _, path := range paths {
+			if slices.Contains(strings.Fields(run.recreates), path) {
+				run.recreated.Store(path, true)
+				return
+			}
+		}
+		t.Errorf("changing %s replaced the object", paths)
 		return
 	}
 	changes := storedChanges(before, run.stored(t))

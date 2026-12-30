@@ -41,6 +41,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 			reimport: map[string]string{"asn": generatedConfig, "router_id": generatedConfig, "peers": generatedConfig},
 		},
 		"unifi_client": {
+			recreates:   "mac",
 			collections: func() []*wireCollection { return clientSiteCollections("default") },
 			shapes: []map[string]any{clientWith(nil), clientFull(map[string]any{
 				"groups": []any{"cameras", "printers"}, "qos_rate": map[string]any{"name": "slow", "max_up": 600, "max_down": 1200},
@@ -98,6 +99,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 		},
 		"unifi_dhcp_option": simple("dhcpoption", dhcpOptionBase(), dhcpOptionFull()).keeps("width"),
 		"unifi_dns_record": {
+			recreates:   "name",
 			collections: func() []*wireCollection { return []*wireCollection{dnsRecordCollection()} },
 			shapes: []map[string]any{
 				{"name": "host.example", "record_type": "A", "value": "10.0.0.1"},
@@ -109,13 +111,14 @@ func lifecycleObjects() map[string]lifecycleObject {
 		},
 		"unifi_dpi_app":        simple("dpiapp", dpiAppBase(), dpiAppFull()).keeps("qos_rate_max_down", "qos_rate_max_up"),
 		"unifi_dpi_group":      simple("dpigroup", dpiGroupBase(), dpiGroupFull()),
-		"unifi_dynamic_dns":    simple(dynamicDNSCollection, dynamicDNSBase(), dynamicDNSFull()).keeps("login", "password"),
+		"unifi_dynamic_dns":    simple(dynamicDNSCollection, dynamicDNSBase(), dynamicDNSFull()).keeps("login", "password").replacedBy("interface service"),
 		"unifi_firewall_group": simple("firewallgroup", firewallGroupBase()),
 		"unifi_firewall_policy": {
 			collections: func() []*wireCollection { return []*wireCollection{firewallPolicyCollection()} },
 			shapes:      []map[string]any{firewallPolicyBase(), firewallPolicyFull()},
 		},
 		"unifi_firewall_policy_order": {
+			recreates: "source_zone_id destination_zone_id",
 			collections: func() []*wireCollection {
 				return []*wireCollection{orderedPolicies([]string{"p1", "p2"}, []string{"p3", "p4"})}
 			},
@@ -214,6 +217,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 				"egress_rate_limit_kbps", "fec_mode", "multicast_router_networkconf_ids", "poe_mode", "speed", "stormctrl_type"),
 		},
 		"unifi_power_supervisor": {
+			recreates:   "device_mac",
 			collections: func() []*wireCollection { return []*wireCollection{powerSupervisorCollection()} },
 			shapes:      []map[string]any{powerSupervisorBase(), powerSupervisorFull()},
 			wires: map[string]string{
@@ -458,6 +462,12 @@ func keptByController(paths ...string) map[string]string {
 		kept[path] = notCleared
 	}
 	return kept
+}
+
+// replacedBy names the attributes whose change replaces the object.
+func (o lifecycleObject) replacedBy(paths string) lifecycleObject {
+	o.recreates = paths
+	return o
 }
 
 func (o lifecycleObject) keeps(paths ...string) lifecycleObject {

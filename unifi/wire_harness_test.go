@@ -322,6 +322,8 @@ type wireResource struct {
 
 	// afterPlan runs between an apply's plan and its writes.
 	afterPlan func()
+	// replaced says the last apply destroyed the object to make another.
+	replaced bool
 }
 
 // servedSchemas is built once: it takes longer than everything else a test does.
@@ -460,7 +462,8 @@ func (r *wireResource) tryApply(t *testing.T, config tftypes.Value) (diags []*tf
 	}
 	requireNoProtoErrors(t, "ValidateResourceConfig", valid.Diagnostics)
 	planned, plan := r.plan(t, config)
-	if replaces(r.state, planned, plan.RequiresReplace) {
+	r.replaced = replaces(r.state, planned, plan.RequiresReplace)
+	if r.replaced {
 		r.destroy(t)
 		r.state, r.identity, r.private = tftypes.NewValue(r.typ, nil), nil, nil
 		planned, plan = r.plan(t, config)
