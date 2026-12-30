@@ -58,6 +58,8 @@ type wireCollection struct {
 	missing int
 	// refuse answers a write with this error instead, unless it is empty.
 	refuse func(method string, body map[string]any) (apiError string)
+	// unreadable refuses every read.
+	unreadable bool
 }
 
 type wireRequest struct {
@@ -175,6 +177,10 @@ func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Re
 	}
 	if (col.singleton || col.bare) && id == "" && len(col.docs) > 0 {
 		index = 0
+	}
+	if req.Method == http.MethodGet && col.unreadable {
+		w.WriteHeader(http.StatusForbidden)
+		return
 	}
 	if req.Method == http.MethodGet && id == "" {
 		reply(col.docs, col.bare)

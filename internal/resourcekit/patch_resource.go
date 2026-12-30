@@ -108,10 +108,16 @@ func (r *Resource[M, S]) finish(
 	if len(dropped)+len(stale) > 0 && r.Spec.Backend.Read != nil {
 		// An answer to a write can be partial, so ask before accusing.
 		again, err := r.Spec.Backend.Read(ctx, w.site, r.Spec.Backend.GetID(w.answer))
-		if err == nil {
-			model, diags = r.settle(ctx, w, again, state)
-			dropped, stale = unkept(w.prior, w.config.Raw, w.plan.Raw, state)
+		if err != nil {
+			keepPlanned(w.plan.Raw, state)
+			diags.AddWarning(r.Spec.Subject+" Not Verified",
+				"The controller accepted the write, but its answer did not show the configured value of: "+
+					strings.Join(append(dropped, stale...), ", ")+". Reading it again failed: "+DiagErrorText(err)+
+					" State holds what was planned, and the next refresh what the controller has.")
+			return model, diags
 		}
+		model, diags = r.settle(ctx, w, again, state)
+		dropped, stale = unkept(w.prior, w.config.Raw, w.plan.Raw, state)
 	}
 	warnStale(r.Spec.Subject, stale, &diags)
 	if diags.HasError() || len(dropped) == 0 {
