@@ -98,8 +98,8 @@ func radiusUserPatchBackend(client *ui.ApiClient) resourcekit.Patcher[radiusUser
 	}
 }
 
-// ModifyPlan leaves the VLAN open when the account moves to another network and
-// none is configured, so that the new network's takes its place.
+// ModifyPlan leaves the VLAN open when the account changes or loses its network
+// and none is configured, so that the old network's does not stay.
 func (r *radiusUserKitResource) ModifyPlan(
 	ctx context.Context,
 	req resource.ModifyPlanRequest,
@@ -114,7 +114,7 @@ func (r *radiusUserKitResource) ModifyPlan(
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("vlan"), &vlan)...)
 	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("network_id"), &prior)...)
 	resp.Diagnostics.Append(resp.Plan.GetAttribute(ctx, path.Root("network_id"), &planned)...)
-	moved := !planned.Equal(prior) && (planned.IsUnknown() || planned.ValueString() != "")
+	moved := planned.IsUnknown() || planned.ValueString() != prior.ValueString()
 	if vlan.IsNull() && moved {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("vlan"), types.Int64Unknown())...)
 	}

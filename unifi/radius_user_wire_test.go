@@ -124,6 +124,18 @@ func TestRadiusUserTraps(t *testing.T) {
 		}
 	})
 
+	t.Run("a removed network takes its VLAN away", func(t *testing.T) {
+		col := restCollection("default", "account")
+		c := newWireController(t, col, radiusUserNetworks())
+		r := newWireResource(t, c.url, "unifi_radius_user")
+		r.apply(t, merged(trap.base, map[string]any{"network_id": radiusUserNetworkID}))
+		r.apply(t, trap.base)
+		if got := col.docs[0]["vlan"]; got != float64(0) {
+			t.Errorf("vlan = %v, want 0", got)
+		}
+		r.requireNoChanges(t, trap.base)
+	})
+
 	t.Run("a withheld password is kept", func(t *testing.T) {
 		col, _, r := trap.start(t)
 		col.answer = func(doc map[string]any) { delete(doc, "x_password") }
