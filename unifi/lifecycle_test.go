@@ -444,13 +444,20 @@ func (run *lifecycleRun) importBack(t *testing.T, shape map[string]any) {
 		imported.requireNoChanges(t, map[string]any{})
 	} else {
 		unreadable := false
-		for _, change := range imported.changes(t, shape) {
+		changes := imported.changes(t, shape)
+		// A block the import reads in another form has every computed value planned anew.
+		redeclared := slices.ContainsFunc(changes, func(change string) bool {
+			at, what, _ := strings.Cut(change, ": ")
+			names := attributeNamePattern.FindStringSubmatch(at)
+			return what == "an element comes or goes" && names != nil && run.reimport[names[1]] != ""
+		})
+		for _, change := range changes {
 			at, _, _ := strings.Cut(change, ": ")
 			var names []string
 			for _, name := range attributeNamePattern.FindAllStringSubmatch(at, -1) {
 				names = append(names, name[1])
 			}
-			if run.reimport[strings.Join(names, ".")] == "" {
+			if !redeclared && run.reimport[strings.Join(names, ".")] == "" {
 				t.Errorf("the plan after an import is not empty: %s", change)
 			}
 			unreadable = true

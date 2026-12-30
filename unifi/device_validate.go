@@ -11,8 +11,7 @@ import (
 )
 
 // ValidateConfig refuses ports, outlets and radios that cannot be told apart, and
-// warns about tagged_networkconf_ids, which has no effect. That one is no
-// error, as configurations that set it apply today.
+// ports whose tagged VLAN settings contradict each other.
 func (r *deviceKitResource) ValidateConfig(
 	ctx context.Context,
 	req resource.ValidateConfigRequest,
@@ -43,14 +42,31 @@ func validateDevicePorts(ctx context.Context, model deviceKitModel) diag.Diagnos
 			}
 			seen[index] = true
 		}
-		if known(port.TaggedNetworkIDs) && len(port.TaggedNetworkIDs.Elements()) > 0 {
-			diags.AddAttributeWarning(path.Root("port_override"), "tagged_networkconf_ids Has No Effect",
-				"UniFi Network does not store tagged_networkconf_ids on a port override, so the provider does "+
-					"not send it. To choose a port's tagged networks, set tagged_networkconf_ids on a "+
-					"unifi_port_profile and name that profile in port_profile_id.")
+		if err := validatePortTaggedNetworks(port); err != nil {
+			diags.AddAttributeError(path.Root("port_override"), "Conflicting Port VLAN Settings",
+				fmt.Sprintf("port_override index %d: %s.", port.Index.ValueInt64(), err))
 		}
 	}
 	return diags
+}
+
+// validatePortTaggedNetworks applies unifi_port_profile's rules to one port.
+func validatePortTaggedNetworks(port portOverrideModel) error {
+	if port.TaggedNetworkIDs.IsNull() {
+		return nil
+	}
+	excluded := !port.ExcludedNetworkIDs.IsNull()
+	// An unknown list may yet be empty, so only the other list can be judged.
+	if port.TaggedNetworkIDs.IsUnknown() && !excluded {
+		return nil
+	}
+	mode, err := resolvePortProfileVLANMode(
+		true, len(port.TaggedNetworkIDs.Elements()), excluded, port.TaggedVLANMgmt.ValueString())
+	if err != nil {
+		return err
+	}
+	_, err = resolvePortProfileForward(mode, port.Forward.ValueString())
+	return err
 }
 
 func validateDeviceOutlets(model deviceKitModel) diag.Diagnostics {

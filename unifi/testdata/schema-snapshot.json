@@ -1732,7 +1732,7 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. port_override's tagged_networkconf_ids has no effect, so tag the VLAN with a unifi_port_profile or in the controller's own UI. Leave unset to manage on the uplink's native (untagged) network.",
+          "description": "Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. Leave unset to manage on the uplink's native (untagged) network.",
           "description_kind": "plain",
           "validators": [
             "controllerregex.matchesValidator: value must match regular expression '[\\d\\w-]+'"
@@ -2217,7 +2217,7 @@
           "kind": "attribute",
           "type": "[\"set\",\"string\"]",
           "optional": true,
-          "description": "Has no effect: UniFi Network does not store it on a port override, so the provider does not send it and warns when it is set. To choose a port's tagged networks, set `tagged_networkconf_ids` on a `unifi_port_profile` and name that profile in `port_profile_id`.",
+          "description": "The exact set of VLAN network IDs to carry tagged on this port; an empty set tags none. The provider translates this to the controller's exclusion list and keeps it exact as site networks change. Conflicts with `excluded_networkconf_ids`; `tagged_vlan_mgmt` and `forward` follow from it and can be left out.",
           "description_kind": "plain"
         },
         "port_override.tagged_vlan_mgmt": {

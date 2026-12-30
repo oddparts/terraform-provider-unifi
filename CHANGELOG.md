@@ -41,6 +41,17 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **`port_override.tagged_networkconf_ids` on `unifi_device` now takes
+  effect.** It was accepted and ignored with a warning. The provider now writes
+  it as `tagged_vlan_mgmt = "custom"` and the matching exclusion list, or
+  `block_all` for an empty set, and reads it back, so a change in the UI or a
+  network added later shows in the plan. Before you upgrade, check every port
+  that sets it: the next apply changes which VLANs the port carries, including
+  on the uplink you manage the switch through. An ID that the port cannot tag
+  (its native network, a network without a VLAN, one that does not exist) now
+  fails the apply. Setting `excluded_networkconf_ids`, or a `tagged_vlan_mgmt`
+  or `forward` that disagrees with the list, on the same port fails at plan
+  time.
 part of `api_url`.** Error messages leave those parts of an address out too.
 - **The debug log no longer holds the user name, or a login or query that is
   part of `api_url`.**

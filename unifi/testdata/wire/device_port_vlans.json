@@ -1,0 +1,162 @@
+[
+  {
+    "step": "one tagged network",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "name": "printer",
+              "native_networkconf_id": "0000000000000000000000a3",
+              "poe_mode": "auto",
+              "port_idx": 2
+            },
+            {
+              "excluded_networkconf_ids": [
+                "0000000000000000000000a2",
+                "0000000000000000000000a3"
+              ],
+              "forward": "customize",
+              "port_idx": 1,
+              "tagged_vlan_mgmt": "custom"
+            }
+          ]
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "name": "switch"
+        }
+      }
+    ]
+  },
+  {
+    "step": "two, and the stored native network is not excluded",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "excluded_networkconf_ids": [],
+              "forward": "customize",
+              "name": "printer",
+              "native_networkconf_id": "0000000000000000000000a3",
+              "poe_mode": "auto",
+              "port_idx": 2,
+              "tagged_vlan_mgmt": "custom"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "the native network given here",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "excluded_networkconf_ids": [
+                "0000000000000000000000a3"
+              ],
+              "forward": "customize",
+              "name": "printer",
+              "native_networkconf_id": "0000000000000000000000a2",
+              "poe_mode": "auto",
+              "port_idx": 2,
+              "tagged_vlan_mgmt": "custom"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "no tagged network",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "excluded_networkconf_ids": [],
+              "forward": "native",
+              "name": "printer",
+              "native_networkconf_id": "0000000000000000000000a2",
+              "poe_mode": "auto",
+              "port_idx": 2,
+              "tagged_vlan_mgmt": "block_all"
+            },
+            {
+              "excluded_networkconf_ids": [],
+              "forward": "native",
+              "port_idx": 1,
+              "tagged_vlan_mgmt": "block_all"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "agreeing mode and forward",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "excluded_networkconf_ids": [
+                "0000000000000000000000a1",
+                "0000000000000000000000a3"
+              ],
+              "forward": "customize",
+              "port_idx": 1,
+              "tagged_vlan_mgmt": "custom"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "step": "the list removed",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/device/6b088ab956be2b5725b73ba0",
+        "body": {
+          "_id": "6b088ab956be2b5725b73ba0",
+          "port_overrides": [
+            {
+              "excluded_networkconf_ids": [
+                "0000000000000000000000a1",
+                "0000000000000000000000a3"
+              ],
+              "forward": "customize",
+              "name": "uplink",
+              "port_idx": 1,
+              "tagged_vlan_mgmt": "custom"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

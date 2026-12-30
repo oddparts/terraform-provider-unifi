@@ -97,7 +97,7 @@ resource "unifi_device" "us_24_poe" {
 - `locked` (Boolean) Specifies whether the device is locked.
 - `mac` (String) The MAC address of the device. This can be specified so that the provider can take control of a device (since devices are created through adoption).
 - `mesh_sta_vap_enabled` (Boolean) Enable the mesh station VAP (the UI "Mesh Connect" toggle), letting this AP uplink wirelessly to a mesh parent.
-- `mgmt_network_id` (String) Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. port_override's tagged_networkconf_ids has no effect, so tag the VLAN with a unifi_port_profile or in the controller's own UI. Leave unset to manage on the uplink's native (untagged) network.
+- `mgmt_network_id` (String) Management network ID. The network this device uses for its own management traffic (the UI's Network Override). When set, the device tags its management onto this network's VLAN, so that VLAN must already be tagged on the device's upstream switch port(s) before this attribute is applied. Otherwise the device loses its management path, drops off, and the apply fails with an inconsistent-result error. Apply in two steps: tag the VLAN on the uplink first, then set mgmt_network_id. Leave unset to manage on the uplink's native (untagged) network.
 - `name` (String) The name of the device. At most 128 characters.
 - `outdoor_mode_override` (String) Outdoor mode override; valid values are `default`, `on`, and `off`.
 - `outlet_enabled` (Boolean) Enable outlet control.
@@ -200,7 +200,7 @@ Optional:
 - `stormctrl_ucast_level` (Number) Unicast storm control level. From 0 to 100.
 - `stormctrl_ucast_rate` (Number) Unicast storm control rate.
 - `stp_port_mode` (Boolean) STP port mode.
-- `tagged_networkconf_ids` (Set of String) Has no effect: UniFi Network does not store it on a port override, so the provider does not send it and warns when it is set. To choose a port's tagged networks, set `tagged_networkconf_ids` on a `unifi_port_profile` and name that profile in `port_profile_id`.
+- `tagged_networkconf_ids` (Set of String) The exact set of VLAN network IDs to carry tagged on this port; an empty set tags none. The provider translates this to the controller's exclusion list and keeps it exact as site networks change. Conflicts with `excluded_networkconf_ids`; `tagged_vlan_mgmt` and `forward` follow from it and can be left out.
 - `tagged_vlan_mgmt` (String) Tagged VLAN management.
 - `voice_networkconf_id` (String) Voice network ID.
 

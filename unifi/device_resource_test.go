@@ -1006,7 +1006,7 @@ func Test_cleanMAC(t *testing.T) {
 	}
 }
 
-// index addresses the port, and the controller discards tagged_networkconf_ids.
+// index addresses the port.
 func TestDevicePortPatchWritesEveryModeledMember(t *testing.T) {
 	members, d := types.ListValue(types.Int64Type, []attr.Value{types.Int64Value(9)})
 	if d.HasError() {
@@ -1064,14 +1064,14 @@ func TestDevicePortPatchWritesEveryModeledMember(t *testing.T) {
 		StormctrlUcastLevel:           types.Int64Value(10),
 		StormctrlUcastRate:            types.Int64Value(10),
 		StpPortMode:                   types.BoolValue(true),
-		TaggedNetworkIDs:              idSet, // must never appear in the result
+		TaggedNetworkIDs:              idSet,
 		TaggedVLANMgmt:                types.StringValue("auto"),
 		VoiceNetworkID:                types.StringValue("voice-net"),
 	}
 
 	p, diags := devicePortPatch(t.Context(), model)
 	requirePatchMembers(t, p, diags, portOverrideAttrTypes(),
-		map[string]string{"index": "", "tagged_networkconf_ids": "", "port_profile_id": "portconf_id"})
+		map[string]string{"index": "", "port_profile_id": "portconf_id"})
 }
 
 // requirePatchMembers wants patch to carry every attribute under its own name,
@@ -1113,9 +1113,8 @@ func requirePatchMembers(
 // attribute set, so this is what catches a member added to the model but not
 // to the reconcile.
 //
-// index is the match key (prior == api by construction) and
-// tagged_networkconf_ids is declarable-but-inert with no round-trip; those
-// two are the only exclusions. op_mode is reconciled too (unconditionally --
+// index is the match key (prior == api by construction) and the only
+// exclusion. op_mode is reconciled too (unconditionally --
 // see the dedicated test), so it must read back changed like the rest.
 func Test_deviceReconcilePortOverrides_reconcilesEveryDeclaredMember(t *testing.T) {
 	ctx := context.Background()
@@ -1228,7 +1227,7 @@ func Test_deviceReconcilePortOverrides_reconcilesEveryDeclaredMember(t *testing.
 		VoiceNetworkID:               new("api"),
 	}}
 
-	got, diags := deviceReconcilePortOverrides(ctx, priorSet, api)
+	got, diags := deviceReconcilePortOverrides(ctx, priorSet, api, nil)
 	if diags.HasError() {
 		t.Fatalf("reconcile: %v", diags)
 	}
@@ -1241,25 +1240,14 @@ func Test_deviceReconcilePortOverrides_reconcilesEveryDeclaredMember(t *testing.
 		t.Fatalf("reconciled element is %T, want types.Object", elems[0])
 	}
 
-	skip := map[string]bool{
-		"index":                  true,
-		"tagged_networkconf_ids": true,
-	}
 	for name := range portOverrideAttrTypes() {
-		if skip[name] {
+		if name == "index" {
 			continue
 		}
 		if reconciled.Attributes()[name].Equal(priorObj.Attributes()[name]) {
 			t.Errorf("member %q read back unchanged from prior (%v); it is not reconciled "+
 				"from the controller response", name, priorObj.Attributes()[name])
 		}
-	}
-
-	// tagged_networkconf_ids is inert: it must keep its prior value, not the
-	// controller's, since the write never sends it.
-	if !reconciled.Attributes()["tagged_networkconf_ids"].Equal(priorObj.Attributes()["tagged_networkconf_ids"]) {
-		t.Errorf("tagged_networkconf_ids was reconciled (%v); it is declarable-but-inert and must keep prior",
-			reconciled.Attributes()["tagged_networkconf_ids"])
 	}
 }
 
@@ -1297,7 +1285,7 @@ func Test_deviceReconcilePortOverrides_opModeReadBackUnconditionally(t *testing.
 		got, diags := deviceReconcilePortOverrides(ctx, priorSet, []unifi.DevicePortOverrides{{
 			PortIDX: &idx,
 			OpMode:  new(apiOpMode),
-		}})
+		}}, nil)
 		if diags.HasError() {
 			t.Fatalf("reconcile: %v", diags)
 		}

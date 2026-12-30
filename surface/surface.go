@@ -41,7 +41,8 @@ type Attribute struct {
 	// WriteOnlyFor names the attribute this is the write-only form of.
 	WriteOnlyFor string
 	// ComplementOf names the attribute Wire holds. In "custom" tagged_vlan_mgmt
-	// this set is its complement over the VLAN networks but the native one.
+	// this set is its complement over the VLAN networks but the native one; in a
+	// collection, both are members of the same element.
 	ComplementOf string
 	// ElementKey names the member that identifies an element of this
 	// collection.

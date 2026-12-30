@@ -2,8 +2,10 @@ package unifi
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
@@ -161,11 +163,12 @@ func deviceWaitForState(
 // modelled member the practitioner set (non-null in prior) to the value the
 // controller reported, so drift on any of them surfaces on the next plan.
 // op_mode and tagged_networkconf_ids are the two members it handles
-// differently -- see the loop body.
+// differently -- see the loop body. networks is needed only for the latter.
 func deviceReconcilePortOverrides(
 	ctx context.Context,
 	prior types.Set,
 	apiOverrides []ui.DevicePortOverrides,
+	networks []ui.Network,
 ) (types.Set, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
@@ -324,8 +327,19 @@ func deviceReconcilePortOverrides(
 			updated.OpMode = types.StringValue(util.OrZero(apiPO.OpMode))
 		}
 
-		// tagged_networkconf_ids stays out of the reconcile: it is
-		// declarable-but-inert -- never written, so it has no round-trip.
+		// The controller stores the tagged networks as a mode and the ones left
+		// out, so a network added since reads back as tagged.
+		if !pm.TaggedNetworkIDs.IsNull() {
+			mode := util.OrZero(apiPO.TaggedVLANMgmt)
+			if mode == "" {
+				mode = "auto"
+			}
+			universe := portProfileTaggedNetworkUniverse(networks, util.OrZero(apiPO.NATiveNetworkID))
+			set, setDiags := reconcileStringSet(
+				portProfileActualTaggedNetworkIDs(mode, universe, apiPO.ExcludedNetworkIDs))
+			diags.Append(setDiags...)
+			updated.TaggedNetworkIDs = set
+		}
 
 		objVal, objDiags := types.ObjectValueFrom(ctx, updated.AttributeTypes(), updated)
 		diags.Append(objDiags...)
@@ -353,7 +367,7 @@ func devicePortSetsSomething(ctx context.Context, m portOverrideModel) bool {
 	object, _ := types.ObjectValueFrom(ctx, m.AttributeTypes(), m)
 	for name, value := range object.Attributes() {
 		switch name {
-		case "index", "tagged_networkconf_ids":
+		case "index":
 			continue
 		case "op_mode":
 			if m.OpMode.ValueString() == "switch" {
@@ -396,7 +410,7 @@ type devicePortsContext struct{}
 // member stays null while it is zero, because the SDK does not say whether the
 // controller reported a zero or nothing; prior keeps the form it had.
 func deviceMirrorPortOverrides(
-	ctx context.Context, prior types.Set, overrides []ui.DevicePortOverrides,
+	ctx context.Context, prior types.Set, overrides []ui.DevicePortOverrides, networks []ui.Network,
 ) (types.Set, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	attrTypes := portOverrideAttrTypes()
@@ -415,17 +429,25 @@ func deviceMirrorPortOverrides(
 		}
 		// An unknown member counts as declared, so the reconcile reads it.
 		was, seed := known[*override.PortIDX], map[string]attr.Value{}
+		tagged, ok := was["tagged_networkconf_ids"]
+		declaresTagged := ok && !tagged.IsNull()
 		for name, attrType := range attrTypes {
 			seed[name] = unknownOf(ctx, attrType)
-			if value, ok := was[name]; ok && !value.IsNull() {
+			value, ok := was[name]
+			switch {
+			case ok && !value.IsNull():
 				seed[name] = value
+			// An import reads the stored form, and a declared list stands for it.
+			case name == "tagged_networkconf_ids",
+				declaresTagged && (name == "excluded_networkconf_ids" || name == "tagged_vlan_mgmt" || name == "forward"):
+				seed[name] = deviceNullOf(ctx, attrType)
 			}
 		}
 		seed["index"] = types.Int64Value(*override.PortIDX)
 		set, d := types.SetValue(types.ObjectType{AttrTypes: attrTypes},
 			[]attr.Value{types.ObjectValueMust(attrTypes, seed)})
 		diags.Append(d...)
-		read, d := deviceReconcilePortOverrides(ctx, set, []ui.DevicePortOverrides{override})
+		read, d := deviceReconcilePortOverrides(ctx, set, []ui.DevicePortOverrides{override}, networks)
 		diags.Append(d...)
 		if diags.HasError() {
 			return prior, diags
@@ -437,8 +459,7 @@ func deviceMirrorPortOverrides(
 		members := object.Attributes()
 		for name, value := range members {
 			if before, ok := was[name]; (!ok || before.IsNull()) && deviceUnreported(value) {
-				members[name], _ = attrTypes[name].ValueFromTerraform(ctx,
-					tftypes.NewValue(attrTypes[name].TerraformType(ctx), nil))
+				members[name] = deviceNullOf(ctx, attrTypes[name])
 			}
 		}
 		elements = append(elements, types.ObjectValueMust(attrTypes, members))
@@ -460,12 +481,44 @@ func deviceUnreported(value attr.Value) bool {
 	return value.IsUnknown()
 }
 
+// deviceNetworks reads the site's networks, once per operation and only if a
+// port declares tagged_networkconf_ids.
+type deviceNetworks func() ([]ui.Network, error)
+
+func devicePrefetchNetworks(client *ui.ApiClient) func(context.Context, string) (any, diag.Diagnostics) {
+	return func(ctx context.Context, site string) (any, diag.Diagnostics) {
+		return deviceNetworks(sync.OnceValues(func() ([]ui.Network, error) {
+			return client.ListNetwork(ctx, site)
+		})), nil
+	}
+}
+
+func devicePortsDeclareTagged(ports types.Set) bool {
+	return slices.ContainsFunc(ports.Elements(), func(element attr.Value) bool {
+		object, ok := element.(types.Object)
+		if !ok {
+			return false
+		}
+		tagged, ok := object.Attributes()["tagged_networkconf_ids"]
+		return ok && !tagged.IsNull()
+	})
+}
+
 // deviceReadPorts rebuilds port_override from what is known. A null one stays
 // null, or the next plan would remove ports nobody declared; see devicePortsKey.
 func deviceReadPorts(
-	ctx context.Context, sdk *ui.Device, _ resourcekit.Received[deviceKitModel], model *deviceKitModel,
+	ctx context.Context, sdk *ui.Device, in resourcekit.Received[deviceKitModel], model *deviceKitModel,
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
+	var networks []ui.Network
+	if load, ok := in.Prefetched.(deviceNetworks); ok && devicePortsDeclareTagged(model.PortOverride) {
+		var err error
+		if networks, err = load(); err != nil {
+			diags.AddError("Error Reading Networks for Device",
+				"Could not read the site network inventory: "+resourcekit.DiagErrorText(err))
+			return diags
+		}
+	}
 	ports, _ := ctx.Value(devicePortsContext{}).(*devicePorts)
 	if ports == nil {
 		ports = &devicePorts{}
@@ -481,7 +534,7 @@ func deviceReadPorts(
 	}
 
 	if ports.mirror {
-		mirrored, d := deviceMirrorPortOverrides(ctx, model.PortOverride, sdk.PortOverrides)
+		mirrored, d := deviceMirrorPortOverrides(ctx, model.PortOverride, sdk.PortOverrides, networks)
 		diags.Append(d...)
 		model.PortOverride = mirrored
 	} else if model.PortOverride.IsNull() || model.PortOverride.IsUnknown() {
@@ -491,13 +544,13 @@ func deviceReadPorts(
 			model.PortOverride = types.SetNull(devicePortOverrideElementType(ctx))
 		}
 	} else {
-		reconciled, d := deviceReconcilePortOverrides(ctx, model.PortOverride, sdk.PortOverrides)
+		reconciled, d := deviceReconcilePortOverrides(ctx, model.PortOverride, sdk.PortOverrides, networks)
 		diags.Append(d...)
 		if !diags.HasError() {
 			model.PortOverride = reconciled
 		}
 	}
-	if mirrored, d := deviceMirrorPortOverrides(ctx, model.PortOverride, sdk.PortOverrides); !d.HasError() {
+	if mirrored, d := deviceMirrorPortOverrides(ctx, model.PortOverride, sdk.PortOverrides, networks); !d.HasError() {
 		ports.whole = mirrored.Equal(model.PortOverride)
 	}
 	return diags
@@ -586,6 +639,12 @@ func deviceEveryRadio(ctx context.Context, radios []ui.DeviceRadioTable) types.L
 func unknownOf(ctx context.Context, attrType attr.Type) attr.Value {
 	unknown, _ := attrType.ValueFromTerraform(ctx, tftypes.NewValue(attrType.TerraformType(ctx), tftypes.UnknownValue))
 	return unknown
+}
+
+// deviceNullOf is a null value of a schema type.
+func deviceNullOf(ctx context.Context, attrType attr.Type) attr.Value {
+	null, _ := attrType.ValueFromTerraform(ctx, tftypes.NewValue(attrType.TerraformType(ctx), nil))
+	return null
 }
 
 // deviceReconcileRadioTable rebuilds radio_table state from the prior list, not

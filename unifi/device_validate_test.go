@@ -31,9 +31,9 @@ func deviceValidateConfigFor(
 	return tfsdk.Config{Schema: schema.Schema, Raw: staging.Raw}
 }
 
-// tagged_networkconf_ids has no effect on a port, which a warning says. It is
-// no error, as configurations that set it apply.
-func TestDeviceValidateConfigTaggedNetworkIDsWarns(t *testing.T) {
+// A port's tagged list stands for its mode, forward and exclusions, so any of
+// those that says otherwise is refused at plan time.
+func TestDeviceValidateConfigTaggedNetworkIDs(t *testing.T) {
 	ctx := context.Background()
 	r := newDeviceKitResource()
 	var schemaResp fwresource.SchemaResponse
@@ -42,55 +42,64 @@ func TestDeviceValidateConfigTaggedNetworkIDsWarns(t *testing.T) {
 		t.Fatalf("build the schema: %v", schemaResp.Diagnostics)
 	}
 
-	taggedSet, diags := types.SetValue(types.StringType, []attr.Value{types.StringValue("net-1")})
-	if diags.HasError() {
-		t.Fatalf("building tagged_networkconf_ids: %v", diags)
+	set := func(ids ...string) types.Set {
+		values := []attr.Value{}
+		for _, id := range ids {
+			values = append(values, types.StringValue(id))
+		}
+		return types.SetValueMust(types.StringType, values)
 	}
+	one, none, unknown := set("net-1"), set(), types.SetUnknown(types.StringType)
 
-	tests := []struct {
-		name         string
-		portOverride types.Set
-		wantWarnings int
+	for name, tt := range map[string]struct {
+		tagged        types.Set
+		mode, forward string
+		excluded      types.Set
+		want          string
 	}{
-		{
-			name:         "no_port_override_block_at_all",
-			portOverride: types.SetNull(devicePortOverrideElementType(ctx)),
-			wantWarnings: 0,
-		},
-		{
-			name: "block_without_tagged_networkconf_ids",
-			portOverride: portOverrideSetWith(t, map[string]attr.Value{
-				"index": types.Int64Value(1),
-				"name":  types.StringValue("uplink"),
-			}),
-			wantWarnings: 0,
-		},
-		{
-			name: "block_with_tagged_networkconf_ids",
-			portOverride: portOverrideSetWith(t, map[string]attr.Value{
-				"index":                  types.Int64Value(1),
-				"tagged_networkconf_ids": taggedSet,
-			}),
-			wantWarnings: 1,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+		"list alone":                 {tagged: one},
+		"agreeing mode and forward":  {tagged: one, mode: "custom", forward: "customize"},
+		"empty and agreeing":         {tagged: none, mode: "block_all", forward: "native"},
+		"unknown list":               {tagged: unknown, mode: "custom"},
+		"exclusions too":             {tagged: one, excluded: set("net-2"), want: "cannot both be configured"},
+		"empty exclusions too":       {tagged: none, excluded: none, want: "cannot both be configured"},
+		"unknown list, exclusions":   {tagged: unknown, excluded: none, want: "cannot both be configured"},
+		"another mode":               {tagged: one, mode: "auto", want: `tagged_vlan_mgmt must be "custom"`},
+		"custom with an empty list":  {tagged: none, mode: "custom", want: `tagged_vlan_mgmt must be "block_all"`},
+		"another forward":            {tagged: one, forward: "all", want: `forward must be "customize"`},
+		"no list, mode and excluded": {mode: "auto", excluded: one},
+	} {
+		t.Run(name, func(t *testing.T) {
+			port := map[string]attr.Value{"index": types.Int64Value(3)}
+			if tt.tagged.ElementType(ctx) != nil {
+				port["tagged_networkconf_ids"] = tt.tagged
+			}
+			if tt.excluded.ElementType(ctx) != nil {
+				port["excluded_networkconf_ids"] = tt.excluded
+			}
+			if tt.mode != "" {
+				port["tagged_vlan_mgmt"] = types.StringValue(tt.mode)
+			}
+			if tt.forward != "" {
+				port["forward"] = types.StringValue(tt.forward)
+			}
 			resp := &fwresource.ValidateConfigResponse{}
 			r.ValidateConfig(ctx, fwresource.ValidateConfigRequest{
-				Config: deviceValidateConfigFor(t, ctx, schemaResp, tt.portOverride),
+				Config: deviceValidateConfigFor(t, ctx, schemaResp, portOverrideSetWith(t, port)),
 			}, resp)
-			if resp.Diagnostics.HasError() {
-				t.Fatalf("unexpected error diagnostics (must be a warning, never an error): %v", resp.Diagnostics)
+			if len(resp.Diagnostics.Warnings()) > 0 {
+				t.Errorf("warnings: %v", resp.Diagnostics.Warnings())
 			}
-			if got := len(resp.Diagnostics.Warnings()); got != tt.wantWarnings {
-				t.Fatalf("got %d warnings, want %d (diags: %v)", got, tt.wantWarnings, resp.Diagnostics)
+			var details []string
+			for _, d := range resp.Diagnostics.Errors() {
+				details = append(details, d.Detail())
 			}
-			for _, d := range resp.Diagnostics.Warnings() {
-				if !strings.Contains(d.Summary(), "tagged_networkconf_ids") &&
-					!strings.Contains(d.Detail(), "tagged_networkconf_ids") {
-					t.Errorf("warning does not name tagged_networkconf_ids: %v", d)
-				}
+			got := strings.Join(details, "\n")
+			if tt.want == "" && got != "" || !strings.Contains(got, tt.want) {
+				t.Errorf("errors %q, want %q", got, tt.want)
+			}
+			if tt.want != "" && !strings.Contains(got, "port_override index 3") {
+				t.Errorf("error does not name the port: %q", got)
 			}
 		})
 	}

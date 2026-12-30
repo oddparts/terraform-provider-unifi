@@ -200,6 +200,7 @@ func (r *deviceKitResource) Configure(
 	}
 	r.Spec.Backend = deviceKitBackend(client.ApiClient)
 	r.Spec.Patch = devicePatchBackend(client.ApiClient)
+	r.Spec.Prefetch = devicePrefetchNetworks(client.ApiClient)
 	r.Spec.Rehome = deviceRehome(client.ApiClient)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version

@@ -259,7 +259,7 @@ var Resources = []Resource{
 			{Path: "port_override.stormctrl_ucast_level", Wire: []string{"port_overrides.stormctrl_ucast_level"}},
 			{Path: "port_override.stormctrl_ucast_rate", Wire: []string{"port_overrides.stormctrl_ucast_rate"}},
 			{Path: "port_override.stp_port_mode", Wire: []string{"port_overrides.stp_port_mode"}},
-			{Path: "port_override.tagged_networkconf_ids", Wire: []string{"port_overrides.tagged_networkconf_ids"}},
+			{Path: "port_override.tagged_networkconf_ids", Wire: []string{"port_overrides.excluded_networkconf_ids"}, ComplementOf: "port_override.excluded_networkconf_ids"},
 			{Path: "port_override.tagged_vlan_mgmt", Wire: []string{"port_overrides.tagged_vlan_mgmt"}},
 			{Path: "port_override.voice_networkconf_id", Wire: []string{"port_overrides.voice_networkconf_id"}},
 			{Path: "radio_table", Wire: []string{"radio_table"}, ElementKey: "name"},

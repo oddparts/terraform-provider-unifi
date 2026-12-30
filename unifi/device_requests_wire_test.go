@@ -159,7 +159,7 @@ func devicePortFull(index int, extra map[string]any) map[string]any {
 		"setting_preference": "manual", "speed": 1000,
 		"stormctrl_type": "level", "stormctrl_bcast_enabled": true, "stormctrl_bcast_level": 11,
 		"stormctrl_mcast_enabled": true, "stormctrl_mcast_level": 12, "stormctrl_ucast_enabled": true, "stormctrl_ucast_level": 13,
-		"stp_port_mode": true, "tagged_networkconf_ids": []any{deviceVoice}, "tagged_vlan_mgmt": "custom", "voice_networkconf_id": deviceVoice,
+		"stp_port_mode": true, "tagged_vlan_mgmt": "custom", "voice_networkconf_id": deviceVoice,
 	}, extra)
 }
 
@@ -179,7 +179,7 @@ func devicePortSteps() []wireStep {
 			"port_security_mac_address": []any{}, "priority_queue1_level": 0, "priority_queue2_level": 0,
 			"priority_queue3_level": 0, "priority_queue4_level": 0, "stormctrl_bcast_enabled": false, "stormctrl_bcast_level": 0,
 			"stormctrl_mcast_enabled": false, "stormctrl_mcast_level": 0, "stormctrl_ucast_enabled": false,
-			"stormctrl_ucast_level": 0, "stp_port_mode": false, "tagged_networkconf_ids": []any{}, "voice_networkconf_id": "",
+			"stormctrl_ucast_level": 0, "stp_port_mode": false, "voice_networkconf_id": "",
 		}))},
 		{"other ports untouched after one block goes", deviceDeclaring(portBlock(1, "uplink2"))},
 		{"no block", deviceWith(map[string]any{"name": "core"})},
@@ -299,6 +299,7 @@ func deviceSiteScenarios() map[string]wireScenario {
 func TestDeviceWire(t *testing.T) {
 	runWireScenarios(t, "unifi_device", deviceSwitch, deviceScenarios())
 	runWireScenarios(t, "unifi_device", deviceSwitchWithPorts, devicePortScenarios())
+	runWireScenarios(t, "unifi_device", taggedCollections, deviceVLANScenarios())
 	runWireScenarios(t, "unifi_device", deviceAP, deviceRadioScenarios())
 	runWireScenarios(t, "unifi_device", func() []*wireCollection { return deviceStored("branch", nil) }, deviceSiteScenarios())
 	runWireScenarios(t, "unifi_device", deviceUnadopted, map[string]wireScenario{"device_adopt": {steps: []wireStep{
@@ -315,7 +316,9 @@ func TestDeviceWire(t *testing.T) {
 
 func TestDeviceWireCoverage(t *testing.T) {
 	scenarios := deviceScenarios()
-	for _, more := range []map[string]wireScenario{devicePortScenarios(), deviceRadioScenarios(), deviceSiteScenarios()} {
+	for _, more := range []map[string]wireScenario{
+		devicePortScenarios(), deviceVLANScenarios(), deviceRadioScenarios(), deviceSiteScenarios(),
+	} {
 		maps.Copy(scenarios, more)
 	}
 	requireWireCoverage(t, "unifi_device", map[string]string{

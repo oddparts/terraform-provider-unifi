@@ -470,6 +470,11 @@ func TestSurfaceHandWrittenWires(t *testing.T) {
 		!slices.Equal(tagged.Wire, surfaceAttribute(t, "unifi_port_profile", tagged.ComplementOf).Wire) {
 		t.Errorf("tagged_networkconf_ids: %+v", tagged)
 	}
+	onPort := surfaceAttribute(t, "unifi_device", "port_override.tagged_networkconf_ids")
+	if onPort.ComplementOf != "port_override.excluded_networkconf_ids" ||
+		!slices.Equal(onPort.Wire, surfaceAttribute(t, "unifi_device", onPort.ComplementOf).Wire) {
+		t.Errorf("port_override.tagged_networkconf_ids: %+v", onPort)
+	}
 	vlan := int64(10)
 	networks := []ui.Network{
 		{ID: "a", Purpose: new(ui.PurposeCorporate), VLAN: &vlan},
@@ -508,7 +513,7 @@ func TestSurfaceElementKeys(t *testing.T) {
 	})
 	first, second := int64(1), int64(2)
 	ports, diags := deviceReconcilePortOverrides(ctx, types.SetValueMust(port.Type(ctx), []attr.Value{port}),
-		[]ui.DevicePortOverrides{{PortIDX: &first, Name: new("one")}, {PortIDX: &second, Name: new("two")}})
+		[]ui.DevicePortOverrides{{PortIDX: &first, Name: new("one")}, {PortIDX: &second, Name: new("two")}}, nil)
 	if diags.HasError() {
 		t.Fatal(diags)
 	}

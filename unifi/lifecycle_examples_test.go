@@ -58,7 +58,12 @@ func lifecycleObjects() map[string]lifecycleObject {
 			shapes:      []map[string]any{contentFilteringBase(), contentFilteringFull()},
 		},
 		"unifi_device": {
-			collections: deviceAP,
+			collections: func() []*wireCollection {
+				return append(deviceAP(), &wireCollection{path: "/api/s/default/rest/networkconf", v1: true, docs: []map[string]any{
+					{"_id": deviceNetwork, "name": "office", "purpose": "corporate", "vlan": 10},
+					{"_id": deviceVoice, "name": "voice", "purpose": "corporate", "vlan": 20},
+				}})
+			},
 			shapes: []map[string]any{
 				deviceWith(nil), deviceFull(),
 				deviceDeclaring(devicePortFull(4, nil)),
@@ -70,22 +75,24 @@ func lifecycleObjects() map[string]lifecycleObject {
 					"index": 4, "stormctrl_type": "rate", "stormctrl_bcast_rate": 100, "stormctrl_mcast_rate": 200, "stormctrl_ucast_rate": 300,
 				}),
 				deviceRadios(deviceRadioFull(nil)),
+				deviceDeclaring(map[string]any{"index": 4, "tagged_networkconf_ids": []any{deviceVoice}}),
 			},
 			remains: "a device is forgotten through the site manager",
-			change:  map[string]map[string]any{"config_network.netmask": {"config_network.netmask": "255.255.0.0"}},
-			skip:    map[string]string{"mac": "the fake controller has one device"},
+			change: map[string]map[string]any{
+				"config_network.netmask":               {"config_network.netmask": "255.255.0.0"},
+				"port_override.tagged_networkconf_ids": {"port_override.tagged_networkconf_ids": []any{deviceNetwork}},
+			},
+			skip: map[string]string{"mac": "the fake controller has one device"},
 			wires: map[string]string{
 				"port_override": "port_overrides.port_idx", "port_override.index": "port_overrides port_overrides.port_idx",
 				"radio_table.name": "radio_table", "outlet_overrides.index": "outlet_overrides",
+				"port_override.tagged_networkconf_ids": "port_overrides.excluded_networkconf_ids",
 			},
 			identity: "port_overrides.port_idx",
 			reimport: map[string]string{
 				"port_override": "an import declares no port", "radio_table.dfs": "the controller discards it",
 			},
-			inert: map[string]string{
-				"port_override.tagged_networkconf_ids": "the controller discards it",
-				"radio_table.dfs":                      "the controller discards it",
-			},
+			inert: map[string]string{"radio_table.dfs": "the controller discards it"},
 			whole: "config_network",
 		},
 		"unifi_dhcp_option": simple("dhcpoption", dhcpOptionBase(), dhcpOptionFull()).keeps("width"),

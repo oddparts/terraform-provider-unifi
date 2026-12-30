@@ -94,12 +94,18 @@ func writeDevice(ctx context.Context, client *ui.ApiClient, site, id string, p *
 
 func writeDevicePorts(ctx context.Context, client *ui.ApiClient, site, id string, p *devicePatch) error {
 	ports := p.Ports
-	if deviceNamesSwitchMode(ports) || len(p.RemovedPorts) > 0 {
+	tagged := slices.ContainsFunc(ports, func(port ui.DevicePortOverridesPatch) bool { return !port.TaggedNetworkIDs.IsZero() })
+	if deviceNamesSwitchMode(ports) || len(p.RemovedPorts) > 0 || tagged {
 		device, err := client.GetDevice(ctx, site, id)
 		if err != nil {
 			return err
 		}
 		stored := device.PortOverrides
+		if tagged {
+			if err := deviceExcludeUntagged(ctx, client, site, ports, stored); err != nil {
+				return err
+			}
+		}
 		ports = deviceDropSwitchMode(ports, stored)
 		if len(ports) == 0 && len(stored) > 0 && !slices.ContainsFunc(stored, func(port ui.DevicePortOverrides) bool {
 			return port.PortIDX == nil || !slices.Contains(p.RemovedPorts, *port.PortIDX)
@@ -115,6 +121,45 @@ func writeDevicePorts(ctx context.Context, client *ui.ApiClient, site, id string
 	}
 	_, err := client.PatchDevicePorts(ctx, site, id, ports, p.RemovedPorts)
 	return err
+}
+
+// deviceExcludeUntagged replaces each port's tagged networks with the exclusion
+// list the controller stores, leaving the port's native network out of both.
+func deviceExcludeUntagged(
+	ctx context.Context, client *ui.ApiClient, site string,
+	ports []ui.DevicePortOverridesPatch, stored []ui.DevicePortOverrides,
+) error {
+	networks, err := client.ListNetwork(ctx, site)
+	if err != nil {
+		return fmt.Errorf("could not read the site network inventory: %w", err)
+	}
+	natives := map[int64]string{}
+	for _, port := range stored {
+		natives[util.OrZero(port.PortIDX)] = util.OrZero(port.NATiveNetworkID)
+	}
+	for i := range ports {
+		index, _ := ports[i].PortIDX.Get()
+		included, ok := ports[i].TaggedNetworkIDs.Get()
+		if !ok {
+			continue
+		}
+		native, ok := ports[i].NATiveNetworkID.Get()
+		if !ok {
+			native = natives[index]
+		}
+		excluded, invalid := portProfileExcludedNetworkIDs(portProfileTaggedNetworkUniverse(networks, native), included)
+		if len(invalid) > 0 {
+			return fmt.Errorf("port_override index %d: tagged_networkconf_ids contains IDs that are not "+
+				"eligible tagged networks in this site: %v", index, invalid)
+		}
+		// block_all says it all, so it takes no list.
+		if len(included) == 0 {
+			excluded = []string{}
+		}
+		ports[i].ExcludedNetworkIDs = ui.SetSlice(excluded)
+		ports[i].TaggedNetworkIDs = ui.OptSlice[string]{}
+	}
+	return nil
 }
 
 // deviceAdopt finds the planned device by its MAC, adopts it if need be, and
@@ -284,8 +329,8 @@ func deviceRemovedPorts(ctx context.Context, c deviceChange, blocks []portOverri
 	return slices.DeleteFunc(was, func(port int64) bool { return slices.Contains(declared, port) }), diags
 }
 
-// devicePortPatch leaves out tagged_networkconf_ids: the controller accepts it,
-// discards it and sets forward back to "all".
+// devicePortPatch keeps tagged_networkconf_ids in the patch, so that a change to
+// it alone is a change; deviceExcludeUntagged swaps it for the stored form.
 func devicePortPatch(ctx context.Context, m portOverrideModel) (ui.DevicePortOverridesPatch, diag.Diagnostics) {
 	var p ui.DevicePortOverridesPatch
 	putString(&p.Name, m.Name)
@@ -329,7 +374,17 @@ func devicePortPatch(ctx context.Context, m portOverrideModel) (ui.DevicePortOve
 	if known(m.Dot1XIDleTimeout) {
 		p.Dot1XIDleTimeout = ui.Set(*util.DurationUnitsPtr(m.Dot1XIDleTimeout, time.Second))
 	}
+	if known(m.TaggedNetworkIDs) {
+		// Validation has already refused a configured mode or forward that differs.
+		mode, _ := resolvePortProfileVLANMode(true, len(m.TaggedNetworkIDs.Elements()), false, "")
+		forward, _ := resolvePortProfileForward(mode, "")
+		p.TaggedVLANMgmt, p.Forward = ui.Set(mode), ui.Set(forward)
+	}
 	diags := putAll(ctx, &p.AggregateMembers, m.AggregateMembers)
+	diags.Append(putAll(ctx, &p.TaggedNetworkIDs, m.TaggedNetworkIDs)...)
+	if ids, ok := p.TaggedNetworkIDs.Get(); ok {
+		slices.Sort(ids)
+	}
 	diags.Append(putAll(ctx, &p.ExcludedNetworkIDs, m.ExcludedNetworkIDs)...)
 	diags.Append(putAll(ctx, &p.MulticastRouterNetworkIDs, m.MulticastRouterNetworkconfIDs)...)
 	diags.Append(putAll(ctx, &p.PortSecurityMACAddress, m.PortSecurityMACAddress)...)

@@ -19,7 +19,7 @@ import (
 type testPort struct {
 	index                          int64
 	name, profile, native, forward string
-	poe, tagged                    string
+	poe                            string
 }
 
 // TestAccDeviceFramework_portOverrideRenameMixedPorts renames a native-network
@@ -198,8 +198,7 @@ func TestAccDeviceFramework_portOverrideRemoval(t *testing.T) {
 		}
 	}
 	one := testPort{index: 1, name: "tfacc-one"}
-	// Not stored by the controller, and must not come back as a change.
-	two := testPort{index: 2, name: "tfacc-two", poe: "off", tagged: "5f0000000000000000000001"}
+	two := testPort{index: 2, name: "tfacc-two", poe: "off"}
 	both := testAccDevicePortsConfig(mac, []testPort{one, two})
 	bothStored := names(map[int64]string{1: one.name, 2: two.name, foreign: "tfacc-foreign"})
 
@@ -243,9 +242,6 @@ func testAccDevicePortsConfig(mac string, ports []testPort) string {
 			if member[1] != "" {
 				fmt.Fprintf(&blocks, "\t\t%s = %q\n", member[0], member[1])
 			}
-		}
-		if p.tagged != "" {
-			fmt.Fprintf(&blocks, "\t\ttagged_networkconf_ids = [%q]\n", p.tagged)
 		}
 		blocks.WriteString("\t}\n")
 	}

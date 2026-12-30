@@ -94,6 +94,10 @@ func (m *surfaceMapper) fields(prefix, wirePrefix, section string, fields []fiel
 		default:
 			m.facts[path] = SurfaceAttribute{Path: path, ProviderOnly: true}
 		}
+		if field.ComplementOf != "" {
+			m.facts[path] = SurfaceAttribute{Path: path, ComplementOf: prefix + field.ComplementOf}
+			m.set(path, field.StructuralSource, section, wirePrefix+field.ComplementOf)
+		}
 		if field.ElementKey != "" {
 			fact := m.facts[path]
 			fact.ElementKey = field.ElementKey

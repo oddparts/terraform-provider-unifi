@@ -130,6 +130,8 @@ type fieldPolicy struct {
 	Wire []string `json:"wire,omitempty"`
 	// ElementKey names the member that identifies an element of a collection.
 	ElementKey string `json:"element_key,omitempty"`
+	// ComplementOf names the sibling whose wire holds this set's complement.
+	ComplementOf string `json:"complement_of,omitempty"`
 }
 
 // groupingPolicy declares a nested Terraform attribute invented over flat
