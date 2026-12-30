@@ -112,6 +112,13 @@ func withheldCases() map[string]withheldCase {
 			record:   `{"_id":"` + withheldID + `","service":"dyndns","host_name":"h","x_password":"sec-a"}`,
 			secrets:  map[string]string{"password": "sec-a"},
 		},
+		"bgp": {
+			resource:    NewBGPResource,
+			state:       `{"config":"sec-a"}`,
+			record:      `{"_id":"` + withheldID + `","enabled":true,"frr_bgpd_config":"sec-a"}`,
+			secrets:     map[string]string{"config": "sec-a"},
+			emptyClears: []string{"config"},
+		},
 		"hotspot_op": {
 			resource: NewHotspotOpResource,
 			state:    `{"password":"sec-a"}`,
@@ -288,7 +295,8 @@ func newWithheldHarness(t *testing.T, newResource func() resource.Resource) *wit
 			fmt.Fprint(w, `[]`)
 		case strings.Contains(req.URL.Path, "/v2/api/") && strings.Contains(req.URL.Path, "/wireguard/"):
 			fmt.Fprintf(w, `[%s]`, h.record)
-		case strings.Contains(req.URL.Path, "/v2/api/") && strings.Contains(req.URL.Path, "/ospf"):
+		case strings.Contains(req.URL.Path, "/v2/api/") && strings.Contains(req.URL.Path, "/ospf"),
+			strings.HasSuffix(req.URL.Path, "/bgp/config"):
 			fmt.Fprintf(w, `[%s]`, h.record)
 		default:
 			fmt.Fprintf(w, `{"meta":{"rc":"ok"},"data":[%s]}`, h.record)

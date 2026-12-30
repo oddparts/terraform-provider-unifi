@@ -94,7 +94,7 @@ resource "unifi_bgp" "structured" {
 ### Optional
 
 - `asn` (Number) The BGP Autonomous System Number. Conflicts with `config`. From 1 to 4294967295. Requires `router_id` and `peers`.
-- `config` (String) The raw FRRouting BGP daemon configuration. Conflicts with `asn`, `router_id`, and `peers`.
+- `config` (String, Sensitive) The raw FRRouting BGP daemon configuration. It can hold neighbor passwords, so plans hide it. State still stores it in plain text: keep the state where only trusted people can read it. Conflicts with `asn`, `router_id`, and `peers`.
 - `description` (String) Description of the BGP configuration.
 - `enabled` (Boolean) Enable BGP routing.
 - `peers` (Attributes List) List of BGP peer groups. Conflicts with `config`. (see [below for nested schema](#nestedatt--peers))

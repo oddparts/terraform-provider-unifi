@@ -144,6 +144,14 @@ func bgpWriteRendered(
 	return diags
 }
 
+// bgpReadConfig tells an emptied configuration from one the answer lacks.
+func bgpReadConfig(
+	_ context.Context, sdk *ui.BGPConfig, _ resourcekit.Received[bgpKitModel], model *bgpKitModel,
+) diag.Diagnostics {
+	model.Config = types.StringPointerValue(sdk.Config)
+	return nil
+}
+
 func bgpKitSpec() resourcekit.Spec[bgpKitModel, ui.BGPConfig] {
 	return resourcekit.Spec[bgpKitModel, ui.BGPConfig]{
 		TypeName: "bgp",
@@ -159,9 +167,10 @@ func bgpKitSpec() resourcekit.Spec[bgpKitModel, ui.BGPConfig] {
 				Model: func(m *bgpKitModel) *types.String { return &m.Config },
 				SDK:   func(s *ui.BGPConfig) **string { return &s.Config },
 				Elide: resourcekit.KeepZero,
-			}, func(p *ui.BGPConfigPatch) *ui.Opt[string] { return &p.Config }), bgpWriteRendered, nil),
+			}, func(p *ui.BGPConfigPatch) *ui.Opt[string] { return &p.Config }), bgpWriteRendered, bgpReadConfig),
 		}),
-		Patch: bgpPatchBackend(nil),
+		ClearedWhenEmpty: []string{"config"},
+		Patch:            bgpPatchBackend(nil),
 		// Seeded here as well as in bgpKitBackend, so a unit test calling
 		// ToModel on an unconfigured spec does not dereference nil.
 		Backend: resourcekit.Backend[ui.BGPConfig]{

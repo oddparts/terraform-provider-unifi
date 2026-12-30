@@ -31,8 +31,9 @@ func BgpResourceSchema(ctx context.Context) schema.Schema {
 			"config": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "The raw FRRouting BGP daemon configuration. Conflicts with `asn`, `router_id`, and `peers`.",
-				MarkdownDescription: "The raw FRRouting BGP daemon configuration. Conflicts with `asn`, `router_id`, and `peers`.",
+				Sensitive:           true,
+				Description:         "The raw FRRouting BGP daemon configuration. It can hold neighbor passwords, so plans hide it. State still stores it in plain text: keep the state where only trusted people can read it. Conflicts with `asn`, `router_id`, and `peers`.",
+				MarkdownDescription: "The raw FRRouting BGP daemon configuration. It can hold neighbor passwords, so plans hide it. State still stores it in plain text: keep the state where only trusted people can read it. Conflicts with `asn`, `router_id`, and `peers`.",
 				Validators: []validator.String{
 					stringvalidator.ConflictsWith(path.MatchRoot("asn"), path.MatchRoot("router_id"), path.MatchRoot("peers")),
 				},

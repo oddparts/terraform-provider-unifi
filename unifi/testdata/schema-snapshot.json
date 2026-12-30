@@ -534,7 +534,8 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The raw FRRouting BGP daemon configuration. Conflicts with `asn`, `router_id`, and `peers`.",
+          "sensitive": true,
+          "description": "The raw FRRouting BGP daemon configuration. It can hold neighbor passwords, so plans hide it. State still stores it in plain text: keep the state where only trusted people can read it. Conflicts with `asn`, `router_id`, and `peers`.",
           "description_kind": "markdown",
           "validators": [
             "schemavalidator.ConflictsWithValidator: Ensure that if an attribute is set, these are not set: \"[asn,router_id,peers]\""

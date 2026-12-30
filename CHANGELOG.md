@@ -200,6 +200,10 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   find after an upgrade to Network 11 now stops the refresh with
   `Stale Pre-Network-11 ID` and keeps its state.** It used to drop those
   policies from the order.
+- **`config` of `unifi_bgp` is now sensitive**, because an FRRouting
+  configuration can hold neighbor passwords. Plans show `(sensitive value)`
+  instead of the text, and an output that uses it needs `sensitive = true`.
+  State still holds it in plain text.
 - **An address range with `ports` in the `destination` of a
   `unifi_traffic_route` is refused at plan time.** The controller cannot limit
   a range to ports. The provider dropped them, and the route took all traffic
