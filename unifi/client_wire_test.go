@@ -347,3 +347,52 @@ func TestClientCreateRefusesAKnownClient(t *testing.T) {
 		t.Errorf("sent %v after the refusal", writes[1:])
 	}
 }
+
+func clientListCollections(infoStatus int) []*wireCollection {
+	active := &wireCollection{path: "/v2/api/site/default/clients/active", status: infoStatus, docs: []map[string]any{
+		{"user_id": "c1", "mac": "00:11:22:33:44:01", "network_name": "lab", "hostname": "seen"},
+	}}
+	collections := clientCollections()
+	collections[0].docs = []map[string]any{
+		{"_id": "c1", "mac": "00:11:22:33:44:01"},
+		{
+			"_id": "c2", "mac": "00:11:22:33:44:02", "name": "off", "network_id": "net1",
+			"virtual_network_override_id": "net2", "virtual_network_override_enabled": false,
+			"fixed_ip": "10.0.0.9", "use_fixedip": false,
+		},
+		{
+			"_id": "c3", "mac": "00:11:22:33:44:03", "name": "on", "network_id": "net1",
+			"virtual_network_override_id": "net2", "virtual_network_override_enabled": true,
+			"fixed_ip": "10.0.0.9", "use_fixedip": true,
+		},
+	}
+	return append(collections, active)
+}
+
+func clientFilter(name, value string) map[string]any {
+	return map[string]any{"filter": []any{map[string]any{"name": name, "value": value}}}
+}
+
+// Without the active clients a filter on them cannot be answered, and a host
+// name is only missing.
+func TestClientListReportsAFailedLookup(t *testing.T) {
+	list := func(status int, config map[string]any) (names []string, errors, warnings int) {
+		for _, result := range listResults(t, NewClientListResource(), lookupClient(t, clientListCollections(status)...), config) {
+			names = append(names, result.DisplayName)
+			errors += result.Diagnostics.ErrorsCount()
+			warnings += result.Diagnostics.WarningsCount()
+		}
+		return names, errors, warnings
+	}
+	if names, errors, _ := list(0, clientFilter("network_name", "lab")); errors != 0 || !reflect.DeepEqual(names, []string{"seen"}) {
+		t.Errorf("network_name lists %q with %d errors, want the one client on it", names, errors)
+	}
+	if _, errors, _ := list(http.StatusForbidden, clientFilter("network_name", "lab")); errors != 1 {
+		t.Errorf("a failed lookup behind a filter gives %d errors, want 1", errors)
+	}
+	if names, errors, warnings := list(http.StatusForbidden, nil); len(names) != 3 || errors != 0 || warnings != 1 {
+		t.Errorf("a failed lookup without a filter lists %q with %d errors and %d warnings, want 3 clients and 1 warning",
+			names, errors, warnings)
+	}
+}
+

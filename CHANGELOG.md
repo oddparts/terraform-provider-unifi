@@ -163,6 +163,8 @@ part of `api_url`.** Error messages leave those parts of an address out too.
 - **Removing `preshared_key` from `unifi_vpn_client` now turns the preshared
   key off**, unless `preshared_key_enabled` is set. The controller cannot
   forget the key itself, and the apply used to fail.
+- **Filtering the `unifi_client` list by `network_name` now fails when the
+  controller does not say who is connected.** It returned no clients.
 - **A `unifi_device` `port_override` block without `op_mode` no longer plans
   one.** The plan showed `switch` on a create, and could show another port's
   mode on an update, which then failed. It now shows "known after apply" and

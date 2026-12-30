@@ -5,15 +5,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	helper "github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
-	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // TestListFiltersAndNamesResults reads each of these list resources from a fake
@@ -75,43 +72,12 @@ func TestListFiltersAndNamesResults(t *testing.T) {
 		{NewVPNServerListResource, networks, nil, []string{"server"}},
 	} {
 		t.Run(tc.want[0], func(t *testing.T) {
-			ctx := context.Background()
-			source := tc.source()
-			var configured resource.ConfigureResponse
-			checkedAs[resource.ResourceWithConfigure](t, source).Configure(ctx,
-				resource.ConfigureRequest{ProviderData: lookupClient(t, &tc.collection)}, &configured)
-			var configSchema list.ListResourceSchemaResponse
-			source.ListResourceConfigSchema(ctx, list.ListResourceSchemaRequest{}, &configSchema)
-			var managed resource.SchemaResponse
-			managedResource := checkedAs[resource.Resource](t, source)
-			managedResource.Schema(ctx, resource.SchemaRequest{}, &managed)
-			var identity resource.IdentitySchemaResponse
-			checkedAs[resource.ResourceWithIdentity](t, source).IdentitySchema(
-				ctx, resource.IdentitySchemaRequest{}, &identity)
-
-			filters := []resourcekit.ListFilter{}
+			filters := []any{}
 			for name, value := range tc.filter {
-				filters = append(filters, resourcekit.ListFilter{
-					Name: types.StringValue(name), Value: types.StringValue(value),
-				})
+				filters = append(filters, map[string]any{"name": name, "value": value})
 			}
-			filterList, diags := types.ListValueFrom(ctx, types.ObjectType{AttrTypes: map[string]attr.Type{
-				"name": types.StringType, "value": types.StringType,
-			}}, filters)
-			config := tfsdk.State{Schema: configSchema.Schema}
-			diags.Append(config.Set(ctx, resourcekit.ListConfig{Site: types.StringNull(), Filter: filterList})...)
-			if diags.HasError() {
-				t.Fatal(diags)
-			}
-
-			stream := &list.ListResultsStream{}
-			source.List(ctx, list.ListRequest{
-				Config:                 tfsdk.Config{Schema: configSchema.Schema, Raw: config.Raw},
-				ResourceSchema:         managed.Schema,
-				ResourceIdentitySchema: identity.IdentitySchema,
-			}, stream)
 			var names []string
-			for result := range stream.Results {
+			for _, result := range listResults(t, tc.source(), lookupClient(t, &tc.collection), map[string]any{"filter": filters}) {
 				if result.Diagnostics.HasError() {
 					t.Fatal(result.Diagnostics)
 				}
@@ -122,6 +88,30 @@ func TestListFiltersAndNamesResults(t *testing.T) {
 			}
 		})
 	}
+}
+
+// listResults runs a list resource with a configuration of JSON-shaped values.
+func listResults(t *testing.T, source list.ListResource, client *Client, config map[string]any) []list.ListResult {
+	t.Helper()
+	ctx := context.Background()
+	var configured resource.ConfigureResponse
+	checkedAs[resource.ResourceWithConfigure](t, source).Configure(ctx,
+		resource.ConfigureRequest{ProviderData: client}, &configured)
+	var configSchema list.ListResourceSchemaResponse
+	source.ListResourceConfigSchema(ctx, list.ListResourceSchemaRequest{}, &configSchema)
+	var managed resource.SchemaResponse
+	checkedAs[resource.Resource](t, source).Schema(ctx, resource.SchemaRequest{}, &managed)
+	var identity resource.IdentitySchemaResponse
+	checkedAs[resource.ResourceWithIdentity](t, source).IdentitySchema(ctx, resource.IdentitySchemaRequest{}, &identity)
+	stream := &list.ListResultsStream{}
+	source.List(ctx, list.ListRequest{
+		Config: tfsdk.Config{
+			Schema: configSchema.Schema, Raw: tfValue(t, configSchema.Schema.Type().TerraformType(ctx), config),
+		},
+		ResourceSchema:         managed.Schema,
+		ResourceIdentitySchema: identity.IdentitySchema,
+	}, stream)
+	return slices.Collect(stream.Results)
 }
 
 func TestAccList_natContentFilteringOSPFHotspotPackage(t *testing.T) {

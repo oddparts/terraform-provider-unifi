@@ -145,14 +145,24 @@ func (r *clientKitResource) List(
 	}
 
 	// Fetch active client info for display-name enrichment and network_name post-filtering.
-	// Failures are non-fatal — enrichment is skipped if unavailable.
+	// Without it a display name falls back to what the client record holds.
 	infoByUserID := make(map[string]*unifi.ClientInfo)
-	if activeClients, infoErr := r.api.ListClientInfo(ctx, site); infoErr == nil {
-		for i := range activeClients {
-			ci := &activeClients[i]
-			if util.OrZero(ci.UserId) != "" {
-				infoByUserID[util.OrZero(ci.UserId)] = ci
-			}
+	var infoDiags diag.Diagnostics
+	activeClients, err := r.api.ListClientInfo(ctx, site)
+	switch _, filtered := postFilters["network_name"]; {
+	case err != nil && filtered:
+		infoDiags.AddError("Error Listing Active Clients",
+			"The network_name filter needs the active clients: "+resourcekit.DiagErrorText(err))
+		stream.Results = list.ListResultsStreamDiagnostics(infoDiags)
+		return
+	case err != nil:
+		infoDiags.AddWarning("Unable to Fetch Active Client Info",
+			"Clients are listed without the host names seen on the network: "+resourcekit.DiagErrorText(err))
+	}
+	for i := range activeClients {
+		ci := &activeClients[i]
+		if util.OrZero(ci.UserId) != "" {
+			infoByUserID[util.OrZero(ci.UserId)] = ci
 		}
 	}
 
@@ -213,6 +223,8 @@ func (r *clientKitResource) List(
 			}
 
 			result := req.NewListResult(ctx)
+			result.Diagnostics.Append(infoDiags...)
+			infoDiags = nil
 
 			// Set display name: prefer user-assigned name, then ClientInfo hostname,
 			// then the stored hostname, falling back to MAC address.

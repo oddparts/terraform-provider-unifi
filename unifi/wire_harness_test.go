@@ -56,6 +56,8 @@ type wireCollection struct {
 	postMerges bool
 	// missing answers this many POSTs with 404, storing nothing.
 	missing int
+	// status, when set, answers every request with that HTTP status.
+	status int
 	// refuse answers a write with this error instead, unless it is empty.
 	refuse func(method string, body map[string]any) (apiError string)
 	// unreadable refuses every read.
@@ -115,6 +117,10 @@ func (c *wireController) handle(t *testing.T, w http.ResponseWriter, req *http.R
 }
 
 func (c *wireController) serve(t *testing.T, w http.ResponseWriter, req *http.Request, col *wireCollection, id string) {
+	if col.status != 0 {
+		w.WriteHeader(col.status)
+		return
+	}
 	idKey := col.idKey
 	if idKey == "" {
 		idKey = "_id"
