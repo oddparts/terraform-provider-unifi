@@ -237,6 +237,7 @@ func (r *networkKitResource) ModifyPlan(
 		return // resource is being destroyed
 	}
 	r.planPurpose(ctx, req, resp)
+	r.planIgnored(ctx, req, resp)
 	// planGuestZone has to see the purpose that will be written.
 	req.Plan = resp.Plan
 	r.planGuestZone(ctx, req, resp)
@@ -306,6 +307,36 @@ func (r *networkKitResource) planPurpose(
 			return
 		}
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("purpose"), purpose)...)
+	}
+}
+
+// planIgnored judges what a VLAN-only network ignores by the planned purpose. It
+// refuses to turn internet access off there, as the network would keep it. One
+// that state already shows as off only gets the warning.
+func (r *networkKitResource) planIgnored(
+	ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse,
+) {
+	var config, plan, prior netModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	resp.Diagnostics.Append(resp.Plan.Get(ctx, &plan)...)
+	if !req.State.Raw.IsNull() {
+		resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
+	}
+	if resp.Diagnostics.HasError() || plan.Purpose.ValueString() != ui.PurposeVLANOnly {
+		return
+	}
+	off := types.BoolValue(false)
+	if config.InternetAccess.Equal(off) &&
+		(prior.Purpose.ValueString() != ui.PurposeVLANOnly || !prior.InternetAccess.Equal(off)) {
+		resp.Diagnostics.AddAttributeError(path.Root("internet_access"), "Cannot Turn Internet Access Off",
+			"The controller does not route a VLAN-only network and ignores internet_access there, so its clients "+
+				"would keep the access their gateway gives them. Remove internet_access and block the network on "+
+				"that gateway, or use another purpose.")
+		return
+	}
+	if config.Purpose.IsNull() && !config.ThirdPartyGateway.ValueBool() {
+		config.Purpose = plan.Purpose // ValidateConfig took it for a corporate one
+		resp.Diagnostics.Append(r.ignored(ctx, &config)...)
 	}
 }
 
@@ -426,11 +457,15 @@ func (r *networkKitResource) ValidateConfig(
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body, diags := r.Spec.PatchBody(ctx, &model, nil)
+	resp.Diagnostics.Append(r.ignored(ctx, &model)...)
+}
+
+func (r *networkKitResource) ignored(ctx context.Context, model *netModel) diag.Diagnostics {
+	body, diags := r.Spec.PatchBody(ctx, model, nil)
 	raw, err := json.Marshal(body)
 	var network ui.Network
 	if diags.HasError() || err != nil || json.Unmarshal(raw, &network) != nil {
-		return
+		return nil
 	}
-	resp.Diagnostics.Append(droppedOnWrite(util.OrZero(network.Purpose)+" network", &network)...)
+	return droppedOnWrite(util.OrZero(network.Purpose)+" network", &network)
 }

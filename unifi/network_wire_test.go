@@ -201,7 +201,7 @@ func networkVLANOnlySteps() []wireStep {
 		}},
 		{"set what it drops", map[string]any{
 			"name": "transit-2", "vlan": 41, "purpose": "vlan-only", "subnet": "10.40.0.1/24",
-			"auto_scale": false, "internet_access": false, "gateway_type": "switch", "lte_lan": true,
+			"auto_scale": false, "internet_access": true, "gateway_type": "switch", "lte_lan": true,
 			"ipv6_interface_type": "static", "ipv6_static_subnet": "fd00:40::1/64", "domain_name": "lab.example",
 			"setting_preference": "manual", "multicast_dns": true,
 		}},
@@ -540,7 +540,7 @@ func TestNetworkDroppedValueIsSeen(t *testing.T) {
 func TestNetworkVLANOnlyKeepsWhatIsNotReported(t *testing.T) {
 	network := networkFixture(map[string]any{
 		"name": "transit", "vlan": 40, "purpose": "vlan-only", "subnet": "10.40.0.1/24",
-		"auto_scale": false, "internet_access": false, "gateway_type": "switch", "lte_lan": true,
+		"auto_scale": false, "internet_access": true, "gateway_type": "switch", "lte_lan": true,
 		"ipv6_interface_type": "static", "ipv6_static_subnet": "fd00:40::1/64", "ipv6_pd_interface": "wan",
 		"ipv6_pd_prefixid": "a", "ipv6_pd_start": "::2", "ipv6_pd_stop": "::ff", "ipv6_pd_auto_prefixid_enabled": true,
 		"ipv6_ra": true, "ipv6_ra_priority": "high", "ipv6_ra_preferred_lifetime": "1h0m0s", "ipv6_ra_valid_lifetime": "2h0m0s",
@@ -577,6 +577,46 @@ func TestNetworkVLANOnlyReportsAnIgnoredFalse(t *testing.T) {
 			t.Errorf("%v warns %q, want %d warnings", tc.config, protoWarningText(resp.Diagnostics), tc.want)
 		}
 	}
+}
+
+// A VLAN-only network ignores internet_access, also when only the state says
+// that it is one.
+func TestNetworkVLANOnlyKeepsInternetAccess(t *testing.T) {
+	plain := map[string]any{"name": "transit", "vlan": 40}
+	vlanOnly, off := merged(plain, map[string]any{"purpose": "vlan-only"}), map[string]any{"internet_access": false}
+	refused := func(r *wireResource, config map[string]any) {
+		t.Helper()
+		if text := protoErrorText(r.tryPlan(t, r.config(t, config)).Diagnostics); !strings.Contains(text, "Internet Access") {
+			t.Errorf("the plan says %q, want internet_access refused", text)
+		}
+	}
+	c := newWireController(t, networkCollection())
+	r := newWireResource(t, c.url, "unifi_network")
+	refused(r, merged(vlanOnly, off))
+	r.apply(t, vlanOnly)
+	imported := newWireResource(t, c.url, "unifi_network")
+	imported.importID(t, networkID)
+	refused(imported, merged(plain, off))
+	resp := imported.tryPlan(t, imported.config(t, merged(plain, map[string]any{"subnet": "10.40.0.1/24"})))
+	if text := protoWarningText(resp.Diagnostics); !strings.Contains(text, "ip_subnet") {
+		t.Errorf("the plan warns %q, want ip_subnet as ignored", text)
+	}
+
+	// State from a release that took the setting.
+	held, err := tftypes.Transform(r.state, func(at *tftypes.AttributePath, value tftypes.Value) (tftypes.Value, error) {
+		if at.Equal(tftypes.NewAttributePath().WithAttributeName("internet_access")) {
+			return tftypes.NewValue(tftypes.Bool, false), nil
+		}
+		return value, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.state = held
+	r.requireNoChanges(t, merged(vlanOnly, off))
+	routed := networkWith(map[string]any{"vlan": 40, "purpose": "corporate", "internet_access": false})
+	r.apply(t, routed)
+	refused(r, merged(routed, map[string]any{"purpose": "vlan-only"}))
 }
 
 const networkHotspotZone = "ccccccccccccccccccccccc1"

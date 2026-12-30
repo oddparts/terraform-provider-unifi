@@ -75,9 +75,12 @@ All notable changes to this project will be documented in this file.
   the same change in one apply, or when the controller shows only a mask for a
   secret. Changing one such entry at a time works, and so does a new secret on an
   entry that can be told apart.
-- **A VLAN-only `unifi_network` now warns about a `false` or `0` that never
-  reaches the controller**, such as `internet_access = false`. It already
-  warned about other values.
+- **`internet_access = false` on a VLAN-only `unifi_network` is now refused at
+  plan time.** The controller ignores it there, so the network kept its access
+  while the state said otherwise. A network whose state already says `false`
+  gets a warning and an empty plan. Remove the attribute, and block the
+  network on its own gateway. Other values that such a network ignores still
+  warn, now also a `false` or `0` and also when `purpose` is left out.
 - **`unifi_wlan` and `unifi_dns_record` now fail an update when the
   controller accepts a configured value and stores something else.** The
   apply used to report success with the configured value in state, and the
