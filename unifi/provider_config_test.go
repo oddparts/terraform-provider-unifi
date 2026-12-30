@@ -165,3 +165,30 @@ func TestProviderLogsNoLogin(t *testing.T) {
 		})
 	}
 }
+
+// With a password the client first asks the bare address what it is.
+func TestFailedProbeShowsNoLogin(t *testing.T) {
+	controller := httptest.NewTLSServer(http.NotFoundHandler())
+	t.Cleanup(controller.Close)
+	t.Setenv("UNIFI_API_KEY", "")
+	host := strings.TrimPrefix(controller.URL, "https://")
+	for name, insecure := range map[string]bool{"refused": true, "not reached": false} {
+		t.Run(name, func(t *testing.T) {
+			var log bytes.Buffer
+			problem := configureProviderIn(tflogtest.RootLogger(t.Context(), &log), t, map[string]any{
+				"api_url":  "https://url-user:url-secret@" + host + "/base?token=url-token",
+				"username": "login-user", "password": "login-secret", "allow_insecure": insecure,
+			})
+			for where, text := range map[string]string{"log": log.String(), "error": problem} {
+				if !strings.Contains(text, host+"/base") {
+					t.Errorf("the %s does not name the controller: %s", where, text)
+				}
+				for _, private := range []string{"login-user", "login-secret", "url-user", "url-secret", "url-token"} {
+					if strings.Contains(text, private) {
+						t.Errorf("the %s holds %s: %s", where, private, text)
+					}
+				}
+			}
+		})
+	}
+}

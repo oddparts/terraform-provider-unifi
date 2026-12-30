@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+part of `api_url`.** Error messages leave those parts of an address out too.
 - **The debug log no longer holds the user name, or a login or query that is
   part of `api_url`.**
 - **A provider argument that is not known during the plan is refused.** The

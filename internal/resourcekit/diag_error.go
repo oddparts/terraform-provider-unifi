@@ -1,6 +1,12 @@
 package resourcekit
 
-import "strings"
+import (
+	"errors"
+	"regexp"
+	"strings"
+
+	ui "oddparts.dev/go-unifi/unifi"
+)
 
 // sdkPayloadMarker is the literal separator go-unifi's client
 // (go-unifi's unifi.go, doRequest) appends before the raw request
@@ -31,5 +37,19 @@ func DiagErrorText(err error) string {
 	if i := strings.Index(msg, sdkPayloadMarker); i >= 0 {
 		msg = msg[:i]
 	}
+	msg = WithoutURLSecrets(msg)
+	if errors.Is(err, ui.ErrOutcomeUnknown) {
+		msg += "\n\nThe write may have happened. Run plan again to see what the controller holds."
+	}
 	return msg
+}
+
+var (
+	urlLogin = regexp.MustCompile(`://[^/?#\s]*@`)
+	urlQuery = regexp.MustCompile(`(://[^?\s"]*)\?[^\s"]*`)
+)
+
+// WithoutURLSecrets takes the login and the query out of any URL in text.
+func WithoutURLSecrets(text string) string {
+	return urlQuery.ReplaceAllString(urlLogin.ReplaceAllString(text, "://"), "$1")
 }

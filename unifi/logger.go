@@ -3,10 +3,10 @@ package unifi
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"sync"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 const (
@@ -117,16 +117,13 @@ func convertToFields(keysAndValues []any) (map[string]any, error) {
 	return additionalFields, nil
 }
 
-var urlLogin = regexp.MustCompile(`://[^/?#\s]*@`)
-
-// withoutLogin takes the user name and password out of any URL in value.
+// withoutLogin takes the secrets out of any URL in value.
 func withoutLogin(value any) any {
-	text, ok := value.(string)
-	if err, isError := value.(error); isError {
-		text, ok = err.Error(), true
+	switch value := value.(type) {
+	case string:
+		return resourcekit.WithoutURLSecrets(value)
+	case error:
+		return resourcekit.WithoutURLSecrets(value.Error())
 	}
-	if !ok || !urlLogin.MatchString(text) {
-		return value
-	}
-	return urlLogin.ReplaceAllString(text, "://")
+	return value
 }
