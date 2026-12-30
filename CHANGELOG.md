@@ -163,6 +163,12 @@ part of `api_url`.** Error messages leave those parts of an address out too.
 - **Removing `preshared_key` from `unifi_vpn_client` now turns the preshared
   key off**, unless `preshared_key_enabled` is set. The controller cannot
   forget the key itself, and the apply used to fail.
+- **A `unifi_vpn_client` configuration file without a preshared key now turns
+  the preshared key off**, unless `preshared_key` or `preshared_key_enabled` is
+  set. The tunnel kept using the key of the file before it.
+- **A `unifi_vpn_client` with a configuration file now shows a peer, preshared
+  key or DNS server that someone changed in the UniFi UI**, and the next apply
+  restores the file. The first plan after an upgrade can show such a change.
 - **`unifi_client` shows `network_id` and `fixed_ap_mac` as unset when their
   switch is off in the UniFi UI.** State showed the value the controller keeps
   but does not use, so the plan was empty. The next apply turns the configured
@@ -342,6 +348,9 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   clears them.** Groups given to the client in the UniFi UI were removed.
 - **Taking over an existing client with `unifi_client` no longer unblocks
   it**, unless the configuration sets `blocked = false`.
+- **Dropping the last DNS server from the configuration file of a
+  `unifi_vpn_client` now fails with a message that says what to do.** The
+  controller cannot remove it, and the change was lost without a word.
 - **Importing `unifi_vpn_client` reads the private key and the preshared key**
   when the login may see them, so the next plan does not set them again.
 - **Empty strings, lists and blocks in `unifi_traffic_route`, ranges listed

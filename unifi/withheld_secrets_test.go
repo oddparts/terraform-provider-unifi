@@ -5,6 +5,7 @@ package unifi
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -22,6 +23,11 @@ import (
 )
 
 const withheldID = "0123456789abcdef01234567"
+
+// withheldFile gives withheldKey as each secret of its tunnel. A file whose key
+// was rotated no longer describes the tunnel, so it has no rotated value.
+var withheldFile = base64.StdEncoding.EncodeToString([]byte("[Interface]\nPrivateKey = " + withheldKey +
+	"\n[Peer]\nPublicKey = YW4gZXhhbXBsZSBwZWVyIGtleSBvZiAzMiBieXRlcyE=\nPresharedKey = " + withheldKey + "\nEndpoint = 192.0.2.10:51820\n"))
 
 // Secret values in a record and its state, each with the value a rotation
 // outside Terraform would show. The WireGuard keys must be real base64.
@@ -182,11 +188,13 @@ func withheldCases() map[string]withheldCase {
 		},
 		"vpn_client.file": {
 			resource: NewVPNClientResource,
-			state:    `{"wireguard":{"configuration":{"content":"sec-a","filename":"wg.conf"}}}`,
+			state:    `{"wireguard":{"configuration":{"content":"` + withheldFile + `","filename":"wg.conf"}}}`,
 			record: `{"_id":"` + withheldID + `","name":"c","purpose":"vpn-client","vpn_type":"wireguard-client",
-				"wireguard_client_mode":"file"}`,
-			secrets: map[string]string{"wireguard.configuration.content": "sec-a"},
-			unread:  []string{"wireguard.configuration.content"},
+				"wireguard_client_mode":"manual","wireguard_client_peer_ip":"192.0.2.10","wireguard_client_peer_port":51820,
+				"wireguard_client_peer_public_key":"YW4gZXhhbXBsZSBwZWVyIGtleSBvZiAzMiBieXRlcyE=","x_wireguard_private_key":"` + withheldKey + `",
+				"wireguard_client_preshared_key_enabled":true,"wireguard_client_preshared_key":"` + withheldKey + `"}`,
+			secrets:  map[string]string{"wireguard.configuration.content": withheldFile},
+			imported: map[string]string{"wireguard.peer.public_key": "YW4gZXhhbXBsZSBwZWVyIGtleSBvZiAzMiBieXRlcyE="},
 		},
 		"vpn_server.wireguard": {
 			resource: NewVPNServerResource,

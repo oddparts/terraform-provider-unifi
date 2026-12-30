@@ -72,7 +72,17 @@
   },
   {
     "step": "a file without DNS",
-    "writes": null
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "dhcpd_dns_1": "10.0.0.53",
+          "dhcpd_dns_2": "",
+          "vpn_type": "wireguard-client"
+        }
+      }
+    ]
   },
   {
     "step": "a stated preshared key beside the file",
@@ -88,6 +98,19 @@
     ]
   },
   {
+    "step": "no preshared key at all",
+    "writes": [
+      {
+        "method": "PUT",
+        "path": "/api/s/default/rest/networkconf/000000000000000000000001",
+        "body": {
+          "vpn_type": "wireguard-client",
+          "wireguard_client_preshared_key_enabled": false
+        }
+      }
+    ]
+  },
+  {
     "step": "swap the file for a peer",
     "writes": [
       {
@@ -97,8 +120,7 @@
           "vpn_type": "wireguard-client",
           "wireguard_client_peer_ip": "10.99.0.1",
           "wireguard_client_peer_port": 51820,
-          "wireguard_client_peer_public_key": "peer-public-key",
-          "wireguard_client_preshared_key_enabled": false
+          "wireguard_client_peer_public_key": "peer-public-key"
         }
       }
     ]

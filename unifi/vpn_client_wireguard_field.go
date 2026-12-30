@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -11,14 +12,20 @@ import (
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
-// vpnClientWriteWireguard writes what the block gives and leaves out the rest:
-// the controller refuses an empty peer, key or first DNS server, so none of
-// them can be cleared.
+// vpnClientWriteWireguard writes what the block and its file give. The
+// controller refuses an empty peer, key or first DNS server, so none of them
+// can be cleared.
 func vpnClientWriteWireguard(
 	ctx context.Context, c resourcekit.Change[vpnClientKitModel], p *ui.VPNClientPatch,
 ) diag.Diagnostics {
-	var network ui.Network
+	var before, network ui.Network
 	diags := encodeVPNClientWireguard(ctx, c.Next.Wireguard, &network)
+	if c.Prior != nil && !c.Prior.Wireguard.IsNull() {
+		diags.Append(encodeVPNClientWireguard(ctx, c.Prior.Wireguard, &before)...)
+	}
+	if diags.HasError() {
+		return diags
+	}
 	if key, ok := c.Config.Wireguard.Attributes()["private_key_wo"].(types.String); ok && key.ValueString() != "" {
 		if rotates, version, d := vpnClientRotatesKey(ctx, c); d.HasError() || rotates {
 			diags.Append(d...)
@@ -28,17 +35,19 @@ func vpnClientWriteWireguard(
 			diags.Append(resourcekit.UnsentWriteOnly("wireguard.private_key", version)...)
 		}
 	}
-	if c.Prior != nil && !c.Prior.Wireguard.IsNull() && network.DHCPDDNS1 != nil && network.DHCPDDNS2 == nil {
-		var before ui.Network
-		diags.Append(encodeVPNClientWireguard(ctx, c.Prior.Wireguard, &before)...)
-		if before.DHCPDDNS2 != nil {
-			network.DHCPDDNS2 = util.Ptr("")
-		}
+	if enabled, ok := c.Plan.Wireguard.Attributes()["preshared_key_enabled"].(types.Bool); ok && enabled.IsUnknown() {
+		network.WireguardClientPresharedKeyEnabled = new(network.WireguardClientPresharedKey != nil)
 	}
-	if diags.HasError() {
+	if before.DHCPDDNS2 != nil && network.DHCPDDNS1 != nil && network.DHCPDDNS2 == nil {
+		network.DHCPDDNS2 = new("")
+	}
+	if before.DHCPDDNS1 != nil && network.DHCPDDNS1 == nil && c.Prior.Wireguard.Attributes()["dns_servers"].IsNull() {
+		diags.AddAttributeError(path.Root("wireguard").AtName("dns_servers"), "Cannot Remove The DNS Servers",
+			"The controller keeps the last DNS server of a WireGuard client. "+
+				"Set dns_servers, name one in the configuration file, or replace the resource.")
 		return diags
 	}
-	p.WireguardClientPresharedKeyEnabled = ui.Set(util.OrZero(network.WireguardClientPresharedKeyEnabled))
+	setPresent(&p.WireguardClientPresharedKeyEnabled, network.WireguardClientPresharedKeyEnabled)
 	setPresent(&p.WireguardPrivateKey, network.WireguardPrivateKey)
 	setPresent(&p.WireguardInterface, network.WireguardInterface)
 	setPresent(&p.WireguardClientPresharedKey, network.WireguardClientPresharedKey)
@@ -73,8 +82,13 @@ func setPresent[T any](member *ui.Opt[T], value *T) {
 	}
 }
 
+func equalPointers[T comparable](a, b *T) bool {
+	return a == b || a != nil && b != nil && *a == *b
+}
+
 // vpnClientReadWireguard reads the block back. The controller reports a peer
-// even for a tunnel described by a file, so a known file stands in for it.
+// even for a tunnel described by a file, so a known file stands in for what it
+// supplied, as long as the controller still holds that.
 func vpnClientReadWireguard(
 	ctx context.Context, sdk *ui.Network, in resourcekit.Received[vpnClientKitModel], m *vpnClientKitModel,
 ) diag.Diagnostics {
@@ -90,17 +104,45 @@ func vpnClientReadWireguard(
 	if diags.HasError() || before.Configuration.IsNull() || before.Configuration.IsUnknown() {
 		return diags
 	}
+	var want ui.Network
+	if d := encodeVPNClientWireguard(ctx, known, &want); d.HasError() || !vpnClientHoldsFile(&want, sdk, before) {
+		return diags
+	}
 	after.Configuration = before.Configuration
 	after.Peer = types.ObjectNull(wireguardPeerModel{}.AttributeTypes())
 	// What the file supplied is not in the block, so neither is it here.
-	after.DnsServers = before.DnsServers
-	after.PrivateKey = before.PrivateKey
-	after.PresharedKey = before.PresharedKey
-	after.PresharedKeyEnabled = before.PresharedKeyEnabled
+	if util.OrZero(want.DHCPDDNS1) == util.OrZero(sdk.DHCPDDNS1) && util.OrZero(want.DHCPDDNS2) == util.OrZero(sdk.DHCPDDNS2) {
+		after.DnsServers = before.DnsServers
+	}
+	if util.OrZero(want.WireguardClientPresharedKeyEnabled) == util.OrZero(sdk.WireguardClientPresharedKeyEnabled) {
+		after.PresharedKeyEnabled = before.PresharedKeyEnabled
+	}
+	if !util.OrZero(want.WireguardClientPresharedKeyEnabled) ||
+		equalPointers(want.WireguardClientPresharedKey, sdk.WireguardClientPresharedKey) {
+		after.PresharedKey = before.PresharedKey
+	}
 	object, d := types.ObjectValueFrom(ctx, after.AttributeTypes(), after)
 	diags.Append(d...)
 	m.Wireguard = object
 	return diags
+}
+
+// vpnClientHoldsFile reports whether the controller still holds the peer, key
+// and DNS servers that only the file names. A key the login may not see counts
+// as held.
+func vpnClientHoldsFile(want, sdk *ui.Network, block wireguardModel) bool {
+	if !equalPointers(want.WireguardClientPeerIP, sdk.WireguardClientPeerIP) ||
+		!equalPointers(want.WireguardClientPeerPort, sdk.WireguardClientPeerPort) ||
+		!equalPointers(want.WireguardClientPeerPublicKey, sdk.WireguardClientPeerPublicKey) {
+		return false
+	}
+	if key := want.WireguardClientPresharedKey; key != nil && block.PresharedKey.IsNull() {
+		stored := sdk.WireguardClientPresharedKey
+		if !util.OrZero(sdk.WireguardClientPresharedKeyEnabled) || stored != nil && *stored != *key {
+			return false
+		}
+	}
+	return want.DHCPDDNS1 == nil || util.OrZero(sdk.DHCPDDNS1) != ""
 }
 
 func encodeVPNClientWireguard(

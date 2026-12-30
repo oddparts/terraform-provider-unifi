@@ -506,7 +506,17 @@ func manualModeNetwork() []map[string]any {
 // read that didn't ask prior state would replace the configuration block
 // with a peer block on every refresh -- a permanent diff.
 func TestVPNClientReadKeepsTheConfigurationBlockPriorStateHeld(t *testing.T) {
-	server := &networkServer{networks: manualModeNetwork()}
+	parsed, err := parseWireGuardBase64Config(encodedWireguardConfig(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	networks := manualModeNetwork()
+	maps.Copy(networks[0], map[string]any{
+		"wireguard_client_peer_public_key": parsed.PublicKey, "wireguard_client_peer_ip": parsed.EndpointIP,
+		"wireguard_client_peer_port": parsed.EndpointPort, "wireguard_client_preshared_key_enabled": parsed.PresharedKey != "",
+		"dhcpd_dns_1": parsed.DNS[0], "dhcpd_dns_2": parsed.DNS[1],
+	})
+	server := &networkServer{networks: networks}
 	r, state, identity := vpnClientHarness(t, server.start(t))
 
 	block := emptyWireguardBlock()

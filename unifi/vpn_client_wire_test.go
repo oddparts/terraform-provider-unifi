@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"encoding/base64"
+	"maps"
 	"strings"
 	"testing"
 )
@@ -73,12 +74,13 @@ func vpnClientFileSteps() []wireStep {
 		{"the block's DNS over the file's", vpnClientFile("DNS = 10.0.0.53\n"+vpnClientFilePeer+vpnClientFilePSK, map[string]any{
 			"dns_servers": []any{"10.0.0.63", "10.0.0.64"},
 		})},
-		{"a file without DNS", vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, nil)},
+		{"a file without DNS", vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, map[string]any{"dns_servers": []any{"10.0.0.53"}})},
 		{"a stated preshared key beside the file", vpnClientFile(vpnClientFilePeer, map[string]any{
-			"preshared_key_enabled": true, "preshared_key": "shared-key",
+			"preshared_key_enabled": true, "preshared_key": "shared-key", "dns_servers": []any{"10.0.0.53"},
 		})},
-		{"swap the file for a peer", vpnClientManual(nil)},
-		{"swap the peer for a file", vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, nil)},
+		{"no preshared key at all", vpnClientFile(vpnClientFilePeer, map[string]any{"dns_servers": []any{"10.0.0.53"}})},
+		{"swap the file for a peer", vpnClientManual(map[string]any{"dns_servers": []any{"10.0.0.53"}})},
+		{"swap the peer for a file", vpnClientFile("DNS = 10.0.0.53\n"+vpnClientFilePeer+vpnClientFilePSK, nil)},
 	}
 }
 
@@ -108,9 +110,7 @@ func vpnClientScenarios() map[string]wireScenario {
 			"no DNS server": vpnClientKeepsRemoved, "every false": vpnClientKeepsRemoved,
 			"rotate the private key": vpnClientKeepsRemoved,
 		}},
-		"vpn_client_file": {vpnClientFileSteps(), map[string]string{
-			"swap the file for a peer": vpnClientKeepsRemoved,
-		}},
+		"vpn_client_file":       {steps: vpnClientFileSteps()},
 		"vpn_client_write_only": {steps: vpnClientWriteOnlySteps()},
 		"vpn_client_file_without_psk": {steps: []wireStep{
 			{"create from a file with neither DNS nor a preshared key", vpnClientFile(vpnClientFilePeer, nil)},
@@ -191,6 +191,83 @@ func TestVPNClientDriftIsSeen(t *testing.T) {
 func TestVPNClientDroppedValueIsSeen(t *testing.T) {
 	vpnClientFixture(merged(vpnClientManual(nil), map[string]any{"pull_dns": true})).
 		requireDroppedValueSeen(t, "pull_dns", "vpn_client_pull_dns")
+}
+
+// A file's settings are not in the block, so a change of one shows up as the
+// file no longer being what the controller holds.
+func TestVPNClientFileDriftIsSeen(t *testing.T) {
+	tunnel := vpnClientFixture(vpnClientFile("DNS = 10.0.0.53\n"+vpnClientFilePeer+vpnClientFilePSK, nil))
+	for _, drift := range []struct {
+		attribute string
+		change    map[string]any
+	}{
+		{"configuration", map[string]any{"wireguard_client_peer_ip": "10.99.0.9"}},
+		{"configuration", map[string]any{"wireguard_client_peer_port": 1}},
+		{"configuration", map[string]any{"wireguard_client_peer_public_key": "changed"}},
+		{"configuration", map[string]any{"wireguard_client_preshared_key": "changed"}},
+		{"configuration", map[string]any{"wireguard_client_preshared_key_enabled": false}},
+		{"configuration", map[string]any{"dhcpd_dns_1": ""}},
+		{"dns_servers", map[string]any{"dhcpd_dns_1": "10.0.0.99"}},
+		{"dns_servers", map[string]any{"dhcpd_dns_2": "10.0.0.99"}},
+		{"private_key", map[string]any{"x_wireguard_private_key": "changed"}},
+	} {
+		tunnel.requireDriftSeen(t, drift.attribute, drift.change)
+		col, _, r := tunnel.apply(t)
+		before := maps.Clone(col.docs[0])
+		maps.Copy(col.docs[0], drift.change)
+		r.refresh(t)
+		r.apply(t, tunnel.config)
+		for key := range drift.change {
+			if got := col.docs[0][key]; got != before[key] && (got != "" || before[key] != nil) {
+				t.Errorf("%s = %v after the apply, want %v", key, got, before[key])
+			}
+		}
+	}
+}
+
+// The controller refuses to clear the first DNS server.
+func TestVPNClientFileCannotDropTheLastDNSServer(t *testing.T) {
+	col, c, r := vpnClientFixture(vpnClientFile("DNS = 10.0.0.53, 10.0.0.54\n"+vpnClientFilePeer, nil)).apply(t)
+	diags, _ := r.tryApply(t, r.config(t, vpnClientFile(vpnClientFilePeer, nil)))
+	if got := protoErrorText(diags); !strings.Contains(got, "Cannot Remove The DNS Servers") {
+		t.Errorf("got %q, want the DNS servers named", got)
+	}
+	if writes := c.takeWrites(); len(writes) != 0 {
+		t.Errorf("sent %v", writes)
+	}
+	r.apply(t, vpnClientFile(vpnClientFilePeer, map[string]any{"dns_servers": []any{"10.0.0.63"}}))
+	if col.docs[0]["dhcpd_dns_1"] != "10.0.0.63" || col.docs[0]["dhcpd_dns_2"] != "" {
+		t.Errorf("DNS = %v, %v, want 10.0.0.63 alone", col.docs[0]["dhcpd_dns_1"], col.docs[0]["dhcpd_dns_2"])
+	}
+}
+
+// A preshared key that neither the block nor the file supplies any more is
+// turned off.
+func TestVPNClientFileWithoutAPresharedKeyTurnsItOff(t *testing.T) {
+	stated := map[string]any{"preshared_key_enabled": true, "preshared_key": "shared-key"}
+	for name, configs := range map[string][]map[string]any{
+		"stated beside a peer":     {vpnClientManual(stated)},
+		"stated beside a file":     {vpnClientFile(vpnClientFilePeer, stated)},
+		"in the file":              {vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, nil)},
+		"stated, then in the file": {vpnClientManual(stated), vpnClientFile(vpnClientFilePeer+vpnClientFilePSK, nil)},
+	} {
+		for after, config := range map[string]map[string]any{"file": vpnClientFile(vpnClientFilePeer, nil), "peer": vpnClientManual(nil)} {
+			t.Run(name+", then a "+after+" without", func(t *testing.T) {
+				col, _, r := vpnClientFixture(configs[0]).apply(t)
+				for _, next := range configs[1:] {
+					r.apply(t, next)
+				}
+				if col.docs[0]["wireguard_client_preshared_key_enabled"] != true {
+					t.Fatal("the preshared key is not on to begin with")
+				}
+				r.apply(t, config)
+				if got := col.docs[0]["wireguard_client_preshared_key_enabled"]; got != false {
+					t.Errorf("wireguard_client_preshared_key_enabled = %v, want false", got)
+				}
+				r.requireNoChanges(t, config)
+			})
+		}
+	}
 }
 
 // A view-only login is not shown the secrets; state keeps them. An empty

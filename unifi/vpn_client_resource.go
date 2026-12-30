@@ -202,9 +202,9 @@ func (r *vpnClientResource) ConfigValidators(context.Context) []resource.ConfigV
 	}
 }
 
-// ModifyPlan turns the preshared key off when it is removed from the
-// configuration. The controller cannot forget the key, and would go on using
-// it.
+// ModifyPlan turns the preshared key off when the configuration no longer
+// supplies one, in the block or in a file. The controller cannot forget the
+// key, and would go on using it.
 func (r *vpnClientResource) ModifyPlan(
 	ctx context.Context,
 	req resource.ModifyPlanRequest,
@@ -215,16 +215,28 @@ func (r *vpnClientResource) ModifyPlan(
 		return
 	}
 	block := path.Root("wireguard")
-	var held, wanted types.String
+	var held, wanted, heldFile, file types.String
 	var enabled types.Bool
-	var file types.Object
+	content := block.AtName("configuration").AtName("content")
 	resp.Diagnostics.Append(req.State.GetAttribute(ctx, block.AtName("preshared_key"), &held)...)
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, content, &heldFile)...)
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, block.AtName("preshared_key"), &wanted)...)
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, block.AtName("preshared_key_enabled"), &enabled)...)
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, block.AtName("configuration"), &file)...)
-	if !held.IsNull() && wanted.IsNull() && enabled.IsNull() && file.IsNull() {
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, content, &file)...)
+	if !wanted.IsNull() || !enabled.IsNull() || vpnClientFileHasPresharedKey(file) {
+		return
+	}
+	switch had := !held.IsNull() || vpnClientFileHasPresharedKey(heldFile); {
+	case file.IsUnknown():
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, block.AtName("preshared_key_enabled"), types.BoolUnknown())...)
+	case had, !file.IsNull():
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, block.AtName("preshared_key_enabled"), false)...)
 	}
+}
+
+func vpnClientFileHasPresharedKey(content types.String) bool {
+	parsed, err := parseWireGuardBase64Config(content.ValueString())
+	return err == nil && parsed.PresharedKey != ""
 }
 
 // wireguardPeerToNetwork writes the peer block's four observed fields,
