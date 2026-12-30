@@ -173,6 +173,8 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   `port_override` blocks with one `index`, two `radio_table` entries with one
   `name`, and an entry without a `name`. One block of a pair used to win without
   a word, and an entry without a name was never sent.
+- **`dfs` in a `radio_table` entry of `unifi_device` now gives a warning.** The
+  controller discards it.
 - **After an upgrade to Network 11, `unifi_firewall_policy` finds its new ID
   on the next refresh**, by name, action, index and zones, instead of
   stopping with `Stale Pre-Network-11 ID`. If two policies match, the

@@ -10,6 +10,7 @@ import (
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
@@ -102,5 +103,23 @@ func TestDeviceValidateConfigTaggedNetworkIDs(t *testing.T) {
 				t.Errorf("error does not name the port: %q", got)
 			}
 		})
+	}
+}
+
+func TestDeviceDFSWarns(t *testing.T) {
+	r := newWireResource(t, newWireController(t).url, "unifi_device")
+	for want, radio := range map[int]map[string]any{
+		0: {"name": "wifi1"}, 1: {"name": "wifi1", "dfs": false},
+	} {
+		resp, err := r.server.ValidateResourceConfig(context.Background(), &tfprotov6.ValidateResourceConfigRequest{
+			TypeName: "unifi_device", Config: dynamicValue(t, r.typ, r.config(t, deviceRadios(radio))),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		requireNoProtoErrors(t, "ValidateResourceConfig", resp.Diagnostics)
+		if got := protoWarningText(resp.Diagnostics); strings.Count(got, "dfs Has No Effect") != want {
+			t.Errorf("%v warns %q", radio, got)
+		}
 	}
 }
