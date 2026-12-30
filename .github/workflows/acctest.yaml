@@ -34,10 +34,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
-# OIDC token is needed to authenticate uploads to Codecov.
 permissions:
   contents: read
-  id-token: write
 
 env:
   # A repository variable that points the image tests at a registry mirror.
@@ -212,19 +210,33 @@ jobs:
           path: |
             junit.xml
             acctest.json
+            coverage.txt
 
-      # Codecov authenticates with GitHub's OIDC token, which the forge lacks.
+  # Apart from the tests, which run other providers, so only this can mint a token.
+  codecov:
+    name: Upload to Codecov
+    needs: test
+    # Codecov authenticates with GitHub's OIDC token, which the forge lacks.
+    if: ${{ !cancelled() && github.server_url == 'https://github.com' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+      # One directory for each lane that uploaded.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: acctest-*
       - name: Upload test results to Codecov
-        if: ${{ !cancelled() && github.server_url == 'https://github.com' }}
         uses: codecov/test-results-action@0fa95f0e1eeaafde2c782583b36b28ad0d8c77d3 # v1
         with:
           use_oidc: true
           flags: acceptance
-
       - name: Upload coverage to Codecov
-        if: ${{ !cancelled() && github.server_url == 'https://github.com' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           use_oidc: true
           flags: acceptance
-

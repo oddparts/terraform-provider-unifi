@@ -19,10 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 # contents: read is needed to check out the repository.
-# id-token: write is needed for Codecov OIDC uploads.
 permissions:
   contents: read
-  id-token: write
 
 # The forge checks pull requests and the mirror keeps main truthful. Jobs
 # that need an action the forge cannot fetch are GitHub-only and have a
@@ -149,14 +147,26 @@ jobs:
           coverage.html
           junit.xml
 
+  # Apart from the tests, so only this job can mint an OIDC token.
+  codecov:
+    needs: test
+    if: ${{ !cancelled() && github.server_url == 'https://github.com' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/download-artifact@v8
+      with:
+        name: coverage-report
     - name: Upload test results to Codecov
-      if: ${{ !cancelled() }}
       uses: codecov/test-results-action@v1
       with:
         use_oidc: true
         flags: unit
-
     - name: Upload coverage to Codecov
+      if: needs.test.result == 'success'
       uses: codecov/codecov-action@v7
       with:
         use_oidc: true

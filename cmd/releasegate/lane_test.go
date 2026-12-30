@@ -76,3 +76,37 @@ func TestLaneCheck(t *testing.T) {
 		})
 	}
 }
+
+// Jobs that download and run other providers must not be able to mint a token.
+func TestOnlyCodecovJobsCanRequestAToken(t *testing.T) {
+	jobStart := regexp.MustCompile(`(?m)^  ([\w-]+):\n`)
+	for _, name := range []string{"ci.yaml", liveWorkflow} {
+		workflow, err := os.ReadFile("../../.github/workflows/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		head, jobs, found := strings.Cut(string(workflow), "\njobs:\n")
+		if !found || strings.Contains(head, "id-token") {
+			t.Errorf("%s grants every job a token", name)
+		}
+		starts := jobStart.FindAllStringSubmatchIndex(jobs, -1)
+		uploads := 0
+		for i, at := range starts {
+			end := len(jobs)
+			if i+1 < len(starts) {
+				end = starts[i+1][0]
+			}
+			job, body := jobs[at[2]:at[3]], jobs[at[0]:end]
+			upload := job == "codecov"
+			if upload {
+				uploads++
+			}
+			if strings.Contains(body, "id-token: write") != upload || strings.Contains(body, "uses: codecov/") != upload {
+				t.Errorf("%s: job %s: only codecov uploads, and only it may request a token", name, job)
+			}
+		}
+		if uploads != 1 {
+			t.Errorf("%s has %d codecov jobs", name, uploads)
+		}
+	}
+}
