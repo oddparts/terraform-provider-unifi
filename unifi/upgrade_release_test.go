@@ -789,18 +789,17 @@ func (expectNoChanges) CheckPlan(_ context.Context, req plancheck.CheckPlanReque
 			continue
 		}
 		found = append(found, fmt.Sprintf("%s: %v", rc.Address, rc.Change.Actions))
-		found = append(found, planDiff("", rc.Change.Before, rc.Change.After, rc.Change.AfterUnknown,
-			rc.Change.BeforeSensitive, rc.Change.AfterSensitive)...)
+		found = append(found, planDiff("", rc.Change.Before, rc.Change.After, rc.Change.AfterUnknown)...)
 	}
 	if len(found) > 0 {
 		resp.Error = fmt.Errorf("expected an empty plan:\n%s", strings.Join(found, "\n"))
 	}
 }
 
-// planDiff lists the leaves where a planned change differs, hiding values
-// either side marks sensitive.
-func planDiff(path string, before, after, unknown, beforeSensitive, afterSensitive any) []string {
-	if unknown != true && beforeSensitive != true && afterSensitive != true {
+// planDiff lists the paths where a planned change differs. Never values: the
+// report reaches job logs, and any of them may hold a secret.
+func planDiff(path string, before, after, unknown any) []string {
+	if unknown != true {
 		b, bok := before.(map[string]any)
 		a, aok := after.(map[string]any)
 		u, uok := unknown.(map[string]any)
@@ -811,8 +810,7 @@ func planDiff(path string, before, after, unknown, beforeSensitive, afterSensiti
 			slices.Sort(keys)
 			var out []string
 			for _, k := range slices.Compact(keys) {
-				out = append(out, planDiff(strings.TrimPrefix(path+"."+k, "."), b[k], a[k], u[k],
-					member(beforeSensitive, k), member(afterSensitive, k))...)
+				out = append(out, planDiff(strings.TrimPrefix(path+"."+k, "."), b[k], a[k], u[k])...)
 			}
 			return out
 		}
@@ -821,29 +819,16 @@ func planDiff(path string, before, after, unknown, beforeSensitive, afterSensiti
 		if bok && aok && len(bl) == len(al) {
 			var out []string
 			for i := range bl {
-				out = append(out, planDiff(fmt.Sprintf("%s[%d]", path, i), bl[i], al[i], element(unknown, i),
-					element(beforeSensitive, i), element(afterSensitive, i))...)
+				out = append(out, planDiff(fmt.Sprintf("%s[%d]", path, i), bl[i], al[i], element(unknown, i))...)
 			}
 			return out
 		}
+		if reflect.DeepEqual(before, after) {
+			return nil
+		}
+		return []string{fmt.Sprintf("  %s: differs", path)}
 	}
-	switch {
-	case unknown != true && reflect.DeepEqual(before, after):
-		return nil
-	case beforeSensitive == true || afterSensitive == true:
-		return []string{fmt.Sprintf("  %s: (sensitive value differs)", path)}
-	case unknown == true:
-		return []string{fmt.Sprintf("  %s: %#v -> (known after apply)", path, before)}
-	}
-	return []string{fmt.Sprintf("  %s: %#v -> %#v", path, before, after)}
-}
-
-func member(v any, key string) any {
-	m, ok := v.(map[string]any)
-	if !ok {
-		return v
-	}
-	return m[key]
+	return []string{fmt.Sprintf("  %s: (known after apply)", path)}
 }
 
 func element(v any, i int) any {
@@ -866,5 +851,22 @@ func TestUpgradeCasesCoverEveryResource(t *testing.T) {
 	}
 	if len(want) > 0 {
 		t.Errorf("no upgrade case for %v", slices.Sorted(maps.Keys(want)))
+	}
+}
+
+// Plan diffs reach job logs, so they name what differs and never show it.
+func TestPlanDiffShowsNoValues(t *testing.T) {
+	const secret = "tfacc-sentinel-secret"
+	server := map[string]any{"ip": "192.0.2.1", "secret": secret}
+	for name, c := range map[string]struct{ before, after, unknown any }{
+		"removed object": {map[string]any{"server": server}, map[string]any{}, false},
+		"shorter list":   {map[string]any{"server": []any{server}}, map[string]any{"server": []any{}}, false},
+		"unknown parent": {map[string]any{"server": server}, map[string]any{}, map[string]any{"server": true}},
+		"changed leaf":   {map[string]any{"server": secret}, map[string]any{"server": "other"}, false},
+	} {
+		got := strings.Join(planDiff("", c.before, c.after, c.unknown), "\n")
+		if !strings.Contains(got, "server") || strings.Contains(got, secret) {
+			t.Errorf("%s: %q", name, got)
+		}
 	}
 }
