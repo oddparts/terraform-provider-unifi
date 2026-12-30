@@ -41,6 +41,13 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
+- **A data source that finds an object by `name` fails when several have that
+  name.** It returned the first, so `unifi_network` could give a WAN for a LAN of
+  the same name. This applies to `unifi_network`, `unifi_ap_group`,
+  `unifi_client_qos_rate`, `unifi_dns_record`, `unifi_port_profile`,
+  `unifi_radius_profile` and `unifi_radius_user`. A configuration that relied on
+  the first match must use `id` with `unifi_network`, or give the objects names of
+  their own.
 - **A `name=` import of `unifi_wlan` or `unifi_site` fails when two share the
   name, and names their IDs.** It took the first. For `unifi_firewall_zone` the
   error now names the IDs too.

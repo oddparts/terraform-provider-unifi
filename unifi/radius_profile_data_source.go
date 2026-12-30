@@ -2,7 +2,6 @@ package unifi
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
@@ -93,19 +92,9 @@ func (d *radiusProfileDataSource) Read(
 		return
 	}
 
-	var radiusProfile *unifi.RADIUSProfile
-	for _, profile := range radiusProfiles {
-		if util.OrZero(profile.Name) == name {
-			radiusProfile = &profile
-			break
-		}
-	}
-
+	radiusProfile := lookupNamed(&resp.Diagnostics, radiusProfiles, "RADIUS Profile", name,
+		func(s *unifi.RADIUSProfile) *string { return s.Name }, func(s *unifi.RADIUSProfile) string { return s.ID })
 	if radiusProfile == nil {
-		resp.Diagnostics.AddError(
-			"RADIUS Profile Not Found",
-			fmt.Sprintf("RADIUS profile with name %s not found", name),
-		)
 		return
 	}
 

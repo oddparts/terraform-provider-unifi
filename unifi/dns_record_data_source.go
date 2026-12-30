@@ -2,7 +2,6 @@ package unifi
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
@@ -92,19 +91,14 @@ func (d *dnsRecordDataSource) Read(
 		return
 	}
 
-	var dnsRecord *unifi.DNSRecord
-	for _, record := range dnsRecords {
-		if (name == "" && record.HiddenID == "default") || util.OrZero(record.Key) == name {
-			dnsRecord = &record
-			break
-		}
-	}
-
+	dnsRecord := lookupNamed(&resp.Diagnostics, dnsRecords, "DNS Record", name,
+		func(s *unifi.DNSRecord) *string {
+			if name == "" && s.HiddenID == "default" {
+				return nil
+			}
+			return s.Key
+		}, func(s *unifi.DNSRecord) string { return s.ID })
 	if dnsRecord == nil {
-		resp.Diagnostics.AddError(
-			"DNS Record Not Found",
-			fmt.Sprintf("DNS record with name %s not found", name),
-		)
 		return
 	}
 

@@ -95,15 +95,9 @@ func (d *firewallZoneDataSource) Read(
 				fmt.Sprintf("No firewall zone with name %q found on site %q.", name, site),
 			)
 		case strings.Contains(err.Error(), "multiple firewall zones named"):
-			// The matched substring, firewall_zone_descriptor.go's ReadByName
-			// error text, and TestFirewallZoneReadByNameRejectsAnAmbiguousName
+			// The matched substring, onlyNamed's error text, and TestFirewallZoneReadByNameRejectsAnAmbiguousName
 			// are pinned to each other: change all three together.
-			resp.Diagnostics.AddError(
-				"Ambiguous Firewall Zone Name",
-				fmt.Sprintf(
-					"multiple firewall zones named %q on site %q; refer to the zone by id instead",
-					name, site),
-			)
+			resp.Diagnostics.AddError("Ambiguous Firewall Zone Name", resourcekit.DiagErrorText(err))
 		default:
 			resp.Diagnostics.AddError(
 				"Error Reading Firewall Zones",

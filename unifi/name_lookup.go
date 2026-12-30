@@ -1,11 +1,14 @@
 package unifi
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	ui "oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
@@ -27,5 +30,22 @@ func onlyNamed[S any](all []S, kind, plural, name string, nameOf func(*S) *strin
 		return found, nil
 	}
 	slices.Sort(ids)
-	return nil, fmt.Errorf("multiple %s named %q, so import by ID: %s", plural, name, strings.Join(ids, ", "))
+	return nil, fmt.Errorf("multiple %s named %q: %s. Use the ID where one is accepted, or rename the others",
+		plural, name, strings.Join(ids, ", "))
+}
+
+// lookupNamed is onlyNamed for a data source. It reports the failure and returns
+// nil when the name is not that of one object.
+func lookupNamed[S any](
+	diags *diag.Diagnostics, all []S, subject, name string, nameOf func(*S) *string, id func(*S) string,
+) *S {
+	found, err := onlyNamed(all, subject, "objects", name, nameOf, id)
+	var missing *ui.NotFoundError
+	switch {
+	case errors.As(err, &missing):
+		diags.AddError(subject+" Not Found", fmt.Sprintf("%s with name %s not found", subject, name))
+	case err != nil:
+		diags.AddError("Ambiguous "+subject, resourcekit.DiagErrorText(err))
+	}
+	return found
 }

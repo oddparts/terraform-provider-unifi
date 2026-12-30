@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/internal/generated/datasource_network"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
@@ -155,12 +156,16 @@ func (d *networkDataSource) Read(
 		}
 	} else if !config.Name.IsNull() && !config.Name.IsUnknown() {
 		name := config.Name.ValueString()
-		network, err = d.client.GetNetworkByName(ctx, site, name)
+		networks, err := d.client.ListNetwork(ctx, site)
 		if err != nil {
-			resp.Diagnostics.AddError(
-				"Network Not Found",
-				fmt.Sprintf("Network with name %s not found", name),
-			)
+			resp.Diagnostics.AddError("Error Reading Network", "Could not list networks: "+resourcekit.DiagErrorText(err))
+			return
+		}
+		// LANs, WANs and VPNs share one collection, so the error names the purpose.
+		network = lookupNamed(&resp.Diagnostics, networks, "Network", name,
+			func(s *unifi.Network) *string { return s.Name },
+			func(s *unifi.Network) string { return fmt.Sprintf("%s (%s)", s.ID, util.OrZero(s.Purpose)) })
+		if network == nil {
 			return
 		}
 	} else {

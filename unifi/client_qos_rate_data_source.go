@@ -2,7 +2,6 @@ package unifi
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
@@ -86,19 +85,9 @@ func (d *clientQosRateDataSource) Read(
 		return
 	}
 
-	var clientGroup *unifi.ClientGroup
-	for _, group := range clientGroups {
-		if util.OrZero(group.Name) == name {
-			clientGroup = &group
-			break
-		}
-	}
-
+	clientGroup := lookupNamed(&resp.Diagnostics, clientGroups, "Client QOS Rate", name,
+		func(s *unifi.ClientGroup) *string { return s.Name }, func(s *unifi.ClientGroup) string { return s.ID })
 	if clientGroup == nil {
-		resp.Diagnostics.AddError(
-			"Client QOS Rate Not Found",
-			fmt.Sprintf("Client group with name %s not found", name),
-		)
 		return
 	}
 

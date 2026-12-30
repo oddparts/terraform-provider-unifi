@@ -2,7 +2,6 @@ package unifi
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
@@ -86,19 +85,9 @@ func (d *apGroupDataSource) Read(
 		return
 	}
 
-	var apGroup *unifi.APGroup
-	for _, group := range apGroups {
-		if util.OrZero(group.Name) == name {
-			apGroup = &group
-			break
-		}
-	}
-
+	apGroup := lookupNamed(&resp.Diagnostics, apGroups, "AP Group", name,
+		func(s *unifi.APGroup) *string { return s.Name }, func(s *unifi.APGroup) string { return s.ID })
 	if apGroup == nil {
-		resp.Diagnostics.AddError(
-			"AP Group Not Found",
-			fmt.Sprintf("AP group with name %s not found", name),
-		)
 		return
 	}
 

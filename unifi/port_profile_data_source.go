@@ -2,7 +2,6 @@ package unifi
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
@@ -90,19 +89,9 @@ func (d *portProfileDataSource) Read(
 		return
 	}
 
-	var portProfile *unifi.PortProfile
-	for _, profile := range portProfiles {
-		if util.OrZero(profile.Name) == name {
-			portProfile = &profile
-			break
-		}
-	}
-
+	portProfile := lookupNamed(&resp.Diagnostics, portProfiles, "Port Profile", name,
+		func(s *unifi.PortProfile) *string { return s.Name }, func(s *unifi.PortProfile) string { return s.ID })
 	if portProfile == nil {
-		resp.Diagnostics.AddError(
-			"Port Profile Not Found",
-			fmt.Sprintf("Port profile with name %s not found", name),
-		)
 		return
 	}
 
