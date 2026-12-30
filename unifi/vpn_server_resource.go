@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
@@ -132,22 +131,6 @@ func (m vpnServerOpenVPNModel) AttributeTypes() map[string]attr.Type {
 		"auth_key":          types.StringType,
 		"ca_crt":            types.StringType,
 		"ca_key":            types.StringType,
-	}
-}
-
-// IdentitySchema implements [resource.ResourceWithIdentity].
-func (r *vpnServerResource) IdentitySchema(
-	_ context.Context,
-	_ resource.IdentitySchemaRequest,
-	resp *resource.IdentitySchemaResponse,
-) {
-	resp.IdentitySchema = identityschema.Schema{
-		Version: r.SchemaSpec.IdentityVersion,
-		Attributes: map[string]identityschema.Attribute{
-			"id": identityschema.StringAttribute{
-				RequiredForImport: true,
-			},
-		},
 	}
 }
 

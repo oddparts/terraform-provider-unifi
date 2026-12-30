@@ -256,7 +256,7 @@ func (r *Resource[M, S]) Create(
 
 	if model := r.createPatched(ctx, req, resp, &data, site, prefetched); model != nil {
 		resp.Diagnostics.Append(
-			resp.Identity.SetAttribute(ctx, path.Root("id"), (*r.Spec.ID(model)))...)
+			r.identify(ctx, resp.Identity, resp.State)...)
 	}
 }
 
@@ -348,16 +348,15 @@ func (r *Resource[M, S]) Read(
 	resp.Diagnostics.Append(
 		r.receive(ctx, found, &data, site,
 			Received[M]{Known: prior, Imported: justImported(req.State.Raw), Prefetched: prefetched})...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// A stored identity stands, unless the id itself moved: Network 11 re-keys
 	// objects, and a GET by the old id can answer under the new one.
 	if !HasStoredIdentity(req.Identity) ||
 		(*r.Spec.ID(&prior)).ValueString() != (*r.Spec.ID(&data)).ValueString() {
-		resp.Diagnostics.Append(
-			resp.Identity.SetAttribute(ctx, path.Root("id"), (*r.Spec.ID(&data)))...)
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
+		resp.Diagnostics.Append(r.identify(ctx, resp.Identity, resp.State)...)
 	}
 	resp.Diagnostics.Append(keepWithheldSecrets(
 		ctx, req.State, &resp.State, r.Spec.ElementKeys, r.Spec.ClearedWhenEmpty, r.Spec.readsWithheld())...)
@@ -400,7 +399,7 @@ func (r *Resource[M, S]) Update(
 
 	if model := r.updatePatched(ctx, req, resp, &state, &plan); model != nil {
 		resp.Diagnostics.Append(
-			resp.Identity.SetAttribute(ctx, path.Root("id"), (*r.Spec.ID(model)))...)
+			r.identify(ctx, resp.Identity, resp.State)...)
 	}
 }
 
@@ -477,14 +476,23 @@ func (r *Resource[M, S]) ImportState(
 	handle := req.ID
 	if handle == "" && req.Identity != nil {
 		// An import block's identity = {...} (Terraform 1.12+) leaves req.ID
-		// empty; core hands the handle over via req.Identity instead, per the
-		// one-attribute identity schema every surface shares.
+		// empty; core hands the handle over via req.Identity instead.
 		var identityID types.String
 		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("id"), &identityID)...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
 		handle = identityID.ValueString()
+	}
+	if HasStoredIdentity(req.Identity) && r.scoped(ctx) {
+		var site types.String
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("site"), &site)...)
+		if site.ValueString() != "" {
+			resp.Diagnostics.Append(r.importSite(ctx, site.ValueString(), resp)...)
+		}
+	}
+	if resp.Diagnostics.HasError() {
+		return
 	}
 	if r.Spec.IDIsSite {
 		if handle == "" || strings.Contains(handle, ":") {
@@ -503,7 +511,7 @@ func (r *Resource[M, S]) ImportState(
 	parts := strings.Split(handle, ":")
 	switch len(parts) {
 	case 2:
-		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("site"), parts[0])...)
+		resp.Diagnostics.Append(r.importSite(ctx, parts[0], resp)...)
 		handle = parts[1]
 	case 1:
 	default:
@@ -534,6 +542,14 @@ func (r *Resource[M, S]) ImportState(
 	if resp.Identity != nil {
 		resp.Diagnostics.Append(resp.Identity.SetAttribute(ctx, path.Root("id"), handle)...)
 	}
+}
+
+func (r *Resource[M, S]) importSite(ctx context.Context, site string, resp *resource.ImportStateResponse) diag.Diagnostics {
+	diags := resp.State.SetAttribute(ctx, path.Root("site"), site)
+	if resp.Identity != nil && r.scoped(ctx) {
+		diags.Append(resp.Identity.SetAttribute(ctx, path.Root("site"), site)...)
+	}
+	return diags
 }
 
 // controllerID is the shape of every controller-assigned object id. A handle
@@ -574,7 +590,8 @@ type SchemaSpec struct {
 	// versions Upgraders leaves out.
 	Rewrite func(map[string]any)
 
-	// IdentityVersion is the identity schema version this resource serves.
+	// IdentityVersion is the last identity schema version without a site. A
+	// resource with a site attribute serves one more.
 	IdentityVersion int64
 }
 
@@ -588,10 +605,10 @@ func (r *Resource[M, S]) Schema(
 	resp.Schema.Attributes["timeouts"] = timeouts.Attributes(ctx, r.SchemaSpec.Timeouts)
 }
 
-// IdentitySchema is one attribute on every managed surface in this provider:
-// the controller's opaque id, required for import.
+// IdentitySchema is the controller's opaque id, required for import, and the
+// site the object lives in, if it lives in one.
 func (r *Resource[M, S]) IdentitySchema(
-	_ context.Context,
+	ctx context.Context,
 	_ resource.IdentitySchemaRequest,
 	resp *resource.IdentitySchemaResponse,
 ) {
@@ -601,10 +618,41 @@ func (r *Resource[M, S]) IdentitySchema(
 			"id": identityschema.StringAttribute{RequiredForImport: true},
 		},
 	}
+	if r.scoped(ctx) {
+		resp.IdentitySchema.Version++
+		resp.IdentitySchema.Attributes["site"] = identityschema.StringAttribute{OptionalForImport: true}
+	}
+}
+
+// scoped reports a resource that has a site attribute.
+func (r *Resource[M, S]) scoped(ctx context.Context) bool {
+	if r.SchemaSpec.Resource == nil {
+		return false
+	}
+	_, scoped := r.SchemaSpec.Resource(ctx).Attributes["site"]
+	return scoped
+}
+
+type attributes interface {
+	GetAttribute(ctx context.Context, at path.Path, target any) diag.Diagnostics
+}
+
+// identify copies the identity attributes out of what was read.
+func (r *Resource[M, S]) identify(ctx context.Context, identity *tfsdk.ResourceIdentity, from attributes) diag.Diagnostics {
+	var diags diag.Diagnostics
+	for _, name := range []string{"id", "site"} {
+		if name == "site" && !r.scoped(ctx) {
+			break
+		}
+		var value types.String
+		diags.Append(from.GetAttribute(ctx, path.Root(name), &value)...)
+		diags.Append(identity.SetAttribute(ctx, path.Root(name), value)...)
+	}
+	return diags
 }
 
 func (r *Resource[M, S]) UpgradeIdentity(context.Context) map[int64]resource.IdentityUpgrader {
-	return IdentityUpgraders(r.SchemaSpec.IdentityVersion)
+	return IdentityUpgraders(r.SchemaSpec.IdentityVersion + 1)
 }
 
 // UpgradeState hands the upgraders the schema they are migrating TO, which is

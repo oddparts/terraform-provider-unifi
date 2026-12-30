@@ -231,6 +231,7 @@ func (r *clientKitResource) List(
 			// mismatch, not a don't-care, so this identity must carry both, matching every other operation on this surface.
 			result.Diagnostics.Append(
 				result.Identity.SetAttribute(ctx, path.Root("id"), types.StringValue(client.ID))...)
+			result.Diagnostics.Append(result.Identity.SetAttribute(ctx, path.Root("site"), site)...)
 			result.Diagnostics.Append(
 				result.Identity.SetAttribute(
 					ctx,

@@ -41,16 +41,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔄 Changed
 
-- **State written by this version cannot be read by an earlier one** for
-  `unifi_account`, `unifi_ap_group`, `unifi_bgp`, `unifi_client_qos_rate`,
-  `unifi_device`, `unifi_dns_record`, `unifi_firewall_group`,
-  `unifi_firewall_policy`, `unifi_firewall_rule`, `unifi_firewall_zone`,
-  `unifi_nat`, `unifi_network`, `unifi_port_forward`, `unifi_port_profile`,
-  `unifi_power_supervisor`, `unifi_radius_profile`, `unifi_radius_user`,
-  `unifi_setting`, `unifi_site_to_site_vpn`, `unifi_static_route`,
-  `unifi_traffic_route`, `unifi_vpn_client`, `unifi_vpn_server`,
-  `unifi_wan`, `unifi_wireguard_peer` and `unifi_wlan`. Their schema or
-  identity version rises. Back up the state before upgrading.
+- **State written by this version cannot be read by an earlier one.** The
+  schema or identity version of nearly every resource rises. Back up the state
+  before upgrading.
 - **With `allow_insecure`, requests now go through the proxy that
   `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` name**, as they already did
   without it. If the controller must be reached directly, list it in
@@ -147,6 +140,9 @@ All notable changes to this project will be documented in this file.
 
 ### 🔒 Fixed
 
+- **An object that `terraform query` finds on another site can be imported by
+  its identity.** The identity held the ID alone, so the import looked for the
+  object on the provider's own site.
 - **`allow_insecure = false` and `cloud_connector = false` now win over
   `UNIFI_INSECURE` and `UNIFI_CLOUD_CONNECTOR`.** The environment applies only
   when the argument is left out. A configuration that says `false` and relied

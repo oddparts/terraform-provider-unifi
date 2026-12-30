@@ -106,10 +106,13 @@ func (r *firewallPolicyOrderKitResource) ImportState(
 		handle = id.ValueString()
 	}
 	parts := strings.Split(handle, ":")
+	var site types.String
 	if len(parts) == 3 {
-		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("site"), parts[0])...)
-		parts = parts[1:]
+		site, parts = types.StringValue(parts[0]), parts[1:]
+	} else if resourcekit.HasStoredIdentity(req.Identity) {
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("site"), &site)...)
 	}
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("site"), site)...)
 	if len(parts) != 2 || slices.Contains(parts, "") {
 		resp.Diagnostics.AddError("Invalid Import ID",
 			"Import ID must be in format 'source_zone_id:destination_zone_id' or "+
@@ -122,6 +125,7 @@ func (r *firewallPolicyOrderKitResource) ImportState(
 	}
 	if resp.Identity != nil {
 		resp.Diagnostics.Append(resp.Identity.SetAttribute(ctx, path.Root("id"), id)...)
+		resp.Diagnostics.Append(resp.Identity.SetAttribute(ctx, path.Root("site"), site)...)
 	}
 }
 

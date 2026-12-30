@@ -76,7 +76,8 @@ func TestFrameworkAcceptsARekeyedIdentityOnRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	identity, err := tfprotov6.NewDynamicValue(identityType, tftypes.NewValue(identityType, map[string]tftypes.Value{
-		"id": tftypes.NewValue(tftypes.String, oldID),
+		"id":   tftypes.NewValue(tftypes.String, oldID),
+		"site": tftypes.NewValue(tftypes.String, "default"),
 	}))
 	if err != nil {
 		t.Fatal(err)

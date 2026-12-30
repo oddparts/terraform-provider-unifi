@@ -169,7 +169,8 @@ func TestDNSRecordCreateWritesStateAndIdentity(t *testing.T) {
 	// The identity is set separately from state and nothing else checks it:
 	// an unset identity makes the resource unimportable.
 	var identityValue struct {
-		ID types.String `tfsdk:"id"`
+		ID   types.String `tfsdk:"id"`
+		Site types.String `tfsdk:"site"`
 	}
 	if diags := resp.Identity.Get(ctx, &identityValue); diags.HasError() {
 		t.Fatalf("read back the identity: %v", diags)

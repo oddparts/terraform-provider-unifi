@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -61,22 +60,6 @@ type wlanScheduleModel struct {
 	StartMinute types.Int64          `tfsdk:"start_minute"`
 	Duration    timetypes.GoDuration `tfsdk:"duration"`
 	Name        types.String         `tfsdk:"name"`
-}
-
-// IdentitySchema implements [resource.ResourceWithIdentity].
-func (r *wlanFrameworkResource) IdentitySchema(
-	_ context.Context,
-	_ resource.IdentitySchemaRequest,
-	resp *resource.IdentitySchemaResponse,
-) {
-	resp.IdentitySchema = identityschema.Schema{
-		Version: r.SchemaSpec.IdentityVersion,
-		Attributes: map[string]identityschema.Attribute{
-			"id": identityschema.StringAttribute{
-				RequiredForImport: true,
-			},
-		},
-	}
 }
 
 func (r *wlanFrameworkResource) Schema(

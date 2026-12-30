@@ -1,8 +1,8 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -92,9 +92,11 @@ func (r *clientKitResource) IdentitySchema(
 		// Version 1 because id was added under version 0: 0.101.2 stored
 		// mac alone, and core cannot decode that against an id+mac schema of
 		// the same version.
-		Version: 1,
+		// Version 2 added site.
+		Version: 2,
 		Attributes: map[string]identityschema.Attribute{
-			"id": identityschema.StringAttribute{OptionalForImport: true},
+			"id":   identityschema.StringAttribute{OptionalForImport: true},
+			"site": identityschema.StringAttribute{OptionalForImport: true},
 			"mac": identityschema.StringAttribute{
 				CustomType:        hwtypes.MACAddressType{},
 				OptionalForImport: true,
@@ -103,32 +105,9 @@ func (r *clientKitResource) IdentitySchema(
 	}
 }
 
-// UpgradeIdentity reads a version 0 identity as raw JSON because version 0
-// had two shapes: mac alone (0.101.2) and id plus mac (later releases).
+// UpgradeIdentity takes every earlier shape: mac alone (0.101.2), and id plus mac.
 func (r *clientKitResource) UpgradeIdentity(context.Context) map[int64]resource.IdentityUpgrader {
-	return map[int64]resource.IdentityUpgrader{
-		0: {IdentityUpgrader: func(
-			ctx context.Context,
-			req resource.UpgradeIdentityRequest,
-			resp *resource.UpgradeIdentityResponse,
-		) {
-			var prior struct {
-				ID  *string `json:"id"`
-				MAC *string `json:"mac"`
-			}
-			if err := json.Unmarshal(req.RawIdentity.JSON, &prior); err != nil {
-				resp.Diagnostics.AddError("Error Upgrading Client Identity", resourcekit.DiagErrorText(err))
-				return
-			}
-			resp.Diagnostics.Append(resp.Identity.Set(ctx, struct {
-				ID  types.String       `tfsdk:"id"`
-				MAC hwtypes.MACAddress `tfsdk:"mac"`
-			}{
-				ID:  types.StringPointerValue(prior.ID),
-				MAC: hwtypes.MACAddress{StringValue: types.StringPointerValue(prior.MAC)},
-			})...)
-		}},
-	}
+	return resourcekit.IdentityUpgraders(2)
 }
 
 // clientMACPattern is the shape of a MAC address, not a controller id: exactly
@@ -212,7 +191,11 @@ func (r *clientKitResource) ImportState(
 		return
 	}
 	if isMAC {
-		existing, err := r.api.GetClientByMAC(ctx, r.DefaultSite, handle)
+		site := types.StringNull()
+		if resourcekit.HasStoredIdentity(req.Identity) {
+			resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("site"), &site)...)
+		}
+		existing, err := r.api.GetClientByMAC(ctx, cmp.Or(site.ValueString(), r.DefaultSite), handle)
 		if err != nil {
 			resp.Diagnostics.AddError("Error Importing Client",
 				fmt.Sprintf("Could not find a client with MAC %q: %s", handle, resourcekit.DiagErrorText(err)))

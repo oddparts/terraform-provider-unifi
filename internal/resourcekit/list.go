@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -181,9 +180,6 @@ func (r *Resource[M, S]) List(
 				prefetchDiags = nil
 			}
 			result.DisplayName = r.ListSurface.DisplayName(object)
-			result.Diagnostics.Append(result.Identity.SetAttribute(
-				ctx, path.Root("id"), types.StringValue(r.Spec.Backend.GetID(object)))...)
-
 			// A list has no prior and says so with a zero model: nothing was
 			// recorded for these objects, so a field that carries a value
 			// forward must see that rather than see the previous element's.
@@ -192,6 +188,7 @@ func (r *Resource[M, S]) List(
 				Received[M]{Prefetched: prefetched})...)
 			*r.Spec.Timeouts(&model) = nullTimeouts()
 			result.Diagnostics.Append(result.Resource.Set(ctx, model)...)
+			result.Diagnostics.Append(r.identify(ctx, result.Identity, result.Resource)...)
 
 			if !push(result) {
 				return

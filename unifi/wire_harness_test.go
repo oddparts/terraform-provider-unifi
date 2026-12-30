@@ -541,9 +541,13 @@ func (r *wireResource) refresh(t *testing.T) {
 
 func (r *wireResource) importID(t *testing.T, id string) {
 	t.Helper()
-	resp, err := r.server.ImportResourceState(context.Background(), &tfprotov6.ImportResourceStateRequest{
-		TypeName: r.typeName, ID: id,
-	})
+	r.importBy(t, &tfprotov6.ImportResourceStateRequest{ID: id})
+}
+
+func (r *wireResource) importBy(t *testing.T, req *tfprotov6.ImportResourceStateRequest) {
+	t.Helper()
+	req.TypeName = r.typeName
+	resp, err := r.server.ImportResourceState(context.Background(), req)
 	if err != nil {
 		t.Fatalf("ImportResourceState: %v", err)
 	}

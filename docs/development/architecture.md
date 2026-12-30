@@ -300,9 +300,9 @@ accepts three forms:
   the handle on an attribute nothing reads.
 - **Import blocks with an identity** (Terraform 1.12+, `import { identity =
   {...} }`): core hands the handle through `req.Identity` instead of
-  `req.ID`. Every managed surface but one declares a one-attribute identity
-  schema (`id`, `RequiredForImport`), and `ImportState` reads it as a
-  fallback when `req.ID` is empty. `unifi_setting` does not implement
+  `req.ID`. Every managed surface but one declares an identity of `id`
+  (`RequiredForImport`) and `site` (`OptionalForImport`), and `ImportState`
+  reads it as a fallback when `req.ID` is empty. `unifi_setting` does not implement
   `resource.ResourceWithIdentity` at all, so it imports by `site:id`/`id`
   only. The identity is also *set* on the import response itself, not only
   in the following `Read`. Leaving it null there produces a confusing
