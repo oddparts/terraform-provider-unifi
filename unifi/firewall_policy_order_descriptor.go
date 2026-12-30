@@ -197,8 +197,8 @@ func firewallPolicyReorder(
 }
 
 // firewallPolicyPlace arranges the wanted policies among the positions they
-// hold in now, so that every other policy keeps its own. One that comes from
-// the other side goes last.
+// hold in now, so that others keep theirs while no listed one changes sides.
+// One that comes from the other side goes last.
 func firewallPolicyPlace(now, wanted *ui.FirewallPolicyOrder) (*ui.FirewallPolicyOrder, error) {
 	held := slices.Concat(now.BeforePredefinedIDs, now.AfterPredefinedIDs)
 	listed := map[string]bool{}
