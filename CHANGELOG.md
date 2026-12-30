@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.
   list keep their position, a reorder in the UI shows up in the plan, and
   destroying it leaves the order alone.
 - **`unifi_firewall_policy` can match by MAC address, region and domain
-  group**: `macs` in `source`, `regions` and `web_group_id` in
+  group**: `macs` and `regions` in `source`, `regions` and `web_group_id` in
   `destination`. They could only be read. A policy that already matches one
   of these and does not name it plans no change.
 - **Data sources `unifi_device`, `unifi_wlan`, `unifi_firewall_group`,

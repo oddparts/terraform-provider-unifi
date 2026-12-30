@@ -110,3 +110,64 @@ resource "unifi_firewall_policy" "test" {
 		},
 	})
 }
+
+// A source region is traffic arriving from outside, so the policy runs from
+// the external zone to the internal one.
+func TestAccFirewallPolicyFramework_sourceRegion(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("acceptance test; set TF_ACC to run it")
+	}
+	preCheck(t)
+	site := testAccDeviceSite()
+	client := testAccRawDeviceClient(t)
+	zones := zonesByKey(t, client, site)
+	internal, external := zones["internal"], zones["external"]
+	if internal == "" || external == "" {
+		t.Fatalf("missing built-in zones: %v", zones)
+	}
+	const address = "unifi_firewall_policy.test"
+	config := func(source string) string {
+		return fmt.Sprintf(`
+resource "unifi_firewall_policy" "test" {
+  name   = "tfacc-source-region"
+  action = "BLOCK"
+  source = {
+    zone_id = %q
+    %s
+  }
+  destination = {
+    zone_id         = %q
+    matching_target = "ANY"
+  }
+}
+`, external, source, internal)
+	}
+	attr := resource.TestCheckResourceAttr
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("matching_target = \"REGION\"\nregions = [\"US\"]"),
+				Check:  attr(address, "source.regions.0", "US"),
+			},
+			{ResourceName: address, ImportState: true, ImportStateVerify: true},
+			{
+				Config: config("matching_target = \"REGION\"\nregions = [\"NZ\", \"US\"]"),
+				Check:  attr(address, "source.regions.#", "2"),
+			},
+			{
+				Config: config("matching_target = \"ANY\""),
+				Check: func(state *terraform.State) error {
+					policy, err := client.GetFirewallPolicy(context.Background(), site, state.RootModule().Resources[address].Primary.ID)
+					if err != nil {
+						return err
+					}
+					if len(policy.Source.Regions) > 0 {
+						return fmt.Errorf("the source still matches %v", policy.Source.Regions)
+					}
+					return nil
+				},
+			},
+		},
+	})
+}

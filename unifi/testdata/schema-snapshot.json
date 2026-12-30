@@ -4119,7 +4119,7 @@
           "kind": "attribute",
           "type": "\"string\"",
           "required": true,
-          "description": "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
+          "description": "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), `MAC` (`macs`), or `REGION` (`regions`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
           "description_kind": "markdown"
         },
         "source.matching_target_type": {
@@ -4192,8 +4192,9 @@
         "source.regions": {
           "kind": "attribute",
           "type": "[\"list\",\"string\"]",
+          "optional": true,
           "computed": true,
-          "description": "Regions the source matches. Read-only in this provider.",
+          "description": "List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "listplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."

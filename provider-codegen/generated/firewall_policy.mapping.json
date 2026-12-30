@@ -323,10 +323,6 @@
       "reason": "settability unmeasured"
     },
     {
-      "structural_name": "source.regions",
-      "reason": "settability unmeasured"
-    },
-    {
       "structural_name": "source.ulp_user_group_ids",
       "reason": "settability unmeasured"
     },

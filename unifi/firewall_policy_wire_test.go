@@ -109,6 +109,9 @@ func TestFirewallPolicyWire(t *testing.T) {
 		{"source matches MAC addresses", source(map[string]any{
 			"matching_target": "MAC", "macs": []any{"00:00:5e:00:53:01", "00:00:5e:00:53:02"},
 		})},
+		{"source matches regions", source(map[string]any{
+			"matching_target": "REGION", "regions": []any{"AU"},
+		})},
 		{"destination matches regions", destination(map[string]any{
 			"matching_target": "REGION", "regions": []any{"US", "NZ"},
 		})},
@@ -131,6 +134,7 @@ func firewallPolicyMatchCases() map[string]map[string]map[string]any {
 		"source": {
 			"CLIENT": {"client_macs": []any{"00:00:5e:00:53:01"}},
 			"MAC":    {"macs": []any{"00:00:5e:00:53:01"}},
+			"REGION": {"regions": []any{"AU"}},
 		},
 		"destination": {
 			"REGION": {"regions": []any{"US"}},
@@ -454,6 +458,7 @@ func TestFirewallPolicyEmptyNestedListsPlanNothing(t *testing.T) {
 		"source.network_ids":      endpoint("source", "zone1", "network_ids"),
 		"source.client_macs":      endpoint("source", "zone1", "client_macs"),
 		"source.macs":             endpoint("source", "zone1", "macs"),
+		"source.regions":          endpoint("source", "zone1", "regions"),
 		"destination.regions":     endpoint("destination", "zone2", "regions"),
 		"destination.ips":         endpoint("destination", "zone2", "ips"),
 		"destination.network_ids": endpoint("destination", "zone2", "network_ids"),

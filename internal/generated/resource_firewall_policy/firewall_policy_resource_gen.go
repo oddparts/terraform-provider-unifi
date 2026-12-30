@@ -612,8 +612,8 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"matching_target": schema.StringAttribute{
 						Required:            true,
-						Description:         "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
-						MarkdownDescription: "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
+						Description:         "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), `MAC` (`macs`), or `REGION` (`regions`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
+						MarkdownDescription: "What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), `MAC` (`macs`), or `REGION` (`regions`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.",
 					},
 					"matching_target_type": schema.StringAttribute{
 						Computed:            true,
@@ -674,9 +674,10 @@ func FirewallPolicyResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"regions": schema.ListAttribute{
 						ElementType:         types.StringType,
+						Optional:            true,
 						Computed:            true,
-						Description:         "Regions the source matches. Read-only in this provider.",
-						MarkdownDescription: "Regions the source matches. Read-only in this provider.",
+						Description:         "List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.",
+						MarkdownDescription: "List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.",
 						PlanModifiers: []planmodifier.List{
 							listplanmodifier.UseNonNullStateForUnknown(),
 						},

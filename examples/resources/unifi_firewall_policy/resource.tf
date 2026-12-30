@@ -191,6 +191,23 @@ resource "unifi_firewall_policy" "block_region" {
   }
 }
 
+# Block traffic arriving from a country.
+resource "unifi_firewall_policy" "block_source_region" {
+  name   = "Block from a region"
+  action = "BLOCK"
+
+  source = {
+    zone_id         = data.unifi_firewall_zone.external.id
+    matching_target = "REGION"
+    regions         = ["NZ"]
+  }
+
+  destination = {
+    zone_id         = unifi_firewall_zone.lan.id
+    matching_target = "ANY"
+  }
+}
+
 # Block a list of domains kept in a firewall group.
 resource "unifi_firewall_group" "blocked_domains" {
   name    = "Blocked domains"

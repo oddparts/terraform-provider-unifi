@@ -205,6 +205,23 @@ resource "unifi_firewall_policy" "block_region" {
   }
 }
 
+# Block traffic arriving from a country.
+resource "unifi_firewall_policy" "block_source_region" {
+  name   = "Block from a region"
+  action = "BLOCK"
+
+  source = {
+    zone_id         = data.unifi_firewall_zone.external.id
+    matching_target = "REGION"
+    regions         = ["NZ"]
+  }
+
+  destination = {
+    zone_id         = unifi_firewall_zone.lan.id
+    matching_target = "ANY"
+  }
+}
+
 # Block a list of domains kept in a firewall group.
 resource "unifi_firewall_group" "blocked_domains" {
   name    = "Blocked domains"
@@ -302,7 +319,7 @@ Read-Only:
 
 Required:
 
-- `matching_target` (String) What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), or `MAC` (`macs`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.
+- `matching_target` (String) What to match: `ANY`, `NETWORK` (`network_ids`), `CLIENT` (`client_macs`), `IP` (`ips` or `ip_group_id`), `MAC` (`macs`), or `REGION` (`regions`). The controller has other targets whose lists are read-only here. Changing it removes what the policy matched for the old target.
 - `zone_id` (String) The ID of the firewall zone this endpoint belongs to. Use the `unifi_firewall_zone` data source to look up zone IDs by name.
 
 Optional:
@@ -319,6 +336,7 @@ Optional:
 - `port` (String) Port(s) to match when `port_matching_type` is `SPECIFIC`. A single port (`161`) or a comma-separated list of ports/ranges (`80,443`, `8000-8100`). Leave unset for no port match.
 - `port_group_id` (String) ID of a `unifi_firewall_group` (port-group type) to match. Used when `port_matching_type` is `OBJECT`.
 - `port_matching_type` (String) How to match ports: `ANY`, `SPECIFIC`, or `OBJECT` (port group).
+- `regions` (List of String) List of countries to match, as two-letter codes such as `US`. Used when `matching_target` is `REGION`.
 
 Read-Only:
 
@@ -328,7 +346,6 @@ Read-Only:
 - `match_opposite_iid` (Boolean) Whether the `iid` match is inverted. Read-only in this provider.
 - `matching_target_type` (String) How the matching target is specified (`ANY`, `SPECIFIC`, `LIST`, `OBJECT`). Managed by the UniFi controller; the provider round-trips it so updates are accepted.
 - `radius_user_ids` (List of String) IDs of RADIUS users the source matches. Read-only in this provider.
-- `regions` (List of String) Regions the source matches. Read-only in this provider.
 - `ulp_user_group_ids` (List of String) The controller's `ulp_user_group_ids` the source matches. Read-only in this provider.
 - `ulp_user_ids` (List of String) The controller's `ulp_user_ids` the source matches. Read-only in this provider.
 - `wireguard_user_ids` (List of String) IDs of WireGuard peers the source matches. Read-only in this provider.
