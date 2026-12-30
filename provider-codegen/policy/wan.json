@@ -20,8 +20,10 @@
     {
       "attribute": {
         "computed_optional_required": "computed_optional",
-        "default": true,
-        "description": "Whether the WAN network is enabled"
+        "description": "Whether the WAN network is enabled. A new WAN is enabled when this is unset.",
+        "plan_modifiers": [
+          "boolplanmodifier.UseNonNullStateForUnknown()"
+        ]
       },
       "structural_name": "enabled"
     },

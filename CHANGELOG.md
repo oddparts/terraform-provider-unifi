@@ -75,6 +75,8 @@ All notable changes to this project will be documented in this file.
   configuration did not name in `syslog`, `auto_speedtest` and `dpi`, and to
   reset `enabled`, `sync` and `touch_event` in `lcm`. They now keep the value the
   controller has. If you rely on one of those defaults, set it.
+- **A `unifi_wan` that takes over an existing WAN no longer enables it.** The
+  uplink stays off if it was off, until `enabled = true` is set.
 - **`unifi_wlan` and `unifi_dns_record` now fail an update when the
   controller accepts a configured value and stores something else.** The
   apply used to report success with the configured value in state, and the

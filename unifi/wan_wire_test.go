@@ -474,3 +474,24 @@ func TestWANDsliteAutoForcedOn(t *testing.T) {
 	r.refresh(t)
 	r.requireAttr(t, "wan_dslite_remote_host_auto", true)
 }
+
+// A disabled WAN that is taken over stays disabled unless the configuration
+// enables it.
+func TestWANAdoptKeepsADisabledUplink(t *testing.T) {
+	col := wanTakenCollection()
+	col.docs[1]["enabled"] = false
+	c := newWireController(t, col)
+	r := newWireResource(t, c.url, "unifi_wan")
+	config := map[string]any{"name": "Backup", "networkgroup": "WAN2"}
+	r.apply(t, config)
+	r.requireNoChanges(t, config)
+	config["name"] = "Backup 2"
+	r.apply(t, config)
+	if got := col.docs[1]["enabled"]; got != false {
+		t.Errorf("enabled = %v on the adopted WAN, want it left false", got)
+	}
+	r.apply(t, merged(config, map[string]any{"enabled": true}))
+	if got := col.docs[1]["enabled"]; got != true {
+		t.Errorf("enabled = %v, want the configured true", got)
+	}
+}

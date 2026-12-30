@@ -14335,10 +14335,10 @@
           "type": "\"bool\"",
           "optional": true,
           "computed": true,
-          "description": "Whether the WAN network is enabled",
+          "description": "Whether the WAN network is enabled. A new WAN is enabled when this is unset.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to true when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "id": {

@@ -36,9 +36,9 @@
         "path": "/api/s/default/rest/networkconf/dddddddddddddddddddddd02",
         "body": {
           "attr_hidden_id": "WAN2",
-          "enabled": true,
           "name": "Backup",
           "purpose": "wan",
+          "wan_ip_aliases": [],
           "wan_networkgroup": "WAN2"
         }
       }

@@ -79,7 +79,6 @@
         "path": "/api/s/default/rest/networkconf/dddddddddddddddddddddd01",
         "body": {
           "attr_hidden_id": "WAN",
-          "enabled": true,
           "igmp_proxy_for": "all",
           "igmp_proxy_upstream": true,
           "ipv6_wan_delegation_type": "pd",
@@ -115,6 +114,7 @@
           "wan_egress_qos": 3,
           "wan_egress_qos_enabled": true,
           "wan_failover_priority": 2,
+          "wan_ip_aliases": [],
           "wan_ipv6_dns1": "fd00::53",
           "wan_ipv6_dns2": "fd00::54",
           "wan_ipv6_dns_preference": "manual",

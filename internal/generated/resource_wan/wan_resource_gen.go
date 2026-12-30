@@ -251,10 +251,10 @@ func WanResourceSchema(ctx context.Context) schema.Schema {
 			"enabled": schema.BoolAttribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "Whether the WAN network is enabled",
-				MarkdownDescription: "Whether the WAN network is enabled",
+				Description:         "Whether the WAN network is enabled. A new WAN is enabled when this is unset.",
+				MarkdownDescription: "Whether the WAN network is enabled. A new WAN is enabled when this is unset.",
 				PlanModifiers: []planmodifier.Bool{
-					createdefault.Bool(true),
+					boolplanmodifier.UseNonNullStateForUnknown(),
 				},
 			},
 			"id": schema.StringAttribute{

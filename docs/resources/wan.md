@@ -92,7 +92,7 @@ resource "unifi_wan" "secondary" {
 - `dhcpv6` (Attributes) DHCPv6 configuration (see [below for nested schema](#nestedatt--dhcpv6))
 - `dns` (Attributes) DNS configuration (see [below for nested schema](#nestedatt--dns))
 - `egress_qos` (Attributes) Egress QoS configuration (see [below for nested schema](#nestedatt--egress_qos))
-- `enabled` (Boolean) Whether the WAN network is enabled
+- `enabled` (Boolean) Whether the WAN network is enabled. A new WAN is enabled when this is unset.
 - `igmp_proxy` (Attributes) IGMP proxy configuration (see [below for nested schema](#nestedatt--igmp_proxy))
 - `ip_aliases` (List of String) IP aliases
 - `ipv6_setting_preference` (String) Whether WAN IPv6 settings are managed automatically by the controller or manually. Can be one of `auto` or `manual`.

@@ -29,8 +29,8 @@ type wanPatch struct {
 type wanChange = resourcekit.Change[wanKitModel]
 
 // wanPatchBackend creates a WAN, or takes over the one that already has its
-// network group. Taking over writes the patch alone, so what the plan does not
-// set keeps the value it has.
+// network group. Taking over writes what the configuration sets, and the rest
+// keeps the value it has.
 func wanPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wanKitModel, ui.Network] {
 	patch := keepingV1(client, "networkconf", func(ctx context.Context, site, id string, p *wanPatch) (*ui.Network, error) {
 		updated, err := sendWAN(ctx, client, http.MethodPut, site, "/"+url.PathEscape(id), p)
@@ -47,13 +47,18 @@ func wanPatchBackend(client *ui.ApiClient) resourcekit.Patcher[wanKitModel, ui.N
 			if !known(c.Plan.IPAliases) {
 				p.WANIPAliases = ui.OptSlice[string]{} // a null list encodes as an empty one
 			}
+			if p.Enabled.IsZero() {
+				p.Enabled = ui.Set(true) // an adopted WAN keeps its own
+			}
 			body, err := wanCreateBody(p, client.Version())
 			if err != nil {
 				return nil, err
 			}
-			created, err := sendWAN(ctx, client, http.MethodPost, site, "", body)
-			if err == nil || !strings.Contains(err.Error(), "WanConfigurationForNetworkGroupAlreadyExists") {
-				return created, err
+			return sendWAN(ctx, client, http.MethodPost, site, "", body)
+		},
+		Adopt: func(ctx context.Context, site string, refused error, _ wanChange, p *wanPatch) (*ui.Network, error) {
+			if !strings.Contains(refused.Error(), "WanConfigurationForNetworkGroupAlreadyExists") {
+				return nil, refused
 			}
 			group, _ := p.WANNetworkGroup.Get()
 			id, err := wanInNetworkGroup(ctx, client, site, group)

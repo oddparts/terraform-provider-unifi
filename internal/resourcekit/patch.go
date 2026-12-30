@@ -197,6 +197,10 @@ type Patcher[M, S any] interface {
 type PatchBackend[M, S, P any] struct {
 	Create func(ctx context.Context, site string, c Change[M], p *P) (*S, error)
 	Patch  func(ctx context.Context, site, id string, p *P) (*S, error)
+	// Adopt, when set, takes over an object that Create was refused for. Its
+	// patch holds what the configuration sets, without the create defaults.
+	// It returns refused when there is nothing to adopt.
+	Adopt func(ctx context.Context, site string, refused error, c Change[M], p *P) (*S, error)
 	// Trim, when set, takes members back out of a patch before it is sent.
 	Trim func(c Change[M], p *P)
 	// Always names the members every update carries, for a controller that
@@ -219,6 +223,16 @@ func (b PatchBackend[M, S, P]) create(
 		return nil, diags, nil
 	}
 	created, err := b.Create(context.WithValue(ctx, warnings{}, &diags), site, c, p)
+	if err == nil || b.Adopt == nil {
+		return created, diags, err
+	}
+	c.Plan, c.Next = c.Config, c.Config
+	p, d := b.patch(ctx, fields, c)
+	diags.Append(d...)
+	if diags.HasError() {
+		return nil, diags, nil
+	}
+	created, err = b.Adopt(context.WithValue(ctx, warnings{}, &diags), site, err, c, p)
 	return created, diags, err
 }
 
