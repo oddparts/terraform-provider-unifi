@@ -34,7 +34,6 @@
         "body": {
           "accounting_enabled": true,
           "acct_port": 1813,
-          "auth_port": 1812,
           "enabled": true,
           "interim_update_interval": 3600,
           "key": "radius",
@@ -50,11 +49,6 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/radius",
         "body": {
-          "accounting_enabled": true,
-          "acct_port": 1813,
-          "auth_port": 1812,
-          "enabled": true,
-          "interim_update_interval": 3600,
           "key": "radius",
           "x_secret": "another-secret"
         }

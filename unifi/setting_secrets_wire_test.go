@@ -89,23 +89,32 @@ func TestSettingWithheldSecretSurvivesApply(t *testing.T) {
 	}
 }
 
-// A change to another member sends the configured secrets again, even when the
-// controller withholds them.
-func TestSettingWithheldSecretIsStillSent(t *testing.T) {
+// A secret the controller withholds is sent when the configuration changes it,
+// and not before.
+func TestSettingWithheldSecretIsSentWhenItChanges(t *testing.T) {
 	for _, s := range settingSecretCases() {
 		t.Run(s.section, func(t *testing.T) {
 			col := settingCollection(settingDoc(s.section, nil))
 			c := newWireController(t, col)
 			r := newWireResource(t, c.url, "unifi_setting")
-			config := map[string]any{s.section: s.config}
-			r.apply(t, config)
+			r.apply(t, map[string]any{s.section: s.config})
 			c.takeWrites()
 			col.answer = s.withhold
 			r.refresh(t)
-			r.tryApply(t, r.config(t, config))
+			r.apply(t, map[string]any{s.section: s.config})
+			if writes := c.takeWrites(); len(writes) != 0 {
+				t.Errorf("nothing changed and the update wrote %d times", len(writes))
+			}
+			rotated := maps.Clone(s.config)
+			for name, value := range rotated {
+				if text, ok := value.(string); ok {
+					rotated[name] = text + "-2"
+				}
+			}
+			r.apply(t, map[string]any{s.section: rotated})
 			writes := c.takeWrites()
 			if len(writes) != 1 {
-				t.Fatalf("writes = %v, want one", writes)
+				t.Fatalf("a rotation wrote %d times, want once", len(writes))
 			}
 			for _, wire := range s.wires {
 				if _, sent := writes[0].Body[wire]; !sent {

@@ -469,7 +469,7 @@ func TestSpecDocumentWritesThePatch(t *testing.T) {
 		},
 	}
 	write := func(plan, state *patchModel) diag.Diagnostics {
-		return doc.Write(t.Context(), "default", plan, state, "Updating")
+		return doc.Write(t.Context(), "default", plan, &patchModel{}, state, "Updating")
 	}
 
 	if diags := write(&patchModel{Text: types.StringUnknown()}, &patchModel{}); diags.HasError() || sent != nil {

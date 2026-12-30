@@ -25,17 +25,6 @@
     "writes": [
       {
         "method": "PUT",
-        "path": "/api/s/default/set/setting/ntp",
-        "body": {
-          "key": "ntp",
-          "ntp_server_1": "a.example",
-          "ntp_server_2": "",
-          "ntp_server_3": "",
-          "ntp_server_4": ""
-        }
-      },
-      {
-        "method": "PUT",
         "path": "/api/s/default/set/setting/locale",
         "body": {
           "key": "locale",
@@ -52,10 +41,7 @@
         "path": "/api/s/default/set/setting/ntp",
         "body": {
           "key": "ntp",
-          "ntp_server_1": "b.example",
-          "ntp_server_2": "",
-          "ntp_server_3": "",
-          "ntp_server_4": ""
+          "ntp_server_1": "b.example"
         }
       },
       {

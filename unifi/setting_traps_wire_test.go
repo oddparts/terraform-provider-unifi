@@ -159,14 +159,6 @@ func settingTraps() []settingTrap {
 	}
 }
 
-// Sections that send a schema default for a member nobody configured.
-var settingDefaultsSent = map[string]string{
-	"auto_speedtest": "enabled defaults to false and is written over the stored value on adopt",
-	"dpi":            "fingerprinting_enabled defaults to false and is written over the stored value on adopt",
-	"lcm":            "enabled, sync and touch_event defaults are written over the stored values on adopt",
-	"syslog":         "six boolean defaults are written over the stored values on adopt",
-}
-
 func (s settingTrap) docKey() string {
 	if s.key != "" {
 		return s.key
@@ -284,9 +276,6 @@ func TestSettingDriftIsSeen(t *testing.T) {
 func TestSettingAdoptWritesOnlyTheConfigured(t *testing.T) {
 	for _, s := range settingTraps() {
 		t.Run(s.section, func(t *testing.T) {
-			if why := settingDefaultsSent[s.section]; why != "" {
-				t.Skip("known: " + why)
-			}
 			_, c, r := s.setup(t)
 			r.apply(t, s.config(s.value))
 			for _, w := range c.takeWrites() {

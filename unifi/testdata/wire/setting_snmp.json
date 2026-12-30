@@ -50,10 +50,7 @@
         "path": "/api/s/default/set/setting/snmp",
         "body": {
           "community": "another-community",
-          "enabled": true,
-          "enabledV3": true,
           "key": "snmp",
-          "username": "monitor",
           "x_password": "another-password"
         }
       }

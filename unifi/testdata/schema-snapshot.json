@@ -9019,7 +9019,7 @@
           "description": "Whether periodic automated speed tests are enabled.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "connectivity": {
@@ -9275,7 +9275,7 @@
           "description": "Whether DPI is enabled.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "dpi.fingerprinting_enabled": {
@@ -9286,7 +9286,7 @@
           "description": "Whether device fingerprinting is enabled.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "ether_lighting": {
@@ -10951,7 +10951,7 @@
           "description": "Whether the device display is enabled.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to true when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "lcm.idle_timeout": {
@@ -10973,7 +10973,7 @@
           "description": "Sync display settings across devices.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "lcm.touch_event": {
@@ -10984,7 +10984,7 @@
           "description": "Whether touch events on the display are enabled.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to true when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "locale": {
@@ -11372,7 +11372,7 @@
           "description": "Whether automated network optimization is enabled.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "ntp": {
@@ -11866,7 +11866,7 @@
           "description": "Enable debug logging.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "syslog.enabled": {
@@ -11877,7 +11877,7 @@
           "description": "Whether remote syslog is enabled.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "syslog.ip": {
@@ -11896,7 +11896,7 @@
           "description": "Log all available facilities.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "syslog.netconsole_enabled": {
@@ -11907,7 +11907,7 @@
           "description": "Whether netconsole logging is enabled.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "syslog.netconsole_host": {
@@ -11948,7 +11948,7 @@
           "description": "Also log this controller's events.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "syslog.this_controller_encrypted_only": {
@@ -11959,7 +11959,7 @@
           "description": "Only send this controller's logs over an encrypted channel.",
           "description_kind": "markdown",
           "plan_modifiers": [
-            "createdefault.boolModifier: Defaults to false when the resource is created; otherwise keeps the state's value."
+            "boolplanmodifier.useNonNullStateForUnknown: Once set to a non-null value, the value of this attribute in state will not change."
           ]
         },
         "teleport": {

@@ -2,12 +2,15 @@ package resourcekit
 
 import (
 	"context"
+	"maps"
+	"slices"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 // Section is one attribute of a Composite: whether the plan configures it,
@@ -21,7 +24,8 @@ type Section[M any] interface {
 	Configured(ctx context.Context, plan *M) bool
 	// Write sends this section's document. Create and Update share it --
 	// verb ("Creating"/"Updating") only reaches diagnostic text. state is
-	// nil on Create, since nothing prior exists yet.
+	// nil on Create, since nothing prior exists yet. Both hold only what the
+	// configuration sets, and what they have in common is not sent.
 	Write(ctx context.Context, site string, plan, state *M, verb string) diag.Diagnostics
 	// Read fetches this section's document, or -- when Configured(plan) is
 	// false -- writes a null value onto out. Called for every section on
@@ -113,13 +117,8 @@ func (c *Composite[M]) Create(
 	defer cancel()
 
 	site := c.resolveSite(&plan)
-	// original is the plan as the practitioner wrote it, before write()
-	// overwrites plan's own section attributes with each document's
-	// response. read() below needs original, not plan, as the source of
-	// Configured() and of AfterReceive's prior -- see SpecSection.Write's own
-	// comment (spec_section.go).
-	original := plan
-	c.write(ctx, site, &plan, nil, "Creating", &resp.Diagnostics)
+	original := plan // for read: which sections state holds
+	c.write(ctx, site, configuredOnly[M](ctx, req.Config, req.Plan.Raw, &resp.Diagnostics), nil, "Creating", &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -127,7 +126,7 @@ func (c *Composite[M]) Create(
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	c.settle(ctx, req.Plan, &plan, &resp.State, &resp.Diagnostics)
+	c.settle(ctx, tftypes.Value{}, req.Config, req.Plan, &plan, &resp.State, &resp.Diagnostics)
 }
 
 func (c *Composite[M]) Read(
@@ -187,13 +186,9 @@ func (c *Composite[M]) Update(
 	// Site comes from state, not the plan: site has UseStateForUnknown, so
 	// the plan can carry unknown where state carries the real name.
 	site := c.resolveSite(&state)
-	// original is the plan as the practitioner wrote it, before write()
-	// overwrites plan's own section attributes with each document's
-	// response. read() below needs original, not plan, as the source of
-	// Configured() and of AfterReceive's prior -- see SpecSection.Write's own
-	// comment (spec_section.go).
-	original := plan
-	c.write(ctx, site, &plan, &state, "Updating", &resp.Diagnostics)
+	original := plan // for read: which sections state holds
+	c.write(ctx, site, configuredOnly[M](ctx, req.Config, req.Plan.Raw, &resp.Diagnostics),
+		configuredOnly[M](ctx, req.Config, req.State.Raw, &resp.Diagnostics), "Updating", &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -201,19 +196,54 @@ func (c *Composite[M]) Update(
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	c.settle(ctx, req.Plan, &plan, &resp.State, &resp.Diagnostics)
+	c.settle(ctx, req.State.Raw, req.Config, req.Plan, &plan, &resp.State, &resp.Diagnostics)
+}
+
+// configuredOnly is value without what the configuration leaves out: the plan
+// carries such sections and members on from state, and they are not ours to write.
+func configuredOnly[M any](
+	ctx context.Context, config tfsdk.Config, value tftypes.Value, diags *diag.Diagnostics,
+) *M {
+	for _, name := range children(value) {
+		at := tftypes.NewAttributePath().WithAttributeName(name)
+		section, _ := valueAt(value, at)
+		members := []*tftypes.AttributePath{at}
+		for _, member := range children(section) {
+			members = append(members, at.WithAttributeName(member))
+		}
+		for _, at := range members {
+			set, _ := valueAt(config.Raw, at)
+			if held, ok := valueAt(value, at); ok && set.IsNull() {
+				value = replaceAt(value, at, tftypes.NewValue(held.Type(), nil))
+			}
+		}
+	}
+	var model M
+	diags.Append((&tfsdk.State{Schema: config.Schema, Raw: value}).Get(ctx, &model)...)
+	return &model
+}
+
+// children names the attributes of a known object.
+func children(value tftypes.Value) []string {
+	members := map[string]tftypes.Value{}
+	if !value.Type().Is(tftypes.Object{}) || value.IsNull() || !value.IsKnown() || value.As(&members) != nil {
+		return nil
+	}
+	return slices.Sorted(maps.Keys(members))
 }
 
 // settle stores what a write left, keeping a configured secret the answer
-// withheld.
+// withheld and what was planned for anything the write had no change to send for.
 func (c *Composite[M]) settle(
-	ctx context.Context, plan tfsdk.Plan, model *M, state *tfsdk.State, diags *diag.Diagnostics,
+	ctx context.Context, prior tftypes.Value, config tfsdk.Config, plan tfsdk.Plan, model *M, state *tfsdk.State, diags *diag.Diagnostics,
 ) {
 	diags.Append(state.Set(ctx, model)...)
 	if diags.HasError() {
 		return
 	}
 	diags.Append(keepWithheldSecrets(ctx, tfsdk.State(plan), state, nil, nil, nil)...)
+	_, stale := unkept(prior, config.Raw, plan.Raw, state)
+	warnStale("Settings", stale, diags)
 }
 
 // Delete is a no-op: a Composite's sections have nothing on the controller

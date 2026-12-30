@@ -65,16 +65,7 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/mgmt",
         "body": {
-          "advanced_feature_enabled": true,
-          "auto_upgrade": true,
-          "auto_upgrade_hour": 3,
-          "debug_tools_enabled": true,
-          "direct_connect_enabled": true,
           "key": "mgmt",
-          "unifi_idp_enabled": true,
-          "wifiman_enabled": true,
-          "x_ssh_auth_password_enabled": true,
-          "x_ssh_enabled": true,
           "x_ssh_keys": [
             {
               "comment": "alice@lab.example",
@@ -92,9 +83,7 @@
               "name": "bob",
               "type": "ssh-ed25519"
             }
-          ],
-          "x_ssh_password": "correct-horse",
-          "x_ssh_username": "admin"
+          ]
         }
       }
     ]
@@ -106,16 +95,7 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/mgmt",
         "body": {
-          "advanced_feature_enabled": true,
-          "auto_upgrade": true,
-          "auto_upgrade_hour": 3,
-          "debug_tools_enabled": true,
-          "direct_connect_enabled": true,
           "key": "mgmt",
-          "unifi_idp_enabled": true,
-          "wifiman_enabled": true,
-          "x_ssh_auth_password_enabled": true,
-          "x_ssh_enabled": true,
           "x_ssh_keys": [
             {
               "comment": "alice@lab.example",
@@ -133,9 +113,7 @@
               "name": "bob",
               "type": "ssh-ed25519"
             }
-          ],
-          "x_ssh_password": "correct-horse",
-          "x_ssh_username": "admin"
+          ]
         }
       }
     ]
@@ -147,16 +125,7 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/mgmt",
         "body": {
-          "advanced_feature_enabled": true,
-          "auto_upgrade": true,
-          "auto_upgrade_hour": 3,
-          "debug_tools_enabled": true,
-          "direct_connect_enabled": true,
           "key": "mgmt",
-          "unifi_idp_enabled": true,
-          "wifiman_enabled": true,
-          "x_ssh_auth_password_enabled": true,
-          "x_ssh_enabled": true,
           "x_ssh_keys": [
             {
               "comment": "",
@@ -166,9 +135,7 @@
               "name": "carol",
               "type": "ssh-rsa"
             }
-          ],
-          "x_ssh_password": "correct-horse",
-          "x_ssh_username": "admin"
+          ]
         }
       }
     ]
@@ -180,16 +147,7 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/mgmt",
         "body": {
-          "advanced_feature_enabled": true,
-          "auto_upgrade": true,
-          "auto_upgrade_hour": 3,
-          "debug_tools_enabled": true,
-          "direct_connect_enabled": true,
           "key": "mgmt",
-          "unifi_idp_enabled": true,
-          "wifiman_enabled": true,
-          "x_ssh_auth_password_enabled": true,
-          "x_ssh_enabled": true,
           "x_ssh_keys": [
             {
               "comment": "bob@lab.example",
@@ -199,9 +157,7 @@
               "name": "bob",
               "type": "ssh-ed25519"
             }
-          ],
-          "x_ssh_password": "correct-horse",
-          "x_ssh_username": "admin"
+          ]
         }
       }
     ]

@@ -7,7 +7,6 @@
         "path": "/api/s/default/set/setting/dpi",
         "body": {
           "enabled": true,
-          "fingerprintingEnabled": false,
           "key": "dpi"
         }
       }
@@ -21,7 +20,6 @@
         "path": "/api/s/default/set/setting/dpi",
         "body": {
           "enabled": false,
-          "fingerprintingEnabled": false,
           "key": "dpi"
         }
       }
@@ -35,7 +33,6 @@
         "path": "/api/s/default/set/setting/dpi",
         "body": {
           "enabled": true,
-          "fingerprintingEnabled": true,
           "key": "dpi"
         }
       }

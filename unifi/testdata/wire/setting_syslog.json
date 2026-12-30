@@ -7,12 +7,7 @@
         "path": "/api/s/default/set/setting/rsyslogd",
         "body": {
           "debug": true,
-          "enabled": false,
-          "key": "rsyslogd",
-          "log_all_contents": false,
-          "netconsole_enabled": false,
-          "this_controller": false,
-          "this_controller_encrypted_only": false
+          "key": "rsyslogd"
         }
       }
     ]
@@ -24,14 +19,8 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/rsyslogd",
         "body": {
-          "contents": [],
           "debug": false,
-          "enabled": false,
-          "key": "rsyslogd",
-          "log_all_contents": false,
-          "netconsole_enabled": false,
-          "this_controller": false,
-          "this_controller_encrypted_only": false
+          "key": "rsyslogd"
         }
       }
     ]

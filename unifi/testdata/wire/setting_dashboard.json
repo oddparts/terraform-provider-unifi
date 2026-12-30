@@ -52,7 +52,6 @@
         "path": "/api/s/default/set/setting/dashboard",
         "body": {
           "key": "dashboard",
-          "layout_preference": "manual",
           "widgets": [
             {
               "enabled": true,
@@ -75,7 +74,6 @@
         "path": "/api/s/default/set/setting/dashboard",
         "body": {
           "key": "dashboard",
-          "layout_preference": "manual",
           "widgets": [
             {
               "enabled": false,
@@ -98,7 +96,6 @@
         "path": "/api/s/default/set/setting/dashboard",
         "body": {
           "key": "dashboard",
-          "layout_preference": "manual",
           "widgets": [
             {
               "enabled": true,
@@ -117,7 +114,6 @@
         "path": "/api/s/default/set/setting/dashboard",
         "body": {
           "key": "dashboard",
-          "layout_preference": "manual",
           "widgets": []
         }
       }

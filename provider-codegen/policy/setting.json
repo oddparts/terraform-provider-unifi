@@ -478,16 +478,20 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Enable debug logging."
+            "description": "Enable debug logging.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "debug"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Whether remote syslog is enabled."
+            "description": "Whether remote syslog is enabled.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "enabled"
         },
@@ -501,16 +505,20 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Log all available facilities."
+            "description": "Log all available facilities.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "log_all_contents"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Whether netconsole logging is enabled."
+            "description": "Whether netconsole logging is enabled.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "netconsole_enabled"
         },
@@ -538,16 +546,20 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Also log this controller's events."
+            "description": "Also log this controller's events.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "this_controller"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Only send this controller's logs over an encrypted channel."
+            "description": "Only send this controller's logs over an encrypted channel.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "this_controller_encrypted_only"
         }
@@ -806,8 +818,10 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": true,
-            "description": "Whether the device display is enabled."
+            "description": "Whether the device display is enabled.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "enabled"
         },
@@ -821,16 +835,20 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Sync display settings across devices."
+            "description": "Sync display settings across devices.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "sync"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": true,
-            "description": "Whether touch events on the display are enabled."
+            "description": "Whether touch events on the display are enabled.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "touch_event"
         }
@@ -972,16 +990,20 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Whether DPI is enabled."
+            "description": "Whether DPI is enabled.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "enabled"
         },
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Whether device fingerprinting is enabled."
+            "description": "Whether device fingerprinting is enabled.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "fingerprintingEnabled",
           "terraform_name": "fingerprinting_enabled"
@@ -1234,8 +1256,10 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Whether periodic automated speed tests are enabled."
+            "description": "Whether periodic automated speed tests are enabled.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "enabled"
         }
@@ -1411,8 +1435,10 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "default": false,
-            "description": "Whether automated network optimization is enabled."
+            "description": "Whether automated network optimization is enabled.",
+            "plan_modifiers": [
+              "boolplanmodifier.UseNonNullStateForUnknown()"
+            ]
           },
           "structural_name": "enabled"
         }

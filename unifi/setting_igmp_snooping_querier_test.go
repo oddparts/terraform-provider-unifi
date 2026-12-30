@@ -410,9 +410,7 @@ func TestIgmpSnoopingOmittedQuerierFieldsStayOffTheWire(t *testing.T) {
 		t.Fatalf("apply sent %d PUT(s), want 1", len(controller.puts))
 	}
 	sent := slices.Sorted(maps.Keys(controller.puts[0]))
-	// network_ids carries UseStateForUnknown, so its stored value rides along;
-	// that predates the querier attributes.
-	want := []string{"enabled", "key", "network_ids"}
+	want := []string{"enabled", "key"}
 	if !slices.Equal(sent, want) {
 		t.Errorf("PUT body named %v, want exactly %v", sent, want)
 	}

@@ -15,15 +15,15 @@ import (
 // SpecSection's primary Spec is one; Extra holds the rest, over the same
 // section model, each writing only the fields it maps.
 type Document[SM any] interface {
-	// Write sends the fields of plan that this document maps and that the
-	// plan set; an empty patch is a no-op, not an error (the document is
-	// unconfigured). prior accumulates the fields this document's own
+	// Write sends the fields of plan that this document maps and that differ
+	// from prior; an empty patch is a no-op, not an error (the document is
+	// unconfigured). answer accumulates the fields this document's own
 	// response covers -- the same model Extra shares with the primary and
 	// with each other, since they map disjoint fields of it. verb
 	// ("Creating"/"Updating") only reaches diagnostic text, the same
 	// contract as Section[M].Write's own verb. A write-time not-found is
 	// reported through OnWriteNotFound (see SpecDocument).
-	Write(ctx context.Context, site string, plan *SM, prior *SM, verb string) diag.Diagnostics
+	Write(ctx context.Context, site string, plan, prior, answer *SM, verb string) diag.Diagnostics
 	// Read decodes this document's fields into model, leaving every other
 	// field untouched. A read-time not-found is reported through
 	// OnReadNotFound (see SpecDocument).
@@ -54,27 +54,21 @@ type SpecDocument[SM any, S any] struct {
 	OnWriteNotFound func(err error) diag.Diagnostics
 }
 
-// specDocumentWrite patches one document with what plan sets and merges the
+// specDocumentWrite patches one document with what plan changes and merges the
 // answer onto model, for SpecDocument.Write and SpecSection.Write's primary
 // step. The returned *S is nil when there was nothing to send or the send
 // failed. A nil onNotFound reports a not-found like any other write error.
 func specDocumentWrite[SM any, S any](
-	ctx context.Context, spec Spec[SM, S], site, errSummary string, plan, model *SM,
+	ctx context.Context, spec Spec[SM, S], site, errSummary string, plan, prior, model *SM,
 	onNotFound func(error) diag.Diagnostics,
 ) (*S, diag.Diagnostics) {
-	var diags diag.Diagnostics
-	// A section exists before anyone writes it, so this is an update of one
-	// with nothing known, never a create.
-	change := Change[SM]{Config: plan, Plan: plan, Prior: new(SM), Next: plan}
-	body, d := spec.Patch.body(ctx, spec.Fields, change)
-	diags.Append(d...)
-	if diags.HasError() || string(body) == "{}" {
-		return nil, diags
-	}
-	updated, d, err := spec.Patch.update(ctx, spec.Fields, site, "", change)
-	diags.Append(d...)
+	// A section exists before anyone writes it, so this is never a create.
+	updated, diags, err := spec.Patch.update(ctx, spec.Fields, site, "",
+		Change[SM]{Config: plan, Plan: plan, Prior: prior, Next: plan})
 	if err != nil {
 		diags.Append(documentWriteError(err, errSummary, onNotFound)...)
+	}
+	if err != nil || updated == nil {
 		return nil, diags
 	}
 	diags.Append(spec.ToModel(ctx, updated, model, "")...)
@@ -89,8 +83,8 @@ func documentWriteError(err error, summary string, onNotFound func(error) diag.D
 	return diag.Diagnostics{diag.NewErrorDiagnostic(summary, DiagErrorText(err))}
 }
 
-func (d SpecDocument[SM, S]) Write(ctx context.Context, site string, plan, prior *SM, verb string) diag.Diagnostics {
-	_, diags := specDocumentWrite(ctx, d.Spec, site, "Error "+verb+" "+d.Spec.Subject, plan, prior, d.OnWriteNotFound)
+func (d SpecDocument[SM, S]) Write(ctx context.Context, site string, plan, prior, answer *SM, verb string) diag.Diagnostics {
+	_, diags := specDocumentWrite(ctx, d.Spec, site, "Error "+verb+" "+d.Spec.Subject, plan, prior, answer, d.OnWriteNotFound)
 	return diags
 }
 
@@ -215,17 +209,22 @@ func primaryReadNotFoundText(summary string) func(error) diag.Diagnostics {
 }
 
 // Write decodes the plan's section object, sends only the fields the plan
-// set, and writes the refreshed result back onto plan's own attribute --
+// changes, and writes the refreshed result back onto plan's own attribute --
 // mirroring Resource[M,S]'s Create/Update tail, even though a Composite's
 // own Read runs again right after and will overwrite whatever this leaves,
 // since a section is unit-tested through Write alone as often as through
 // the whole Composite.
 func (s SpecSection[M, SM, S]) Write(
-	ctx context.Context, site string, plan, _ *M, verb string,
+	ctx context.Context, site string, plan, state *M, verb string,
 ) diag.Diagnostics {
 	var diags diag.Diagnostics
 	planModel, d := s.decode(ctx, *s.Get(plan))
 	diags.Append(d...)
+	var prior SM
+	if state != nil && s.Configured(ctx, state) {
+		prior, d = s.decode(ctx, *s.Get(state))
+		diags.Append(d...)
+	}
 	if diags.HasError() {
 		return diags
 	}
@@ -238,7 +237,7 @@ func (s SpecSection[M, SM, S]) Write(
 	errSummary := "Error " + verb + " " + s.Spec.Subject
 	// No onNotFound: specDocumentWrite's own nil default already reproduces
 	// the primary's permanent "any error is an error" behaviour.
-	updated, d := specDocumentWrite(ctx, s.Spec, site, errSummary, &planModel, &fresh, nil)
+	updated, d := specDocumentWrite(ctx, s.Spec, site, errSummary, &planModel, &prior, &fresh, nil)
 	diags.Append(d...)
 	if diags.HasError() {
 		return diags
@@ -256,7 +255,7 @@ func (s SpecSection[M, SM, S]) Write(
 	// would be re-hydrated with the controller's value if AfterReceive had
 	// already nulled it before the Extra ran.
 	for _, extra := range s.Extra {
-		diags.Append(extra.Write(ctx, site, &planModel, &fresh, verb)...)
+		diags.Append(extra.Write(ctx, site, &planModel, &prior, &fresh, verb)...)
 		if diags.HasError() {
 			return diags
 		}

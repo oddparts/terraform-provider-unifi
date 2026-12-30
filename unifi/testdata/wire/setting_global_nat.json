@@ -19,9 +19,6 @@
         "method": "PUT",
         "path": "/api/s/default/set/setting/global_nat",
         "body": {
-          "excluded_network_ids": [
-            "net-stored"
-          ],
           "key": "global_nat",
           "mode": "off"
         }
@@ -53,8 +50,7 @@
         "path": "/api/s/default/set/setting/global_nat",
         "body": {
           "excluded_network_ids": [],
-          "key": "global_nat",
-          "mode": "custom"
+          "key": "global_nat"
         }
       }
     ]

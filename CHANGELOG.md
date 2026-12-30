@@ -69,6 +69,12 @@ All notable changes to this project will be documented in this file.
   update, which undid a password changed in the UI. If you rotate one without
   `_wo_version`, set that attribute and raise it with each new value; without
   it, an update warns that the secret was not sent.
+- **`unifi_setting` writes only the members the configuration sets, and only
+  when they change.** Every apply wrote every section again, also one that had
+  left the configuration. Taking a section over used to switch off what the
+  configuration did not name in `syslog`, `auto_speedtest` and `dpi`, and to
+  reset `enabled`, `sync` and `touch_event` in `lcm`. They now keep the value the
+  controller has. If you rely on one of those defaults, set it.
 - **`unifi_wlan` and `unifi_dns_record` now fail an update when the
   controller accepts a configured value and stores something else.** The
   apply used to report success with the configured value in state, and the

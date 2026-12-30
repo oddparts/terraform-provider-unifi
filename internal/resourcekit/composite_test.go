@@ -120,7 +120,7 @@ func TestCompositeCreateWritesSectionsInOrder(t *testing.T) {
 		B:    types.StringValue("configured"),
 	})
 	resp := &resource.CreateResponse{State: compositeStateWith(t, compositeModel{})}
-	c.Create(context.Background(), resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	c.Create(context.Background(), resource.CreateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", resp.Diagnostics)
 	}
@@ -148,7 +148,7 @@ func TestCompositeUnconfiguredSectionIsNotWrittenButIsStillRead(t *testing.T) {
 		A:    types.StringValue("configured"),
 	})
 	resp := &resource.CreateResponse{State: compositeStateWith(t, compositeModel{})}
-	c.Create(context.Background(), resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	c.Create(context.Background(), resource.CreateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", resp.Diagnostics)
 	}
@@ -199,7 +199,7 @@ func TestCompositeSectionErrorAbortsTheApply(t *testing.T) {
 		B:    types.StringValue("configured"),
 	})
 	resp := &resource.CreateResponse{State: compositeStateWith(t, compositeModel{})}
-	c.Create(context.Background(), resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	c.Create(context.Background(), resource.CreateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 
 	if !resp.Diagnostics.HasError() {
 		t.Fatal("expected a diagnostic error from section a's Write")
@@ -259,7 +259,7 @@ func TestCompositeUpdateUsesStatesSiteWhenThePlansIsUnknown(t *testing.T) {
 		Site: types.StringUnknown(), A: types.StringValue("configured"),
 	})
 	resp := &resource.UpdateResponse{State: state}
-	c.Update(context.Background(), resource.UpdateRequest{State: state, Plan: tfsdk.Plan(plan)}, resp)
+	c.Update(context.Background(), resource.UpdateRequest{State: state, Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", resp.Diagnostics)
 	}
@@ -332,7 +332,7 @@ func TestCompositeCreateReadSeesTheOriginalPlanNotWritesMutation(t *testing.T) {
 		A:    types.StringValue("configured"),
 	})
 	resp := &resource.CreateResponse{State: compositeStateWith(t, compositeModel{})}
-	c.Create(context.Background(), resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	c.Create(context.Background(), resource.CreateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", resp.Diagnostics)
 	}
@@ -363,7 +363,7 @@ func TestCompositeUpdateReadSeesTheOriginalPlanNotWritesMutation(t *testing.T) {
 		A:    types.StringValue("configured"),
 	})
 	resp := &resource.UpdateResponse{State: state}
-	c.Update(context.Background(), resource.UpdateRequest{State: state, Plan: tfsdk.Plan(plan)}, resp)
+	c.Update(context.Background(), resource.UpdateRequest{State: state, Plan: tfsdk.Plan(plan), Config: tfsdk.Config(plan)}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", resp.Diagnostics)
 	}

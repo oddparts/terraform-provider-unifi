@@ -25,12 +25,6 @@
         "path": "/api/s/default/set/setting/ether_lighting",
         "body": {
           "key": "ether_lighting",
-          "network_overrides": [
-            {
-              "key": "net-lan",
-              "raw_color_hex": "ff0000"
-            }
-          ],
           "speed_overrides": [
             {
               "key": "GbE",

@@ -139,7 +139,7 @@ type fakeDocument struct {
 	writeErr error
 }
 
-func (f fakeDocument) Write(context.Context, string, *ssSectionModel, *ssSectionModel, string) diag.Diagnostics {
+func (f fakeDocument) Write(context.Context, string, *ssSectionModel, *ssSectionModel, *ssSectionModel, string) diag.Diagnostics {
 	*f.calls = append(*f.calls, "write:"+f.name)
 	var diags diag.Diagnostics
 	if f.writeErr != nil {
@@ -695,7 +695,7 @@ func TestSpecDocumentOnWriteNotFoundIsReportedAsItsDiagnostics(t *testing.T) {
 		}
 		plan := ssSectionModel{Extra: types.StringValue("configured")}
 		prior := plan
-		diags := document.Write(context.Background(), "site-1", &plan, &prior, "Creating")
+		diags := document.Write(context.Background(), "site-1", &plan, &ssSectionModel{}, &prior, "Creating")
 		if !diags.HasError() {
 			t.Fatal("expected OnWriteNotFound's diagnostics")
 		}
@@ -713,7 +713,7 @@ func TestSpecDocumentOnWriteNotFoundIsReportedAsItsDiagnostics(t *testing.T) {
 		}
 		plan := ssSectionModel{Extra: types.StringValue("configured")}
 		prior := ssSectionModel{}
-		diags := document.Write(context.Background(), "site-1", &plan, &prior, "Updating")
+		diags := document.Write(context.Background(), "site-1", &plan, &ssSectionModel{}, &prior, "Updating")
 		if !diags.HasError() {
 			t.Fatal("expected today's default diagnostic, not silence")
 		}

@@ -104,21 +104,16 @@ func (r *Resource[M, S]) finish(
 	if diags.HasError() {
 		return model, diags
 	}
-	dropped, stale := r.dropped(w, state)
+	dropped, stale := unkept(w.prior, w.config.Raw, w.plan.Raw, state)
 	if len(dropped)+len(stale) > 0 && r.Spec.Backend.Read != nil {
 		// An answer to a write can be partial, so ask before accusing.
 		again, err := r.Spec.Backend.Read(ctx, w.site, r.Spec.Backend.GetID(w.answer))
 		if err == nil {
 			model, diags = r.settle(ctx, w, again, state)
-			dropped, stale = r.dropped(w, state)
+			dropped, stale = unkept(w.prior, w.config.Raw, w.plan.Raw, state)
 		}
 	}
-	if len(stale) > 0 {
-		diags.AddWarning(r.Spec.Subject+" Differs On The Controller",
-			"The controller holds another value than the configuration for: "+strings.Join(stale, ", ")+
-				". The configuration did not change it, so this update left it alone. The next plan will "+
-				"propose the configured value.")
-	}
+	warnStale(r.Spec.Subject, stale, &diags)
 	if diags.HasError() || len(dropped) == 0 {
 		return model, diags
 	}
@@ -127,11 +122,7 @@ func (r *Resource[M, S]) finish(
 		strings.Join(dropped, ", ") + ". The controller may not support this value on this " +
 		"site or device, or another setting may override it."
 	if w.prior.IsNull() {
-		for _, at := range Unmet(w.plan.Raw, state.Raw) {
-			// Core insists on the planned value until the next refresh.
-			planned, _ := valueAt(w.plan.Raw, at)
-			state.Raw = replaceAt(state.Raw, at, planned)
-		}
+		keepPlanned(w.plan.Raw, state)
 		diags.AddWarning(r.Spec.Subject+summary, detail+" The next plan will propose it again.")
 		return model, diags
 	}
@@ -156,17 +147,35 @@ func (r *Resource[M, S]) settle(
 	return &model, diags
 }
 
-// dropped names what the practitioner asked for and state does not hold, and
+// keepPlanned puts the planned values into state, as core insists on them
+// until the next refresh.
+func keepPlanned(plan tftypes.Value, state *tfsdk.State) {
+	for _, at := range Unmet(plan, state.Raw) {
+		planned, _ := valueAt(plan, at)
+		state.Raw = replaceAt(state.Raw, at, planned)
+	}
+}
+
+func warnStale(subject string, stale []string, diags *diag.Diagnostics) {
+	if len(stale) > 0 {
+		diags.AddWarning(subject+" Differs On The Controller",
+			"The controller holds another value than the configuration for: "+strings.Join(stale, ", ")+
+				". The configuration did not change it, so this update left it alone. The next plan will "+
+				"propose the configured value.")
+	}
+}
+
+// unkept names what the practitioner asked for and state does not hold, and
 // apart from that what the update had no change to send for. There, and for a
 // value nobody configured, core still insists on what was planned, so the
 // plan's stands until the next refresh.
-func (r *Resource[M, S]) dropped(w written[M, S], state *tfsdk.State) (names, stale []string) {
-	for _, at := range Unmet(w.plan.Raw, state.Raw) {
-		configured, asked := valueAt(w.config.Raw, at)
-		planned, _ := valueAt(w.plan.Raw, at)
-		before, had := valueAt(w.prior, at)
+func unkept(prior, config, plan tftypes.Value, state *tfsdk.State) (names, stale []string) {
+	for _, at := range Unmet(plan, state.Raw) {
+		configured, asked := valueAt(config, at)
+		planned, _ := valueAt(plan, at)
+		before, had := valueAt(prior, at)
 		removed := planned.IsNull() && had && !before.IsNull()
-		if unchanged(w.prior, w.plan.Raw, at) {
+		if unchanged(prior, plan, at) {
 			if asked && !configured.IsNull() {
 				stale = append(stale, dottedPath(at))
 			}

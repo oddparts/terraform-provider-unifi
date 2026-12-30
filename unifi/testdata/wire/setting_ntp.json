@@ -20,10 +20,7 @@
         "path": "/api/s/default/set/setting/ntp",
         "body": {
           "key": "ntp",
-          "ntp_server_1": "a.example",
           "ntp_server_2": "b.example",
-          "ntp_server_3": "stored.example",
-          "ntp_server_4": "",
           "setting_preference": "manual"
         }
       }
@@ -37,11 +34,7 @@
         "path": "/api/s/default/set/setting/ntp",
         "body": {
           "key": "ntp",
-          "ntp_server_1": "a.example",
-          "ntp_server_2": "",
-          "ntp_server_3": "stored.example",
-          "ntp_server_4": "",
-          "setting_preference": "manual"
+          "ntp_server_2": ""
         }
       }
     ]

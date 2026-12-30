@@ -67,11 +67,7 @@
               "server_name": "second.example"
             }
           ],
-          "key": "doh",
-          "server_names": [
-            "cloudflare"
-          ],
-          "state": "custom"
+          "key": "doh"
         }
       }
     ]
@@ -95,11 +91,7 @@
               "server_name": "second.example"
             }
           ],
-          "key": "doh",
-          "server_names": [
-            "cloudflare"
-          ],
-          "state": "custom"
+          "key": "doh"
         }
       }
     ]
@@ -118,11 +110,7 @@
               "server_name": "second.example"
             }
           ],
-          "key": "doh",
-          "server_names": [
-            "cloudflare"
-          ],
-          "state": "custom"
+          "key": "doh"
         }
       }
     ]
@@ -139,11 +127,7 @@
               "enabled": false
             }
           ],
-          "key": "doh",
-          "server_names": [
-            "cloudflare"
-          ],
-          "state": "custom"
+          "key": "doh"
         }
       }
     ]

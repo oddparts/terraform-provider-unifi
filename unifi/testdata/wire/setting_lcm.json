@@ -7,9 +7,7 @@
         "path": "/api/s/default/set/setting/lcm",
         "body": {
           "enabled": true,
-          "key": "lcm",
-          "sync": false,
-          "touch_event": true
+          "key": "lcm"
         }
       }
     ]
@@ -22,9 +20,7 @@
         "path": "/api/s/default/set/setting/lcm",
         "body": {
           "enabled": false,
-          "key": "lcm",
-          "sync": false,
-          "touch_event": true
+          "key": "lcm"
         }
       }
     ]

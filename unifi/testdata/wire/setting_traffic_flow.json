@@ -35,8 +35,7 @@
           "enabled_allowed_traffic": true,
           "gateway_dns_enabled": true,
           "key": "traffic_flow",
-          "unifi_device_management_enabled": true,
-          "unifi_services_enabled": true
+          "unifi_device_management_enabled": true
         }
       }
     ]
