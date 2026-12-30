@@ -190,10 +190,16 @@ part of `api_url`.** Error messages leave those parts of an address out too.
 - **`dfs` in a `radio_table` entry of `unifi_device` now gives a warning.** The
   controller discards it.
 - **After an upgrade to Network 11, `unifi_firewall_policy` finds its new ID
-  on the next refresh**, by name, action, index and zones, instead of
-  stopping with `Stale Pre-Network-11 ID`. If two policies match, the
-  refresh still stops.
-
+  on the next refresh**, by name, action, zones and what it matches, instead
+  of stopping with `Stale Pre-Network-11 ID`. State must hold the names of its
+  zones for that: every apply with this version records them, so run
+  `tofu apply -refresh-only` before you upgrade the controller. A policy whose
+  zones are not known, or that no policy or more than one matches, still stops
+  the refresh and has to be imported again.
+- **A `unifi_firewall_policy_order` with a zone or policy the provider cannot
+  find after an upgrade to Network 11 now stops the refresh with
+  `Stale Pre-Network-11 ID` and keeps its state.** It used to drop those
+  policies from the order.
 ### 🔒 Fixed
 
 - **An object that `terraform query` finds on another site can be imported by

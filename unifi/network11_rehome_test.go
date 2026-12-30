@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
@@ -162,60 +162,119 @@ func TestWireGuardPeerRehomeRefusesASharedName(t *testing.T) {
 	}
 }
 
-func rehomePolicyModel(source, destination string, index int64) *firewallPolicyKitModel {
-	zone := func(id string) types.Object {
-		return types.ObjectValueMust(
-			map[string]attr.Type{"zone_id": types.StringType},
-			map[string]attr.Value{"zone_id": types.StringValue(id)})
+const (
+	rehomeA, rehomeB       = "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb"
+	rehomeInternal         = "cccccccccccccccccccccccc"
+	rehomeNetworkOld       = "dddddddddddddddddddddddd"
+	rehomeNetworkOther     = "eeeeeeeeeeeeeeeeeeeeeeee"
+	rehomePolicyID         = "ffffffffffffffffffffffff"
+	rehomeStoredUnderIndex = 10000
+)
+
+// rehomeController holds zones u-a, u-b and Internal, and the given policies
+// from u-a to u-b unless one says otherwise.
+func rehomeController(t *testing.T, policies ...map[string]any) *ui.ApiClient {
+	t.Helper()
+	col := firewallPolicyCollection()
+	for i, policy := range policies {
+		doc := map[string]any{
+			"_id": fmt.Sprintf("u-%d", i), "name": "Block", "action": "BLOCK", "index": rehomeStoredUnderIndex + i,
+			"source": map[string]any{"zone_id": "u-a"}, "destination": map[string]any{"zone_id": "u-b"},
+		}
+		maps.Copy(doc, policy)
+		col.docs = append(col.docs, doc)
 	}
-	return &firewallPolicyKitModel{
-		Name: types.StringValue("Block"), Action: types.StringValue("BLOCK"), Index: types.Int64Value(index),
-		Source: zone(source), Destination: zone(destination),
+	c := newWireController(t, col,
+		&wireCollection{path: "/v2/api/site/default/firewall/zone", docs: []map[string]any{
+			{"_id": "u-a", "name": "a"}, {"_id": "u-b", "name": "b"}, {"_id": "u-internal", "name": "Internal"},
+		}},
+		&wireCollection{
+			path: "/api/s/default/rest/networkconf", v1: true,
+			docs:   []map[string]any{{"_id": rehomeNetworkOld}, {"_id": rehomeNetworkOther}},
+			answer: func(doc map[string]any) { doc["_id"] = "u-" + doc["_id"].(string) }, //nolint:forcetypeassert // set above
+		})
+	c.version = "11.1.61"
+	api, err := ui.New(context.Background(), &ui.Config{BaseURL: c.url, APIKey: "test-key"})
+	if err != nil {
+		t.Fatal(err)
 	}
+	return api
 }
 
-func TestFirewallPolicyRehomeUsesTheMovedZones(t *testing.T) {
-	const a, b = "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb"
-	policy := func(id, source, destination string, index int, more string) string {
-		return fmt.Sprintf(`{"_id":%q,"name":"Block","action":"BLOCK","index":%d,"source":{"zone_id":%q},"destination":{"zone_id":%q}%s}`,
-			id, index, source, destination, more)
+func rehomePrior(t *testing.T, source, destination string, change func(*ui.FirewallPolicy)) *firewallPolicyKitModel {
+	t.Helper()
+	stored := &ui.FirewallPolicy{
+		ID: rehomePolicyID, Name: new("Block"), Action: new("BLOCK"), Index: new(int64(rehomeStoredUnderIndex)),
+		Source:      &ui.FirewallPolicySource{ZoneID: new(source)},
+		Destination: &ui.FirewallPolicyDestination{ZoneID: new(destination)},
 	}
-	api := listServer(t, "/firewall-policies", "["+strings.Join([]string{
-		policy("ab", "u-a", "u-b", 10000, ""),
-		policy("ba", "u-b", "u-a", 10000, ""),
-		policy("ab-second", "u-a", "u-b", 10001, ""),
-		policy("aa", "u-a", "u-a", 10002, ""),
-		`{"_id":"renumbered","name":"Block SSH","action":"BLOCK","index":10001,"source":{"zone_id":"u-a"},"destination":{"zone_id":"u-b"}}`,
-		policy("ab-predefined", "u-a", "u-b", 10003, `,"predefined":true`),
-	}, ",")+"]")
-	reordered := rehomePolicyModel(a, b, 10007)
-	reordered.Name = types.StringValue("Block SSH")
-	moved := func(pairs ...string) *sync.Map {
-		m := &sync.Map{}
-		for i := 0; i < len(pairs); i += 2 {
-			m.Store(pairs[i], pairs[i+1])
-		}
-		return m
+	if change != nil {
+		change(stored)
 	}
+	var model firewallPolicyKitModel
+	if diags := firewallPolicyKitSpec().ToModel(context.Background(), stored, &model, "default"); diags.HasError() {
+		t.Fatal(diags)
+	}
+	return &model
+}
+
+func TestFirewallPolicyRehome(t *testing.T) {
+	between := func(source, destination string, more map[string]any) map[string]any {
+		return merged(map[string]any{
+			"source": map[string]any{"zone_id": source}, "destination": map[string]any{"zone_id": destination},
+		}, more)
+	}
+	toNetwork := func(id string) map[string]any {
+		return between("u-a", "u-b", map[string]any{"source": map[string]any{
+			"zone_id": "u-a", "matching_target": "NETWORK", "network_ids": []any{id},
+		}})
+	}
+	tcp := map[string]any{"protocol": "tcp"}
 	for name, test := range map[string]struct {
-		moved   *sync.Map
-		prior   *firewallPolicyKitModel
-		want    string
-		refused bool
+		policies            []map[string]any
+		source, destination string
+		change              func(*ui.FirewallPolicy)
+		want                string
+		refused             bool
 	}{
-		"both zones known":               {moved(a, "u-a", b, "u-b"), rehomePolicyModel(a, b, 10000), "ab", false},
-		"reverse direction":              {moved(a, "u-a", b, "u-b"), rehomePolicyModel(b, a, 10000), "ba", false},
-		"one zone known":                 {moved(a, "u-a"), rehomePolicyModel(a, b, 10000), "ab", false},
-		"no zone known, unique index":    {moved(), rehomePolicyModel(a, b, 10001), "ab-second", false},
-		"no zone known, shared index":    {moved(), rehomePolicyModel(a, b, 10000), "", true},
-		"known zones contradict":         {moved(a, "u-c"), rehomePolicyModel(a, b, 10001), "", false},
-		"two zones never become one":     {moved(), rehomePolicyModel(a, b, 10002), "", false},
-		"a predefined policy never fits": {moved(a, "u-a", b, "u-b"), rehomePolicyModel(a, b, 10003), "", true},
-		"reordered, unique name":         {moved(a, "u-a", b, "u-b"), reordered, "renumbered", false},
-		"reordered, one zone unknown":    {moved(a, "u-a"), reordered, "", false},
+		"both zones known":  {[]map[string]any{{}}, rehomeA, rehomeB, nil, "u-0", false},
+		"reverse direction": {[]map[string]any{{}, between("u-b", "u-a", nil)}, rehomeB, rehomeA, nil, "u-1", false},
+		"a zone known by its recorded name": {
+			[]map[string]any{between("u-internal", "u-b", nil)}, rehomeInternal, rehomeB, nil, "u-0", false,
+		},
+		"namesake of another zone pair, the policy itself gone": {
+			[]map[string]any{between("u-a", "u-internal", nil)}, rehomeA, rehomeB, nil, "", false,
+		},
+		"unknown zone, one candidate": {[]map[string]any{{}}, rehomeA, rehomePolicyID, nil, "", false},
+		"namesakes told apart by protocol, indexes exchanged": {
+			[]map[string]any{{}, tcp}, rehomeA, rehomeB, func(p *ui.FirewallPolicy) { p.Protocol = new("tcp") }, "u-1", false,
+		},
+		"namesake with another protocol, the policy itself gone": {
+			[]map[string]any{tcp}, rehomeA, rehomeB, nil, "", false,
+		},
+		"namesakes told apart by network": {
+			[]map[string]any{toNetwork("u-" + rehomeNetworkOther), toNetwork("u-" + rehomeNetworkOld)},
+			rehomeA, rehomeB,
+			func(p *ui.FirewallPolicy) {
+				p.Source.MatchingTarget, p.Source.NetworkIDs = new("NETWORK"), []string{rehomeNetworkOld}
+			}, "u-1", false,
+		},
+		"an inverted namesake": {
+			[]map[string]any{between("u-a", "u-b", map[string]any{"source": map[string]any{
+				"zone_id": "u-a", "match_opposite_ips": true,
+			}})}, rehomeA, rehomeB, nil, "", false,
+		},
+		"only the index tells them apart": {[]map[string]any{{}, {}}, rehomeA, rehomeB, nil, "", true},
+		"moved by an order":               {[]map[string]any{{"index": 10007}}, rehomeA, rehomeB, nil, "u-0", false},
+		"a predefined policy never fits":  {[]map[string]any{{"predefined": true}}, rehomeA, rehomeB, nil, "", false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			found, err := firewallPolicyRehome(api, test.moved, &sync.Map{})(context.Background(), "default", test.prior)
+			moved := &sync.Map{}
+			moved.Store(rehomeA, "u-a")
+			moved.Store(rehomeB, "u-b")
+			ctx := context.WithValue(context.Background(), policyZoneNames{}, map[string]string{rehomeInternal: "Internal"})
+			found, err := firewallPolicyRehome(rehomeController(t, test.policies...), moved, &sync.Map{})(
+				ctx, "default", rehomePrior(t, test.source, test.destination, test.change))
 			if (err != nil) != test.refused {
 				t.Fatalf("error = %v, want refused = %v", err, test.refused)
 			}
@@ -227,5 +286,22 @@ func TestFirewallPolicyRehomeUsesTheMovedZones(t *testing.T) {
 				t.Errorf("found %q, want %q", got, test.want)
 			}
 		})
+	}
+}
+
+// Of two managed namesakes one was deleted. Both match the other, so the
+// refresh has to stop whichever comes first.
+func TestFirewallPolicyRehomeRefusesASecondClaim(t *testing.T) {
+	moved, policies := &sync.Map{}, &sync.Map{}
+	moved.Store(rehomeA, "u-a")
+	moved.Store(rehomeB, "u-b")
+	rehome := firewallPolicyRehome(rehomeController(t, map[string]any{}), moved, policies)
+	first, second := rehomePrior(t, rehomeA, rehomeB, nil), rehomePrior(t, rehomeA, rehomeB, nil)
+	second.ID = types.StringValue(rehomeNetworkOther)
+	if found, err := rehome(context.Background(), "default", first); err != nil || found == nil {
+		t.Fatalf("got %v, %v; want the policy", found, err)
+	}
+	if found, err := rehome(context.Background(), "default", second); err == nil {
+		t.Errorf("the second policy moved to %s as well", found.ID)
 	}
 }

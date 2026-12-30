@@ -15,7 +15,7 @@ Network 11 runs on UniFi OS only.
 
 ## Before upgrading the controller
 
-1. Upgrade the provider to 0.118.3 or later and get an empty plan on your current
+1. Upgrade the provider to its latest version and get an empty plan on your current
    controller.
 
    ```shell
@@ -39,9 +39,11 @@ Network 11 runs on UniFi OS only.
 4. Replace IDs written literally in your configuration with references or data
    sources. They change with the upgrade.
 
-5. If you use `unifi_firewall_policy_order`, run `tofu apply -refresh-only` after
-   the last apply that changed an order. Firewall policies are found again by
-   their index, and state holds the old one until the next refresh.
+5. If you use `unifi_firewall_policy`, run `tofu apply -refresh-only` with the
+   upgraded provider. It records the names of the zones each policy refers to.
+   Network 11 does not map the old zone IDs, so without the names a policy
+   between zones that no `unifi_firewall_zone` resource manages has to be
+   imported again.
 
 ## After upgrading the controller
 
@@ -56,10 +58,10 @@ profiles, client QoS rates and WireGuard servers are found by their old ID, whic
 the controller still answers. Devices and power supervisors are found by MAC
 address, firewall zones and AP groups by name, DNS records by name and type,
 sites by short name, and WireGuard peers by public key. Firewall policies are
-found by name, action and index, and by zone where the policy references a
-`unifi_firewall_zone` resource. A `unifi_firewall_policy_order` follows the zones
-and policies it refers to. If two objects match, the refresh stops instead
-of guessing.
+found by name, action, zones and what they match, such as protocol, addresses and
+ports. A `unifi_firewall_policy_order` follows the zones and policies it refers
+to. If it lists a policy that no `unifi_firewall_policy` resource manages, import
+the order again. If two objects match, the refresh stops instead of guessing.
 
 Then run `tofu plan` and read it before applying.
 
@@ -75,6 +77,9 @@ For each one, find its new ID on the controller, then:
 tofu state rm unifi_firewall_policy.example
 tofu import unifi_firewall_policy.example default:<new-id>
 ```
+
+An order is imported by its zones, as
+`default:<source-zone-id>:<destination-zone-id>`.
 
 `default` is the site name. If the object really was deleted, run only the first
 command and let the next apply create it.

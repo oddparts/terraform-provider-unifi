@@ -181,7 +181,7 @@ func radiusUsers() []*wireCollection {
 func communityFirewallPolicies() []*wireCollection {
 	policies := firewallPolicyCollection()
 	policies.store = func(body map[string]any) { body["index"] = 10000 }
-	return []*wireCollection{policies}
+	return []*wireCollection{policies, {path: "/v2/api/site/default/firewall/zone"}}
 }
 
 func communityWireguardPeers() []*wireCollection {

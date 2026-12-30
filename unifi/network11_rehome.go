@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
@@ -41,55 +44,155 @@ func firewallZoneRehome(
 	}
 }
 
-// firewallPolicyRehome matches by name, action, index and zones. Names repeat,
-// and an index is only unique within a zone pair. State has the old zone ids,
-// which nothing on the controller maps, so zones are compared through the ones
-// moved in this run: a policy that references a unifi_firewall_zone refreshes
-// after it. The index in state is out of date after a unifi_firewall_policy_order
-// moved the policy in the last apply, so between two known zones the name and
-// action also do alone. It records the move for firewallPolicyOrderRehome.
+// firewallPolicyRehome matches by name, action, zones and firewallPolicyTraits,
+// not by index, which an order changes. firewallPolicyOrderRehome uses the move.
 func firewallPolicyRehome(
 	client *ui.ApiClient,
 	moved, movedPolicies *sync.Map,
 ) func(context.Context, string, *firewallPolicyKitModel) (*ui.FirewallPolicy, error) {
 	return func(ctx context.Context, site string, prior *firewallPolicyKitModel) (*ui.FirewallPolicy, error) {
 		name := prior.Name.ValueString()
-		if name == "" || prior.Index.IsNull() {
+		if name == "" {
 			return nil, nil
 		}
-		source, destination := objectZoneID(prior.Source), objectZoneID(prior.Destination)
-		isZone := func(old, id string) bool {
-			current, known := moved.Load(old)
-			return !known || current == id
+		source, err := firewallZoneFollow(ctx, client, site, moved, objectZoneID(prior.Source))
+		if err != nil || source == "" {
+			return nil, err
+		}
+		destination, err := firewallZoneFollow(ctx, client, site, moved, objectZoneID(prior.Destination))
+		if err != nil || destination == "" {
+			return nil, err
+		}
+		wanted, err := firewallPolicyTraits(ctx, client, site, prior)
+		if err != nil {
+			return nil, err
 		}
 		policies, err := client.ListFirewallPolicy(ctx, site)
 		if err != nil {
 			return nil, err
 		}
-		_, fromKnown := moved.Load(source)
-		_, toKnown := moved.Load(destination)
-		match := func(key string, anyIndex bool) (*ui.FirewallPolicy, error) {
-			return resourcekit.UniqueMatch(policies, key, func(p *ui.FirewallPolicy) bool {
-				if p.Source == nil || p.Destination == nil {
-					return false
-				}
-				from, to := firewallPolicyZones(p)
-				return util.OrZero(p.Name) == name && !util.OrZero(p.Predefined) &&
-					util.OrZero(p.Action) == prior.Action.ValueString() &&
-					(anyIndex || p.Index != nil && *p.Index == prior.Index.ValueInt64()) &&
-					(from == to) == (source == destination) && isZone(source, from) && isZone(destination, to)
-			})
+		var candidates []ui.FirewallPolicy
+		for i := range policies {
+			p := &policies[i]
+			from, to := firewallPolicyZones(p)
+			if util.OrZero(p.Name) != name || util.OrZero(p.Predefined) ||
+				util.OrZero(p.Action) != prior.Action.ValueString() || from != source || to != destination {
+				continue
+			}
+			var model firewallPolicyKitModel
+			if diags := firewallPolicyKitSpec().ToModel(ctx, p, &model, site); diags.HasError() {
+				return nil, fmt.Errorf("read firewall policy %s: %s", p.ID, diags.Errors()[0].Detail())
+			}
+			traits, err := firewallPolicyTraits(ctx, client, site, &model)
+			if err != nil {
+				return nil, err
+			}
+			if maps.Equal(traits, wanted) {
+				candidates = append(candidates, *p)
+			}
 		}
-		found, err := match(fmt.Sprintf("firewall policy name %q at index %d", name, prior.Index.ValueInt64()), false)
-		if found == nil && err == nil && fromKnown && toKnown {
-			found, err = match(fmt.Sprintf("firewall policy name %q", name), true)
+		found, err := resourcekit.UniqueMatch(candidates, fmt.Sprintf("firewall policy name %q", name),
+			func(*ui.FirewallPolicy) bool { return true })
+		if found == nil {
+			return nil, err
 		}
-		if found != nil {
-			from, to := firewallPolicyZones(found)
-			movedPolicies.Store(prior.ID.ValueString(), movedPolicy{id: found.ID, source: from, destination: to})
+		old := prior.ID.ValueString()
+		movedPolicies.Store(old, movedPolicy{id: found.ID, source: source, destination: destination})
+		// Stored before looking, so of two refreshes at once one sees the other.
+		movedPolicies.Range(func(other, to any) bool {
+			//nolint:forcetypeassert // only this function stores here
+			if other != old && to.(movedPolicy).id == found.ID {
+				err = fmt.Errorf("the state has two policies, %s and %s, that both match %s, so the provider "+
+					"cannot tell which one it was; re-import them by their new ids", old, other, found.ID)
+			}
+			return err == nil
+		})
+		if err != nil {
+			return nil, err
 		}
-		return found, err
+		return found, nil
 	}
+}
+
+// firewallZoneFollow is the new id of a zone, or "" when nothing says which
+// zone it was: neither its own refresh nor the name recorded before the upgrade.
+func firewallZoneFollow(
+	ctx context.Context, client *ui.ApiClient, site string, moved *sync.Map, old string,
+) (string, error) {
+	if !legacyID.MatchString(old) {
+		return old, nil
+	}
+	if current, ok := moved.Load(old); ok {
+		return current.(string), nil //nolint:forcetypeassert // only firewallZoneRehome stores here
+	}
+	names, _ := ctx.Value(policyZoneNames{}).(map[string]string)
+	name := names[old]
+	if name == "" {
+		return "", nil
+	}
+	zones, err := client.ListFirewallZone(ctx, site)
+	if err != nil {
+		return "", err
+	}
+	zone, err := resourcekit.UniqueMatch(zones, fmt.Sprintf("zone name %q", name),
+		func(z *ui.FirewallZone) bool { return util.OrZero(z.Name) == name })
+	if zone == nil {
+		return "", err
+	}
+	return zone.ID, nil
+}
+
+// firewallPolicyTraits is what tells a policy from its namesakes. Network 11
+// maps old network ids. It maps no other reference, so only presence counts.
+func firewallPolicyTraits(
+	ctx context.Context, client *ui.ApiClient, site string, policy *firewallPolicyKitModel,
+) (map[string]string, error) {
+	traits := map[string]string{}
+	add := func(name string, value attr.Value) {
+		if value == nil || value.IsNull() || value.IsUnknown() || resourcekit.IsZero(ctx, value) {
+			return
+		}
+		traits[name] = value.String()
+		if list, ok := value.(types.List); ok {
+			members := listedPolicies(list)
+			slices.Sort(members)
+			traits[name] = strings.Join(members, "\n")
+		}
+	}
+	add("description", policy.Description)
+	add("protocol", policy.Protocol)
+	add("ip_version", policy.IPVersion)
+	for side, endpoint := range map[string]types.Object{"source": policy.Source, "destination": policy.Destination} {
+		held := endpoint.Attributes()
+		for _, name := range []string{
+			"matching_target", "ips", "port", "client_macs", "macs", "regions", "web_domains",
+			"match_mac", "match_opposite_ips", "match_opposite_networks", "match_opposite_ports",
+		} {
+			add(side+"."+name, held[name])
+		}
+		for _, name := range []string{"ip_group_id", "port_group_id", "mac_group_id", "web_group_id"} {
+			if id, ok := held[name].(types.String); ok && id.ValueString() != "" {
+				traits[side+"."+name] = "set"
+			}
+		}
+		networks, _ := held["network_ids"].(types.List)
+		var current []attr.Value
+		for _, id := range listedPolicies(networks) {
+			if legacyID.MatchString(id) {
+				network, err := client.GetNetwork(ctx, site, id)
+				var notFound *ui.NotFoundError
+				if err != nil && !errors.As(err, &notFound) {
+					return nil, err
+				}
+				if err == nil {
+					id = network.ID
+				}
+			}
+			current = append(current, types.StringValue(id))
+		}
+		add(side+".network_ids", types.ListValueMust(types.StringType, current))
+	}
+	return traits, nil
 }
 
 // movedPolicy is where Network 11 took a firewall policy.

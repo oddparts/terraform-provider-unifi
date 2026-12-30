@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -79,6 +80,10 @@ func (r *firewallPolicyOrderKitResource) Read(
 	if moved {
 		resp.Diagnostics.Append(req.State.Set(ctx, &current)...)
 	}
+	resp.Diagnostics.Append(r.unresolved(ctx, &current)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	r.Resource.Read(ctx, req, resp)
 	if resp.Diagnostics.HasError() || resp.State.Raw.IsNull() {
 		return
@@ -93,6 +98,47 @@ func (r *firewallPolicyOrderKitResource) Read(
 			resp.State.RemoveResource(ctx)
 		}
 	}
+}
+
+// unresolved reports the zones and policies that keep an old id on Network 11.
+// The controller lists none of them, so a read would find the order empty.
+func (r *firewallPolicyOrderKitResource) unresolved(
+	ctx context.Context, m *firewallPolicyOrderKitModel,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+	old := slices.DeleteFunc(slices.Concat(
+		[]string{m.SourceZoneID.ValueString(), m.DestinationZoneID.ValueString()},
+		listedPolicies(m.BeforePredefinedIDs), listedPolicies(m.AfterPredefinedIDs),
+	), func(id string) bool { return !legacyID.MatchString(id) })
+	if len(old) == 0 {
+		return diags
+	}
+	site := r.Site(m)
+	major := 0
+	if r.ControllerVersion != nil {
+		major = resourcekit.ControllerMajor(r.ControllerVersion())
+	}
+	if major == 0 {
+		orders, err := r.Spec.Backend.List(ctx, site)
+		if err != nil {
+			diags.AddError("Error Reading "+r.Spec.Subject, resourcekit.DiagErrorText(err))
+			return diags
+		}
+		// The controller did not say its version, but one old id does.
+		if len(orders) > 0 && !legacyID.MatchString(orders[0].SourceZoneID) {
+			major = 11
+		}
+	}
+	if major < 11 {
+		return diags
+	}
+	diags.AddError(resourcekit.StaleIDSummary, fmt.Sprintf(
+		"The controller is on Network 11 or later, which gave every firewall zone and policy a new id, and "+
+			"the provider cannot tell what became of %s in this order. State is kept as it was.\n\n"+
+			"To recover, run terraform state rm <address>, then import the order again with the new ids of its "+
+			"zones (terraform import <address> %s:<source-zone-id>:<destination-zone-id>).",
+		strings.Join(old, ", "), site))
+	return diags
 }
 
 // ImportState takes "source:destination" or "site:source:destination".

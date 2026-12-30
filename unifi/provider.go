@@ -66,6 +66,8 @@ type Client struct {
 	// movedPolicies maps the firewall policy ids Network 11 replaced to the
 	// policies as they are now.
 	movedPolicies sync.Map
+	// policyZones names the firewall zones that policies refer to.
+	policyZones zoneNames
 
 	// policyOrderLocks keeps a firewall policy from being created or deleted
 	// between an order's read of its zone pair and its write.

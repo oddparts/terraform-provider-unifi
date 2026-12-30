@@ -18,6 +18,8 @@ import (
 
 type firewallPolicyKitResource struct {
 	resourcekit.Resource[firewallPolicyKitModel, ui.FirewallPolicy]
+	api   *ui.ApiClient
+	zones *zoneNames
 }
 
 var (
@@ -130,6 +132,7 @@ func (r *firewallPolicyKitResource) Configure(
 
 	r.Spec.Backend = firewallPolicyKitBackend(client.ApiClient, &client.policyOrderLocks)
 	r.Spec.Patch = firewallPolicyPatchBackend(client.ApiClient, &client.policyOrderLocks)
+	r.api, r.zones = client.ApiClient, &client.policyZones
 	r.Spec.Rehome = firewallPolicyRehome(client.ApiClient, &client.movedZones, &client.movedPolicies)
 	r.DefaultSite = client.Site
 	r.ControllerVersion = client.Version

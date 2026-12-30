@@ -282,13 +282,13 @@ func TestFirewallPolicyOrderFollowsANetwork11Upgrade(t *testing.T) {
 		}
 	}
 	acceptReorders(policies)
-	zones := &wireCollection{path: "/v2/api/site/default/firewall/zone"}
+	// The destination is a built-in zone, which no resource follows.
+	const external = "eeeeeeeeeeeeeeeeeeeeeeee"
+	zones := &wireCollection{path: "/v2/api/site/default/firewall/zone", docs: []map[string]any{{"_id": external, "name": "External"}}}
 	c := newWireController(t, zones, policies)
 	zone := map[string]any{"name": "lan", "network_ids": []any{}}
 	lan := newWireResource(t, c.url, "unifi_firewall_zone")
 	lan.apply(t, zone)
-	// The destination is a built-in zone, so nothing records where it moves.
-	const external = "eeeeeeeeeeeeeeeeeeeeeeee"
 	policy := func(name, source, destination string) map[string]any {
 		return merged(firewallPolicyBase(), map[string]any{
 			"name": name, "source": firewallPolicyEndpoint(source, nil), "destination": firewallPolicyEndpoint(destination, nil),
@@ -305,13 +305,11 @@ func TestFirewallPolicyOrderFollowsANetwork11Upgrade(t *testing.T) {
 			"before_predefined_ids": []any{objectID(t, second), objectID(t, first)},
 		}
 	}
-	order.apply(t, config(oldLan, external))
-	first.refresh(t)
-	second.refresh(t)
+	order.apply(t, config(oldLan, external)) // which leaves both indexes in state out of date
 
 	c.version = "11.1.61"
 	const newLan, newExternal = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
-	zones.docs[0]["_id"] = newLan
+	zones.docs[0]["_id"], zones.docs[1]["_id"] = newExternal, newLan
 	for i, doc := range policies.docs {
 		doc["_id"] = fmt.Sprintf("33333333-3333-4333-8333-33333333333%d", i)
 		doc["source"].(map[string]any)["zone_id"] = newLan           //nolint:forcetypeassert // the documents this test stored
@@ -326,6 +324,41 @@ func TestFirewallPolicyOrderFollowsANetwork11Upgrade(t *testing.T) {
 	order.requireAttr(t, "id", newLan+":"+newExternal)
 	order.requireNoChanges(t, config(newLan, newExternal))
 	requireNoWrites(t, c)
+}
+
+// A policy made in the UI has no resource that finds its new id.
+func TestFirewallPolicyOrderKeepsWhatNetwork11LeavesUnresolved(t *testing.T) {
+	const source, destination = "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb"
+	for _, version := range []string{"11.1.61", "unknown"} {
+		col := firewallPolicyCollection()
+		for i := range 2 {
+			col.docs = append(col.docs, map[string]any{
+				"_id": fmt.Sprintf("%024x", i+1), "name": "ui", "action": "BLOCK", "index": 10000 + i,
+				"source": map[string]any{"zone_id": source}, "destination": map[string]any{"zone_id": destination},
+			})
+		}
+		c := newWireController(t, col)
+		r := newWireResource(t, c.url, "unifi_firewall_policy_order")
+		r.importID(t, source+":"+destination)
+
+		c.version = version
+		for i, doc := range col.docs {
+			doc["_id"] = fmt.Sprintf("33333333-3333-4333-8333-33333333333%d", i)
+			doc["source"] = map[string]any{"zone_id": "11111111-1111-4111-8111-111111111111"}
+			doc["destination"] = map[string]any{"zone_id": "22222222-2222-4222-8222-222222222222"}
+		}
+		r.server = newWireResource(t, c.url, "unifi_firewall_policy_order").server
+		resp, err := r.server.ReadResource(context.Background(), &tfprotov6.ReadResourceRequest{
+			TypeName: r.typeName, CurrentState: dynamicValue(t, r.typ, r.state), CurrentIdentity: r.identity, Private: r.private,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		requireDiagnostic(t, resp.Diagnostics, "Stale Pre-Network-11 ID")
+		if state, err := resp.NewState.Unmarshal(r.typ); err != nil || !state.Equal(r.state) {
+			t.Errorf("version %s: state became %v, %v; want it kept", version, state, err)
+		}
+	}
 }
 
 // sibling is another resource of the same configured provider.

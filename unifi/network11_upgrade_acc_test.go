@@ -85,7 +85,7 @@ resource "unifi_wireguard_peer" "b" {
 resource "unifi_firewall_zone" "a" { name = "tfacc-n11-a" }
 resource "unifi_firewall_zone" "b" { name = "tfacc-n11-b" }
 
-# One name throughout, so only the zones and the index tell these apart.
+# One name throughout, so only the zones and the protocol tell these apart.
 resource "unifi_firewall_policy" "ab" {
   name        = "tfacc-n11-block"
   action      = "BLOCK"
