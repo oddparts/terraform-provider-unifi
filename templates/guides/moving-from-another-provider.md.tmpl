@@ -112,11 +112,18 @@ Read `tofu plan` before applying. Two differences are expected:
 ### 1. Record what you manage
 
 With the old provider still configured, back up the state and note the address
-and ID of every UniFi resource:
+and ID of every UniFi resource. The list comes from the provider recorded for
+each resource in the state, not from its address, and needs `jq`:
 
 ```shell
 tofu state pull > before-move.tfstate
-tofu state list | grep -E '(^|\.)unifi_'
+jq -r '.resources[]
+  | select(.provider | test("/(ubiquiti-community|paultyng)/unifi\"]"))
+  | ([.module, (select(.mode == "data") | "data"), .type, .name] | map(values) | join(".")) as $address
+  | .instances[]
+  | $address + (if has("index_key") then "[\(.index_key | tojson)]" else "" end)
+' before-move.tfstate > unifi-resources.txt
+cat unifi-resources.txt
 tofu state show unifi_network.lan   # shows the id
 ```
 
@@ -124,10 +131,12 @@ For clients and devices, note the MAC address too.
 
 ### 2. Remove the resources from state
 
+Check that `unifi-resources.txt` lists what you want to remove, and nothing else:
+
 ```shell
-tofu state list | grep -E '(^|\.)unifi_' | while IFS= read -r address; do
+while IFS= read -r address; do
   tofu state rm "$address"
-done
+done < unifi-resources.txt
 ```
 
 ### 3. Change the provider
