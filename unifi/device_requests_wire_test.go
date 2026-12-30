@@ -546,26 +546,60 @@ func TestDeviceDestroyWire(t *testing.T) {
 	}
 }
 
-func TestDeviceFullImportThenEmptyPlan(t *testing.T) {
+// Nobody who imports a device has yet said that a destroy may forget it.
+func TestDeviceDestroyAfterImport(t *testing.T) {
+	c := newWireController(t, deviceSwitch()...)
+	r := newWireResource(t, c.url, "unifi_device")
+	r.importID(t, deviceID)
+	r.destroy(t)
+	if writes := c.takeWrites(); len(writes) != 0 {
+		t.Errorf("destroying an imported device sent %v", writes)
+	}
+	r.importID(t, deviceID)
+	r.apply(t, deviceWith(nil))
+	r.requireAttr(t, "forget_on_destroy", true)
+}
+
+// requireDeviceImport is requireImport for a device, whose first plan has to
+// record that a destroy may forget it.
+func (f wireFixture) requireDeviceImport(t *testing.T, handle string) {
+	t.Helper()
+	_, c, _ := f.apply(t)
+	r := newWireResource(t, c.url, f.typeName)
+	r.importID(t, handle)
+	r.requireOnlyForgetChanges(t, f.config)
+	r.apply(t, f.config)
+	r.requireNoChanges(t, f.config)
+}
+
+func (r *wireResource) requireOnlyForgetChanges(t *testing.T, config map[string]any) {
+	t.Helper()
+	changes := r.changes(t, config)
+	if requireChangeOf(t, changes, "forget_on_destroy"); len(changes) != 1 {
+		t.Errorf("the plan after an import changes %v", changes)
+	}
+}
+
+func TestDeviceFullImport(t *testing.T) {
 	for _, handle := range []string{deviceID, deviceMAC, "default:" + deviceMAC, "default:" + deviceID} {
 		t.Run(handle, func(t *testing.T) {
 			wireFixture{"unifi_device", deviceSwitchWithPorts, deviceDeclaring(portBlock(1, "uplink"), portBlock(2, "printer"), portBlock(3, "other"))}.
-				requireImport(t, handle)
+				requireDeviceImport(t, handle)
 		})
 	}
 	t.Run("every attribute", func(t *testing.T) {
-		wireFixture{"unifi_device", deviceSwitch, deviceFull()}.requireImport(t, deviceID)
+		wireFixture{"unifi_device", deviceSwitch, deviceFull()}.requireDeviceImport(t, deviceID)
 	})
 }
 
-func TestDeviceRadioImportThenEmptyPlan(t *testing.T) {
+func TestDeviceRadioImport(t *testing.T) {
 	for _, config := range []map[string]any{
 		deviceRadios(map[string]any{"name": "wifi0", "channel": "auto"}),
 		deviceRadios(map[string]any{"name": "wifi2", "ht": 160}, map[string]any{"name": "wifi1", "channel": "36"}),
 		deviceWith(nil),
 	} {
 		device := wireFixture{"unifi_device", deviceAP, config}
-		device.requireImport(t, deviceID)
+		device.requireDeviceImport(t, deviceID)
 	}
 }
 

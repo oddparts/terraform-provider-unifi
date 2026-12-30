@@ -91,6 +91,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 			identity: "port_overrides.port_idx",
 			reimport: map[string]string{
 				"port_override": "an import declares no port", "radio_table.dfs": "the controller discards it",
+				"forget_on_destroy": "an import leaves it unset, so a destroy before the next apply keeps the device",
 			},
 			inert: map[string]string{"radio_table.dfs": "the controller discards it"},
 			whole: "config_network",

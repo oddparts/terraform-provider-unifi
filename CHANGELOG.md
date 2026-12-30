@@ -350,9 +350,9 @@ part of `api_url`.** Error messages leave those parts of an address out too.
   those the device does not report. That could undo a change made in the UI
   since the last refresh.
 - **The plan after importing a `unifi_device` no longer sets
-  `allow_adoption` and `forget_on_destroy`.** The import gives them their
-  defaults. A destroy straight after an import now forgets the device, as
-  the default says, where it used to leave it adopted.
+  `allow_adoption`.** The import gives it its default. The plan still sets
+  `forget_on_destroy`, so a destroy straight after an import leaves the device
+  adopted, as before.
 - **Removing `port`, `priority`, `ttl` or `weight` from a
   `unifi_dns_record` now removes it from the record.** The apply failed
   with "Provider produced inconsistent result", and every later plan

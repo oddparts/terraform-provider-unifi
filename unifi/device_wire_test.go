@@ -74,15 +74,15 @@ func importedSwitch(t *testing.T, col *wireCollection) (*wireController, *wireRe
 	return c, r
 }
 
-// The plan right after an import is empty, for a device with overrides and one
-// without.
-func TestDeviceImportPlansNothing(t *testing.T) {
+// The plan right after an import touches no setting, for a device with overrides
+// and one without.
+func TestDeviceImportPlansNoSetting(t *testing.T) {
 	_, plain := importedSwitch(t, storedSwitch())
-	plain.requireNoChanges(t, deviceBase())
+	plain.requireOnlyForgetChanges(t, deviceBase())
 
 	_, ports := importedSwitch(t, storedSwitch(port(1, "uplink"), port(2, "printer")))
 	requirePorts(t, ports, "uplink", "printer")
-	ports.requireNoChanges(t, withPorts(portBlock(1, "uplink"), portBlock(2, "printer")))
+	ports.requireOnlyForgetChanges(t, withPorts(portBlock(1, "uplink"), portBlock(2, "printer")))
 }
 
 // Until configuration narrows it, an imported device keeps showing every

@@ -524,13 +524,10 @@ func deviceReadPorts(
 		ports = &devicePorts{}
 	}
 
-	// Only an import leaves these null. Neither is on the controller, so
-	// they take the schema's defaults.
+	// Only an import leaves this null. forget_on_destroy stays null, so that
+	// only an applied configuration can have a destroy forget the device.
 	if model.AllowAdoption.IsNull() {
 		model.AllowAdoption = types.BoolValue(true)
-	}
-	if model.ForgetOnDestroy.IsNull() {
-		model.ForgetOnDestroy = types.BoolValue(true)
 	}
 
 	if ports.mirror {
