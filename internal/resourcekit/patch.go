@@ -222,7 +222,7 @@ func (b PatchBackend[M, S, P]) create(
 	if diags.HasError() {
 		return nil, diags, nil
 	}
-	created, err := b.Create(context.WithValue(ctx, warnings{}, &diags), site, c, p)
+	created, err := b.Create(ctx, site, c, p)
 	if err == nil || b.Adopt == nil {
 		return created, diags, err
 	}
@@ -232,7 +232,7 @@ func (b PatchBackend[M, S, P]) create(
 	if diags.HasError() {
 		return nil, diags, nil
 	}
-	created, err = b.Adopt(context.WithValue(ctx, warnings{}, &diags), site, err, c, p)
+	created, err = b.Adopt(ctx, site, err, c, p)
 	return created, diags, err
 }
 
@@ -248,17 +248,8 @@ func (b PatchBackend[M, S, P]) update(
 			return nil, diags, err
 		}
 	}
-	updated, err := b.Patch(context.WithValue(ctx, warnings{}, &diags), site, id, p)
+	updated, err := b.Patch(ctx, site, id, p)
 	return updated, diags, err
-}
-
-type warnings struct{}
-
-// Warn adds a warning to the write that ctx belongs to.
-func Warn(ctx context.Context, summary, detail string) {
-	if diags, ok := ctx.Value(warnings{}).(*diag.Diagnostics); ok {
-		diags.AddWarning(summary, detail)
-	}
 }
 
 func (b PatchBackend[M, S, P]) patch(

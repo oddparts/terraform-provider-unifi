@@ -77,6 +77,11 @@ All notable changes to this project will be documented in this file.
   controller has. If you rely on one of those defaults, set it.
 - **A `unifi_wan` that takes over an existing WAN no longer enables it.** The
   uplink stays off if it was off, until `enabled = true` is set.
+- **An update that would lose settings the provider does not manage now fails
+  before it writes anything.** This happens when several list entries that look
+  the same change in one apply, or when the controller shows only a mask for a
+  secret. Changing one such entry at a time works, and so does a new secret on an
+  entry that can be told apart.
 - **`unifi_wlan` and `unifi_dns_record` now fail an update when the
   controller accepts a configured value and stores something else.** The
   apply used to report success with the configured value in state, and the
@@ -150,8 +155,7 @@ All notable changes to this project will be documented in this file.
   provider does not manage.** The controller replaces a list whole, so adding a
   RADIUS server or an OSPF interface erased what the UI or a newer controller
   had stored on the others. Each element now keeps its own, whatever the order,
-  and a removed one goes. Where two elements look the same and hold different
-  settings, neither is guessed at and the apply warns.
+  and a removed one goes.
 - **A `unifi_vpn_server` without exactly one of `wireguard`, `l2tp` and
   `openvpn` is refused at plan time.** Two of them passed, and all but one were
   ignored.

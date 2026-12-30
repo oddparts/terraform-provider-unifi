@@ -16,7 +16,6 @@ import (
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 	uitypes "oddparts.dev/go-unifi/unifi/types"
-	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // A write replaces a stored list or nested object whole, and the SDK's structs
@@ -60,7 +59,9 @@ func keepingV1[S, P any](
 		if err != nil {
 			return nil, err
 		}
-		rules.keep(ctx, reflect.TypeFor[P](), body, stored)
+		if err := rules.keep(reflect.TypeFor[P](), body, stored); err != nil {
+			return nil, err
+		}
 		if encoded, err := json.Marshal(body); err != nil || uitypes.HasDelete(encoded) {
 			return patch(ctx, site, id, p) // which says that it cannot delete a member
 		}
@@ -116,7 +117,9 @@ func keepingV2[S, P any](
 		if err != nil {
 			return nil, err
 		}
-		rules.keep(ctx, reflect.TypeFor[P](), body, stored)
+		if err := rules.keep(reflect.TypeFor[P](), body, stored); err != nil {
+			return nil, err
+		}
 		overlay(stored, body)
 		var answer json.RawMessage
 		if err := client.Do(ctx, http.MethodPut, path+"/"+url.PathEscape(id), stored, &answer); err != nil {
@@ -205,7 +208,9 @@ func patchSetting[S any, PS interface {
 		if err != nil && !errors.As(err, &notFound) {
 			return nil, err
 		}
-		rules.keep(ctx, typ, body, stored)
+		if err := rules.keep(typ, body, stored); err != nil {
+			return nil, err
+		}
 		p = encodedPatch{p.SettingKey(), body}
 	}
 	out := new(S)
@@ -261,20 +266,21 @@ func (rules keepRules) need(typ reflect.Type, body jsonObject) bool {
 
 // keep carries the members of stored that body would lose over into it. body is
 // a patch of type typ, so what it leaves out at the top stays as it is anyway.
-func (rules keepRules) keep(ctx context.Context, typ reflect.Type, body, stored jsonObject) {
+// It refuses when it cannot tell where one belongs, as nothing is written yet.
+func (rules keepRules) keep(typ reflect.Type, body, stored jsonObject) error {
 	var lost []string
 	for name, member := range wireTypes(typ) {
 		lost = append(lost, rules.value(name, member, body[name], stored[name])...)
 	}
 	if len(lost) == 0 {
-		return
+		return nil
 	}
 	slices.Sort(lost)
-	resourcekit.Warn(ctx, "Settings Not Carried Over", fmt.Sprintf(
-		"The controller holds settings in %s that this provider does not manage, and this update dropped some of "+
-			"them: either several entries look the same, so they could have ended up on the wrong one, or the "+
-			"controller shows only a mask in place of a secret. Set them again in the controller if they are needed.",
-		strings.Join(slices.Compact(lost), ", ")))
+	return fmt.Errorf("nothing was written, as this update would lose settings in %s that this provider does not "+
+		"manage: either several entries that look the same changed at once, so there is no telling which of them "+
+		"each setting belongs to, or the controller shows only a mask in place of a secret. Change such entries "+
+		"one apply at a time, or make this change in the controller",
+		strings.Join(slices.Compact(lost), ", "))
 }
 
 // value returns the paths where something could not be carried over.
@@ -322,40 +328,63 @@ type listElement struct {
 	all    string // everything the provider manages
 }
 
-// list pairs each element with the only stored one of the same identity. Where
-// several share it, an element pairs with one that is otherwise the same too.
+// list pairs each element with the stored one of the same identity. Where
+// several share it, those that are otherwise the same pair up first, and then
+// the one that changed with the one that is left.
 func (rules keepRules) list(at string, typ reflect.Type, sent, stored []any) (lost []string) {
-	now, was := rules.elements(at, typ, sent), rules.elements(at, typ, stored)
-	count := func(elements []listElement, same func(listElement) bool) (found []listElement) {
-		for _, e := range elements {
-			if same(e) {
-				found = append(found, e)
-			}
+	groups := map[string][2][]listElement{}
+	for side, list := range [][]any{sent, stored} {
+		for _, e := range rules.elements(at, typ, list) {
+			group := groups[e.id]
+			group[side] = append(group[side], e)
+			groups[e.id] = group
 		}
-		return found
 	}
-	known := wireTypes(typ)
-	for _, e := range now {
-		byID := func(o listElement) bool { return o.id == e.id }
-		byAll := func(o listElement) bool { return o.all == e.all }
-		held := count(was, byID)
-		if e.id == "" || len(held) != 1 || len(count(now, byID)) != 1 {
-			same := count(was, byAll)
-			if len(same) == 0 || len(same) < len(count(now, byAll)) || !interchangeable(same) {
-				// An entry that still stands in the configuration keeps its own.
-				if slices.ContainsFunc(held, func(o listElement) bool {
-					return rules.holdsMore(at, known, o.object) &&
-						(len(same) > 0 || len(count(now, func(n listElement) bool { return n.all == o.all })) == 0)
-				}) {
-					lost = append(lost, at)
-				}
-				continue
-			}
-			held = same
-		}
-		lost = append(lost, rules.object(at, typ, e.object, held[0].object)...)
+	for _, group := range groups {
+		lost = append(lost, rules.group(at, typ, group[0], group[1])...)
 	}
 	return lost
+}
+
+func (rules keepRules) group(at string, typ reflect.Type, now, was []listElement) (lost []string) {
+	same := func(all string) func(listElement) bool {
+		return func(e listElement) bool { return e.all == all }
+	}
+	var changed []listElement
+	for _, e := range now {
+		i := slices.IndexFunc(was, same(e.all))
+		if i < 0 {
+			changed = append(changed, e)
+			continue
+		}
+		twins := slices.DeleteFunc(slices.Clone(was), func(o listElement) bool { return o.all != e.all })
+		if len(twins) > len(slices.DeleteFunc(slices.Clone(now), func(o listElement) bool { return o.all != e.all })) &&
+			!rules.alike(at, typ, twins) {
+			return []string{at} // one of them left, and which one matters
+		}
+		lost = append(lost, rules.object(at, typ, e.object, was[i].object)...)
+		was = slices.Delete(slices.Clone(was), i, i+1)
+	}
+	switch {
+	case len(changed) == 0 || !slices.ContainsFunc(was, func(e listElement) bool {
+		return rules.unmanaged(at, typ, e.object) != nil
+	}):
+		return lost
+	case len(changed) > len(was) || !rules.alike(at, typ, was):
+		return append(lost, at)
+	}
+	for i, e := range changed {
+		lost = append(lost, rules.object(at, typ, e.object, was[i].object)...)
+	}
+	return lost
+}
+
+// alike reports that it does not matter which of the elements is which.
+func (rules keepRules) alike(at string, typ reflect.Type, elements []listElement) bool {
+	return !slices.ContainsFunc(elements, func(e listElement) bool {
+		return !reflect.DeepEqual(
+			rules.unmanaged(at, typ, e.object), rules.unmanaged(at, typ, elements[0].object))
+	})
 }
 
 func (rules keepRules) elements(at string, typ reflect.Type, list []any) []listElement {
@@ -399,20 +428,35 @@ func (rules keepRules) managed(at string, typ reflect.Type, value any) any {
 	return canonical(value)
 }
 
-func interchangeable(elements []listElement) bool {
-	return !slices.ContainsFunc(elements, func(e listElement) bool {
-		return !reflect.DeepEqual(e.object, elements[0].object)
-	})
-}
-
-// holdsMore reports a member of stored that the provider does not manage.
-func (rules keepRules) holdsMore(at string, known map[string]reflect.Type, stored jsonObject) bool {
-	for name := range stored {
-		if !rules.manages(at, known, name) {
-			return true
+// unmanaged is what the provider does not manage in value, at any depth.
+func (rules keepRules) unmanaged(at string, typ reflect.Type, value any) any {
+	switch value := value.(type) {
+	case jsonObject:
+		known, out := wireTypes(typ), jsonObject{}
+		for name, member := range value {
+			if rules.manages(at, known, name) {
+				member = rules.unmanaged(at+"."+name, known[name], member)
+			}
+			if member != nil {
+				out[name] = member
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	case []any:
+		if rules[at].by == "" {
+			return nil // replaced as it is sent
+		}
+		out := make([]any, len(value))
+		for i, element := range value {
+			out[i] = rules.unmanaged(at, typ, element)
+		}
+		if slices.ContainsFunc(out, func(element any) bool { return element != nil }) {
+			return out
 		}
 	}
-	return false
+	return nil
 }
 
 // canonical spells a value the same way whichever form it is stored in: a

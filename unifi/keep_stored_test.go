@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -62,13 +63,46 @@ func TestKeepStored(t *testing.T) {
 		"one name and a change": {
 			sent:   `{"items":[{"name":"a","zone":"1"},{"name":"a","zone":"3"}]}`,
 			stored: `{"items":[{"name":"a","zone":"1","x":1},{"name":"a","zone":"2","x":2}]}`,
-			want:   `{"items":[{"name":"a","zone":"1","x":1},{"name":"a","zone":"3"}]}`,
+			want:   `{"items":[{"name":"a","zone":"1","x":1},{"name":"a","zone":"3","x":2}]}`,
+		},
+		"one name and two changes": {
+			sent:   `{"items":[{"name":"a","zone":"3"},{"name":"a","zone":"4"}]}`,
+			stored: `{"items":[{"name":"a","zone":"1","x":1},{"name":"a","zone":"2","x":2}]}`,
+			lost:   true,
+		},
+		"one name and two changes, nested": {
+			sent:   `{"items":[{"name":"a","zone":"3"},{"name":"a","zone":"4"}]}`,
+			stored: `{"items":[{"name":"a","zone":"1","alert":{"x":1}},{"name":"a","zone":"2"}]}`,
+			lost:   true,
+		},
+		"one name and two changes, nothing hidden": {
+			sent:   `{"items":[{"name":"a","zone":"3"},{"name":"a","zone":"4"}]}`,
+			stored: `{"items":[{"name":"a","zone":"1"},{"name":"a","zone":"2"}]}`,
+			want:   `{"items":[{"name":"a","zone":"3"},{"name":"a","zone":"4"}]}`,
+		},
+		"one name and two changes, hidden alike": {
+			sent:   `{"items":[{"name":"a","zone":"3"},{"name":"a","zone":"4"}]}`,
+			stored: `{"items":[{"name":"a","zone":"1","x":1},{"name":"a","zone":"2","x":1}]}`,
+			want:   `{"items":[{"name":"a","zone":"3","x":1},{"name":"a","zone":"4","x":1}]}`,
+		},
+		"a removal takes what was hidden": {
+			sent:   `{"items":[{"name":"a","zone":"1"}]}`,
+			stored: `{"items":[{"name":"a","zone":"2","x":2},{"name":"a","zone":"1","x":1}]}`,
+			want:   `{"items":[{"name":"a","zone":"1","x":1}]}`,
+		},
+		"a changed one and a new one": {
+			sent:   `{"items":[{"name":"a","zone":"3"},{"name":"a","zone":"4"}]}`,
+			stored: `{"items":[{"name":"a","zone":"1","x":1}]}`,
 			lost:   true,
 		},
 		"twins that differ in what is hidden": {
 			sent:   `{"items":[{"name":"a"},{"name":"a"}]}`,
 			stored: `{"items":[{"name":"a","x":1},{"name":"a","x":2}]}`,
-			want:   `{"items":[{"name":"a"},{"name":"a"}]}`,
+			want:   `{"items":[{"name":"a","x":1},{"name":"a","x":2}]}`,
+		},
+		"one of two such twins leaves": {
+			sent:   `{"items":[{"name":"a"}]}`,
+			stored: `{"items":[{"name":"a","x":1},{"name":"a","x":2}]}`,
 			lost:   true,
 		},
 		"twins that do not": {
@@ -79,7 +113,6 @@ func TestKeepStored(t *testing.T) {
 		"a masked secret": {
 			sent:   `{"items":[{"name":"a"}]}`,
 			stored: `{"items":[{"name":"a","x":1,"x_key":"********"}]}`,
-			want:   `{"items":[{"name":"a","x":1}]}`,
 			lost:   true,
 		},
 	} {
@@ -90,23 +123,20 @@ func TestKeepStored(t *testing.T) {
 				}
 				return object
 			}
-			sent, stored, want := read(tc.sent), read(tc.stored), read(tc.want)
-			var lost []string
-			for member, typ := range wireTypes(reflect.TypeFor[keepPatch]()) {
-				lost = append(lost, rules.value(member, typ, sent[member], stored[member])...)
+			sent := read(tc.sent)
+			err := rules.keep(reflect.TypeFor[keepPatch](), sent, read(tc.stored))
+			if (err != nil) != tc.lost {
+				t.Errorf("returns %v, want an error: %v", err, tc.lost)
 			}
-			if !reflect.DeepEqual(sent, want) {
-				t.Errorf("sends %v, want %v", sent, want)
-			}
-			if (len(lost) > 0) != tc.lost {
-				t.Errorf("reports %v, want a report: %v", lost, tc.lost)
+			if err == nil && !reflect.DeepEqual(sent, read(tc.want)) {
+				t.Errorf("sends %v, want %s", sent, tc.want)
 			}
 		})
 	}
 }
 
 // Through the provider: a reorder with a change, and two servers that only
-// their secrets told apart.
+// their secrets tell apart.
 func TestListElementsKeepTheirOwn(t *testing.T) {
 	col, _, r := radiusProfileTrap().start(t)
 	apply := func(servers ...any) string {
@@ -136,11 +166,15 @@ func TestListElementsKeepTheirOwn(t *testing.T) {
 
 	apply(a, merged(a, map[string]any{"secret": "battery-staple"}))
 	stored()[0]["future_key"], stored()[1]["future_key"] = "a", "b"
-	warned := apply(merged(a, map[string]any{"secret": "one"}), merged(a, map[string]any{"secret": "two"}))
-	if warned != "Settings Not Carried Over" {
-		t.Errorf("servers that cannot be told apart report %q", warned)
+	if failed := apply(a, merged(a, map[string]any{"secret": "one"})); failed != "" {
+		t.Errorf("rotating one secret reports %s", failed)
 	}
-	if got := stored(); got[0]["future_key"] != nil || got[1]["future_key"] != nil {
-		t.Errorf("the servers are %v, want nothing carried over", got)
+	before := fmt.Sprint(col.docs)
+	failed := apply(merged(a, map[string]any{"secret": "two"}), merged(a, map[string]any{"secret": "three"}))
+	if failed != "Error Updating RADIUS Profile" {
+		t.Errorf("servers that cannot be told apart report %q", failed)
+	}
+	if got := fmt.Sprint(col.docs); got != before {
+		t.Error("a refused update changed what is stored")
 	}
 }
