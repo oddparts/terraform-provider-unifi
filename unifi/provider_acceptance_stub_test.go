@@ -16,8 +16,6 @@ func runAcceptanceTests(_ *testing.M) int {
 		"TF_ACC is set but this binary was built without the acceptance harness.\n"+
 			"The harness starts the controller and is behind a build tag, because it\n"+
 			"pulls testcontainers and 119 other modules into the graph.\n\n"+
-			"    go test -tags acceptance ./unifi/...\n\n"+
-			"Or set UNIFI_SKIP_CONTAINER with the UNIFI_* variables already pointing\n"+
-			"at a controller you started yourself.")
+			"    go test -tags acceptance ./unifi/...")
 	return 1
 }

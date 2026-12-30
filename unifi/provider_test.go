@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -40,9 +41,12 @@ func TestMain(m *testing.M) {
 		os.Exit(m.Run())
 	}
 
-	// UNIFI_SKIP_CONTAINER skips booting a controller and uses pre-set UNIFI_* env vars.
+	// The acceptance tests block traffic, rewrite WAN settings and forget devices,
+	// so they run only against a controller the harness boots for them.
 	if os.Getenv("UNIFI_SKIP_CONTAINER") != "" {
-		os.Exit(m.Run())
+		fmt.Fprintln(os.Stderr, "UNIFI_SKIP_CONTAINER is set: the acceptance tests are destructive and "+
+			"run only against a controller the test harness starts itself. Unset it.")
+		os.Exit(1)
 	}
 
 	os.Exit(runAcceptanceTests(m))
@@ -66,6 +70,15 @@ func TestNoControllerIsTouchedWithoutTFACC(t *testing.T) {
 	output, err := command.CombinedOutput()
 	if n := requests.Load(); n != 0 || err != nil {
 		t.Errorf("the live tests sent %d requests without TF_ACC (%v):\n%s", n, err, output)
+	}
+}
+
+func TestExternalControllerIsRefused(t *testing.T) {
+	command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestNew$")
+	command.Env = append(os.Environ(), "TF_ACC=1", "UNIFI_SKIP_CONTAINER=1")
+	output, err := command.CombinedOutput()
+	if err == nil || !strings.Contains(string(output), "UNIFI_SKIP_CONTAINER") {
+		t.Errorf("TF_ACC with an external controller ran the tests (%v):\n%s", err, output)
 	}
 }
 

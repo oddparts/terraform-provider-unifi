@@ -125,7 +125,11 @@ resource "unifi_firewall_policy_order" "test" {
 					if err != nil {
 						t.Fatalf("create the unlisted policy: %v", err)
 					}
-					t.Cleanup(func() { _ = client.DeleteFirewallPolicy(ctx, site, unlisted.ID) })
+					t.Cleanup(func() {
+						if err := client.DeleteFirewallPolicy(ctx, site, unlisted.ID); err != nil {
+							t.Errorf("delete the unlisted policy: %v", err)
+						}
+					})
 					now := order()
 					last := len(now.BeforePredefinedIDs) - 1
 					now.BeforePredefinedIDs[last], now.BeforePredefinedIDs[last-1] =

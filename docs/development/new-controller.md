@@ -128,11 +128,9 @@ behind that build tag on purpose (see
 `unifi/provider_acceptance_harness_test.go`), so a plain `go test ./unifi`
 never pulls in a container runtime. Without the tag, `TF_ACC=1 go test ./unifi`
 refuses to run instead of silently skipping every acceptance test
-(`unifi/provider_acceptance_stub_test.go`). To validate against a controller
-you started yourself (real hardware, or a manually run instance of the new
-image) instead of one the harness boots, set
-`UNIFI_SKIP_CONTAINER=1` alongside `UNIFI_USERNAME`, `UNIFI_PASSWORD`, and
-`UNIFI_API` pointing at it (`unifi/provider_test.go`).
+(`unifi/provider_acceptance_stub_test.go`). The tests are destructive, so they
+run only against a controller the harness boots; to try a new image, set
+`UNIFI_TEST_CONTROLLER_IMAGE`.
 
 ## Gate before shipping a controller bump
 

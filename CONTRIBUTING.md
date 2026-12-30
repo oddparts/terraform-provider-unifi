@@ -55,8 +55,9 @@ go test -tags acceptance ./unifi -count 1 -timeout 900s
 For a non-default Docker socket, set `DOCKER_HOST`/`TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE`.
 Use unifi-emu-herder 0.6.0 or later, which sets the socket override for its own
 containers; CI pins the version in `.github/workflows/acctest.yaml`.
-To test against your own controller, set `UNIFI_SKIP_CONTAINER=1` plus `UNIFI_USERNAME`,
-`UNIFI_PASSWORD`, and `UNIFI_API`.
+The tests block traffic, rewrite WAN settings and forget devices, so they run only
+against a controller the harness boots for them. There is no way to point them at
+your own controller: `UNIFI_SKIP_CONTAINER` is refused.
 
 `UNIFI_TEST_LANE=uos` runs the tests against a UniFi OS console, which starts as
 an empty site. `UNIFI_TEST_UOS_FIXTURE=migrated` starts it from a site upgraded
