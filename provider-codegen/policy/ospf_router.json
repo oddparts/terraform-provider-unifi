@@ -82,7 +82,10 @@
         {
           "attribute": {
             "computed_optional_required": "optional",
-            "description": "The interface's OSPF authentication type."
+            "description": "The interface's OSPF authentication type: `off`, `plain_text` or `md5`. The controller refuses `plain_text` and `md5` until the interface has a key, which can only be set in UniFi Network.",
+            "validators": [
+              "stringvalidator.OneOf(\"off\", \"plain_text\", \"md5\")"
+            ]
           },
           "structural_name": "authentication_type"
         },

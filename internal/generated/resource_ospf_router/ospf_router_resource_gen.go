@@ -90,8 +90,11 @@ func OspfRouterResourceSchema(ctx context.Context) schema.Schema {
 					Attributes: map[string]schema.Attribute{
 						"authentication_type": schema.StringAttribute{
 							Optional:            true,
-							Description:         "The interface's OSPF authentication type.",
-							MarkdownDescription: "The interface's OSPF authentication type.",
+							Description:         "The interface's OSPF authentication type: `off`, `plain_text` or `md5`. The controller refuses `plain_text` and `md5` until the interface has a key, which can only be set in UniFi Network.",
+							MarkdownDescription: "The interface's OSPF authentication type: `off`, `plain_text` or `md5`. The controller refuses `plain_text` and `md5` until the interface has a key, which can only be set in UniFi Network.",
+							Validators: []validator.String{
+								stringvalidator.OneOf("off", "plain_text", "md5"),
+							},
 						},
 						"cost": schema.Int64Attribute{
 							Optional:            true,

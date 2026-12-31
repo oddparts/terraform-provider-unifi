@@ -6917,8 +6917,11 @@
           "kind": "attribute",
           "type": "\"string\"",
           "optional": true,
-          "description": "The interface's OSPF authentication type.",
-          "description_kind": "markdown"
+          "description": "The interface's OSPF authentication type: `off`, `plain_text` or `md5`. The controller refuses `plain_text` and `md5` until the interface has a key, which can only be set in UniFi Network.",
+          "description_kind": "markdown",
+          "validators": [
+            "stringvalidator.oneOfValidator: value must be one of: [\"off\" \"plain_text\" \"md5\"]"
+          ]
         },
         "interfaces.cost": {
           "kind": "attribute",

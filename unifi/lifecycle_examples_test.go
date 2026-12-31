@@ -181,7 +181,7 @@ func lifecycleObjects() map[string]lifecycleObject {
 			collections: func() []*wireCollection { return []*wireCollection{ospfRouterCollection()} },
 			shapes: []map[string]any{ospfRouterBase(), merged(ospfRouterBase(), map[string]any{
 				"interfaces": []any{map[string]any{
-					"network_id": "net1", "authentication_type": "plain", "cost": 10, "dead_interval": 40,
+					"network_id": "net1", "authentication_type": "plain_text", "cost": 10, "dead_interval": 40,
 					"hello_interval": 10, "priority": 1, "passive_interface": true,
 				}},
 				"areas": []any{map[string]any{"area_id": "0.0.0.1", "area_type": "stub", "name": "edge", "network_ids": []any{"net1"}}},

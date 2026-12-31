@@ -76,7 +76,7 @@ func TestOSPFRouterInterfacesWire(t *testing.T) {
 		return merged(ospfRouterBase(), map[string]any{"interfaces": append([]any{}, interfaces...)})
 	}
 	first := map[string]any{
-		"network_id": "net1", "authentication_type": "plain", "cost": 10, "dead_interval": 40,
+		"network_id": "net1", "authentication_type": "plain_text", "cost": 10, "dead_interval": 40,
 		"hello_interval": 10, "priority": 1, "passive_interface": true,
 	}
 	second := map[string]any{"network_id": "net2", "authentication_type": "md5"}
@@ -90,6 +90,18 @@ func TestOSPFRouterInterfacesWire(t *testing.T) {
 		{"zero values", with(zero, second)},
 		{"change an unrelated attribute", merged(with(zero, second), map[string]any{"enabled": false})},
 	})
+}
+
+func TestOSPFRouterAuthenticationTypes(t *testing.T) {
+	r := newWireResource(t, newWireController(t, ospfRouterCollection()).url, "unifi_ospf_router")
+	for value, valid := range map[string]bool{"off": true, "plain_text": true, "md5": true, "plain": false, "": false} {
+		config := merged(ospfRouterBase(), map[string]any{
+			"interfaces": []any{map[string]any{"network_id": "net1", "authentication_type": value}},
+		})
+		if found := validationErrors(t, r, config); (len(found) == 0) != valid {
+			t.Errorf("%q: errors at %q, want it valid: %t", value, found, valid)
+		}
+	}
 }
 
 func ospfRouterConfig() map[string]any {

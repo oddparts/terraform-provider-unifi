@@ -77,7 +77,7 @@ Optional:
 
 Optional:
 
-- `authentication_type` (String) The interface's OSPF authentication type.
+- `authentication_type` (String) The interface's OSPF authentication type: `off`, `plain_text` or `md5`. The controller refuses `plain_text` and `md5` until the interface has a key, which can only be set in UniFi Network.
 - `cost` (Number) The interface's OSPF cost.
 - `dead_interval` (Number) Seconds without a hello before a neighbour on this interface is declared down.
 - `hello_interval` (Number) Seconds between hello packets on this interface.

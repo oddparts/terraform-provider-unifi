@@ -63,13 +63,13 @@ func TestAccOspfRouter_basic(t *testing.T) {
 func TestAccOspfRouter_keepsKeys(t *testing.T) {
 	const key = "tfacc-ospf"
 	ctx := context.Background()
-	config := func(cost int) string {
+	config := func(authentication string, cost int) string {
 		return testAccOspfRouterInterfaceConfig("10.255.0.2", fmt.Sprintf(`
   interfaces = [{
     network_id          = unifi_network.ospf.id
-    authentication_type = "plain"
+    authentication_type = %q
     cost                = %d
-  }]`, cost))
+  }]`, authentication, cost))
 	}
 	shown := func(set bool) error {
 		client, err := testAccOspfRouterRawClient(ctx)
@@ -82,6 +82,7 @@ func TestAccOspfRouter_keepsKeys(t *testing.T) {
 		}
 		for _, router := range routers {
 			if set && len(router.Interfaces) == 1 {
+				router.Interfaces[0].AuthenticationType = new("plain_text")
 				router.Interfaces[0].PlainTextAuthenticationKey = new(key)
 				patch := &ui.OSPFRouterPatch{Interfaces: ui.SetSlice(router.Interfaces)}
 				if _, err := client.PatchOSPFRouter(ctx, "default", router.ID, patch); err != nil {
@@ -104,14 +105,15 @@ func TestAccOspfRouter_keepsKeys(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy:             testAccOspfRouterCheckDestroy,
 		Steps: []resource.TestStep{
-			{Config: config(10)},
+			// The controller refuses plain_text before the interface has a key.
+			{Config: config("off", 10)},
 			{
 				PreConfig: func() {
 					if err := shown(true); err != nil {
 						t.Fatal(err)
 					}
 				},
-				Config: config(20),
+				Config: config("plain_text", 20),
 				Check:  func(*terraform.State) error { return shown(false) },
 			},
 		},

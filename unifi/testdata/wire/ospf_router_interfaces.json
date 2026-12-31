@@ -17,7 +17,7 @@
           "enabled": true,
           "interfaces": [
             {
-              "authentication_type": "plain",
+              "authentication_type": "plain_text",
               "cost": 10,
               "dead_interval": 40,
               "hello_interval": 10,
@@ -60,7 +60,7 @@
           "future_key": "kept",
           "interfaces": [
             {
-              "authentication_type": "plain",
+              "authentication_type": "plain_text",
               "cost": 20,
               "dead_interval": 40,
               "hello_interval": 10,
