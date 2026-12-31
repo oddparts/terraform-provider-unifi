@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -141,6 +142,19 @@ func testAccFreeWANGroup(t *testing.T) string {
 			secondaryWANGroups)
 	}
 	return group
+}
+
+// freeFailoverPriority returns the first priority that no WAN has, or 0. The
+// controller refuses one that is taken.
+func freeFailoverPriority(networks []unifi.Network) int64 {
+	for priority := int64(1); priority <= 9; priority++ {
+		if !slices.ContainsFunc(networks, func(n unifi.Network) bool {
+			return util.OrZero(n.Purpose) == unifi.PurposeWAN && util.OrZero(n.WANFailoverPriority) == priority
+		}) {
+			return priority
+		}
+	}
+	return 0
 }
 
 func testAccCaptureID(name string, id *string) resource.TestCheckFunc {
@@ -282,6 +296,20 @@ func TestAccWANFramework_destroyReleasesWANWithoutTheFlag(t *testing.T) {
 
 // The migrated Network 11 fixtures hold a WAN2 for their gateway, so the
 // create-and-delete tests pick a group by what the site holds.
+func TestFreeFailoverPriority(t *testing.T) {
+	first, second := int64(1), int64(2)
+	wans := []unifi.Network{
+		{Purpose: new(unifi.PurposeWAN), WANFailoverPriority: &first},
+		{Purpose: new(unifi.PurposeWAN)},
+		{Purpose: new(unifi.PurposeWAN), WANFailoverPriority: &second},
+	}
+	for held, want := range []int64{1, 2, 2, 3} {
+		if got := freeFailoverPriority(wans[:held]); got != want {
+			t.Errorf("with %d WANs: %d, want %d", held, got, want)
+		}
+	}
+}
+
 func TestFreeWANGroup(t *testing.T) {
 	wan := func(id, group string) unifi.Network {
 		return unifi.Network{ID: id, Purpose: new(unifi.PurposeWAN), WANNetworkGroup: &group}

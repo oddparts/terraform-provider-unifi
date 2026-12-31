@@ -185,12 +185,16 @@ resource "unifi_wan" "preference" {
 func TestAccWANFramework_withNestedObjects(t *testing.T) {
 	// Not the primary WAN: its first DNS server could not be cleared afterwards.
 	group := testAccFreeWANGroup(t)
+	priority := int64(0)
+	if group != "" {
+		priority = freeFailoverPriority(testAccListNetworks(t))
+	}
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccWANFrameworkConfig_withNestedObjects(group),
+				Config: testAccWANFrameworkConfig_withNestedObjects(group, priority),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet("unifi_wan.nested", "id"),
 					resource.TestCheckResourceAttr("unifi_wan.nested", "name", "test-wan-nested"),
@@ -244,7 +248,7 @@ resource "unifi_wan" "minimal" {
 `
 }
 
-func testAccWANFrameworkConfig_withNestedObjects(group string) string {
+func testAccWANFrameworkConfig_withNestedObjects(group string, priority int64) string {
 	return fmt.Sprintf(`
 resource "unifi_wan" "nested" {
 	name         = "test-wan-nested"
@@ -264,10 +268,10 @@ resource "unifi_wan" "nested" {
 	}
 
 	load_balance = {
-		failover_priority = 2
+		failover_priority = %d
 	}
 }
-`, group)
+`, group, priority)
 }
 
 // TestAccWANFramework_additionalFields verifies the newly exposed top-level
