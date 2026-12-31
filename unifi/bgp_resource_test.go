@@ -119,7 +119,7 @@ func testAccBGPCase(
 	if !testAccSiteHasBGPGateway(t) {
 		tc.Steps = []resource.TestStep{{
 			Config:      config,
-			ExpectError: regexp.MustCompile(`not found: type=\*unifi\.BGPConfig`),
+			ExpectError: regexp.MustCompile(`api\.err\.BgpUnsupportedDevice|not found: type=\*unifi\.BGPConfig`),
 		}}
 		return tc
 	}
