@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v0.119.0] - 2026-12-31
+
 ### ✨ Added
 
 - **`unifi_firewall_policy_order` sets the order of the firewall policies
