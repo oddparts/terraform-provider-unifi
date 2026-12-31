@@ -93,7 +93,7 @@ func TestDevicePortTaggedNetworksAfterImport(t *testing.T) {
 	c := newWireController(t, col, portProfileNetworks())
 	r := newWireResource(t, c.url, "unifi_device")
 	r.importID(t, deviceID)
-	r.requireNoChanges(t, withPorts(merged(portBlock(1, "uplink"), map[string]any{
+	r.requireOnlyForgetChanges(t, withPorts(merged(portBlock(1, "uplink"), map[string]any{
 		"tagged_vlan_mgmt": "custom", "forward": "customize", "excluded_networkconf_ids": []any{portProfileGuest, portProfileIoT},
 	})))
 

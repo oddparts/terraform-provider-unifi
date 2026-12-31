@@ -33,7 +33,13 @@ func TestDeviceEntryEditedBetweenPlanAndApplySurvives(t *testing.T) {
 		attribute     string
 	}{
 		"a port, while the device is renamed": {
-			deviceSwitch, ports(tagged), merged(ports(tagged), map[string]any{"name": "core"}),
+			func() []*wireCollection {
+				return append(deviceSwitch(), &wireCollection{
+					path: "/api/s/default/rest/networkconf", v1: true,
+					docs: []map[string]any{{"_id": deviceNetwork, "name": "corp", "purpose": "corporate", "vlan": 10, "vlan_enabled": true}},
+				})
+			},
+			ports(tagged), merged(ports(tagged), map[string]any{"name": "core"}),
 			"port_overrides", 0, "name", "theirs", "port_override",
 		},
 		"another port": {

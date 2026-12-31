@@ -114,6 +114,11 @@ func validateDeviceRadios(model deviceKitModel) diag.Diagnostics {
 				fmt.Sprintf("Two radio_table entries have name = %q. Put the radio's settings in one entry.", name))
 		}
 		seen[name] = true
+		if dfs, _ := radio.Attributes()["dfs"].(types.Bool); known(dfs) {
+			diags.AddAttributeWarning(at.AtName("dfs"), "dfs Has No Effect",
+				"UniFi Network discards dfs on a radio, so the provider does not send it. State keeps the "+
+					"configured value, whatever the radio does.")
+		}
 	}
 	return diags
 }

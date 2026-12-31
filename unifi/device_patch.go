@@ -308,15 +308,27 @@ func deviceWritePorts(ctx context.Context, c deviceChange, p *devicePatch) diag.
 		var prior []portOverrideModel
 		diags.Append(c.Prior.PortOverride.ElementsAs(ctx, &prior, false)...)
 		for _, m := range prior {
-			before[m.Index.ValueInt64()], _ = devicePortPatch(ctx, m)
+			was, _ := devicePortPatch(ctx, m)
+			// Keep the stored mode/forward from prior state rather than re-deriving
+			// from tagged_networkconf_ids, so drift on those fields is detected.
+			if known(m.TaggedNetworkIDs) {
+				was.TaggedVLANMgmt, was.Forward = ui.Opt[string]{}, ui.Opt[string]{}
+				putString(&was.TaggedVLANMgmt, m.TaggedVLANMgmt)
+				putString(&was.Forward, m.Forward)
+			}
+			before[m.Index.ValueInt64()] = was
 		}
 	}
 	at := map[int64]int{}
 	for _, m := range blocks {
-		port, d := devicePortPatch(ctx, m)
+		whole, d := devicePortPatch(ctx, m)
 		diags.Append(d...)
 		index := m.Index.ValueInt64()
-		port, changed := deviceChanged(port, before[index])
+		port, changed := deviceChanged(whole, before[index])
+		if !whole.TaggedNetworkIDs.IsZero() && (!port.NATiveNetworkID.IsZero() || !port.TaggedNetworkIDs.IsZero() ||
+			!port.TaggedVLANMgmt.IsZero() || !port.Forward.IsZero() || !port.ExcludedNetworkIDs.IsZero()) {
+			port.TaggedNetworkIDs, port.TaggedVLANMgmt, port.Forward = whole.TaggedNetworkIDs, whole.TaggedVLANMgmt, whole.Forward
+		}
 		if m.Index.IsUnknown() || !changed {
 			continue
 		}
