@@ -70,6 +70,10 @@ func {{.Stem}}PatchBackend(client *ui.ApiClient) resourcekit.Patcher[{{.Model}},
 	return resourcekit.PatchBackend[{{.Model}}, {{.SDK}}, {{.SDK}}Patch]{
 		Create: resourcekit.CreateFrom[{{.Model}}, {{.SDK}}, {{.SDK}}Patch](client.Create{{.Struct}}),
 		Patch:  client.Patch{{.Struct}},
+{{- with .Always}}
+		// The controller refuses an update without these.
+		Always: []string{ {{- range $i, $wire := .}}{{if $i}}, {{end}}"{{$wire}}"{{end -}} },
+{{- end}}
 	}
 }
 `))
@@ -104,6 +108,8 @@ func renderCRUD(
 
 	return crudTemplate.Execute(b, struct {
 		Stem, Name, Subject, ListSubject, Model, SDK, Struct, Pascal, SchemaPackage string
+
+		Always []string
 	}{
 		Stem:          lowerCamelNaive(s.name),
 		Name:          s.name,
@@ -114,6 +120,7 @@ func renderCRUD(
 		Struct:        doc.SDKStruct,
 		Pascal:        pascal,
 		SchemaPackage: schemaPackage,
+		Always:        s.always,
 	})
 }
 

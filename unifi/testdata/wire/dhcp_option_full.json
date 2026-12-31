@@ -22,6 +22,7 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/dhcpoption/000000000000000000000001",
         "body": {
+          "type": "integer",
           "width": 8
         }
       }

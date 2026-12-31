@@ -94,6 +94,8 @@ type surface struct {
 	// clearZero names the wires a controller was measured to clear when sent
 	// "", 0 or [], for a merging endpoint, or requires on a replaced object.
 	clearZero []string
+	// always names the wires a crud surface's controller requires in every update.
+	always []string
 	// subject names the surface in diagnostics ("NetFlow Setting"). The one
 	// token no artifact spells: the schema carries the wire name, not the
 	// capitalisation a practitioner reads in an error.
@@ -149,7 +151,7 @@ var surfaces = []surface{
 	// the hand descriptor lays an ObjectField encode/decode over it, like
 	// ospf_router's areas and interfaces one nesting level up.
 	{name: "content_filtering", schema: resource_content_filtering.ContentFilteringResourceSchema, replaces: true},
-	{name: "dhcp_option", schema: resource_dhcp_option.DhcpOptionResourceSchema, crud: true, subject: "DHCP Option"},
+	{name: "dhcp_option", schema: resource_dhcp_option.DhcpOptionResourceSchema, crud: true, subject: "DHCP Option", always: []string{"type"}},
 	{name: "dns_record", schema: resource_dns_record.DnsRecordResourceSchema, replaces: true},
 	{name: "dpi_app", schema: resource_dpi_app.DpiAppResourceSchema, crud: true, subject: "DPI Application", clearZero: []string{"apps", "cats"}},
 	{name: "dpi_group", schema: resource_dpi_group.DpiGroupResourceSchema, crud: true, subject: "DPI Group", clearZero: []string{"dpiapp_ids"}},

@@ -110,5 +110,7 @@ func scheduleTaskPatchBackend(client *ui.ApiClient) resourcekit.Patcher[schedule
 		Patch: keepingV1(client, "scheduletask", client.PatchScheduleTask, client.GetScheduleTask, keepRules{
 			"upgrade_targets": {by: "mac"},
 		}),
+		// The controller refuses an update without the schedule.
+		Always: []string{"cron_expr"},
 	}
 }

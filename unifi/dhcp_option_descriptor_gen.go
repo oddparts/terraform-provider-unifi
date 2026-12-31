@@ -125,5 +125,7 @@ func dhcpOptionPatchBackend(client *ui.ApiClient) resourcekit.Patcher[dhcpOption
 	return resourcekit.PatchBackend[dhcpOptionKitModel, ui.DHCPOption, ui.DHCPOptionPatch]{
 		Create: resourcekit.CreateFrom[dhcpOptionKitModel, ui.DHCPOption, ui.DHCPOptionPatch](client.CreateDHCPOption),
 		Patch:  client.PatchDHCPOption,
+		// The controller refuses an update without these.
+		Always: []string{"type"},
 	}
 }

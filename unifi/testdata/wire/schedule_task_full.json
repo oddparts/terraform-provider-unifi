@@ -26,6 +26,7 @@
         "method": "PUT",
         "path": "/api/s/branch/rest/scheduletask/000000000000000000000001",
         "body": {
+          "cron_expr": "0 3 * * *",
           "execute_only_once": false
         }
       }

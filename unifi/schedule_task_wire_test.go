@@ -1,6 +1,9 @@
 package unifi
 
-import "testing"
+import (
+	"net/http"
+	"testing"
+)
 
 func scheduleTaskTargets(macs ...string) []any {
 	out := []any{}
@@ -78,4 +81,28 @@ func TestScheduleTaskTraps(t *testing.T) {
 	t.Run("a removed action", func(t *testing.T) {
 		trap.requireRemovalHandled(t, trap.full, trap.base)
 	})
+}
+
+// The controller refuses an update that leaves out one of these, changed or not.
+func TestUpdateSendsWhatTheControllerRequires(t *testing.T) {
+	for wire, tc := range map[string]struct {
+		typeName, collection string
+		config               map[string]any
+	}{
+		"type":      {"unifi_dhcp_option", "dhcpoption", dhcpOptionBase()},
+		"cron_expr": {"unifi_schedule_task", "scheduletask", scheduleTaskBase()},
+	} {
+		t.Run(tc.typeName, func(t *testing.T) {
+			col := restCollection("default", tc.collection)
+			col.refuse = func(method string, body map[string]any) string {
+				if method == http.MethodPut && body[wire] == nil {
+					return "api.err.Invalid"
+				}
+				return ""
+			}
+			r := newWireResource(t, newWireController(t, col).url, tc.typeName)
+			r.apply(t, tc.config)
+			r.apply(t, merged(tc.config, map[string]any{"name": "renamed"}))
+		})
+	}
 }

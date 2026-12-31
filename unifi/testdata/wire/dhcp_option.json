@@ -21,7 +21,8 @@
         "method": "PUT",
         "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
         "body": {
-          "code": "152"
+          "code": "152",
+          "type": "ipaddress"
         }
       }
     ]
@@ -50,6 +51,7 @@
         "path": "/api/s/default/rest/dhcpoption/000000000000000000000001",
         "body": {
           "signed": false,
+          "type": "integer",
           "width": 32
         }
       }
