@@ -45,8 +45,8 @@ func ospfElideEmptyString(s string) types.String {
 }
 
 // ospfInt64 reads a numeric interface member. The SDK carries these as
-// pointers, so an absent member reads as null and a zero stays 0: priority 0
-// (never the designated router) is a value a practitioner configures.
+// pointers, so an absent member reads as null and a zero stays 0. The
+// controller refuses a priority below 1, and takes one left out for 0.
 func ospfInt64(p *int64) types.Int64 {
 	return types.Int64PointerValue(p)
 }

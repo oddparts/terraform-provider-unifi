@@ -124,8 +124,7 @@ func TestOspfRouterUpgradeIgnoresMissingRawState(t *testing.T) {
 	}
 }
 
-// A configured priority of 0 must read back as 0, not null, or every plan
-// would show it changing. Only an absent member reads as null.
+// Only an absent member reads as null, a zero stays 0.
 func TestOspfInterfaceReadKeepsAZeroPriority(t *testing.T) {
 	zero := int64(0)
 	ten := int64(10)

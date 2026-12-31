@@ -69,6 +69,9 @@ func TestAccOspfRouter_keepsKeys(t *testing.T) {
     network_id          = unifi_network.ospf.id
     authentication_type = %q
     cost                = %d
+    priority            = 1
+    hello_interval      = 10
+    dead_interval       = 40
   }]`, authentication, cost))
 	}
 	shown := func(set bool) error {
