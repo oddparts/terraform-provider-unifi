@@ -551,17 +551,12 @@
   "omitted_reasons": {
     "absent_on_release": 5,
     "envelope": 5,
-    "stored_on_some_branches": 45,
-    "unmeasured": 20
+    "unmeasured": 65
   },
   "omitted": [
     {
       "structural_name": "ClientInfo.anomalies",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.assoc_time",
@@ -569,41 +564,23 @@
     },
     {
       "structural_name": "ClientInfo.blocked",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.ccq",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.channel_width",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.detailed_states",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.dhcpend_time",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.display_name",
@@ -611,33 +588,19 @@
     },
     {
       "structural_name": "ClientInfo.fingerprint",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.fixed_ap_enabled",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.fixed_ap_mac",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.fixed_ip",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.guest_details",
@@ -648,19 +611,11 @@
     },
     {
       "structural_name": "ClientInfo.gw_mac",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.hostname",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.id",
@@ -668,19 +623,11 @@
     },
     {
       "structural_name": "ClientInfo.idletime",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.ipv4_lease_expiration_timestamp_seconds",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.ipv6_address",
@@ -688,87 +635,47 @@
     },
     {
       "structural_name": "ClientInfo.is_allowed_in_visual_programming",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.is_mlo",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.last_ip",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.last_ipv6",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.last_radio",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.last_uplink_remote_port",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.latest_assoc_time",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.local_dns_record",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.local_dns_record_enabled",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.mac",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.mimo",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.model_name",
@@ -788,40 +695,23 @@
     },
     {
       "structural_name": "ClientInfo.note",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.noted",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.powersave_enabled",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.radio_proto",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.rate_imbalance",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.rx_bytes-r",
@@ -851,11 +741,7 @@
     },
     {
       "structural_name": "ClientInfo.tags",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.traffic_shares",
@@ -870,10 +756,7 @@
     },
     {
       "structural_name": "ClientInfo.tx_mcs_index",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.tx_packets",
@@ -885,67 +768,35 @@
     },
     {
       "structural_name": "ClientInfo.unifi_device",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.unifi_device_info",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.uplink_mac",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.use_fixedip",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.user_id",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.usergroup_id",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.virtual_network_override_enabled",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.virtual_network_override_id",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRED",
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.wan_usage_bytes",
@@ -956,38 +807,23 @@
     },
     {
       "structural_name": "ClientInfo.wifi_experience_average",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.wifi_experience_score",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.wifi_tx_attempts",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.wifi_tx_retries_percentage",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "ClientInfo.wlanconf_id",
-      "reason": "stored_on_some_branches",
-      "branches": [
-        "type=WIRELESS"
-      ]
+      "reason": "unmeasured"
     },
     {
       "structural_name": "attr_hidden",

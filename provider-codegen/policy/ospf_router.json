@@ -122,8 +122,7 @@
             },
             {
               "attribute": {
-                "description": "The key.",
-                "sensitive": true
+                "description": "The key."
               },
               "structural_name": "key"
             }
@@ -146,8 +145,7 @@
         },
         {
           "attribute": {
-            "description": "The plain-text authentication key configured on the interface.",
-            "sensitive": true
+            "description": "The plain-text authentication key configured on the interface."
           },
           "structural_name": "plain_text_authentication_key"
         },
