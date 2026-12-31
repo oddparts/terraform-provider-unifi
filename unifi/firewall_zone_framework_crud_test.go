@@ -462,6 +462,10 @@ func TestFirewallZoneDeleteIgnoresNotFound(t *testing.T) {
 			_, _ = w.Write([]byte(`{"meta":{"server_version":"10.4.57"}}`))
 			return
 		}
+		if req.Method == http.MethodGet && req.URL.Path == "/proxy/network/v2/api/site/default/firewall/zone" {
+			_, _ = w.Write([]byte("[]"))
+			return
+		}
 		if req.Method != http.MethodDelete {
 			t.Errorf("request method = %s, want DELETE", req.Method)
 		}
