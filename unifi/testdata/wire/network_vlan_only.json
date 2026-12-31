@@ -64,6 +64,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
+          "dhcpd_ip_1": "10.40.0.1",
           "dhcpd_ip_2": "10.40.0.2",
           "mdns_enabled": true
         }

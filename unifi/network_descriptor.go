@@ -65,8 +65,9 @@ func networkPatchBackend(client *ui.ApiClient) resourcekit.Patcher[netModel, ui.
 	}
 }
 
-// networkKeepGuarding repeats the stored second and third DHCP server of a
-// guarded network: the controller clears both when an update leaves them out.
+// networkKeepGuarding repeats the stored guarded DHCP servers: the controller
+// clears the second and third when an update leaves them out, and the first
+// when an update names only those.
 func networkKeepGuarding(ctx context.Context, client *ui.ApiClient, site, id string, p *ui.LANPatch) error {
 	if !p.DHCPguardEnabled.IsZero() {
 		return nil
@@ -76,6 +77,7 @@ func networkKeepGuarding(ctx context.Context, client *ui.ApiClient, site, id str
 		return err
 	}
 	if util.OrZero(stored.DHCPguardEnabled) {
+		setText(&p.DHCPDIP1, types.StringPointerValue(stored.DHCPDIP1))
 		setText(&p.DHCPDIP2, types.StringPointerValue(stored.DHCPDIP2))
 		setText(&p.DHCPDIP3, types.StringPointerValue(stored.DHCPDIP3))
 	}

@@ -147,9 +147,18 @@ func TestProtectingAnOpenWLANSendsTheWriteOnlyPassphrase(t *testing.T) {
 }
 
 // The controller clears the second and third DHCP server of a guarded network
-// when an update leaves them out.
+// when an update leaves them out, and the first when it names only those.
 func TestGuardedNetworkKeepsItsServers(t *testing.T) {
 	col := networkCollection()
+	col.store = func(body map[string]any) {
+		_, second := body["dhcpd_ip_2"]
+		_, third := body["dhcpd_ip_3"]
+		for slot, clears := range map[string]bool{"dhcpd_ip_1": second || third, "dhcpd_ip_2": true, "dhcpd_ip_3": true} {
+			if _, sent := body[slot]; !sent && clears {
+				body[slot] = ""
+			}
+		}
+	}
 	c := newWireController(t, col)
 	r := newWireResource(t, c.url, "unifi_network")
 	config := merged(networkBase(), map[string]any{
@@ -157,9 +166,12 @@ func TestGuardedNetworkKeepsItsServers(t *testing.T) {
 	})
 	r.apply(t, config)
 	c.takeWrites()
-	r.apply(t, merged(config, map[string]any{"name": "renamed"}))
+	renamed := merged(config, map[string]any{"name": "renamed"})
+	r.apply(t, renamed)
 	body := c.takeWrites()[0].Body
-	if len(body) != 2 || body["name"] != "renamed" || body["dhcpd_ip_2"] != "10.20.0.3" {
-		t.Errorf("the update sent %v, want the name and the second server", body)
+	if len(body) != 3 || body["name"] != "renamed" || body["dhcpd_ip_1"] != "10.20.0.2" || body["dhcpd_ip_2"] != "10.20.0.3" {
+		t.Errorf("the update sent %v, want the name and both servers", body)
 	}
+	r.refresh(t)
+	r.requireNoChanges(t, renamed)
 }

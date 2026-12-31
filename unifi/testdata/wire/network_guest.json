@@ -124,6 +124,7 @@
         "method": "PUT",
         "path": "/api/s/default/rest/networkconf/000000000000000000000001",
         "body": {
+          "dhcpd_ip_1": "10.20.0.1",
           "name": "visitors-2"
         }
       }
