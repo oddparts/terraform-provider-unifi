@@ -113,7 +113,8 @@
   ],
   "omitted_reasons": {
     "envelope": 5,
-    "unmeasured": 7
+    "stored_on_some_branches": 3,
+    "unmeasured": 4
   },
   "omitted": [
     {
@@ -138,15 +139,36 @@
     },
     {
       "structural_name": "destination.matching_target_type",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "destination.matching_target=ANY",
+        "destination.matching_target=APP",
+        "destination.matching_target=APP_CATEGORY",
+        "destination.matching_target=IID",
+        "destination.matching_target=IP",
+        "destination.matching_target=REGION",
+        "destination.matching_target=WEB"
+      ]
     },
     {
       "structural_name": "destination.port_matching_type",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "destination.matching_target=ANY",
+        "destination.matching_target=APP",
+        "destination.matching_target=APP_CATEGORY",
+        "destination.matching_target=IID",
+        "destination.matching_target=IP",
+        "destination.matching_target=REGION",
+        "destination.matching_target=WEB"
+      ]
     },
     {
       "structural_name": "destination.web_matching_type",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "destination.matching_target=WEB"
+      ]
     },
     {
       "structural_name": "origin_id",

@@ -183,7 +183,8 @@
   "omitted_reasons": {
     "absent_on_release": 5,
     "envelope": 6,
-    "unmeasured": 5
+    "stored_on_some_branches": 2,
+    "unmeasured": 3
   },
   "omitted": [
     {
@@ -208,11 +209,17 @@
     },
     {
       "structural_name": "destination.app_category_ids",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "destination.matching_target=APP_CATEGORY"
+      ]
     },
     {
       "structural_name": "destination.app_ids",
-      "reason": "unmeasured"
+      "reason": "stored_on_some_branches",
+      "branches": [
+        "destination.matching_target=APP"
+      ]
     },
     {
       "structural_name": "match_ip_sec",
