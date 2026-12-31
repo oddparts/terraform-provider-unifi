@@ -133,14 +133,10 @@ func (d *portProfileDataSource) Read(
 		data.TaggedNetworkconfIDs = value
 	}
 	if util.OrZero(portProfile.TaggedVLANMgmt) == "custom" {
-		excluded := portProfile.ExcludedNetworkIDs
-		if excluded == nil {
-			excluded = []string{}
-		}
 		value, d := types.SetValueFrom(
 			ctx,
 			types.StringType,
-			excluded,
+			uniqueStrings(portProfile.ExcludedNetworkIDs),
 		)
 		resp.Diagnostics.Append(d...)
 		data.ExcludedNetworkconfIDs = value

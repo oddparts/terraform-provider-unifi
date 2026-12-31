@@ -6,6 +6,7 @@ package unifi
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -215,13 +216,20 @@ func portProfileVLANField() resourcekit.CustomField[ppModel, ppSDK, ppPatch] {
 			// The exclusions mean something only under the custom mode.
 			model.ExcludedNetworkconfIDs = types.SetNull(types.StringType)
 			if util.OrZero(sdk.TaggedVLANMgmt) == "custom" {
-				excluded, d := types.SetValueFrom(ctx, types.StringType, append([]string{}, sdk.ExcludedNetworkIDs...))
+				excluded, d := types.SetValueFrom(ctx, types.StringType, uniqueStrings(sdk.ExcludedNetworkIDs))
 				diags.Append(d...)
 				model.ExcludedNetworkconfIDs = excluded
 			}
 			return diags
 		},
 	}
+}
+
+func uniqueStrings(in []string) []string {
+	out := make([]string, len(in))
+	copy(out, in)
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func portProfileVLANUnchanged(next, prior *ppModel) bool {
