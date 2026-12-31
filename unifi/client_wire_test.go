@@ -30,7 +30,9 @@ func clientSiteCollections(site string) []*wireCollection {
 			{"_id": "fffffffffffffffffffffff2", "name": "slow", "qos_rate_max_up": 500, "qos_rate_max_down": 1000},
 		}},
 		members,
-		{path: "/api/s/" + site + "/cmd/stamgr", v1: true},
+		{path: "/api/s/" + site + "/cmd/stamgr", v1: true, answer: func(doc map[string]any) {
+			doc["mac"] = doc["macs"].([]any)[0]
+		}},
 	}
 }
 
