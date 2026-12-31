@@ -221,8 +221,16 @@ func Compile(pattern string) (*Pattern, error) {
 // controller's own semantics. The only error regexp2's MatchString can
 // return is a MatchTimeout excess (that is the whole of its documented
 // error contract); this returns it rather than leaving the caller to hang.
+//
+// regexp2 stops its clock when idle. Of two matches that start it again at
+// once, one can get a deadline that is already past, so an early timeout is
+// tried again.
 func (p *Pattern) MatchString(s string) (bool, error) {
+	start := time.Now()
 	ok, err := p.re.MatchString(s)
+	for err != nil && time.Since(start) < MatchTimeout {
+		ok, err = p.re.MatchString(s)
+	}
 	if err != nil {
 		return false, fmt.Errorf("controllerregex: matching %q against pattern %q: %w", s, p.raw, err)
 	}

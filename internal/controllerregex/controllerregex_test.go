@@ -5,7 +5,10 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/dlclark/regexp2"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -500,6 +503,34 @@ func TestCompileTimesOutOnAPathologicalPatternAndInput(t *testing.T) {
 	_, err = p.MatchString(input)
 	if err == nil {
 		t.Fatalf("MatchString on a pathological pattern/input pair succeeded instead of timing out")
+	}
+}
+
+// Matches that start together after a pause must not time out at once. Whether
+// they meet in the engine's clock is chance, about one round in three.
+func TestMatchesAfterAPauseDoNotTimeOut(t *testing.T) {
+	p, err := Compile(`^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.re.MatchTimeout = time.Millisecond // the clock stops a second after that
+	for range 12 {
+		time.Sleep(1500 * time.Millisecond)
+		var start atomic.Bool
+		var matches sync.WaitGroup
+		for range 8 {
+			matches.Go(func() {
+				for !start.Load() {
+					continue // so that all of them start within a microsecond
+				}
+				if ok, err := p.MatchString("01:23:45:67:89:c0"); err != nil || !ok {
+					t.Errorf("a valid address: %t, %v", ok, err)
+				}
+			})
+		}
+		time.Sleep(time.Millisecond)
+		start.Store(true)
+		matches.Wait()
 	}
 }
 

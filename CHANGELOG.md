@@ -290,9 +290,11 @@ All notable changes to this project will be documented in this file.
   IP, DNS record or network override that is off on the controller.** The
   controller keeps the value of a switch that is off, and renaming such a client
   turned the switch on.
-- **A valid value is no longer refused with "Controller Pattern Match Timeout"
-  on a busy machine.** The provider gave the check 250 ms, which a loaded host
-  can exceed on a short MAC address. It is 2 seconds now.
+- **A valid value is no longer refused with "Controller Pattern Match Timeout".**
+  When several checks started at once after a pause of some seconds, the engine
+  could give one a time limit that had already passed. The provider also gave a
+  check only 250 ms, which a loaded host can exceed on a short MAC address. It is
+  2 seconds now.
 - **A `unifi_firewall_policy` schedule that changes from `time_all_day` to a
   time range now takes effect.** The flag stayed on when it was removed from the
   configuration, and the controller then ignores the range.
