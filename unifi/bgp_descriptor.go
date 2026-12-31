@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"text/template"
 
@@ -224,7 +225,8 @@ func bgpPatchBackend(client *ui.ApiClient) resourcekit.Patcher[bgpKitModel, ui.B
 				return created, nil
 			}
 			var notFound *ui.NotFoundError
-			if !errors.As(err, &notFound) {
+			var apiErr *ui.APIError
+			if !errors.As(err, &notFound) && (!errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound) {
 				return nil, err
 			}
 		}
