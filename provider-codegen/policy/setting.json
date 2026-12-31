@@ -903,8 +903,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "RADIUS shared secret.",
-            "sensitive": true
+            "description": "RADIUS shared secret."
           },
           "structural_name": "x_secret",
           "terraform_name": "secret"
@@ -2243,8 +2242,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "SNMP community string, used for SNMPv1/v2c. Sensitive — the controller returns the value in clear text on read. 1 to 256 characters.",
-            "sensitive": true
+            "description": "SNMP community string, used for SNMPv1/v2c. Sensitive — the controller returns the value in clear text on read. 1 to 256 characters."
           },
           "structural_name": "community"
         },
@@ -2273,8 +2271,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "SNMPv3 authentication password. Sensitive — the controller returns the value in clear text on read.",
-            "sensitive": true
+            "description": "SNMPv3 authentication password. Sensitive — the controller returns the value in clear text on read."
           },
           "structural_name": "x_password",
           "terraform_name": "password"
@@ -2443,8 +2440,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Guest portal password, used when `password_enabled` is set.",
-            "sensitive": true
+            "description": "Guest portal password, used when `password_enabled` is set."
           },
           "structural_name": "x_password",
           "terraform_name": "password"
@@ -2452,8 +2448,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Facebook app secret, used for guest portal social login via Facebook.",
-            "sensitive": true
+            "description": "Facebook app secret, used for guest portal social login via Facebook."
           },
           "structural_name": "x_facebook_app_secret",
           "terraform_name": "facebook_app_secret"
@@ -2461,8 +2456,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Google OAuth client secret, used for guest portal social login via Google.",
-            "sensitive": true
+            "description": "Google OAuth client secret, used for guest portal social login via Google."
           },
           "structural_name": "x_google_client_secret",
           "terraform_name": "google_client_secret"
@@ -2470,8 +2464,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "WeChat app secret, used for guest portal social login via WeChat.",
-            "sensitive": true
+            "description": "WeChat app secret, used for guest portal social login via WeChat."
           },
           "structural_name": "x_wechat_app_secret",
           "terraform_name": "wechat_app_secret"
@@ -2479,8 +2472,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "WeChat payment signing key -- a separate credential from `wechat_app_secret`, not a duplicate.",
-            "sensitive": true
+            "description": "WeChat payment signing key -- a separate credential from `wechat_app_secret`, not a duplicate."
           },
           "structural_name": "x_wechat_secret_key",
           "terraform_name": "wechat_secret_key"
@@ -2497,8 +2489,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Authorize.Net API transaction key, used when `gateway` is `authorize`.",
-            "sensitive": true
+            "description": "Authorize.Net API transaction key, used when `gateway` is `authorize`."
           },
           "structural_name": "x_authorize_transactionkey",
           "terraform_name": "authorize_transactionkey"
@@ -2515,8 +2506,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "PayPal API password, used when `gateway` is `paypal`.",
-            "sensitive": true
+            "description": "PayPal API password, used when `gateway` is `paypal`."
           },
           "structural_name": "x_paypal_password",
           "terraform_name": "paypal_password"
@@ -2524,8 +2514,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "PayPal API signature, used when `gateway` is `paypal`.",
-            "sensitive": true
+            "description": "PayPal API signature, used when `gateway` is `paypal`."
           },
           "structural_name": "x_paypal_signature",
           "terraform_name": "paypal_signature"
@@ -2551,8 +2540,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "QuickPay API key, used when `gateway` is `quickpay`.",
-            "sensitive": true
+            "description": "QuickPay API key, used when `gateway` is `quickpay`."
           },
           "structural_name": "x_quickpay_apikey",
           "terraform_name": "quickpay_apikey"
@@ -2569,8 +2557,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Merchant Warrior API key, used when `gateway` is `merchantwarrior`.",
-            "sensitive": true
+            "description": "Merchant Warrior API key, used when `gateway` is `merchantwarrior`."
           },
           "structural_name": "x_merchantwarrior_apikey",
           "terraform_name": "merchantwarrior_apikey"
@@ -2578,8 +2565,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Merchant Warrior API passphrase, used when `gateway` is `merchantwarrior`.",
-            "sensitive": true
+            "description": "Merchant Warrior API passphrase, used when `gateway` is `merchantwarrior`."
           },
           "structural_name": "x_merchantwarrior_apipassphrase",
           "terraform_name": "merchantwarrior_apipassphrase"
@@ -2587,8 +2573,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "IPpay terminal ID, used when `gateway` is `ippay`.",
-            "sensitive": true
+            "description": "IPpay terminal ID, used when `gateway` is `ippay`."
           },
           "structural_name": "x_ippay_terminalid",
           "terraform_name": "ippay_terminalid"
@@ -2596,8 +2581,7 @@
         {
           "attribute": {
             "computed_optional_required": "computed_optional",
-            "description": "Stripe API key, used when `gateway` is `stripe`.",
-            "sensitive": true
+            "description": "Stripe API key, used when `gateway` is `stripe`."
           },
           "structural_name": "x_stripe_api_key",
           "terraform_name": "stripe_api_key"

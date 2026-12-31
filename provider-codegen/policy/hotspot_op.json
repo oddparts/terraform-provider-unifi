@@ -24,8 +24,7 @@
       "terraform_name": "password",
       "attribute": {
         "computed_optional_required": "required",
-        "description": "The password of the hotspot operator. 1 to 256 characters.",
-        "sensitive": true
+        "description": "The password of the hotspot operator. 1 to 256 characters."
       }
     },
     {
