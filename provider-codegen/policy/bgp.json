@@ -55,7 +55,6 @@
       "attribute": {
         "computed_optional_required": "computed_optional",
         "description": "The raw FRRouting BGP daemon configuration. It can hold neighbor passwords, so plans hide it. State still stores it in plain text: keep the state where only trusted people can read it. Conflicts with `asn`, `router_id`, and `peers`.",
-        "sensitive": true,
         "validators": [
           "stringvalidator.ConflictsWith(path.MatchRoot(\"asn\"), path.MatchRoot(\"router_id\"), path.MatchRoot(\"peers\"))"
         ]
