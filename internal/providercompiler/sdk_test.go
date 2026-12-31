@@ -24,6 +24,7 @@ func TestNewSDKFilesFactsByReleaseAndPath(t *testing.T) {
 			{Wire: "mode", GoName: "Mode", Type: "string", Measured: []meta.Measured{
 				{Releases: newest, ReadOnly: true, Swept: true, StoredOn: 2, UISends: []string{"type=A,kind=x"}},
 			}},
+			{Wire: "declared", GoName: "Declared", Type: "string", Measured: []meta.Measured{{Releases: newest, DeclaredOn: 1}}},
 			// The controller has it, the Go type does not.
 			{Wire: "unmodelled", Measured: []meta.Measured{{Releases: both, Discarded: true}}},
 		},
@@ -39,7 +40,7 @@ func TestNewSDKFilesFactsByReleaseAndPath(t *testing.T) {
 	if !reflect.DeepEqual(writes.RequiredOnCreate, []string{"rows[].id"}) {
 		t.Errorf("required on create = %v, want rows[].id", writes.RequiredOnCreate)
 	}
-	if want := map[string][]string{"mode": {"type=B"}}; !reflect.DeepEqual(writes.AppliesWhen, want) {
+	if want := map[string][]string{"mode": {"type=B"}, "declared": {"type=A"}}; !reflect.DeepEqual(writes.AppliesWhen, want) {
 		t.Errorf("applies when = %v, want %v", writes.AppliesWhen, want)
 	}
 	if want := []map[string]string{{"type": "A", "kind": "x"}}; !reflect.DeepEqual(newer.UISendsWhen["SettingProbe"]["mode"], want) {
@@ -50,7 +51,7 @@ func TestNewSDKFilesFactsByReleaseAndPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(source.Lead.Fields) != 2 || sdk.wires["SettingProbe"]["unmodelled"] {
+	if len(source.Lead.Fields) != 3 || sdk.wires["SettingProbe"]["unmodelled"] {
 		t.Errorf("lead fields = %+v, want the unmodelled wire left out", source.Lead.Fields)
 	}
 	if len(source.Companions) != 1 || source.Companions[0].GoType != "ProbeRow" {

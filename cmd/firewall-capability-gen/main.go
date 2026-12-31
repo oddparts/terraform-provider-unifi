@@ -139,14 +139,14 @@ func targetMembers(policy meta.ResourceMeta, side string) map[string][]string {
 			continue
 		}
 		for _, member := range f.Fields {
-			var stored meta.BranchSet
-			swept := false
+			var takes meta.BranchSet // by the controller's classes, or by a write of each
+			known := false
 			for _, m := range member.Measured {
-				swept = swept || m.Swept
-				stored |= m.StoredOn
+				known = known || m.Swept || m.DeclaredOn != 0
+				takes |= m.StoredOn | m.DeclaredOn
 			}
-			if swept {
-				out[member.Wire] = targets(stored)
+			if known {
+				out[member.Wire] = targets(takes)
 			}
 		}
 	}

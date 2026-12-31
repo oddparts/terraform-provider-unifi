@@ -190,8 +190,8 @@ func (facts behaviorFacts) add(r meta.ResourceMeta, release string) error {
 				if m.AbsentWhenUnset {
 					writes.AbsentWhenUnset = append(writes.AbsentWhenUnset, path)
 				}
-				if m.Swept {
-					writes.AppliesWhen[path] = branches(m.StoredOn)
+				if m.Swept || m.DeclaredOn != 0 { // written on each branch, or declared by the controller
+					writes.AppliesWhen[path] = branches(m.StoredOn | m.DeclaredOn)
 				}
 				if m.RefusedEverywhere {
 					writes.RefusedEverywhere = append(writes.RefusedEverywhere, path)
