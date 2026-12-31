@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"oddparts.dev/go-unifi/unifi"
@@ -135,16 +137,19 @@ func TestAccDeviceFramework_portOverrideRenameMixedPorts(t *testing.T) {
 }
 
 // testAccRestoreDevice puts the device's name and the given lists back as they
-// are now when the test ends.
+// are now when the test ends. It adopts the device first: before that the
+// controller gives it no id.
 func testAccRestoreDevice(t *testing.T, client *unifi.ApiClient, site, mac string, lists ...string) {
 	t.Helper()
 	ctx := context.Background()
+	id, err := deviceAdopt(ctx, client, site, &deviceKitModel{
+		MAC: hwtypes.NewMACAddressValue(mac), AllowAdoption: types.BoolValue(true),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	find := func() (jsonObject, error) {
-		device, err := client.GetDeviceByMAC(ctx, site, mac)
-		if err != nil {
-			return nil, err
-		}
-		return storedV1(ctx, client, "api/s/"+url.PathEscape(site)+"/stat/device", device.ID)
+		return storedV1(ctx, client, "api/s/"+url.PathEscape(site)+"/stat/device", id)
 	}
 	before, err := find()
 	if err != nil {
@@ -163,12 +168,8 @@ func testAccRestoreDevice(t *testing.T, client *unifi.ApiClient, site, mac strin
 		body[list] = append([]any{}, stored...)
 	}
 	t.Cleanup(func() {
-		device, err := find()
-		if err == nil {
-			err = client.Do(ctx, http.MethodPut,
-				fmt.Sprintf("api/s/%s/rest/device/%v", url.PathEscape(site), device["_id"]), body, nil)
-		}
-		if err != nil {
+		if err := client.Do(ctx, http.MethodPut,
+			fmt.Sprintf("api/s/%s/rest/device/%s", url.PathEscape(site), id), body, nil); err != nil {
 			t.Errorf("restore the device's settings: %v", err)
 		}
 	})
@@ -277,4 +278,25 @@ resource "unifi_device" "test" {
 	forget_on_destroy = false
 %s}
 `, mac, blocks.String())
+}
+
+// Before the adoption a device has no id to read its settings by.
+func TestRestoreDeviceAdoptsIt(t *testing.T) {
+	collections := deviceUnadopted()
+	devices, commands := collections[0], collections[1]
+	devices.docs[0]["name"] = "as found"
+	delete(devices.docs[0], "_id")
+	adopt := commands.store
+	commands.store = func(body map[string]any) {
+		adopt(body)
+		devices.docs[0]["_id"] = deviceID
+	}
+	client := lookupClient(t, collections...).ApiClient
+	t.Run("a test which renames it", func(t *testing.T) {
+		testAccRestoreDevice(t, client, "default", deviceMAC, "port_overrides")
+		devices.docs[0]["name"] = "renamed"
+	})
+	if name := devices.docs[0]["name"]; name != "as found" {
+		t.Errorf("the device is named %v, want its first name back", name)
+	}
 }
