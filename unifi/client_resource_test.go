@@ -1488,8 +1488,9 @@ func TestAccClientList_basic(t *testing.T) {
 				QueryResultChecks: []querycheck.QueryResultCheck{
 					querycheck.ExpectLengthAtLeast("unifi_client.test", 1),
 					querycheck.ExpectIdentity("unifi_client.test", map[string]knownvalue.Check{
-						"mac": knownvalue.StringExact("01:23:45:67:89:ab"),
-						"id":  knownvalue.NotNull(),
+						"mac":  knownvalue.StringExact("01:23:45:67:89:ab"),
+						"id":   knownvalue.NotNull(),
+						"site": knownvalue.StringExact("default"),
 					}),
 				},
 			},

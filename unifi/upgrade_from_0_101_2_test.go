@@ -102,11 +102,11 @@ func TestAccUpgradeFrom0_101_2(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 				ConfigStateChecks: []statecheck.StateCheck{
-					// Upgraded to the id+mac shape with id left null: the
-					// upgrade sees only the old identity, which has no id.
+					// The refresh adds what the stored identity lacks.
 					statecheck.ExpectIdentity("unifi_client.test", map[string]knownvalue.Check{
-						"id":  knownvalue.Null(),
-						"mac": knownvalue.StringExact("01:23:45:67:89:c0"),
+						"id":   knownvalue.NotNull(),
+						"mac":  knownvalue.StringExact("01:23:45:67:89:c0"),
+						"site": knownvalue.StringExact("default"),
 					}),
 					statecheck.ExpectIdentity("unifi_dynamic_dns.imported", map[string]knownvalue.Check{
 						"id":   knownvalue.NotNull(),
