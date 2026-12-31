@@ -183,13 +183,14 @@ resource "unifi_wan" "preference" {
 // TestAccWANFramework_withNestedObjects verifies that explicitly configured nested
 // objects are preserved through create, read, and import.
 func TestAccWANFramework_withNestedObjects(t *testing.T) {
-	testAccRestoreDefaultWAN(t)
+	// Not the primary WAN: its first DNS server could not be cleared afterwards.
+	group := testAccFreeWANGroup(t)
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { preCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccWANFrameworkConfig_withNestedObjects(),
+				Config: testAccWANFrameworkConfig_withNestedObjects(group),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet("unifi_wan.nested", "id"),
 					resource.TestCheckResourceAttr("unifi_wan.nested", "name", "test-wan-nested"),
@@ -243,12 +244,13 @@ resource "unifi_wan" "minimal" {
 `
 }
 
-func testAccWANFrameworkConfig_withNestedObjects() string {
-	return `
+func testAccWANFrameworkConfig_withNestedObjects(group string) string {
+	return fmt.Sprintf(`
 resource "unifi_wan" "nested" {
-	name    = "test-wan-nested"
-	type    = "dhcp"
-	enabled = true
+	name         = "test-wan-nested"
+	networkgroup = %q
+	type         = "dhcp"
+	enabled      = true
 
 	vlan = {
 		enabled = true
@@ -262,10 +264,10 @@ resource "unifi_wan" "nested" {
 	}
 
 	load_balance = {
-		failover_priority = 1
+		failover_priority = 2
 	}
 }
-`
+`, group)
 }
 
 // TestAccWANFramework_additionalFields verifies the newly exposed top-level
