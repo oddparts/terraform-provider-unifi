@@ -32,7 +32,7 @@ func TestAccWLANFramework_basic(t *testing.T) {
 			{
 				Config: testAccWLANFrameworkConfig_basic(),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("unifi_wlan.test", "name", "wlan1"),
+					resource.TestCheckResourceAttr("unifi_wlan.test", "name", "tfacc-wlan"),
 					resource.TestCheckResourceAttr("unifi_wlan.test", "security", "wpapsk"),
 					resource.TestCheckResourceAttr("unifi_wlan.test", "passphrase", "passphrase"),
 					resource.TestCheckResourceAttr("unifi_wlan.test", "hide_ssid", "false"),
@@ -44,12 +44,14 @@ func TestAccWLANFramework_basic(t *testing.T) {
 			{
 				ResourceName:  "unifi_wlan.test",
 				ImportState:   true,
-				ImportStateId: "wlan1",
+				ImportStateId: "tfacc-wlan",
 			},
 		},
 	})
 }
 
+// The name must be the only one on the site: the simulated controller comes with
+// a WLAN named wlan1, and an import by name refuses to choose.
 func testAccWLANFrameworkConfig_basic() string {
 	return `
 data "unifi_client_qos_rate" "default" {
@@ -61,7 +63,7 @@ data "unifi_network" "default" {
 }
 
 resource "unifi_wlan" "test" {
-	name          = "wlan1"
+	name          = "tfacc-wlan"
 	security      = "wpapsk"
 	passphrase    = "passphrase"
 	hide_ssid     = false
@@ -116,7 +118,7 @@ func TestAccWLANFramework_additionalFields(t *testing.T) {
 			{
 				ResourceName:  "unifi_wlan.test",
 				ImportState:   true,
-				ImportStateId: "wlan1",
+				ImportStateId: "tfacc-wlan",
 			},
 		},
 	})

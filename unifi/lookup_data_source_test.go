@@ -194,7 +194,7 @@ data "unifi_firewall_group" "by_id" {
 }
 
 func TestAccWLANDataSource_basic(t *testing.T) {
-	config := strings.Replace(testAccWLANFrameworkConfig_basic(), `"wlan1"`, `"tfacc-wlan-lookup"`, 1)
+	config := strings.Replace(testAccWLANFrameworkConfig_basic(), `"tfacc-wlan"`, `"tfacc-wlan-lookup"`, 1)
 	testAccLookup(t, config+`
 data "unifi_wlan" "by_name" {
   name = unifi_wlan.test.name
