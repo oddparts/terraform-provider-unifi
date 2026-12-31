@@ -31,7 +31,9 @@ func clientSiteCollections(site string) []*wireCollection {
 		}},
 		members,
 		{path: "/api/s/" + site + "/cmd/stamgr", v1: true, answer: func(doc map[string]any) {
-			doc["mac"] = doc["macs"].([]any)[0]
+			if macs, ok := doc["macs"].([]any); ok && len(macs) > 0 {
+				doc["mac"] = macs[0]
+			}
 		}},
 	}
 }
