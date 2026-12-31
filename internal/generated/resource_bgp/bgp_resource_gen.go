@@ -143,10 +143,13 @@ func BgpResourceSchema(ctx context.Context) schema.Schema {
 			"upload_file_name": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "The name of the uploaded configuration file.",
-				MarkdownDescription: "The name of the uploaded configuration file.",
+				Description:         "The name of the uploaded configuration file. Must not be empty.",
+				MarkdownDescription: "The name of the uploaded configuration file. Must not be empty.",
 				PlanModifiers: []planmodifier.String{
 					createdefault.String("frr.conf"),
+				},
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
 				},
 			},
 		},

@@ -91,6 +91,8 @@ All notable changes to this project will be documented in this file.
 - **`authentication_type` of an interface of `unifi_ospf_router` now accepts
   only `off`, `plain_text` and `md5`.** The controller refuses any other value,
   which came up only during the apply. The documentation named no values.
+- **An empty `upload_file_name` on `unifi_bgp` now fails the plan.** The
+  controller refuses it, which came up only during the apply.
 - **An empty `passphrase_wo`, `pre_shared_key_wo` or `private_key_wo` is
   refused**, also when the value is known only during the apply. It sent
   nothing and used up the new `_wo_version`, so the old secret stayed in use and

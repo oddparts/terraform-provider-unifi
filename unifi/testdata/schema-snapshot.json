@@ -720,10 +720,13 @@
           "type": "\"string\"",
           "optional": true,
           "computed": true,
-          "description": "The name of the uploaded configuration file.",
+          "description": "The name of the uploaded configuration file. Must not be empty.",
           "description_kind": "markdown",
           "plan_modifiers": [
             "createdefault.stringModifier: Defaults to frr.conf when the resource is created; otherwise keeps the state's value."
+          ],
+          "validators": [
+            "stringvalidator.lengthAtLeastValidator: string length must be at least 1"
           ]
         }
       }

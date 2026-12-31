@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,9 +45,17 @@ func TestBGPWire(t *testing.T) {
 			"enabled": true, "description": "lab bgp", "upload_file_name": "lab.conf",
 		})},
 		{"false and empty strings", map[string]any{
-			"config": "", "enabled": false, "description": "", "upload_file_name": "",
+			"config": "", "enabled": false, "description": "",
 		}},
 	})
+}
+
+// The controller refuses a configuration whose file has no name.
+func TestBGPFileNameIsNotEmpty(t *testing.T) {
+	r := newWireResource(t, newWireController(t, bgpWireCollection()).url, "unifi_bgp")
+	if found := validationErrors(t, r, map[string]any{"upload_file_name": ""}); !slices.Equal(found, []string{"upload_file_name"}) {
+		t.Errorf("errors at %q, want upload_file_name", found)
+	}
 }
 
 func TestBGPStructuredWire(t *testing.T) {

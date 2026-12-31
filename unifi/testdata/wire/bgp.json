@@ -71,7 +71,7 @@
           "future_key": "kept",
           "redistribute_to_sd_wan": true,
           "redistribute_to_sd_wan_type": "connected",
-          "uploaded_file_name": ""
+          "uploaded_file_name": "lab.conf"
         }
       }
     ]

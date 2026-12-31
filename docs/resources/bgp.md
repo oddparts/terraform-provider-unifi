@@ -101,7 +101,7 @@ resource "unifi_bgp" "structured" {
 - `router_id` (String) The BGP router ID (typically an IP address). Conflicts with `config`. Requires `asn` and `peers`.
 - `site` (String) The name of the site to associate the BGP configuration with.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
-- `upload_file_name` (String) The name of the uploaded configuration file.
+- `upload_file_name` (String) The name of the uploaded configuration file. Must not be empty.
 
 ### Read-Only
 

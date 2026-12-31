@@ -98,7 +98,7 @@ func bgpGenFields() []resourcekit.Field[bgpKitModel, ui.BGPConfig] {
 				Wire:  "uploaded_file_name",
 				Model: func(m *bgpKitModel) *types.String { return &m.UploadFileName },
 				SDK:   func(s *ui.BGPConfig) **string { return &s.UploadedFileName },
-				Elide: resourcekit.KeepZero,
+				Elide: resourcekit.NullZero,
 			}, func(p *ui.BGPConfigPatch) *ui.Opt[string] { return &p.UploadedFileName }),
 	}
 }

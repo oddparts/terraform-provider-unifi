@@ -80,6 +80,7 @@ func TestAccBGPConfig_existing(t *testing.T) {
 	}
 	made, err := client.CreateBGPConfig(ctx, site, &unifi.BGPConfig{
 		Enabled: new(false), Description: new("made elsewhere"), Config: new("router bgp 65010\n"),
+		UploadedFileName: new("frr.conf"),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -609,8 +610,8 @@ func Test_bgp_ToModel(t *testing.T) {
 				if m.Config.IsNull() || m.Config.ValueString() != "" {
 					t.Error("Config should be the empty string, kept as a value")
 				}
-				if m.UploadFileName.IsNull() || m.UploadFileName.ValueString() != "" {
-					t.Error("UploadFileName should be the empty string, kept as a value")
+				if !m.UploadFileName.IsNull() {
+					t.Error("UploadFileName should be null, as an empty one cannot be configured")
 				}
 				if m.Description.IsNull() || m.Description.ValueString() != "" {
 					t.Error("Description should be the empty string, kept as a value")

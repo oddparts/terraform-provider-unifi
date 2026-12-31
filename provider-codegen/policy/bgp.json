@@ -84,7 +84,10 @@
       "attribute": {
         "computed_optional_required": "computed_optional",
         "default": "frr.conf",
-        "description": "The name of the uploaded configuration file."
+        "description": "The name of the uploaded configuration file. Must not be empty.",
+        "validators": [
+          "stringvalidator.LengthAtLeast(1)"
+        ]
       },
       "structural_name": "uploaded_file_name",
       "terraform_name": "upload_file_name"
