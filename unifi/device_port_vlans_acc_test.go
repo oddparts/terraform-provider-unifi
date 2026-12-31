@@ -45,7 +45,7 @@ func TestAccDeviceFramework_portTaggedNetworks(t *testing.T) {
 			}
 		})
 		// Registered after the network so it runs first and releases it.
-		testAccClearPortOverrides(t, client, site, mac)
+		testAccRestoreDevice(t, client, site, mac, "port_overrides")
 	}
 	addNetwork("a", 3911)
 	addNetwork("b", 3912)
