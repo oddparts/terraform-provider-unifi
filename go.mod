@@ -20,9 +20,9 @@ require (
 	golang.org/x/crypto v0.59.0
 	golang.org/x/mod v0.42.0
 	golang.org/x/tools v0.52.0
-	oddparts.dev/go-unifi v1.118.2-0.20261228195902-f42d296c5a6e
-	oddparts.dev/unifi-containers/testkit v0.0.0-20261228140331-5ae922df2b0f
-	oddparts.dev/unifi-emu v0.7.0
+	oddparts.dev/go-unifi v1.119.0
+	oddparts.dev/unifi-containers/testkit v0.0.0-20261231213720-8cd8fe9ee10d
+	oddparts.dev/unifi-emu v0.8.0
 )
 
 // gotestsum dependencies
