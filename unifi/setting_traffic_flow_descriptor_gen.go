@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -69,30 +68,13 @@ func trafficFlowKitSpec() resourcekit.Spec[settingTrafficFlowModel, settings.Tra
 	}
 }
 
-// trafficFlowKitBackend reads the section; the Spec's Patch writes it.
-func trafficFlowKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.TrafficFlow] {
-	return resourcekit.Backend[settings.TrafficFlow]{
-		Read: func(ctx context.Context, site, _ string) (*settings.TrafficFlow, error) {
-			_, doc, err := ui.GetSetting[*settings.TrafficFlow](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // trafficFlowKitSection builds the traffic_flow entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func trafficFlowKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := trafficFlowKitSpec()
-	spec.Backend = trafficFlowKitBackend(client)
-	spec.Patch = settingPatcher[settingTrafficFlowModel, settings.TrafficFlow, settings.TrafficFlowPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingTrafficFlowModel, settings.TrafficFlow]{
-		SectionName: "traffic_flow",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.TrafficFlow },
-		Set:         func(m *settingResourceModel, o types.Object) { m.TrafficFlow = o },
-		AttrTypes:   trafficFlowAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingTrafficFlowModel, settings.TrafficFlow, settings.TrafficFlowPatch](
+		"traffic_flow",
+		func(m *settingResourceModel) *types.Object { return &m.TrafficFlow },
+		func(m *settingResourceModel, o types.Object) { m.TrafficFlow = o },
+		trafficFlowAttrTypes, trafficFlowKitSpec(), client,
+	)
 }

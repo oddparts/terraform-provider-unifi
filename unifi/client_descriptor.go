@@ -143,7 +143,7 @@ func clientKitPrefetch(client *ui.ApiClient, mu *sync.Mutex) func(context.Contex
 }
 
 type clientText interface {
-	attr.Value
+	basetypes.StringValuable
 	ValueString() string
 }
 
@@ -163,6 +163,22 @@ func clientFlag(
 	}
 }
 
+func clientSwitchedField[T clientText](
+	field resourcekit.StringLikeField[clientModel, ui.Client, T],
+	patchVal func(*ui.ClientPatch) *ui.Opt[string],
+	patchFlag func(*ui.ClientPatch) *ui.Opt[bool],
+	clearRead func(*ui.Client, *clientModel),
+) resourcekit.Field[clientModel, ui.Client] {
+	return resourcekit.Extend(
+		resourcekit.Patched(field, patchVal),
+		clientFlag(func(m *clientModel) clientText { return *field.Model(m) }, patchVal, patchFlag),
+		func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+			clearRead(s, m)
+			return nil
+		},
+	)
+}
+
 func clientSwitchedStringField(
 	wire string,
 	model func(*clientModel) *types.String,
@@ -171,15 +187,13 @@ func clientSwitchedStringField(
 	patchFlag func(*ui.ClientPatch) *ui.Opt[bool],
 	clearRead func(*ui.Client, *clientModel),
 ) resourcekit.Field[clientModel, ui.Client] {
-	return resourcekit.Extend(
-		resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
-			Wire: wire, Model: model, SDK: sdk, Elide: resourcekit.KeepZero,
-		}, patchVal),
-		clientFlag(func(m *clientModel) clientText { return *model(m) }, patchVal, patchFlag),
-		func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
-			clearRead(s, m)
-			return nil
+	return clientSwitchedField(
+		resourcekit.StringLikeField[clientModel, ui.Client, types.String]{
+			Wire: wire, Model: model, SDK: sdk,
+			New:   func(v basetypes.StringValue) types.String { return v },
+			Elide: resourcekit.KeepZero,
 		},
+		patchVal, patchFlag, clearRead,
 	)
 }
 
@@ -594,8 +608,8 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 				}, func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.Blocked }),
 				nil,
 				clientReadDefaults),
-			resourcekit.Extend(
-				resourcekit.Patched(resourcekit.StringLikeField[clientModel, ui.Client, hwtypes.MACAddress]{
+			clientSwitchedField(
+				resourcekit.StringLikeField[clientModel, ui.Client, hwtypes.MACAddress]{
 					Wire:  "fixed_ap_mac",
 					Model: func(m *clientModel) *hwtypes.MACAddress { return &m.FixedAPMAC },
 					SDK:   func(s *ui.Client) **string { return &s.FixedApMAC },
@@ -603,15 +617,13 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 						return hwtypes.MACAddress{StringValue: v}
 					},
 					Elide: resourcekit.NullZero,
-				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedApMAC }),
-				clientFlag(func(m *clientModel) clientText { return m.FixedAPMAC },
-					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedApMAC },
-					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.FixedApEnabled }),
-				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+				},
+				func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedApMAC },
+				func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.FixedApEnabled },
+				func(s *ui.Client, m *clientModel) {
 					if clientSwitchedOff(s.FixedApEnabled) {
 						m.FixedAPMAC = hwtypes.NewMACAddressNull()
 					}
-					return nil
 				}),
 			clientSwitchedStringField("fixed_ip",
 				func(m *clientModel) *types.String { return &m.FixedIP },

@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -45,30 +44,13 @@ func networkOptimizationKitSpec() resourcekit.Spec[settingNetworkOptimizationMod
 	}
 }
 
-// networkOptimizationKitBackend reads the section; the Spec's Patch writes it.
-func networkOptimizationKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.NetworkOptimization] {
-	return resourcekit.Backend[settings.NetworkOptimization]{
-		Read: func(ctx context.Context, site, _ string) (*settings.NetworkOptimization, error) {
-			_, doc, err := ui.GetSetting[*settings.NetworkOptimization](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // networkOptimizationKitSection builds the network_optimization entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func networkOptimizationKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := networkOptimizationKitSpec()
-	spec.Backend = networkOptimizationKitBackend(client)
-	spec.Patch = settingPatcher[settingNetworkOptimizationModel, settings.NetworkOptimization, settings.NetworkOptimizationPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingNetworkOptimizationModel, settings.NetworkOptimization]{
-		SectionName: "network_optimization",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.NetworkOptimization },
-		Set:         func(m *settingResourceModel, o types.Object) { m.NetworkOptimization = o },
-		AttrTypes:   networkOptimizationAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingNetworkOptimizationModel, settings.NetworkOptimization, settings.NetworkOptimizationPatch](
+		"network_optimization",
+		func(m *settingResourceModel) *types.Object { return &m.NetworkOptimization },
+		func(m *settingResourceModel, o types.Object) { m.NetworkOptimization = o },
+		networkOptimizationAttrTypes, networkOptimizationKitSpec(), client,
+	)
 }

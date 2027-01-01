@@ -131,31 +131,13 @@ func mgmtAfterReceive(
 	return nil
 }
 
-// mgmtKitBackend reads the section; the Spec's Patch writes it.
-func mgmtKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Mgmt] {
-	return resourcekit.Backend[settings.Mgmt]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Mgmt, error) {
-			_, mgmt, err := ui.GetSetting[*settings.Mgmt](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return mgmt, nil
-		},
-	}
-}
-
-// mgmtKitSection builds the mgmt entry for settingResource's Sections, bound
-// to client via settingKitSections, which calls it with r.client.ApiClient.
 func mgmtKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := mgmtKitSpec()
-	spec.Backend = mgmtKitBackend(client)
-	spec.Patch = settingPatcher[settingMgmtModel, settings.Mgmt, settings.MgmtPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingMgmtModel, settings.Mgmt]{
-		SectionName:  "mgmt",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.Mgmt },
-		Set:          func(m *settingResourceModel, o types.Object) { m.Mgmt = o },
-		AttrTypes:    mgmtAttrTypes,
-		Spec:         spec,
-		AfterReceive: mgmtAfterReceive,
-	}
+	s := settingSection[settingMgmtModel, settings.Mgmt, settings.MgmtPatch](
+		"mgmt",
+		func(m *settingResourceModel) *types.Object { return &m.Mgmt },
+		func(m *settingResourceModel, o types.Object) { m.Mgmt = o },
+		mgmtAttrTypes, mgmtKitSpec(), client,
+	)
+	s.AfterReceive = mgmtAfterReceive
+	return s
 }

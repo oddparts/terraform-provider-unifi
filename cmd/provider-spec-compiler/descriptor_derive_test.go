@@ -95,7 +95,7 @@ func TestEmitWritesThePatch(t *testing.T) {
 		},
 		"setting_country": {
 			"func(p *settings.CountryPatch) *ui.Opt[int64] { return &p.Code }),",
-			"spec.Patch = settingPatcher[settingCountryModel, settings.Country, settings.CountryPatch](client)",
+			"settingSection[settingCountryModel, settings.Country, settings.CountryPatch](",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

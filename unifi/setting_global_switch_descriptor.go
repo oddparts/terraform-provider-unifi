@@ -91,31 +91,11 @@ func globalSwitchAclL3IsolationDecode(
 	return object, diags
 }
 
-// globalSwitchKitBackend reads the section; the Spec's Patch writes it.
-func globalSwitchKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GlobalSwitch] {
-	return resourcekit.Backend[settings.GlobalSwitch]{
-		Read: func(ctx context.Context, site, _ string) (*settings.GlobalSwitch, error) {
-			_, globalSwitch, err := ui.GetSetting[*settings.GlobalSwitch](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return globalSwitch, nil
-		},
-	}
-}
-
-// globalSwitchKitSection builds the global_switch entry for
-// settingResource's Sections, bound to client via settingKitSections, which
-// calls it with r.client.ApiClient.
 func globalSwitchKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := globalSwitchKitSpec()
-	spec.Backend = globalSwitchKitBackend(client)
-	spec.Patch = settingPatcher[settingGlobalSwitchModel, settings.GlobalSwitch, settings.GlobalSwitchPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingGlobalSwitchModel, settings.GlobalSwitch]{
-		SectionName: "global_switch",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.GlobalSwitch },
-		Set:         func(m *settingResourceModel, o types.Object) { m.GlobalSwitch = o },
-		AttrTypes:   globalSwitchAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingGlobalSwitchModel, settings.GlobalSwitch, settings.GlobalSwitchPatch](
+		"global_switch",
+		func(m *settingResourceModel) *types.Object { return &m.GlobalSwitch },
+		func(m *settingResourceModel, o types.Object) { m.GlobalSwitch = o },
+		globalSwitchAttrTypes, globalSwitchKitSpec(), client,
+	)
 }

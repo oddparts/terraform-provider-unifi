@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -82,30 +81,13 @@ func ntpKitSpec() resourcekit.Spec[settingNtpModel, settings.Ntp] {
 	}
 }
 
-// ntpKitBackend reads the section; the Spec's Patch writes it.
-func ntpKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ntp] {
-	return resourcekit.Backend[settings.Ntp]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Ntp, error) {
-			_, doc, err := ui.GetSetting[*settings.Ntp](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // ntpKitSection builds the ntp entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func ntpKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := ntpKitSpec()
-	spec.Backend = ntpKitBackend(client)
-	spec.Patch = settingPatcher[settingNtpModel, settings.Ntp, settings.NtpPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingNtpModel, settings.Ntp]{
-		SectionName: "ntp",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Ntp },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Ntp = o },
-		AttrTypes:   ntpAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingNtpModel, settings.Ntp, settings.NtpPatch](
+		"ntp",
+		func(m *settingResourceModel) *types.Object { return &m.Ntp },
+		func(m *settingResourceModel, o types.Object) { m.Ntp = o },
+		ntpAttrTypes, ntpKitSpec(), client,
+	)
 }

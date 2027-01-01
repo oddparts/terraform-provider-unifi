@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -138,30 +137,13 @@ func netflowKitSpec() resourcekit.Spec[settingNetflowModel, settings.Netflow] {
 	}
 }
 
-// netflowKitBackend reads the section; the Spec's Patch writes it.
-func netflowKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Netflow] {
-	return resourcekit.Backend[settings.Netflow]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Netflow, error) {
-			_, doc, err := ui.GetSetting[*settings.Netflow](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // netflowKitSection builds the netflow entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func netflowKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := netflowKitSpec()
-	spec.Backend = netflowKitBackend(client)
-	spec.Patch = settingPatcher[settingNetflowModel, settings.Netflow, settings.NetflowPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingNetflowModel, settings.Netflow]{
-		SectionName: "netflow",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Netflow },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Netflow = o },
-		AttrTypes:   netflowAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingNetflowModel, settings.Netflow, settings.NetflowPatch](
+		"netflow",
+		func(m *settingResourceModel) *types.Object { return &m.Netflow },
+		func(m *settingResourceModel, o types.Object) { m.Netflow = o },
+		netflowAttrTypes, netflowKitSpec(), client,
+	)
 }

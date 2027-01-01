@@ -67,32 +67,13 @@ func snmpAfterReceive(
 	return nil
 }
 
-// snmpKitBackend reads the section; the Spec's Patch writes it.
-func snmpKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Snmp] {
-	return resourcekit.Backend[settings.Snmp]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Snmp, error) {
-			_, snmp, err := ui.GetSetting[*settings.Snmp](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return snmp, nil
-		},
-	}
-}
-
-// snmpKitSection builds the snmp entry for settingResource's Sections,
-// bound to client via settingKitSections, which calls it with
-// r.client.ApiClient.
 func snmpKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := snmpKitSpec()
-	spec.Backend = snmpKitBackend(client)
-	spec.Patch = settingPatcher[settingSnmpModel, settings.Snmp, settings.SnmpPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingSnmpModel, settings.Snmp]{
-		SectionName:  "snmp",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.Snmp },
-		Set:          func(m *settingResourceModel, o types.Object) { m.Snmp = o },
-		AttrTypes:    snmpAttrTypes,
-		Spec:         spec,
-		AfterReceive: snmpAfterReceive,
-	}
+	s := settingSection[settingSnmpModel, settings.Snmp, settings.SnmpPatch](
+		"snmp",
+		func(m *settingResourceModel) *types.Object { return &m.Snmp },
+		func(m *settingResourceModel, o types.Object) { m.Snmp = o },
+		snmpAttrTypes, snmpKitSpec(), client,
+	)
+	s.AfterReceive = snmpAfterReceive
+	return s
 }

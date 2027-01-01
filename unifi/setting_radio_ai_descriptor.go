@@ -243,32 +243,13 @@ func radioAiAfterReceive(
 	return nil
 }
 
-// radioAiKitBackend reads the section; the Spec's Patch writes it.
-func radioAiKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.RadioAi] {
-	return resourcekit.Backend[settings.RadioAi]{
-		Read: func(ctx context.Context, site, _ string) (*settings.RadioAi, error) {
-			_, radioAi, err := ui.GetSetting[*settings.RadioAi](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return radioAi, nil
-		},
-	}
-}
-
-// radioAiKitSection builds the radio_ai entry for settingResource's
-// Sections, bound to client via settingKitSections, which calls it with
-// r.client.ApiClient.
 func radioAiKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := radioAiKitSpec()
-	spec.Backend = radioAiKitBackend(client)
-	spec.Patch = settingPatcher[settingRadioAiModel, settings.RadioAi, settings.RadioAiPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingRadioAiModel, settings.RadioAi]{
-		SectionName:  "radio_ai",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.RadioAi },
-		Set:          func(m *settingResourceModel, o types.Object) { m.RadioAi = o },
-		AttrTypes:    radioAiAttrTypes,
-		Spec:         spec,
-		AfterReceive: radioAiAfterReceive,
-	}
+	s := settingSection[settingRadioAiModel, settings.RadioAi, settings.RadioAiPatch](
+		"radio_ai",
+		func(m *settingResourceModel) *types.Object { return &m.RadioAi },
+		func(m *settingResourceModel, o types.Object) { m.RadioAi = o },
+		radioAiAttrTypes, radioAiKitSpec(), client,
+	)
+	s.AfterReceive = radioAiAfterReceive
+	return s
 }

@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -54,30 +53,13 @@ func teleportKitSpec() resourcekit.Spec[settingTeleportModel, settings.Teleport]
 	}
 }
 
-// teleportKitBackend reads the section; the Spec's Patch writes it.
-func teleportKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Teleport] {
-	return resourcekit.Backend[settings.Teleport]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Teleport, error) {
-			_, doc, err := ui.GetSetting[*settings.Teleport](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // teleportKitSection builds the teleport entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func teleportKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := teleportKitSpec()
-	spec.Backend = teleportKitBackend(client)
-	spec.Patch = settingPatcher[settingTeleportModel, settings.Teleport, settings.TeleportPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingTeleportModel, settings.Teleport]{
-		SectionName: "teleport",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Teleport },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Teleport = o },
-		AttrTypes:   teleportAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingTeleportModel, settings.Teleport, settings.TeleportPatch](
+		"teleport",
+		func(m *settingResourceModel) *types.Object { return &m.Teleport },
+		func(m *settingResourceModel, o types.Object) { m.Teleport = o },
+		teleportAttrTypes, teleportKitSpec(), client,
+	)
 }

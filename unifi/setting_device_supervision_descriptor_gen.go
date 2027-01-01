@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -75,30 +74,13 @@ func deviceSupervisionKitSpec() resourcekit.Spec[settingDeviceSupervisionModel, 
 	}
 }
 
-// deviceSupervisionKitBackend reads the section; the Spec's Patch writes it.
-func deviceSupervisionKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.DeviceSupervision] {
-	return resourcekit.Backend[settings.DeviceSupervision]{
-		Read: func(ctx context.Context, site, _ string) (*settings.DeviceSupervision, error) {
-			_, doc, err := ui.GetSetting[*settings.DeviceSupervision](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // deviceSupervisionKitSection builds the device_supervision entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func deviceSupervisionKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := deviceSupervisionKitSpec()
-	spec.Backend = deviceSupervisionKitBackend(client)
-	spec.Patch = settingPatcher[settingDeviceSupervisionModel, settings.DeviceSupervision, settings.DeviceSupervisionPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingDeviceSupervisionModel, settings.DeviceSupervision]{
-		SectionName: "device_supervision",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.DeviceSupervision },
-		Set:         func(m *settingResourceModel, o types.Object) { m.DeviceSupervision = o },
-		AttrTypes:   deviceSupervisionAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingDeviceSupervisionModel, settings.DeviceSupervision, settings.DeviceSupervisionPatch](
+		"device_supervision",
+		func(m *settingResourceModel) *types.Object { return &m.DeviceSupervision },
+		func(m *settingResourceModel, o types.Object) { m.DeviceSupervision = o },
+		deviceSupervisionAttrTypes, deviceSupervisionKitSpec(), client,
+	)
 }

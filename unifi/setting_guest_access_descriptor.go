@@ -333,32 +333,13 @@ func guestAccessAfterReceive(
 	return nil
 }
 
-// guestAccessKitBackend reads the section; the Spec's Patch writes it.
-func guestAccessKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GuestAccess] {
-	return resourcekit.Backend[settings.GuestAccess]{
-		Read: func(ctx context.Context, site, _ string) (*settings.GuestAccess, error) {
-			_, guestAccess, err := ui.GetSetting[*settings.GuestAccess](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return guestAccess, nil
-		},
-	}
-}
-
-// guestAccessKitSection builds the guest_access entry for settingResource's
-// Sections, bound to client via settingKitSections, which calls it with
-// r.client.ApiClient.
 func guestAccessKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := guestAccessKitSpec()
-	spec.Backend = guestAccessKitBackend(client)
-	spec.Patch = settingPatcher[settingGuestAccessModel, settings.GuestAccess, settings.GuestAccessPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingGuestAccessModel, settings.GuestAccess]{
-		SectionName:  "guest_access",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.GuestAccess },
-		Set:          func(m *settingResourceModel, o types.Object) { m.GuestAccess = o },
-		AttrTypes:    guestAccessAttrTypes,
-		Spec:         spec,
-		AfterReceive: guestAccessAfterReceive,
-	}
+	s := settingSection[settingGuestAccessModel, settings.GuestAccess, settings.GuestAccessPatch](
+		"guest_access",
+		func(m *settingResourceModel) *types.Object { return &m.GuestAccess },
+		func(m *settingResourceModel, o types.Object) { m.GuestAccess = o },
+		guestAccessAttrTypes, guestAccessKitSpec(), client,
+	)
+	s.AfterReceive = guestAccessAfterReceive
+	return s
 }

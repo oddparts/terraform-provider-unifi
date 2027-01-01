@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -81,30 +80,13 @@ func lcmKitSpec() resourcekit.Spec[settingLcmModel, settings.Lcm] {
 	}
 }
 
-// lcmKitBackend reads the section; the Spec's Patch writes it.
-func lcmKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Lcm] {
-	return resourcekit.Backend[settings.Lcm]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Lcm, error) {
-			_, doc, err := ui.GetSetting[*settings.Lcm](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // lcmKitSection builds the lcm entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func lcmKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := lcmKitSpec()
-	spec.Backend = lcmKitBackend(client)
-	spec.Patch = settingPatcher[settingLcmModel, settings.Lcm, settings.LcmPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingLcmModel, settings.Lcm]{
-		SectionName: "lcm",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Lcm },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Lcm = o },
-		AttrTypes:   lcmAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingLcmModel, settings.Lcm, settings.LcmPatch](
+		"lcm",
+		func(m *settingResourceModel) *types.Object { return &m.Lcm },
+		func(m *settingResourceModel, o types.Object) { m.Lcm = o },
+		lcmAttrTypes, lcmKitSpec(), client,
+	)
 }

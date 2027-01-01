@@ -1,7 +1,6 @@
 package unifi
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -27,19 +26,6 @@ func localeKitSpec() resourcekit.Spec[settingLocaleModel, settings.Locale] {
 	}
 }
 
-// localeKitBackend reads the section; the Spec's Patch writes it.
-func localeKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Locale] {
-	return resourcekit.Backend[settings.Locale]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Locale, error) {
-			_, doc, err := ui.GetSetting[*settings.Locale](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // localeWriteError says where the locale lives when a UniFi OS console
 // refuses the write. The bare code names neither the cause nor the fix. The
 // controller's error stays wrapped at the end.
@@ -52,17 +38,11 @@ func localeWriteError(err error) error {
 	return fmt.Errorf("this console manages locale; set it in UniFi OS settings: %w", err)
 }
 
-// localeKitSection builds the locale entry for settingResource's Sections,
-// bound to client via settingKitSections.
 func localeKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := localeKitSpec()
-	spec.Backend = localeKitBackend(client)
-	spec.Patch = settingPatcher[settingLocaleModel, settings.Locale, settings.LocalePatch](client, localeWriteError)
-	return resourcekit.SpecSection[settingResourceModel, settingLocaleModel, settings.Locale]{
-		SectionName: "locale",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Locale },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Locale = o },
-		AttrTypes:   localeAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingLocaleModel, settings.Locale, settings.LocalePatch](
+		"locale",
+		func(m *settingResourceModel) *types.Object { return &m.Locale },
+		func(m *settingResourceModel, o types.Object) { m.Locale = o },
+		localeAttrTypes, localeKitSpec(), client, localeWriteError,
+	)
 }

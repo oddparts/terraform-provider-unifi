@@ -276,19 +276,6 @@ func usgAfterReceive(
 	return nil
 }
 
-// usgKitBackend reads the section; the Spec's Patch writes it.
-func usgKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Usg] {
-	return resourcekit.Backend[settings.Usg]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Usg, error) {
-			_, usg, err := ui.GetSetting[*settings.Usg](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return usg, nil
-		},
-	}
-}
-
 // usgGeoKitSpec maps usg's four geo_ip_filtering_* attributes onto
 // settings.SettingUsgGeoIPFiltering directly -- see this file's own top
 // comment for why S is the nested struct rather than settings.UsgGeo
@@ -442,19 +429,14 @@ func usgGeoKitDocument(client *ui.ApiClient) resourcekit.Document[settingUsgMode
 	}
 }
 
-// usgKitSection builds the usg entry for settingResource's Sections, bound to
-// client via settingKitSections, which calls it with r.client.ApiClient.
 func usgKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := usgKitSpec()
-	spec.Backend = usgKitBackend(client)
-	spec.Patch = settingPatcher[settingUsgModel, settings.Usg, settings.UsgPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingUsgModel, settings.Usg]{
-		SectionName:  "usg",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.USG },
-		Set:          func(m *settingResourceModel, o types.Object) { m.USG = o },
-		AttrTypes:    usgAttrTypes,
-		Spec:         spec,
-		AfterReceive: usgAfterReceive,
-		Extra:        []resourcekit.Document[settingUsgModel]{usgGeoKitDocument(client)},
-	}
+	s := settingSection[settingUsgModel, settings.Usg, settings.UsgPatch](
+		"usg",
+		func(m *settingResourceModel) *types.Object { return &m.USG },
+		func(m *settingResourceModel, o types.Object) { m.USG = o },
+		usgAttrTypes, usgKitSpec(), client,
+	)
+	s.AfterReceive = usgAfterReceive
+	s.Extra = []resourcekit.Document[settingUsgModel]{usgGeoKitDocument(client)}
+	return s
 }

@@ -91,19 +91,6 @@ func igmpSnoopingQuerierAddressesDecode(
 	})
 }
 
-// igmpSnoopingKitBackend reads the section; the Spec's Patch writes it.
-func igmpSnoopingKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.IgmpSnooping] {
-	return resourcekit.Backend[settings.IgmpSnooping]{
-		Read: func(ctx context.Context, site, _ string) (*settings.IgmpSnooping, error) {
-			_, doc, err := ui.GetSetting[*settings.IgmpSnooping](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // igmpSnoopingWriteError says what to change when the controller refuses
 // PRIMARY_AND_FAILOVER without a primary querier. The refusal arrives even
 // when the plan never mentions the querier, because the mode is the
@@ -121,17 +108,11 @@ func igmpSnoopingWriteError(err error) error {
 			"igmp_snooping.querier_mode = \"OFF\": %w", err)
 }
 
-// igmpSnoopingKitSection builds the igmp_snooping entry for settingResource's
-// Sections, bound to client via settingKitSections.
 func igmpSnoopingKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := igmpSnoopingKitSpec()
-	spec.Backend = igmpSnoopingKitBackend(client)
-	spec.Patch = settingPatcher[settingIgmpSnoopingModel, settings.IgmpSnooping, settings.IgmpSnoopingPatch](client, igmpSnoopingWriteError)
-	return resourcekit.SpecSection[settingResourceModel, settingIgmpSnoopingModel, settings.IgmpSnooping]{
-		SectionName: "igmp_snooping",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.IgmpSnooping },
-		Set:         func(m *settingResourceModel, o types.Object) { m.IgmpSnooping = o },
-		AttrTypes:   igmpSnoopingAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingIgmpSnoopingModel, settings.IgmpSnooping, settings.IgmpSnoopingPatch](
+		"igmp_snooping",
+		func(m *settingResourceModel) *types.Object { return &m.IgmpSnooping },
+		func(m *settingResourceModel, o types.Object) { m.IgmpSnooping = o },
+		igmpSnoopingAttrTypes, igmpSnoopingKitSpec(), client, igmpSnoopingWriteError,
+	)
 }

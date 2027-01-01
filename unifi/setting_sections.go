@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -78,6 +79,45 @@ func settingKitSections(r *settingResource) []resourcekit.Section[settingResourc
 		sections = append(sections, kit(r.client.ApiClient))
 	}
 	return sections
+}
+
+// settingBackend reads one section via ui.GetSetting.
+func settingBackend[S any, PS interface {
+	*S
+	settings.Setting
+}](client *ui.ApiClient) resourcekit.Backend[S] {
+	return resourcekit.Backend[S]{
+		Read: func(ctx context.Context, site, _ string) (*S, error) {
+			_, doc, err := ui.GetSetting[PS](client, ctx, site)
+			if err != nil {
+				return nil, err
+			}
+			return doc, nil
+		},
+	}
+}
+
+// settingSection wires a section's Backend and Patch onto a SpecSection.
+func settingSection[M, S, P any, PS interface {
+	*S
+	settings.Setting
+}, PP interface {
+	*P
+	settings.Patch
+}](
+	name string,
+	get func(*settingResourceModel) *types.Object,
+	set func(*settingResourceModel, types.Object),
+	attrTypes map[string]attr.Type,
+	spec resourcekit.Spec[M, S],
+	client *ui.ApiClient,
+	explain ...func(error) error,
+) resourcekit.SpecSection[settingResourceModel, M, S] {
+	spec.Backend = settingBackend[S, PS](client)
+	spec.Patch = settingPatcher[M, S, P, PS, PP](client, explain...)
+	return resourcekit.SpecSection[settingResourceModel, M, S]{
+		SectionName: name, Get: get, Set: set, AttrTypes: attrTypes, Spec: spec,
+	}
 }
 
 // settingPatcher writes one section through the SDK's patch P. A section is

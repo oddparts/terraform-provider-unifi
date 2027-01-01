@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -54,30 +53,13 @@ func autoSpeedtestKitSpec() resourcekit.Spec[settingAutoSpeedtestModel, settings
 	}
 }
 
-// autoSpeedtestKitBackend reads the section; the Spec's Patch writes it.
-func autoSpeedtestKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.AutoSpeedtest] {
-	return resourcekit.Backend[settings.AutoSpeedtest]{
-		Read: func(ctx context.Context, site, _ string) (*settings.AutoSpeedtest, error) {
-			_, doc, err := ui.GetSetting[*settings.AutoSpeedtest](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // autoSpeedtestKitSection builds the auto_speedtest entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func autoSpeedtestKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := autoSpeedtestKitSpec()
-	spec.Backend = autoSpeedtestKitBackend(client)
-	spec.Patch = settingPatcher[settingAutoSpeedtestModel, settings.AutoSpeedtest, settings.AutoSpeedtestPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingAutoSpeedtestModel, settings.AutoSpeedtest]{
-		SectionName: "auto_speedtest",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.AutoSpeedtest },
-		Set:         func(m *settingResourceModel, o types.Object) { m.AutoSpeedtest = o },
-		AttrTypes:   autoSpeedtestAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingAutoSpeedtestModel, settings.AutoSpeedtest, settings.AutoSpeedtestPatch](
+		"auto_speedtest",
+		func(m *settingResourceModel) *types.Object { return &m.AutoSpeedtest },
+		func(m *settingResourceModel, o types.Object) { m.AutoSpeedtest = o },
+		autoSpeedtestAttrTypes, autoSpeedtestKitSpec(), client,
+	)
 }

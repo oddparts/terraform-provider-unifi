@@ -23,42 +23,24 @@ func {{.Stem}}KitSpec() resourcekit.Spec[{{.Model}}, {{.SDK}}] {
 	}
 }
 
-// {{.Stem}}KitBackend reads the section; the Spec's Patch writes it.
-func {{.Stem}}KitBackend(client *ui.ApiClient) resourcekit.Backend[{{.SDK}}] {
-	return resourcekit.Backend[{{.SDK}}]{
-		Read: func(ctx context.Context, site, _ string) (*{{.SDK}}, error) {
-			_, doc, err := ui.GetSetting[*{{.SDK}}](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // {{.Stem}}KitSection builds the {{.Section}} entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func {{.Stem}}KitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := {{.Stem}}KitSpec()
-	spec.Backend = {{.Stem}}KitBackend(client)
-	spec.Patch = settingPatcher[{{.Model}}, {{.SDK}}, {{.SDK}}Patch](client)
-	return resourcekit.SpecSection[settingResourceModel, {{.Model}}, {{.SDK}}]{
-		SectionName: "{{.Section}}",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.{{.Member}} },
-		Set:         func(m *settingResourceModel, o types.Object) { m.{{.Member}} = o },
-		AttrTypes:   {{.Stem}}AttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[{{.Model}}, {{.SDK}}, {{.SDK}}Patch](
+		"{{.Section}}",
+		func(m *settingResourceModel) *types.Object { return &m.{{.Member}} },
+		func(m *settingResourceModel, o types.Object) { m.{{.Member}} = o },
+		{{.Stem}}AttrTypes, {{.Stem}}KitSpec(), client,
+	)
 }
 `))
 
-// renderMirrorSection writes the Spec/Backend/Section trio for a section
+// renderMirrorSection writes the Spec/Section pair for a section
 // whose every varying token the pipeline already holds: the SDK struct from
 // the mapping artifact, the model and attr-type map from the emitted half,
 // the settingResourceModel member from the section name, and Subject from
 // the registry -- the one string a schema cannot spell ("DoH", "NetFlow").
 func renderMirrorSection(b *bytes.Buffer, s surface, model, sdkType string, imports map[string]string) error {
-	imports["context"] = "context"
 	imports[goUnifiPackage] = "ui"
 	return mirrorSectionTemplate.Execute(b, struct {
 		Stem, Section, TypeName, Subject, Model, SDK, Fields, Member string

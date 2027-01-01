@@ -84,31 +84,13 @@ func dashboardWidgetDecode(
 	})
 }
 
-// dashboardKitBackend reads the section; the Spec's Patch writes it.
-func dashboardKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Dashboard] {
-	return resourcekit.Backend[settings.Dashboard]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Dashboard, error) {
-			_, dashboard, err := ui.GetSetting[*settings.Dashboard](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return dashboard, nil
-		},
-	}
-}
-
-// dashboardKitSection builds the dashboard entry for settingResource's
-// Sections, bound to client via settingKitSections, which calls it with
-// r.client.ApiClient.
 func dashboardKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := dashboardKitSpec()
-	spec.Backend = dashboardKitBackend(client)
-	spec.Patch = dashboardPatcher(client)
-	return resourcekit.SpecSection[settingResourceModel, settingDashboardModel, settings.Dashboard]{
-		SectionName: "dashboard",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Dashboard },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Dashboard = o },
-		AttrTypes:   dashboardAttrTypes,
-		Spec:        spec,
-	}
+	s := settingSection[settingDashboardModel, settings.Dashboard, settings.DashboardPatch](
+		"dashboard",
+		func(m *settingResourceModel) *types.Object { return &m.Dashboard },
+		func(m *settingResourceModel, o types.Object) { m.Dashboard = o },
+		dashboardAttrTypes, dashboardKitSpec(), client,
+	)
+	s.Spec.Patch = dashboardPatcher(client)
+	return s
 }

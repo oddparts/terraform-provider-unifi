@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -132,30 +131,13 @@ func syslogKitSpec() resourcekit.Spec[settingSyslogModel, settings.Rsyslogd] {
 	}
 }
 
-// syslogKitBackend reads the section; the Spec's Patch writes it.
-func syslogKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Rsyslogd] {
-	return resourcekit.Backend[settings.Rsyslogd]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Rsyslogd, error) {
-			_, doc, err := ui.GetSetting[*settings.Rsyslogd](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // syslogKitSection builds the syslog entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func syslogKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := syslogKitSpec()
-	spec.Backend = syslogKitBackend(client)
-	spec.Patch = settingPatcher[settingSyslogModel, settings.Rsyslogd, settings.RsyslogdPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingSyslogModel, settings.Rsyslogd]{
-		SectionName: "syslog",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Syslog },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Syslog = o },
-		AttrTypes:   syslogAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingSyslogModel, settings.Rsyslogd, settings.RsyslogdPatch](
+		"syslog",
+		func(m *settingResourceModel) *types.Object { return &m.Syslog },
+		func(m *settingResourceModel, o types.Object) { m.Syslog = o },
+		syslogAttrTypes, syslogKitSpec(), client,
+	)
 }

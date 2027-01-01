@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -46,30 +45,13 @@ func sslInspectionKitSpec() resourcekit.Spec[settingSslInspectionModel, settings
 	}
 }
 
-// sslInspectionKitBackend reads the section; the Spec's Patch writes it.
-func sslInspectionKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.SslInspection] {
-	return resourcekit.Backend[settings.SslInspection]{
-		Read: func(ctx context.Context, site, _ string) (*settings.SslInspection, error) {
-			_, doc, err := ui.GetSetting[*settings.SslInspection](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // sslInspectionKitSection builds the ssl_inspection entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func sslInspectionKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := sslInspectionKitSpec()
-	spec.Backend = sslInspectionKitBackend(client)
-	spec.Patch = settingPatcher[settingSslInspectionModel, settings.SslInspection, settings.SslInspectionPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingSslInspectionModel, settings.SslInspection]{
-		SectionName: "ssl_inspection",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.SslInspection },
-		Set:         func(m *settingResourceModel, o types.Object) { m.SslInspection = o },
-		AttrTypes:   sslInspectionAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingSslInspectionModel, settings.SslInspection, settings.SslInspectionPatch](
+		"ssl_inspection",
+		func(m *settingResourceModel) *types.Object { return &m.SslInspection },
+		func(m *settingResourceModel, o types.Object) { m.SslInspection = o },
+		sslInspectionAttrTypes, sslInspectionKitSpec(), client,
+	)
 }

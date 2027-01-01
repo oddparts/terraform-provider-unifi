@@ -113,32 +113,13 @@ func radiusAfterReceive(
 	return nil
 }
 
-// radiusKitBackend reads the section; the Spec's Patch writes it.
-func radiusKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Radius] {
-	return resourcekit.Backend[settings.Radius]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Radius, error) {
-			_, radius, err := ui.GetSetting[*settings.Radius](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return radius, nil
-		},
-	}
-}
-
-// radiusKitSection builds the radius entry for settingResource's Sections,
-// bound to client via settingKitSections, which calls it with
-// r.client.ApiClient.
 func radiusKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := radiusKitSpec()
-	spec.Backend = radiusKitBackend(client)
-	spec.Patch = settingPatcher[settingRadiusModel, settings.Radius, settings.RadiusPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingRadiusModel, settings.Radius]{
-		SectionName:  "radius",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.Radius },
-		Set:          func(m *settingResourceModel, o types.Object) { m.Radius = o },
-		AttrTypes:    radiusAttrTypes,
-		Spec:         spec,
-		AfterReceive: radiusAfterReceive,
-	}
+	s := settingSection[settingRadiusModel, settings.Radius, settings.RadiusPatch](
+		"radius",
+		func(m *settingResourceModel) *types.Object { return &m.Radius },
+		func(m *settingResourceModel, o types.Object) { m.Radius = o },
+		radiusAttrTypes, radiusKitSpec(), client,
+	)
+	s.AfterReceive = radiusAfterReceive
+	return s
 }

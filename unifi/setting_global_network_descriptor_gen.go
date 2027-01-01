@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -46,30 +45,13 @@ func globalNetworkKitSpec() resourcekit.Spec[settingGlobalNetworkModel, settings
 	}
 }
 
-// globalNetworkKitBackend reads the section; the Spec's Patch writes it.
-func globalNetworkKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GlobalNetwork] {
-	return resourcekit.Backend[settings.GlobalNetwork]{
-		Read: func(ctx context.Context, site, _ string) (*settings.GlobalNetwork, error) {
-			_, doc, err := ui.GetSetting[*settings.GlobalNetwork](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // globalNetworkKitSection builds the global_network entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func globalNetworkKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := globalNetworkKitSpec()
-	spec.Backend = globalNetworkKitBackend(client)
-	spec.Patch = settingPatcher[settingGlobalNetworkModel, settings.GlobalNetwork, settings.GlobalNetworkPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingGlobalNetworkModel, settings.GlobalNetwork]{
-		SectionName: "global_network",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.GlobalNetwork },
-		Set:         func(m *settingResourceModel, o types.Object) { m.GlobalNetwork = o },
-		AttrTypes:   globalNetworkAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingGlobalNetworkModel, settings.GlobalNetwork, settings.GlobalNetworkPatch](
+		"global_network",
+		func(m *settingResourceModel) *types.Object { return &m.GlobalNetwork },
+		func(m *settingResourceModel, o types.Object) { m.GlobalNetwork = o },
+		globalNetworkAttrTypes, globalNetworkKitSpec(), client,
+	)
 }

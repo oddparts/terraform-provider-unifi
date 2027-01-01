@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -46,30 +45,13 @@ func countryKitSpec() resourcekit.Spec[settingCountryModel, settings.Country] {
 	}
 }
 
-// countryKitBackend reads the section; the Spec's Patch writes it.
-func countryKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Country] {
-	return resourcekit.Backend[settings.Country]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Country, error) {
-			_, doc, err := ui.GetSetting[*settings.Country](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // countryKitSection builds the country entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func countryKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := countryKitSpec()
-	spec.Backend = countryKitBackend(client)
-	spec.Patch = settingPatcher[settingCountryModel, settings.Country, settings.CountryPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingCountryModel, settings.Country]{
-		SectionName: "country",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Country },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Country = o },
-		AttrTypes:   countryAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingCountryModel, settings.Country, settings.CountryPatch](
+		"country",
+		func(m *settingResourceModel) *types.Object { return &m.Country },
+		func(m *settingResourceModel, o types.Object) { m.Country = o },
+		countryAttrTypes, countryKitSpec(), client,
+	)
 }

@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -45,30 +44,13 @@ func uswKitSpec() resourcekit.Spec[settingUswModel, settings.Usw] {
 	}
 }
 
-// uswKitBackend reads the section; the Spec's Patch writes it.
-func uswKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Usw] {
-	return resourcekit.Backend[settings.Usw]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Usw, error) {
-			_, doc, err := ui.GetSetting[*settings.Usw](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // uswKitSection builds the usw entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func uswKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := uswKitSpec()
-	spec.Backend = uswKitBackend(client)
-	spec.Patch = settingPatcher[settingUswModel, settings.Usw, settings.UswPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingUswModel, settings.Usw]{
-		SectionName: "usw",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Usw },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Usw = o },
-		AttrTypes:   uswAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingUswModel, settings.Usw, settings.UswPatch](
+		"usw",
+		func(m *settingResourceModel) *types.Object { return &m.Usw },
+		func(m *settingResourceModel, o types.Object) { m.Usw = o },
+		uswAttrTypes, uswKitSpec(), client,
+	)
 }

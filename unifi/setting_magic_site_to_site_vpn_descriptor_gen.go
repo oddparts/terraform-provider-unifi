@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -45,30 +44,13 @@ func magicSiteToSiteVpnKitSpec() resourcekit.Spec[settingMagicSiteToSiteVpnModel
 	}
 }
 
-// magicSiteToSiteVpnKitBackend reads the section; the Spec's Patch writes it.
-func magicSiteToSiteVpnKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.MagicSiteToSiteVpn] {
-	return resourcekit.Backend[settings.MagicSiteToSiteVpn]{
-		Read: func(ctx context.Context, site, _ string) (*settings.MagicSiteToSiteVpn, error) {
-			_, doc, err := ui.GetSetting[*settings.MagicSiteToSiteVpn](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // magicSiteToSiteVpnKitSection builds the magic_site_to_site_vpn entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func magicSiteToSiteVpnKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := magicSiteToSiteVpnKitSpec()
-	spec.Backend = magicSiteToSiteVpnKitBackend(client)
-	spec.Patch = settingPatcher[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn, settings.MagicSiteToSiteVpnPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn]{
-		SectionName: "magic_site_to_site_vpn",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.MagicSiteToSiteVpn },
-		Set:         func(m *settingResourceModel, o types.Object) { m.MagicSiteToSiteVpn = o },
-		AttrTypes:   magicSiteToSiteVpnAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingMagicSiteToSiteVpnModel, settings.MagicSiteToSiteVpn, settings.MagicSiteToSiteVpnPatch](
+		"magic_site_to_site_vpn",
+		func(m *settingResourceModel) *types.Object { return &m.MagicSiteToSiteVpn },
+		func(m *settingResourceModel, o types.Object) { m.MagicSiteToSiteVpn = o },
+		magicSiteToSiteVpnAttrTypes, magicSiteToSiteVpnKitSpec(), client,
+	)
 }

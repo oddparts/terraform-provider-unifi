@@ -291,19 +291,6 @@ func ipsAfterReceive(
 	return nil
 }
 
-// ipsKitBackend reads the section; the Spec's Patch writes it.
-func ipsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Ips] {
-	return resourcekit.Backend[settings.Ips]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Ips, error) {
-			_, ips, err := ui.GetSetting[*settings.Ips](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return ips, nil
-		},
-	}
-}
-
 // ipsSuppressionKitSpec maps ips's two suppression_alerts/suppression_whitelist
 // attributes onto settings.IpsSuppression directly -- unlike usg_geo, both
 // are IpsSuppression's own top-level json tags ("alerts", "whitelist"), so
@@ -396,19 +383,14 @@ func ipsSuppressionKitDocument(client *ui.ApiClient) resourcekit.Document[settin
 	}
 }
 
-// ipsKitSection builds the ips entry for settingResource's Sections, bound to
-// client via settingKitSections, which calls it with r.client.ApiClient.
 func ipsKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := ipsKitSpec()
-	spec.Backend = ipsKitBackend(client)
-	spec.Patch = settingPatcher[settingIpsModel, settings.Ips, settings.IpsPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingIpsModel, settings.Ips]{
-		SectionName:  "ips",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.Ips },
-		Set:          func(m *settingResourceModel, o types.Object) { m.Ips = o },
-		AttrTypes:    ipsAttrTypes,
-		Spec:         spec,
-		AfterReceive: ipsAfterReceive,
-		Extra:        []resourcekit.Document[settingIpsModel]{ipsSuppressionKitDocument(client)},
-	}
+	s := settingSection[settingIpsModel, settings.Ips, settings.IpsPatch](
+		"ips",
+		func(m *settingResourceModel) *types.Object { return &m.Ips },
+		func(m *settingResourceModel, o types.Object) { m.Ips = o },
+		ipsAttrTypes, ipsKitSpec(), client,
+	)
+	s.AfterReceive = ipsAfterReceive
+	s.Extra = []resourcekit.Document[settingIpsModel]{ipsSuppressionKitDocument(client)}
+	return s
 }

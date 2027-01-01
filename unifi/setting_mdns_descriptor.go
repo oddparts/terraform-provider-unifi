@@ -155,32 +155,13 @@ func mdnsAfterReceive(
 	return diags
 }
 
-// mdnsKitBackend reads the section; the Spec's Patch writes it.
-func mdnsKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Mdns] {
-	return resourcekit.Backend[settings.Mdns]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Mdns, error) {
-			_, mdns, err := ui.GetSetting[*settings.Mdns](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return mdns, nil
-		},
-	}
-}
-
-// mdnsKitSection builds the mdns entry for settingResource's Sections,
-// bound to client via settingKitSections, which calls it with
-// r.client.ApiClient.
 func mdnsKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := mdnsKitSpec()
-	spec.Backend = mdnsKitBackend(client)
-	spec.Patch = settingPatcher[settingMdnsModel, settings.Mdns, settings.MdnsPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingMdnsModel, settings.Mdns]{
-		SectionName:  "mdns",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.Mdns },
-		Set:          func(m *settingResourceModel, o types.Object) { m.Mdns = o },
-		AttrTypes:    mdnsAttrTypes,
-		Spec:         spec,
-		AfterReceive: mdnsAfterReceive,
-	}
+	s := settingSection[settingMdnsModel, settings.Mdns, settings.MdnsPatch](
+		"mdns",
+		func(m *settingResourceModel) *types.Object { return &m.Mdns },
+		func(m *settingResourceModel, o types.Object) { m.Mdns = o },
+		mdnsAttrTypes, mdnsKitSpec(), client,
+	)
+	s.AfterReceive = mdnsAfterReceive
+	return s
 }

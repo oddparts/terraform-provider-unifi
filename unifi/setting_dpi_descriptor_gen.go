@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -53,30 +52,13 @@ func dpiKitSpec() resourcekit.Spec[settingDpiModel, settings.Dpi] {
 	}
 }
 
-// dpiKitBackend reads the section; the Spec's Patch writes it.
-func dpiKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Dpi] {
-	return resourcekit.Backend[settings.Dpi]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Dpi, error) {
-			_, doc, err := ui.GetSetting[*settings.Dpi](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // dpiKitSection builds the dpi entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func dpiKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := dpiKitSpec()
-	spec.Backend = dpiKitBackend(client)
-	spec.Patch = settingPatcher[settingDpiModel, settings.Dpi, settings.DpiPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingDpiModel, settings.Dpi]{
-		SectionName: "dpi",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Dpi },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Dpi = o },
-		AttrTypes:   dpiAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingDpiModel, settings.Dpi, settings.DpiPatch](
+		"dpi",
+		func(m *settingResourceModel) *types.Object { return &m.Dpi },
+		func(m *settingResourceModel, o types.Object) { m.Dpi = o },
+		dpiAttrTypes, dpiKitSpec(), client,
+	)
 }

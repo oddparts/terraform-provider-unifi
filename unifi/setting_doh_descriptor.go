@@ -117,31 +117,13 @@ func dohAfterReceive(
 	return nil
 }
 
-// dohKitBackend reads the section; the Spec's Patch writes it.
-func dohKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Doh] {
-	return resourcekit.Backend[settings.Doh]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Doh, error) {
-			_, doh, err := ui.GetSetting[*settings.Doh](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doh, nil
-		},
-	}
-}
-
-// dohKitSection builds the doh entry for settingResource's Sections, bound to
-// client via settingKitSections, which calls it with r.client.ApiClient.
 func dohKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := dohKitSpec()
-	spec.Backend = dohKitBackend(client)
-	spec.Patch = settingPatcher[settingDohModel, settings.Doh, settings.DohPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingDohModel, settings.Doh]{
-		SectionName:  "doh",
-		Get:          func(m *settingResourceModel) *types.Object { return &m.Doh },
-		Set:          func(m *settingResourceModel, o types.Object) { m.Doh = o },
-		AttrTypes:    dohAttrTypes,
-		Spec:         spec,
-		AfterReceive: dohAfterReceive,
-	}
+	s := settingSection[settingDohModel, settings.Doh, settings.DohPatch](
+		"doh",
+		func(m *settingResourceModel) *types.Object { return &m.Doh },
+		func(m *settingResourceModel, o types.Object) { m.Doh = o },
+		dohAttrTypes, dohKitSpec(), client,
+	)
+	s.AfterReceive = dohAfterReceive
+	return s
 }

@@ -106,31 +106,11 @@ func etherLightingSpeedOverrideDecode(
 	})
 }
 
-// etherLightingKitBackend reads the section; the Spec's Patch writes it.
-func etherLightingKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.EtherLighting] {
-	return resourcekit.Backend[settings.EtherLighting]{
-		Read: func(ctx context.Context, site, _ string) (*settings.EtherLighting, error) {
-			_, etherLighting, err := ui.GetSetting[*settings.EtherLighting](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return etherLighting, nil
-		},
-	}
-}
-
-// etherLightingKitSection builds the ether_lighting entry for
-// settingResource's Sections, bound to client via settingKitSections,
-// which calls it with r.client.ApiClient.
 func etherLightingKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := etherLightingKitSpec()
-	spec.Backend = etherLightingKitBackend(client)
-	spec.Patch = settingPatcher[settingEtherLightingModel, settings.EtherLighting, settings.EtherLightingPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingEtherLightingModel, settings.EtherLighting]{
-		SectionName: "ether_lighting",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.EtherLighting },
-		Set:         func(m *settingResourceModel, o types.Object) { m.EtherLighting = o },
-		AttrTypes:   etherLightingAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingEtherLightingModel, settings.EtherLighting, settings.EtherLightingPatch](
+		"ether_lighting",
+		func(m *settingResourceModel) *types.Object { return &m.EtherLighting },
+		func(m *settingResourceModel, o types.Object) { m.EtherLighting = o },
+		etherLightingAttrTypes, etherLightingKitSpec(), client,
+	)
 }

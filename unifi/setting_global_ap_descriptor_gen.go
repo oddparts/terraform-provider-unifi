@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -102,30 +101,13 @@ func globalApKitSpec() resourcekit.Spec[settingGlobalApModel, settings.GlobalAp]
 	}
 }
 
-// globalApKitBackend reads the section; the Spec's Patch writes it.
-func globalApKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GlobalAp] {
-	return resourcekit.Backend[settings.GlobalAp]{
-		Read: func(ctx context.Context, site, _ string) (*settings.GlobalAp, error) {
-			_, doc, err := ui.GetSetting[*settings.GlobalAp](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // globalApKitSection builds the global_ap entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func globalApKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := globalApKitSpec()
-	spec.Backend = globalApKitBackend(client)
-	spec.Patch = settingPatcher[settingGlobalApModel, settings.GlobalAp, settings.GlobalApPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingGlobalApModel, settings.GlobalAp]{
-		SectionName: "global_ap",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.GlobalAp },
-		Set:         func(m *settingResourceModel, o types.Object) { m.GlobalAp = o },
-		AttrTypes:   globalApAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingGlobalApModel, settings.GlobalAp, settings.GlobalApPatch](
+		"global_ap",
+		func(m *settingResourceModel) *types.Object { return &m.GlobalAp },
+		func(m *settingResourceModel, o types.Object) { m.GlobalAp = o },
+		globalApAttrTypes, globalApKitSpec(), client,
+	)
 }

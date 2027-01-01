@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -79,30 +78,13 @@ func connectivityKitSpec() resourcekit.Spec[settingConnectivityModel, settings.C
 	}
 }
 
-// connectivityKitBackend reads the section; the Spec's Patch writes it.
-func connectivityKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.Connectivity] {
-	return resourcekit.Backend[settings.Connectivity]{
-		Read: func(ctx context.Context, site, _ string) (*settings.Connectivity, error) {
-			_, doc, err := ui.GetSetting[*settings.Connectivity](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // connectivityKitSection builds the connectivity entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func connectivityKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := connectivityKitSpec()
-	spec.Backend = connectivityKitBackend(client)
-	spec.Patch = settingPatcher[settingConnectivityModel, settings.Connectivity, settings.ConnectivityPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingConnectivityModel, settings.Connectivity]{
-		SectionName: "connectivity",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.Connectivity },
-		Set:         func(m *settingResourceModel, o types.Object) { m.Connectivity = o },
-		AttrTypes:   connectivityAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingConnectivityModel, settings.Connectivity, settings.ConnectivityPatch](
+		"connectivity",
+		func(m *settingResourceModel) *types.Object { return &m.Connectivity },
+		func(m *settingResourceModel, o types.Object) { m.Connectivity = o },
+		connectivityAttrTypes, connectivityKitSpec(), client,
+	)
 }

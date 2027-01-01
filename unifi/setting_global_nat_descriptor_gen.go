@@ -3,7 +3,6 @@
 package unifi
 
 import (
-	"context"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -55,30 +54,13 @@ func globalNatKitSpec() resourcekit.Spec[settingGlobalNatModel, settings.GlobalN
 	}
 }
 
-// globalNatKitBackend reads the section; the Spec's Patch writes it.
-func globalNatKitBackend(client *ui.ApiClient) resourcekit.Backend[settings.GlobalNat] {
-	return resourcekit.Backend[settings.GlobalNat]{
-		Read: func(ctx context.Context, site, _ string) (*settings.GlobalNat, error) {
-			_, doc, err := ui.GetSetting[*settings.GlobalNat](client, ctx, site)
-			if err != nil {
-				return nil, err
-			}
-			return doc, nil
-		},
-	}
-}
-
 // globalNatKitSection builds the global_nat entry for settingResource's
 // Sections, bound to client via settingKitSections.
 func globalNatKitSection(client *ui.ApiClient) resourcekit.Section[settingResourceModel] {
-	spec := globalNatKitSpec()
-	spec.Backend = globalNatKitBackend(client)
-	spec.Patch = settingPatcher[settingGlobalNatModel, settings.GlobalNat, settings.GlobalNatPatch](client)
-	return resourcekit.SpecSection[settingResourceModel, settingGlobalNatModel, settings.GlobalNat]{
-		SectionName: "global_nat",
-		Get:         func(m *settingResourceModel) *types.Object { return &m.GlobalNat },
-		Set:         func(m *settingResourceModel, o types.Object) { m.GlobalNat = o },
-		AttrTypes:   globalNatAttrTypes,
-		Spec:        spec,
-	}
+	return settingSection[settingGlobalNatModel, settings.GlobalNat, settings.GlobalNatPatch](
+		"global_nat",
+		func(m *settingResourceModel) *types.Object { return &m.GlobalNat },
+		func(m *settingResourceModel, o types.Object) { m.GlobalNat = o },
+		globalNatAttrTypes, globalNatKitSpec(), client,
+	)
 }
