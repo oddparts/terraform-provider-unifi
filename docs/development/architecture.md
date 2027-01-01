@@ -430,17 +430,6 @@ honest:
   `Elide` or a dropped field fails the resource by name.
   Example values are in `unifi/lifecycle_examples_test.go`. A resource needs
   either values there or a stated reason why it has none.
-- **The golden schema snapshot** (`unifi/schema_snapshot_test.go`,
-  `unifi/testdata/schema-snapshot.json`) serves every resource, data source,
-  list resource, and action in-process and diffs the result against a
-  committed snapshot. The diff covers `Default`s, plan modifiers, validators
-  and custom types, none of which the wire protocol itself can express, so
-  older baseline-style comparisons could not see them either. A schema change
-  fails until the snapshot is regenerated
-  (`UPDATE_SCHEMA_SNAPSHOT=1 go test ./unifi/ -run TestProviderSchemaSnapshot`)
-  and the diff to that file is reviewed and committed alongside it. An
-  intended schema change shows up as a visible diff and an unintended one as
-  a failing test.
 - **Write paths** (`unifi/write_paths_test.go`) asserts that every kit surface
   has a `Patch`, that every field writes the patch member it names, and that
   no nested object always sends a member the object lacks (`NestedProblems`,

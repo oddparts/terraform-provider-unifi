@@ -144,13 +144,8 @@ func Test_unifiProvider_Schema(t *testing.T) {
 	if resp.Diagnostics.HasError() {
 		t.Errorf("Schema() produced errors: %v", resp.Diagnostics)
 	}
-	// TestProviderSchemaSnapshot walks resource, data source, action and
-	// list-resource schemas but never the provider block itself, so this is
-	// the only thing that checks these attributes exist. It doesn't give the
-	// provider block the same protection every other surface has, though: an
-	// attribute that appears here without also being named below wouldn't be
-	// caught, the way the schema snapshot catches an unexpected attribute
-	// elsewhere.
+	// Provider configuration schema is outside the resource surface suite,
+	// so check its attributes here.
 	for _, attr := range []string{
 		"allow_insecure", "api_key", "api_url", "cloud_connector",
 		"hardware_id", "password", "site", "username",

@@ -80,17 +80,6 @@ With the new go-unifi tag available:
    takes its cases from the schema and fails when an attribute needs an
    example value in `unifi/lifecycle_examples_test.go`.
 
-5. **Update the golden schema snapshot.**
-
-   ```
-   UPDATE_SCHEMA_SNAPSHOT=1 go test ./unifi/ -run TestProviderSchemaSnapshot
-   ```
-
-   Review the diff to `unifi/testdata/schema-snapshot.json` as you would a
-   schema change to any released provider: it records what changed, and
-   future runs diff against it. Commit it with the descriptor and policy
-   changes that caused it.
-
 ## 3. Validate
 
 The unit suite needs no controller:
@@ -141,9 +130,6 @@ run only against a controller the harness boots; to try a new image, set
    change most likely to fail it).
 4. The full acceptance suite, green against the newly pinned controller
    image.
-5. `unifi/testdata/schema-snapshot.json` updated and reviewed if the served
-   schema changed at all, committed in the same change as the descriptor
-   updates that caused it.
 
 Every step above runs from this repository, the go-unifi tag it depends on,
 and a publicly published emulated-controller image, and needs nothing else.

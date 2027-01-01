@@ -15,12 +15,11 @@ before changing anything under `provider-codegen/`,
 
 What those docs don't say:
 
-- After any policy, generator or go-unifi change, run this loop and read the
-  schema snapshot diff. That diff is the change users will see.
+- After any policy, generator or go-unifi change, run this loop and inspect
+  the generated diff. That diff is the change users will see.
 
   ```
   go generate ./...        # until a second run changes nothing
-  UPDATE_SCHEMA_SNAPSHOT=1 go test ./unifi/ -run TestProviderSchemaSnapshot
   go test ./...            # the whole module, not just the package you touched
   go vet ./... && go vet -tags acceptance ./...
   golangci-lint run ./... && golangci-lint run --build-tags acceptance ./...
