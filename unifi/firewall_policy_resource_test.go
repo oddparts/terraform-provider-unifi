@@ -7,7 +7,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -396,19 +395,6 @@ func TestFirewallPolicyICMPProtocolRoundTrip(t *testing.T) {
 	}
 }
 
-func TestNewFirewallPolicyResource(t *testing.T) {
-	got := NewFirewallPolicyResource()
-	if got == nil {
-		t.Fatal("NewFirewallPolicyResource() returned nil")
-	}
-	if _, ok := got.(fwresource.ResourceWithImportState); !ok {
-		t.Errorf("NewFirewallPolicyResource() does not implement resource.ResourceWithImportState")
-	}
-	if _, ok := got.(fwresource.ResourceWithIdentity); !ok {
-		t.Errorf("NewFirewallPolicyResource() does not implement resource.ResourceWithIdentity")
-	}
-}
-
 // The two tests below are adopted from upstream's fix to preserve identity
 // on import, adapted to kit reality. Upstream's fix was a hand-written
 // ImportState rewrite; this provider's generic resourcekit.Resource.ImportState
@@ -530,18 +516,6 @@ func assertFirewallPolicyImportIdentity(
 	}
 }
 
-func TestNewFirewallPolicyListResource(t *testing.T) {
-	got := NewFirewallPolicyListResource()
-	if got == nil {
-		t.Fatal("NewFirewallPolicyListResource() returned nil")
-	}
-	if _, ok := got.(fwlist.ListResourceWithConfigure); !ok {
-		t.Errorf(
-			"NewFirewallPolicyListResource() does not implement list.ListResourceWithConfigure",
-		)
-	}
-}
-
 func Test_firewallPolicyEndpointModel_AttributeTypes(t *testing.T) {
 	tests := []struct {
 		name string
@@ -591,37 +565,6 @@ func Test_firewallPolicyEndpointModel_AttributeTypes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := tt.m.AttributeTypes(); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("firewallPolicyEndpointModel.AttributeTypes() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_firewallPolicyResource_IdentitySchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwresource.IdentitySchemaRequest
-		resp *fwresource.IdentitySchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *firewallPolicyResource
-		args args
-	}{
-		{
-			name: "has id attribute",
-			r:    &firewallPolicyResource{},
-			args: args{
-				in0:  context.Background(),
-				in1:  fwresource.IdentitySchemaRequest{},
-				resp: &fwresource.IdentitySchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.IdentitySchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if _, ok := tt.args.resp.IdentitySchema.Attributes["id"]; !ok {
-				t.Error("IdentitySchema missing 'id' attribute")
 			}
 		})
 	}
@@ -1421,42 +1364,6 @@ func Test_firewallPolicyResource_firewallPolicyListToModel(t *testing.T) {
 			}
 			if tt.args.model.Site.ValueString() != tt.args.site {
 				t.Errorf("model.Site = %q, want %q", tt.args.model.Site.ValueString(), tt.args.site)
-			}
-		})
-	}
-}
-
-func Test_firewallPolicyResource_ListResourceConfigSchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwlist.ListResourceSchemaRequest
-		resp *fwlist.ListResourceSchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *firewallPolicyResource
-		args args
-	}{
-		{
-			name: "has site attribute",
-			// Constructed, not a zero value: the list config schema comes
-			// from Spec.ListSurface, which newFirewallPolicyKitResource
-			// wires; a zero-valued resource carries no surface and would
-			// report an empty schema, which is the test failing for want
-			// of a subject rather than for want of the attribute.
-			r: newFirewallPolicyKitResource(),
-			args: args{
-				in0:  context.Background(),
-				in1:  fwlist.ListResourceSchemaRequest{},
-				resp: &fwlist.ListResourceSchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.ListResourceConfigSchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if _, ok := tt.args.resp.Schema.Attributes["site"]; !ok {
-				t.Error("ListResourceConfigSchema missing 'site' attribute")
 			}
 		})
 	}

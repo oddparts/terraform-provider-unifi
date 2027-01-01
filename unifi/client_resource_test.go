@@ -16,7 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -621,30 +620,6 @@ resource "unifi_client" "test" {
 `
 }
 
-func TestNewClientResource(t *testing.T) {
-	// A populated Spec carries closures, which are never DeepEqual, so the
-	// thing worth asserting is the type the provider registers.
-	got := NewClientResource()
-	if got == nil {
-		t.Fatal("NewClientResource() = nil")
-	}
-	if _, ok := got.(*clientKitResource); !ok {
-		t.Errorf("NewClientResource() = %T, want *clientKitResource", got)
-	}
-}
-
-func TestNewClientListResource(t *testing.T) {
-	// A populated Spec carries closures, which are never DeepEqual, so the
-	// thing worth asserting is the type the provider registers.
-	got := NewClientListResource()
-	if got == nil {
-		t.Fatal("NewClientListResource() = nil")
-	}
-	if _, ok := got.(*clientKitResource); !ok {
-		t.Errorf("NewClientListResource() = %T, want *clientKitResource", got)
-	}
-}
-
 func Test_qosRateModel_AttributeTypes(t *testing.T) {
 	tests := []struct {
 		name string
@@ -905,40 +880,6 @@ func TestClientImportHandleRejectsSiteMAC(t *testing.T) {
 	}
 	if !found {
 		t.Errorf(`clientImportHandle: want an error mentioning "mac", got: %v`, diags.Errors())
-	}
-}
-
-func Test_clientResource_Schema(t *testing.T) {
-	type args struct {
-		ctx  context.Context
-		req  fwresource.SchemaRequest
-		resp *fwresource.SchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *clientKitResource
-		args args
-	}{
-		{
-			name: "returns schema",
-			r:    newClientKitResource(),
-			args: args{
-				ctx:  context.Background(),
-				req:  fwresource.SchemaRequest{},
-				resp: &fwresource.SchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.Schema(tt.args.ctx, tt.args.req, tt.args.resp)
-			if tt.args.resp.Diagnostics.HasError() {
-				t.Fatalf("Schema() diagnostics: %v", tt.args.resp.Diagnostics.Errors())
-			}
-			if len(tt.args.resp.Schema.Attributes) == 0 {
-				t.Fatal("Schema() returned no attributes")
-			}
-		})
 	}
 }
 
@@ -1356,40 +1297,6 @@ func TestClientWriteWithQosRateAndGroupsDoesNotDeadlock(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("deadlock: the write did not return within 5s with both qos_rate and groups set")
-	}
-}
-
-func Test_clientResource_ListResourceConfigSchema(t *testing.T) {
-	type args struct {
-		ctx  context.Context
-		req  fwlist.ListResourceSchemaRequest
-		resp *fwlist.ListResourceSchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *clientKitResource
-		args args
-	}{
-		{
-			name: "returns list schema",
-			r:    newClientKitResource(),
-			args: args{
-				ctx:  context.Background(),
-				req:  fwlist.ListResourceSchemaRequest{},
-				resp: &fwlist.ListResourceSchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.ListResourceConfigSchema(tt.args.ctx, tt.args.req, tt.args.resp)
-			if tt.args.resp.Diagnostics.HasError() {
-				t.Fatalf("ListResourceConfigSchema() diagnostics: %v", tt.args.resp.Diagnostics.Errors())
-			}
-			if len(tt.args.resp.Schema.Attributes) == 0 {
-				t.Fatal("ListResourceConfigSchema() returned no attributes")
-			}
-		})
 	}
 }
 

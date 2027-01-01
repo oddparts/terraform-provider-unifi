@@ -23,7 +23,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -489,28 +488,6 @@ resource "unifi_device" "test" {
 `, mac)
 }
 
-func TestNewDeviceFrameworkResource(t *testing.T) {
-	// A populated Spec carries closures, which are never DeepEqual, so the
-	// thing worth asserting is the type the provider registers.
-	got := NewDeviceFrameworkResource()
-	if got == nil {
-		t.Fatal("NewDeviceFrameworkResource() = nil")
-	}
-	if _, ok := got.(*deviceKitResource); !ok {
-		t.Errorf("NewDeviceFrameworkResource() = %T, want *deviceKitResource", got)
-	}
-}
-
-func TestNewDeviceListResource(t *testing.T) {
-	got := NewDeviceListResource()
-	if got == nil {
-		t.Fatal("NewDeviceListResource() = nil")
-	}
-	if _, ok := got.(*deviceKitResource); !ok {
-		t.Errorf("NewDeviceListResource() = %T, want *deviceKitResource", got)
-	}
-}
-
 func Test_portOverrideModel_AttributeTypes(t *testing.T) {
 	tests := []struct {
 		name string
@@ -529,35 +506,6 @@ func Test_portOverrideModel_AttributeTypes(t *testing.T) {
 				t.Errorf("portOverrideModel.AttributeTypes() = %v, want %v", got, tt.want)
 			}
 		})
-	}
-}
-
-// The three schema entry points are exercised for the failure they can
-// actually have: the framework builds each schema at plugin start, and a
-// malformed one surfaces as error diagnostics rather than a panic. A schema
-// that comes back empty means the resource registered nothing.
-func Test_deviceResource_Schema(t *testing.T) {
-	var resp fwresource.SchemaResponse
-	newDeviceKitResource().Schema(context.Background(), fwresource.SchemaRequest{}, &resp)
-
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("Schema() reported errors: %v", resp.Diagnostics.Errors())
-	}
-	if len(resp.Schema.Attributes) == 0 && len(resp.Schema.Blocks) == 0 {
-		t.Error("Schema() returned no attributes and no blocks")
-	}
-}
-
-func Test_deviceResource_IdentitySchema(t *testing.T) {
-	var resp fwresource.IdentitySchemaResponse
-	newDeviceKitResource().IdentitySchema(
-		context.Background(), fwresource.IdentitySchemaRequest{}, &resp)
-
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("IdentitySchema() reported errors: %v", resp.Diagnostics.Errors())
-	}
-	if len(resp.IdentitySchema.Attributes) == 0 {
-		t.Error("IdentitySchema() returned no attributes, so import by identity cannot work")
 	}
 }
 
@@ -1403,19 +1351,6 @@ func Test_outletOverrideAttrTypes(t *testing.T) {
 				t.Errorf("outletOverrideAttrTypes() = %v, want %v", got, tt.want)
 			}
 		})
-	}
-}
-
-func Test_deviceResource_ListResourceConfigSchema(t *testing.T) {
-	var resp fwlist.ListResourceSchemaResponse
-	newDeviceKitResource().ListResourceConfigSchema(
-		context.Background(), fwlist.ListResourceSchemaRequest{}, &resp)
-
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("ListResourceConfigSchema() reported errors: %v", resp.Diagnostics.Errors())
-	}
-	if len(resp.Schema.Attributes) == 0 {
-		t.Error("ListResourceConfigSchema() returned no attributes")
 	}
 }
 

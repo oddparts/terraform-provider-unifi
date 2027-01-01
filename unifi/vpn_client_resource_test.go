@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -315,26 +314,6 @@ resource "unifi_vpn_client" "test" {
 `, presharedKey)
 }
 
-func TestNewVPNClientResource(t *testing.T) {
-	r := NewVPNClientResource()
-	if r == nil {
-		t.Fatal("NewVPNClientResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-}
-
-func TestNewVPNClientListResource(t *testing.T) {
-	r := NewVPNClientListResource()
-	if r == nil {
-		t.Fatal("NewVPNClientListResource() returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected ListResourceWithConfigure interface")
-	}
-}
-
 func Test_wireguardConfigurationModel_AttributeTypes(t *testing.T) {
 	m := wireguardConfigurationModel{}
 	got := m.AttributeTypes()
@@ -423,30 +402,6 @@ func Test_vpnClientResource_privateKeyWriteOnlySchema(t *testing.T) {
 	if privateKey.Required || !privateKey.Optional {
 		t.Error("wireguard.private_key is still Required; private_key_wo has no other way in " +
 			"to supply the key")
-	}
-}
-
-func Test_vpnClientResource_IdentitySchema(t *testing.T) {
-	r := newVPNClientKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("IdentitySchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema missing 'id' attribute")
-	}
-}
-
-func Test_vpnClientResource_ListResourceConfigSchema(t *testing.T) {
-	r := newVPNClientKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("ListResourceConfigSchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema missing 'site' attribute")
 	}
 }
 

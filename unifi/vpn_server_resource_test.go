@@ -9,7 +9,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -690,23 +689,6 @@ func TestGenerateWireGuardPrivateKey(t *testing.T) {
 	}
 }
 
-func TestNewVPNServerResource(t *testing.T) {
-	r := NewVPNServerResource()
-	if r == nil {
-		t.Fatal("NewVPNServerResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-}
-
-func TestNewVPNServerListResource(t *testing.T) {
-	r := NewVPNServerListResource()
-	if r == nil {
-		t.Fatal("NewVPNServerListResource() returned nil")
-	}
-}
-
 func Test_vpnServerDNSModel_AttributeTypes(t *testing.T) {
 	m := vpnServerDNSModel{}
 	got := m.AttributeTypes()
@@ -760,18 +742,6 @@ func Test_vpnServerOpenVPNModel_AttributeTypes(t *testing.T) {
 		if _, ok := got[key]; !ok {
 			t.Errorf("AttributeTypes() missing key %q", key)
 		}
-	}
-}
-
-func Test_vpnServerResource_IdentitySchema(t *testing.T) {
-	r := newVPNServerKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("IdentitySchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema missing 'id' attribute")
 	}
 }
 
@@ -833,18 +803,6 @@ func Test_vpnServerResource_networkToModel(t *testing.T) {
 			t.Error("Openvpn should be null for wireguard server")
 		}
 	})
-}
-
-func Test_vpnServerResource_ListResourceConfigSchema(t *testing.T) {
-	r := newVPNServerKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("ListResourceConfigSchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema missing 'site' attribute")
-	}
 }
 
 func Test_generateWireGuardPrivateKey(t *testing.T) {

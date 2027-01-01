@@ -14,7 +14,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -729,20 +728,6 @@ resource "unifi_network" "test_dhcpv6" {
 `
 }
 
-func TestNewNetworkResource(t *testing.T) {
-	got := NewNetworkResource()
-	if got == nil {
-		t.Fatal("NewNetworkResource() returned nil")
-	}
-}
-
-func TestNewNetworkListResource(t *testing.T) {
-	got := NewNetworkListResource()
-	if got == nil {
-		t.Fatal("NewNetworkListResource() returned nil")
-	}
-}
-
 func Test_dhcpBootModel_AttributeTypes(t *testing.T) {
 	tests := []struct {
 		name string
@@ -958,37 +943,6 @@ func Test_dhcpV6ServerModel_AttributeTypes(t *testing.T) {
 	}
 }
 
-func Test_networkResource_IdentitySchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwresource.IdentitySchemaRequest
-		resp *fwresource.IdentitySchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *networkKitResource
-		args args
-	}{
-		{
-			name: "returns identity schema with id",
-			r:    newNetworkKitResource(),
-			args: args{
-				in0:  context.Background(),
-				in1:  fwresource.IdentitySchemaRequest{},
-				resp: &fwresource.IdentitySchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.IdentitySchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if _, ok := tt.args.resp.IdentitySchema.Attributes["id"]; !ok {
-				t.Error("IdentitySchema() missing 'id' attribute")
-			}
-		})
-	}
-}
-
 func Test_networkResource_UpgradeState(t *testing.T) {
 	type args struct {
 		ctx context.Context
@@ -1012,37 +966,6 @@ func Test_networkResource_UpgradeState(t *testing.T) {
 			got := tt.r.UpgradeState(tt.args.ctx)
 			if got == nil {
 				t.Error("UpgradeState() returned nil")
-			}
-		})
-	}
-}
-
-func Test_networkResource_ListResourceConfigSchema(t *testing.T) {
-	type args struct {
-		ctx  context.Context
-		req  fwlist.ListResourceSchemaRequest
-		resp *fwlist.ListResourceSchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *networkKitResource
-		args args
-	}{
-		{
-			name: "returns schema without panic",
-			r:    newNetworkKitResource(),
-			args: args{
-				ctx:  context.Background(),
-				req:  fwlist.ListResourceSchemaRequest{},
-				resp: &fwlist.ListResourceSchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.ListResourceConfigSchema(tt.args.ctx, tt.args.req, tt.args.resp)
-			if tt.args.resp.Schema.Attributes == nil {
-				t.Error("ListResourceConfigSchema() returned nil attributes")
 			}
 		})
 	}

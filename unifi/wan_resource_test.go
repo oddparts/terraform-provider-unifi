@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -370,29 +369,6 @@ resource "unifi_wan" "extra" {
 `
 }
 
-func TestNewWANResource(t *testing.T) {
-	got := NewWANResource()
-	if got == nil {
-		t.Fatal("NewWANResource() returned nil")
-	}
-	if _, ok := got.(fwresource.ResourceWithImportState); !ok {
-		t.Errorf("NewWANResource() does not implement fwresource.ResourceWithImportState")
-	}
-	if _, ok := got.(fwresource.ResourceWithIdentity); !ok {
-		t.Errorf("NewWANResource() does not implement fwresource.ResourceWithIdentity")
-	}
-}
-
-func TestNewWANListResource(t *testing.T) {
-	got := NewWANListResource()
-	if got == nil {
-		t.Fatal("NewWANListResource() returned nil")
-	}
-	if _, ok := got.(fwlist.ListResourceWithConfigure); !ok {
-		t.Errorf("NewWANListResource() does not implement fwlist.ListResourceWithConfigure")
-	}
-}
-
 func Test_vlanModel_AttributeTypes(t *testing.T) {
 	tests := []struct {
 		name string
@@ -708,20 +684,6 @@ func Test_dhcpWanModel_AttributeTypes(t *testing.T) {
 	}
 }
 
-func Test_wanResource_IdentitySchema(t *testing.T) {
-	t.Run("does not panic and returns identity attributes", func(t *testing.T) {
-		r := newWANKitResource()
-		resp := &fwresource.IdentitySchemaResponse{}
-		r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-		if resp.Diagnostics.HasError() {
-			t.Fatalf("IdentitySchema() returned errors: %v", resp.Diagnostics)
-		}
-		if len(resp.IdentitySchema.Attributes) == 0 {
-			t.Error("IdentitySchema() returned no attributes")
-		}
-	})
-}
-
 // TestWANConfigWithStaticTypeAndNoAddressIsRefused pins the stopgap in
 // ValidateConfig: the model has no ip/netmask/gateway attributes yet, so
 // type = "static" must be refused rather than plan clean and write an
@@ -871,17 +833,6 @@ func Test_wanDecodeAbsence(t *testing.T) {
 	if !model.IPAliases.IsNull() {
 		t.Error("expected IPAliases to stay null")
 	}
-}
-
-func Test_wanResource_ListResourceConfigSchema(t *testing.T) {
-	t.Run("does not panic", func(t *testing.T) {
-		r := newWANKitResource()
-		resp := &fwlist.ListResourceSchemaResponse{}
-		r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-		if resp.Diagnostics.HasError() {
-			t.Fatalf("ListResourceConfigSchema() returned errors: %v", resp.Diagnostics)
-		}
-	})
 }
 
 // unknownWANAttr builds the unknown value of one member type, for the probe

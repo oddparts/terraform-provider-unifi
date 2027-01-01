@@ -10,7 +10,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -233,41 +232,6 @@ resource "unifi_static_route" "test" {
 	next_hop = "2001:db8::1"
 }
 `
-}
-
-func TestNewStaticRouteFrameworkResource(t *testing.T) {
-	r := NewStaticRouteFrameworkResource()
-	if r == nil {
-		t.Fatal("returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState")
-	}
-	if _, ok := r.(fwresource.ResourceWithIdentity); !ok {
-		t.Error("expected ResourceWithIdentity")
-	}
-	if _, ok := r.(fwresource.ResourceWithConfigValidators); !ok {
-		t.Error("expected ResourceWithConfigValidators")
-	}
-}
-
-func TestNewStaticRouteListResource(t *testing.T) {
-	r := NewStaticRouteListResource()
-	if r == nil {
-		t.Fatal("returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected ListResourceWithConfigure")
-	}
-}
-
-func Test_staticRouteFrameworkResource_IdentitySchema(t *testing.T) {
-	r := newStaticRouteKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("expected identity schema to have 'id' attribute")
-	}
 }
 
 func Test_staticRouteFrameworkResource_ConfigValidators(t *testing.T) {
@@ -553,15 +517,6 @@ func Test_staticRouteFrameworkResource_gatewayTypeDefaultsOnAnEmptyRead(t *testi
 			t.Errorf("a controller reporting %q left gateway_type %q, want %q",
 				testCase.reported, got, testCase.want)
 		}
-	}
-}
-
-func Test_staticRouteFrameworkResource_ListResourceConfigSchema(t *testing.T) {
-	r := newStaticRouteKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if len(resp.Schema.Attributes) == 0 {
-		t.Error("expected non-empty list resource schema")
 	}
 }
 

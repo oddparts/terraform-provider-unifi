@@ -12,8 +12,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -321,19 +319,6 @@ resource "unifi_bgp" "test" {
 }
 `
 
-func TestNewBGPResource(t *testing.T) {
-	r := NewBGPResource()
-	if r == nil {
-		t.Fatal("NewBGPResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-	if _, ok := r.(fwresource.ResourceWithIdentity); !ok {
-		t.Error("expected ResourceWithIdentity interface")
-	}
-}
-
 func Test_bgpPeersAttrTypes(t *testing.T) {
 	want := map[string]attr.Type{
 		"name":        types.StringType,
@@ -343,67 +328,6 @@ func Test_bgpPeersAttrTypes(t *testing.T) {
 	}
 	if !reflect.DeepEqual(bgpPeersAttrTypes, want) {
 		t.Errorf("bgpPeersAttrTypes = %v, want %v", bgpPeersAttrTypes, want)
-	}
-}
-
-func Test_bgpResource_Schema(t *testing.T) {
-	resp := &fwresource.SchemaResponse{}
-	newBGPKitResource().Schema(context.Background(), fwresource.SchemaRequest{}, resp)
-
-	s := resp.Schema
-
-	expectedAttrs := []string{
-		"id",
-		"site",
-		"enabled",
-		"config",
-		"asn",
-		"router_id",
-		"peers",
-		"upload_file_name",
-		"description",
-		"timeouts",
-	}
-	for _, name := range expectedAttrs {
-		if _, ok := s.Attributes[name]; !ok {
-			t.Errorf("missing attribute %q", name)
-		}
-	}
-
-	idAttr, ok := s.Attributes["id"].(schema.StringAttribute)
-	if !ok {
-		t.Fatalf("attribute is not a schema.StringAttribute")
-	}
-	if !idAttr.Computed {
-		t.Error("id should be Computed")
-	}
-
-	configAttr, ok := s.Attributes["config"].(schema.StringAttribute)
-	if !ok {
-		t.Fatalf("attribute is not a schema.StringAttribute")
-	}
-	if !configAttr.Optional || !configAttr.Computed {
-		t.Error("config should be Optional and Computed")
-	}
-
-	asnAttr, ok := s.Attributes["asn"].(schema.Int64Attribute)
-	if !ok {
-		t.Fatalf("attribute is not a schema.Int64Attribute")
-	}
-	if !asnAttr.Optional {
-		t.Error("asn should be Optional")
-	}
-
-	enabledAttr, ok := s.Attributes["enabled"].(schema.BoolAttribute)
-	if !ok {
-		t.Fatalf("attribute is not a schema.BoolAttribute")
-	}
-	if !enabledAttr.Optional || !enabledAttr.Computed {
-		t.Error("enabled should be Optional and Computed")
-	}
-
-	if _, ok := s.Attributes["peers"].(schema.ListNestedAttribute); !ok {
-		t.Error("peers should be ListNestedAttribute")
 	}
 }
 

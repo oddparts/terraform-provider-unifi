@@ -8,6 +8,7 @@ import (
 
 	fwaction "github.com/hashicorp/terraform-plugin-framework/action"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
+	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"oddparts.dev/terraform-provider-unifi/internal/generated/metadatacontract"
 )
@@ -106,6 +107,74 @@ func TestEveryConfigurableSurfaceAcceptsProviderData(t *testing.T) {
 	}
 
 	t.Logf("%d configurable surface(s) x 4 assertions", len(surfaces))
+}
+
+// TestEveryListResourceAcceptsProviderData asserts Configure behavior for
+// every registered list resource.
+func TestEveryListResourceAcceptsProviderData(t *testing.T) {
+	ctx := context.Background()
+	for _, newLR := range (&unifiProvider{}).ListResources(ctx) {
+		lr, ok := newLR().(fwlist.ListResourceWithConfigure)
+		if !ok {
+			t.Errorf("%T does not implement list.ListResourceWithConfigure", newLR())
+			continue
+		}
+		var nilResp fwresource.ConfigureResponse
+		lr.Configure(ctx, fwresource.ConfigureRequest{ProviderData: nil}, &nilResp)
+		if nilResp.Diagnostics.HasError() {
+			t.Errorf("%s: Configure(nil) errored: %v", goTypeName(lr), nilResp.Diagnostics)
+		}
+		var badResp fwresource.ConfigureResponse
+		lr.Configure(ctx, fwresource.ConfigureRequest{ProviderData: "wrong"}, &badResp)
+		if !badResp.Diagnostics.HasError() {
+			t.Errorf("%s: Configure(wrong type) did not error", goTypeName(lr))
+		}
+		var okResp fwresource.ConfigureResponse
+		lr.Configure(ctx, fwresource.ConfigureRequest{ProviderData: &Client{}}, &okResp)
+		if okResp.Diagnostics.HasError() {
+			t.Errorf("%s: Configure(&Client{}) errored: %v", goTypeName(lr), okResp.Diagnostics)
+		}
+	}
+}
+
+// TestEveryIdentifiedResourceHasValidIdentitySchema verifies every resource
+// with identity declares id (and site when site-scoped).
+func TestEveryIdentifiedResourceHasValidIdentitySchema(t *testing.T) {
+	ctx := context.Background()
+	for _, newR := range (&unifiProvider{}).Resources(ctx) {
+		r := newR()
+		var meta fwresource.MetadataResponse
+		r.Metadata(ctx, fwresource.MetadataRequest{ProviderTypeName: "unifi"}, &meta)
+
+		var schemaResp fwresource.SchemaResponse
+		r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+		if schemaResp.Diagnostics.HasError() {
+			t.Errorf("%s: Schema() errored: %v", meta.TypeName, schemaResp.Diagnostics)
+			continue
+		}
+		_, hasSite := schemaResp.Schema.Attributes["site"]
+
+		withID, ok := r.(fwresource.ResourceWithIdentity)
+		if !ok {
+			continue
+		}
+		var idResp fwresource.IdentitySchemaResponse
+		withID.IdentitySchema(ctx, fwresource.IdentitySchemaRequest{}, &idResp)
+		if idResp.Diagnostics.HasError() {
+			t.Errorf("%s: IdentitySchema() errored: %v", meta.TypeName, idResp.Diagnostics)
+			continue
+		}
+		if _, ok := idResp.IdentitySchema.Attributes["id"]; !ok {
+			t.Errorf("%s: IdentitySchema missing 'id'", meta.TypeName)
+		}
+		_, idHasSite := idResp.IdentitySchema.Attributes["site"]
+		if hasSite && !idHasSite {
+			t.Errorf("%s: site-scoped resource IdentitySchema missing 'site'", meta.TypeName)
+		}
+		if !hasSite && idHasSite {
+			t.Errorf("%s: unscoped resource IdentitySchema unexpectedly has 'site'", meta.TypeName)
+		}
+	}
 }
 
 // configurableSurfaces maps each surface's Go type name to a function that runs

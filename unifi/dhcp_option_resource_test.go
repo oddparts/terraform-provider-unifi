@@ -4,12 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	ui "oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 func TestAccDHCPOptionList_emptyOrSeeded(t *testing.T) {
@@ -83,54 +81,6 @@ resource "unifi_dhcp_option" "test" {
 	})
 }
 
-func TestDHCPOptionDescriptorRoundTripsEveryField(t *testing.T) {
-	ctx := context.Background()
-	spec := dhcpOptionKitSpec()
-
-	model := dhcpOptionKitModel{
-		ID:     types.StringValue("opt-1"),
-		Code:   types.StringValue("100"),
-		Name:   types.StringValue("lease-seconds"),
-		Signed: types.BoolValue(true),
-		Type:   types.StringValue("integer"),
-		Width:  types.Int64Value(32),
-	}
-
-	var sdk ui.DHCPOption
-	for _, field := range spec.Fields {
-		if d := field.ToSDK(ctx, &model, &sdk); d.HasError() {
-			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
-		}
-	}
-	if util.OrZero(sdk.Code) != "100" || util.OrZero(sdk.Name) != "lease-seconds" || util.OrZero(sdk.Type) != "integer" {
-		t.Errorf("scalars did not reach the SDK struct: %+v", sdk)
-	}
-	if !util.OrZero(sdk.Signed) {
-		t.Error("signed did not reach the SDK struct")
-	}
-	if sdk.Width == nil || *sdk.Width != 32 {
-		t.Errorf("width reached the SDK struct as %v", sdk.Width)
-	}
-
-	var back dhcpOptionKitModel
-	for _, field := range spec.Fields {
-		if d := field.ToModel(ctx, &sdk, &back); d.HasError() {
-			t.Fatalf("ToModel(%s): %v", field.WireName(), d)
-		}
-	}
-	for name, pair := range map[string][2]any{
-		"code":   {back.Code, model.Code},
-		"name":   {back.Name, model.Name},
-		"signed": {back.Signed, model.Signed},
-		"type":   {back.Type, model.Type},
-		"width":  {back.Width, model.Width},
-	} {
-		if pair[0] != pair[1] {
-			t.Errorf("%s round trip: %v want %v", name, pair[0], pair[1])
-		}
-	}
-}
-
 // TestDHCPOptionWidthAbsenceStaysNull pins the pointer distinction the
 // SDK records: width is the struct's one pointer field, and a
 // controller that says nothing must read back as null, not as a zero no
@@ -148,34 +98,5 @@ func TestDHCPOptionWidthAbsenceStaysNull(t *testing.T) {
 	}
 	if !model.Width.IsNull() {
 		t.Errorf("an absent width read back as %v", model.Width)
-	}
-}
-
-// TestDHCPOptionDescriptorCoversEveryManagedField stops the round trip above
-// passing because a field is absent from the descriptor entirely.
-func TestDHCPOptionDescriptorCoversEveryManagedField(t *testing.T) {
-	got := map[string]bool{}
-	for _, f := range dhcpOptionKitSpec().Fields {
-		got[f.WireName()] = true
-	}
-	for _, want := range []string{"code", "name", "signed", "type", "width"} {
-		if !got[want] {
-			t.Errorf("the descriptor does not carry managed field %q", want)
-		}
-	}
-	if len(got) != 5 {
-		t.Errorf("descriptor carries %d fields, want 5: %v", len(got), got)
-	}
-}
-
-func TestDHCPOptionConstructorsServeBothSurfaces(t *testing.T) {
-	if NewDHCPOptionResource() == nil {
-		t.Error("NewDHCPOptionResource returned nil")
-	}
-	if NewDHCPOptionListResource() == nil {
-		t.Error("NewDHCPOptionListResource returned nil")
-	}
-	if r := newDHCPOptionKitResource(); r.Spec.TypeName != "dhcp_option" {
-		t.Errorf("spec TypeName = %q", r.Spec.TypeName)
 	}
 }

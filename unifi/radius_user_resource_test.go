@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
@@ -240,38 +238,6 @@ func testAccCaptureResourceID(name string, dst *string) resource.TestCheckFunc {
 	}
 }
 
-func TestNewRadiusUserResource(t *testing.T) {
-	r := NewRadiusUserResource()
-	if r == nil {
-		t.Fatal("NewRadiusUserResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-}
-
-func TestNewRadiusUserListResource(t *testing.T) {
-	r := NewRadiusUserListResource()
-	if r == nil {
-		t.Fatal("NewRadiusUserListResource() returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected ListResourceWithConfigure interface")
-	}
-}
-
-func Test_radiusUserResource_IdentitySchema(t *testing.T) {
-	r := newRadiusUserKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("IdentitySchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema missing 'id' attribute")
-	}
-}
-
 func Test_radiusUserResource_modelToRadiusUser(t *testing.T) {
 	ctx := context.Background()
 
@@ -409,18 +375,6 @@ func Test_radiusUserResource_radiusUserToModel(t *testing.T) {
 			)
 		}
 	})
-}
-
-func Test_radiusUserResource_ListResourceConfigSchema(t *testing.T) {
-	r := newRadiusUserKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("ListResourceConfigSchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema missing 'site' attribute")
-	}
 }
 
 func TestAccRadiusUserList_basic(t *testing.T) {

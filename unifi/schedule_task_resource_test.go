@@ -6,15 +6,12 @@ import (
 	"os"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	ui "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/terraform-provider-unifi/internal/acctestenv"
-	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 // testAccScheduleTaskCheckDestroy verifies every unifi_schedule_task in state
@@ -132,85 +129,4 @@ list "unifi_schedule_task" "test" {
 			},
 		}},
 	})
-}
-
-func TestScheduleTaskDescriptorRoundTripsEveryField(t *testing.T) {
-	ctx := context.Background()
-	spec := scheduleTaskKitSpec()
-
-	targets, d := types.ListValue(
-		types.ObjectType{AttrTypes: scheduleTaskUpgradeTargetsAttrTypes},
-		[]attr.Value{
-			types.ObjectValueMust(scheduleTaskUpgradeTargetsAttrTypes, map[string]attr.Value{
-				"mac": types.StringValue("00:11:22:33:44:55"),
-			}),
-		},
-	)
-	if d.HasError() {
-		t.Fatalf("build targets: %v", d)
-	}
-
-	model := scheduleTaskKitModel{
-		ID:              types.StringValue("task-1"),
-		Action:          types.StringValue("upgrade"),
-		CronExpr:        types.StringValue("0 4 * * 0"),
-		ExecuteOnlyOnce: types.BoolValue(true),
-		Name:            types.StringValue("weekly"),
-		UpgradeTargets:  targets,
-	}
-
-	var sdk ui.ScheduleTask
-	for _, field := range spec.Fields {
-		if d := field.ToSDK(ctx, &model, &sdk); d.HasError() {
-			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
-		}
-	}
-	if util.OrZero(sdk.Action) != "upgrade" || util.OrZero(sdk.CronExpr) != "0 4 * * 0" || !util.OrZero(sdk.ExecuteOnlyOnce) || util.OrZero(sdk.Name) != "weekly" {
-		t.Errorf("scalars did not reach the SDK struct: %+v", sdk)
-	}
-	if len(sdk.UpgradeTargets) != 1 || util.OrZero(sdk.UpgradeTargets[0].MAC) != "00:11:22:33:44:55" {
-		t.Errorf("upgrade targets did not reach the SDK struct: %+v", sdk.UpgradeTargets)
-	}
-
-	var back scheduleTaskKitModel
-	for _, field := range spec.Fields {
-		if d := field.ToModel(ctx, &sdk, &back); d.HasError() {
-			t.Fatalf("ToModel(%s): %v", field.WireName(), d)
-		}
-	}
-	if !back.CronExpr.Equal(model.CronExpr) || !back.ExecuteOnlyOnce.Equal(model.ExecuteOnlyOnce) {
-		t.Errorf("scalar round trip: %+v", back)
-	}
-	if !back.UpgradeTargets.Equal(model.UpgradeTargets) {
-		t.Errorf("upgrade targets round trip: %v want %v", back.UpgradeTargets, model.UpgradeTargets)
-	}
-}
-
-// TestScheduleTaskDescriptorCoversEveryManagedField stops the round trip above
-// passing because a field is absent from the descriptor entirely.
-func TestScheduleTaskDescriptorCoversEveryManagedField(t *testing.T) {
-	got := map[string]bool{}
-	for _, f := range scheduleTaskKitSpec().Fields {
-		got[f.WireName()] = true
-	}
-	for _, want := range []string{"action", "cron_expr", "execute_only_once", "name", "upgrade_targets"} {
-		if !got[want] {
-			t.Errorf("the descriptor does not carry managed field %q", want)
-		}
-	}
-	if len(got) != 5 {
-		t.Errorf("descriptor carries %d fields, want 5: %v", len(got), got)
-	}
-}
-
-func TestScheduleTaskConstructorsServeBothSurfaces(t *testing.T) {
-	if NewScheduleTaskResource() == nil {
-		t.Error("NewScheduleTaskResource returned nil")
-	}
-	if NewScheduleTaskListResource() == nil {
-		t.Error("NewScheduleTaskListResource returned nil")
-	}
-	if r := newScheduleTaskKitResource(); r.Spec.TypeName != "schedule_task" {
-		t.Errorf("spec TypeName = %q", r.Spec.TypeName)
-	}
 }

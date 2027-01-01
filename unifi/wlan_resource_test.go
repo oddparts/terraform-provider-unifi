@@ -11,7 +11,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -124,35 +123,6 @@ func TestAccWLANFramework_additionalFields(t *testing.T) {
 	})
 }
 
-func TestNewWLANFrameworkResource(t *testing.T) {
-	got := NewWLANFrameworkResource()
-	if got == nil {
-		t.Fatal("NewWLANFrameworkResource() returned nil")
-	}
-	// Verify interface compliance
-	_ = got
-	if _, ok := got.(fwresource.ResourceWithImportState); !ok {
-		t.Errorf("does not implement fwresource.ResourceWithImportState")
-	}
-	if _, ok := got.(fwresource.ResourceWithIdentity); !ok {
-		t.Errorf("does not implement fwresource.ResourceWithIdentity")
-	}
-	if _, ok := got.(fwresource.ResourceWithUpgradeState); !ok {
-		t.Errorf("does not implement fwresource.ResourceWithUpgradeState")
-	}
-}
-
-func TestNewWLANListResource(t *testing.T) {
-	got := NewWLANListResource()
-	if got == nil {
-		t.Fatal("NewWLANListResource() returned nil")
-	}
-	_ = got
-	if _, ok := got.(fwlist.ListResourceWithConfigure); !ok {
-		t.Errorf("does not implement fwlist.ListResourceWithConfigure")
-	}
-}
-
 func Test_wlanPrivatePresharedKeysAttrTypes(t *testing.T) {
 	want := map[string]attr.Type{
 		"network_id": types.StringType,
@@ -160,40 +130,6 @@ func Test_wlanPrivatePresharedKeysAttrTypes(t *testing.T) {
 	}
 	if !reflect.DeepEqual(wlanPrivatePresharedKeysAttrTypes, want) {
 		t.Errorf("wlanPrivatePresharedKeysAttrTypes = %v, want %v", wlanPrivatePresharedKeysAttrTypes, want)
-	}
-}
-
-func Test_wlanFrameworkResource_IdentitySchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwresource.IdentitySchemaRequest
-		resp *fwresource.IdentitySchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *wlanFrameworkResource
-		args args
-	}{
-		{
-			name: "does not panic",
-			r:    &wlanFrameworkResource{},
-			args: args{
-				in0:  context.Background(),
-				in1:  fwresource.IdentitySchemaRequest{},
-				resp: &fwresource.IdentitySchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.IdentitySchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if tt.args.resp.Diagnostics.HasError() {
-				t.Fatalf("IdentitySchema() diagnostics: %v", tt.args.resp.Diagnostics.Errors())
-			}
-			if len(tt.args.resp.IdentitySchema.Attributes) == 0 {
-				t.Fatal("IdentitySchema() returned no attributes")
-			}
-		})
 	}
 }
 
@@ -456,18 +392,6 @@ func Test_wlanFrameworkResource_wlanToModel(t *testing.T) {
 	}
 	if model.Security.ValueString() != "wpapsk" {
 		t.Errorf("Security = %q, want %q", model.Security.ValueString(), "wpapsk")
-	}
-}
-
-func Test_wlanFrameworkResource_ListResourceConfigSchema(t *testing.T) {
-	r := newWLANKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("ListResourceConfigSchema() diagnostics: %v", resp.Diagnostics.Errors())
-	}
-	if len(resp.Schema.Attributes) == 0 {
-		t.Fatal("ListResourceConfigSchema() returned no attributes")
 	}
 }
 

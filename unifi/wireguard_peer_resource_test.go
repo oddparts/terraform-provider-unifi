@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"testing"
 
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -209,44 +207,6 @@ resource "unifi_wireguard_peer" "test" {
 `
 }
 
-func TestNewWireguardPeerResource(t *testing.T) {
-	r := NewWireguardPeerResource()
-	if r == nil {
-		t.Fatal("NewWireguardPeerResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-	if _, ok := r.(fwresource.ResourceWithIdentity); !ok {
-		t.Error("expected ResourceWithIdentity interface")
-	}
-}
-
-func TestNewWireguardPeerListResource(t *testing.T) {
-	r := NewWireguardPeerListResource()
-	if r == nil {
-		t.Fatal("NewWireguardPeerListResource() returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected fwlist.ListResourceWithConfigure interface")
-	}
-}
-
-func Test_wireguardPeerResource_IdentitySchema(t *testing.T) {
-	r := newWireguardPeerKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("IdentitySchema() returned errors: %v", resp.Diagnostics)
-	}
-	if len(resp.IdentitySchema.Attributes) == 0 {
-		t.Error("IdentitySchema() returned no attributes")
-	}
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema() missing 'id' attribute")
-	}
-}
-
 func Test_wireguardPeer_ToSDK(t *testing.T) {
 	ctx := context.Background()
 	spec := wireguardPeerKitSpec()
@@ -369,21 +329,6 @@ func Test_wireguardPeer_ToModel(t *testing.T) {
 			)
 		}
 	})
-}
-
-func Test_wireguardPeerResource_ListResourceConfigSchema(t *testing.T) {
-	r := newWireguardPeerKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("ListResourceConfigSchema() returned errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema() missing 'site' attribute")
-	}
-	if _, ok := resp.Schema.Attributes["network_id"]; !ok {
-		t.Error("ListResourceConfigSchema() missing 'network_id' attribute")
-	}
 }
 
 // lazyStringVariable implements config.Variable, reading a *string at JSON

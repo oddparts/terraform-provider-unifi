@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
@@ -472,38 +470,6 @@ resource "unifi_radius_profile" "test" {
 `
 }
 
-func TestNewRadiusProfileResource(t *testing.T) {
-	r := NewRadiusProfileResource()
-	if r == nil {
-		t.Fatal("NewRadiusProfileResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-	if _, ok := r.(fwresource.ResourceWithUpgradeState); !ok {
-		t.Error("expected ResourceWithUpgradeState interface")
-	}
-}
-
-func TestNewRadiusProfileListResource(t *testing.T) {
-	r := NewRadiusProfileListResource()
-	if r == nil {
-		t.Fatal("NewRadiusProfileListResource() returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected ListResourceWithConfigure interface")
-	}
-}
-
-func Test_radiusProfileKitResource_IdentitySchema(t *testing.T) {
-	r := newRadiusProfileKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema missing 'id' attribute")
-	}
-}
-
 // Test_radiusProfileKitResource_UpgradeState guards the half of a migration
 // that is easiest to drop: state written by an older provider does not stop
 // existing because the resource moved to the kit. v0 stored
@@ -514,15 +480,6 @@ func Test_radiusProfileKitResource_UpgradeState(t *testing.T) {
 	if _, ok := upgraders[0]; !ok {
 		t.Fatal("no upgrader from schema version 0; state written before the duration " +
 			"change would fail to read")
-	}
-}
-
-func Test_radiusProfileKitResource_ListResourceConfigSchema(t *testing.T) {
-	r := newRadiusProfileKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema missing 'site' attribute")
 	}
 }
 

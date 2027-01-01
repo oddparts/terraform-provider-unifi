@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -112,38 +111,6 @@ func TestSiteToSiteVPNModelRoundTrip(t *testing.T) {
 	}
 	if l := len(out.RemoteSubnets.Elements()); l != 2 {
 		t.Errorf("RemoteSubnets length = %d, want 2", l)
-	}
-}
-
-func TestNewSiteToSiteVPNResource(t *testing.T) {
-	r := NewSiteToSiteVPNResource()
-	if r == nil {
-		t.Fatal("NewSiteToSiteVPNResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-}
-
-func TestNewSiteToSiteVPNListResource(t *testing.T) {
-	r := NewSiteToSiteVPNListResource()
-	if r == nil {
-		t.Fatal("NewSiteToSiteVPNListResource() returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected ListResourceWithConfigure interface")
-	}
-}
-
-func Test_siteToSiteVPNResource_IdentitySchema(t *testing.T) {
-	r := newSiteToSiteVPNKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("IdentitySchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema missing 'id' attribute")
 	}
 }
 
@@ -272,18 +239,6 @@ func Test_siteToSiteVPNResource_networkToModel(t *testing.T) {
 			)
 		}
 	})
-}
-
-func Test_siteToSiteVPNResource_ListResourceConfigSchema(t *testing.T) {
-	r := newSiteToSiteVPNKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("ListResourceConfigSchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema missing 'site' attribute")
-	}
 }
 
 // requireSiteToSiteVPNBody checks members of what creating model writes; a

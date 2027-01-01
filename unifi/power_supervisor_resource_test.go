@@ -8,8 +8,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
@@ -148,32 +146,6 @@ func TestPowerSupervisorModelRoundTrip(t *testing.T) {
 	}
 }
 
-func TestNewPowerSupervisorResource(t *testing.T) {
-	r := NewPowerSupervisorResource()
-	if r == nil {
-		t.Fatal("NewPowerSupervisorResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-	if _, ok := r.(fwresource.ResourceWithIdentity); !ok {
-		t.Error("expected ResourceWithIdentity interface")
-	}
-	if _, ok := r.(fwresource.ResourceWithUpgradeState); !ok {
-		t.Error("expected ResourceWithUpgradeState interface")
-	}
-}
-
-func TestNewPowerSupervisorListResource(t *testing.T) {
-	r := NewPowerSupervisorListResource()
-	if r == nil {
-		t.Fatal("NewPowerSupervisorListResource() returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected fwlist.ListResourceWithConfigure interface")
-	}
-}
-
 func Test_powerSourceAttrTypes(t *testing.T) {
 	got := powerSourceAttrTypes()
 	want := map[string]attr.Type{
@@ -188,21 +160,6 @@ func Test_powerSourceAttrTypes(t *testing.T) {
 		} else if gotType != wantType {
 			t.Errorf("powerSourceAttrTypes()[%q] = %v, want %v", k, gotType, wantType)
 		}
-	}
-}
-
-func Test_powerSupervisorResource_IdentitySchema(t *testing.T) {
-	r := newPowerSupervisorKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("IdentitySchema() returned errors: %v", resp.Diagnostics)
-	}
-	if len(resp.IdentitySchema.Attributes) == 0 {
-		t.Error("IdentitySchema() returned no attributes")
-	}
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema() missing 'id' attribute")
 	}
 }
 
@@ -325,16 +282,4 @@ func Test_powerSupervisorDescriptor_toModel(t *testing.T) {
 			)
 		}
 	})
-}
-
-func Test_powerSupervisorResource_ListResourceConfigSchema(t *testing.T) {
-	r := newPowerSupervisorKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("ListResourceConfigSchema() returned errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema() missing 'site' attribute")
-	}
 }

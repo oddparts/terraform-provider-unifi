@@ -4,8 +4,6 @@ import (
 	"context"
 	"testing"
 
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
@@ -503,23 +501,6 @@ resource "unifi_traffic_route" "test" {
 `
 }
 
-func TestNewTrafficRouteResource(t *testing.T) {
-	r := NewTrafficRouteResource()
-	if r == nil {
-		t.Fatal("NewTrafficRouteResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState interface")
-	}
-}
-
-func TestNewTrafficRouteListResource(t *testing.T) {
-	r := NewTrafficRouteListResource()
-	if r == nil {
-		t.Fatal("NewTrafficRouteListResource() returned nil")
-	}
-}
-
 func Test_destinationIPModel_AttributeTypes(t *testing.T) {
 	m := destinationIPModel{}
 	got := m.AttributeTypes()
@@ -572,18 +553,6 @@ func Test_destinationModel_AttributeTypes(t *testing.T) {
 		if _, ok := got[key]; !ok {
 			t.Errorf("AttributeTypes() missing key %q", key)
 		}
-	}
-}
-
-func Test_trafficRouteResource_IdentitySchema(t *testing.T) {
-	r := newTrafficRouteKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("IdentitySchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema missing 'id' attribute")
 	}
 }
 
@@ -654,18 +623,6 @@ func Test_trafficRouteSpec_ToModel(t *testing.T) {
 			t.Errorf("domains len = %d, want 2", len(domains))
 		}
 	})
-}
-
-func Test_trafficRouteResource_ListResourceConfigSchema(t *testing.T) {
-	r := newTrafficRouteKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if resp.Diagnostics.HasError() {
-		t.Errorf("ListResourceConfigSchema() produced errors: %v", resp.Diagnostics)
-	}
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema missing 'site' attribute")
-	}
 }
 
 func TestAccTrafficRouteList_basic(t *testing.T) {

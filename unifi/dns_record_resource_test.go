@@ -6,8 +6,6 @@ import (
 	"os"
 	"testing"
 
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -91,32 +89,6 @@ resource "unifi_dns_record" "test" {
   value       = "192.168.1.100"
 }
 `
-}
-
-func TestNewDNSRecordFrameworkResource(t *testing.T) {
-	r := NewDNSRecordFrameworkResource()
-	if r == nil {
-		t.Fatal("returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState")
-	}
-	if _, ok := r.(fwresource.ResourceWithIdentity); !ok {
-		t.Error("expected ResourceWithIdentity")
-	}
-	if _, ok := r.(fwresource.ResourceWithUpgradeState); !ok {
-		t.Error("expected ResourceWithUpgradeState")
-	}
-}
-
-func TestNewDNSRecordListResource(t *testing.T) {
-	r := NewDNSRecordListResource()
-	if r == nil {
-		t.Fatal("returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected ListResourceWithConfigure")
-	}
 }
 
 func testAccDNSRecordListConfig_basic() string {

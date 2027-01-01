@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	ui "oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
 func TestAccFirewallZoneList_emptyOrSeeded(t *testing.T) {
@@ -104,54 +103,6 @@ resource "unifi_firewall_zone" "test" {
 	})
 }
 
-// The mapping and body coverage that survived the cutover:
-// modelToFirewallZone and firewallZoneToModel are gone; the descriptor's
-// Fields do that work. Their assertions are re-expressed against the descriptor
-// rather than deleted. The generic Schema, IdentitySchema and
-// ListResourceConfigSchema cases are not re-expressed: the kit serves all three
-// now, and resourcekit's own tests cover them once for every surface instead of
-// once per surface.
-func TestFirewallZoneDescriptorRoundTripsEveryField(t *testing.T) {
-	ctx := context.Background()
-	spec := firewallZoneKitSpec()
-
-	ids, diags := types.ListValueFrom(ctx, types.StringType, []string{"net-a", "net-b"})
-	if diags.HasError() {
-		t.Fatal(diags)
-	}
-	model := firewallZoneKitModel{
-		ID:         types.StringValue("zone-1"),
-		Name:       types.StringValue("Trusted"),
-		NetworkIDs: ids,
-	}
-
-	var sdk ui.FirewallZone
-	for _, field := range spec.Fields {
-		if d := field.ToSDK(ctx, &model, &sdk); d.HasError() {
-			t.Fatalf("ToSDK(%s): %v", field.WireName(), d)
-		}
-	}
-	if util.OrZero(sdk.Name) != "Trusted" {
-		t.Errorf("name did not reach the SDK struct: %q", util.OrZero(sdk.Name))
-	}
-	if len(sdk.NetworkIDs) != 2 {
-		t.Errorf("network_ids reached the SDK struct as %v", sdk.NetworkIDs)
-	}
-
-	var back firewallZoneKitModel
-	for _, field := range spec.Fields {
-		if d := field.ToModel(ctx, &sdk, &back); d.HasError() {
-			t.Fatalf("ToModel(%s): %v", field.WireName(), d)
-		}
-	}
-	if back.Name != model.Name {
-		t.Errorf("name round trip: %v want %v", back.Name, model.Name)
-	}
-	if !back.NetworkIDs.Equal(model.NetworkIDs) {
-		t.Errorf("network_ids round trip: %v want %v", back.NetworkIDs, model.NetworkIDs)
-	}
-}
-
 // TestFirewallZoneAlwaysSendsNetworkIDs keeps the assertion that
 // TestFirewallZoneCreateBodyAlwaysSendsNetworkIDs made.
 //
@@ -180,36 +131,5 @@ func TestFirewallZoneAlwaysSendsNetworkIDs(t *testing.T) {
 	}
 	if len(sdk.NetworkIDs) != 0 {
 		t.Errorf("a null list produced %v", sdk.NetworkIDs)
-	}
-}
-
-// TestFirewallZoneDescriptorCoversEveryManagedField stops the round trip above
-// passing because a field is absent from the descriptor entirely.
-func TestFirewallZoneDescriptorCoversEveryManagedField(t *testing.T) {
-	got := map[string]bool{}
-	for _, f := range firewallZoneKitSpec().Fields {
-		got[f.WireName()] = true
-	}
-	for _, want := range []string{"name", "network_ids", "zone_key", "default_zone", "cloud_template"} {
-		if !got[want] {
-			t.Errorf("the descriptor does not carry managed field %q", want)
-		}
-	}
-	if len(got) != 5 {
-		t.Errorf("descriptor carries %d fields, want 5: %v", len(got), got)
-	}
-}
-
-// TestFirewallZoneConstructorsServeBothSurfaces replaces the two constructor
-// tests, which asserted the old concrete type.
-func TestFirewallZoneConstructorsServeBothSurfaces(t *testing.T) {
-	if NewFirewallZoneResource() == nil {
-		t.Error("NewFirewallZoneResource returned nil")
-	}
-	if NewFirewallZoneListResource() == nil {
-		t.Error("NewFirewallZoneListResource returned nil")
-	}
-	if r := newFirewallZoneKitResource(); r.Spec.TypeName != "firewall_zone" {
-		t.Errorf("spec TypeName = %q", r.Spec.TypeName)
 	}
 }

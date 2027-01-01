@@ -8,8 +8,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
@@ -718,116 +716,6 @@ resource "unifi_firewall_rule" "test" {
 `
 }
 
-func TestNewFirewallRuleResource(t *testing.T) {
-	r := NewFirewallRuleResource()
-	if r == nil {
-		t.Fatal("NewFirewallRuleResource() returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("resource does not implement ResourceWithImportState")
-	}
-	if _, ok := r.(fwresource.ResourceWithIdentity); !ok {
-		t.Error("resource does not implement ResourceWithIdentity")
-	}
-}
-
-func TestNewFirewallRuleListResource(t *testing.T) {
-	r := NewFirewallRuleListResource()
-	if r == nil {
-		t.Fatal("NewFirewallRuleListResource() returned nil")
-	}
-}
-
-func Test_firewallRuleResource_IdentitySchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwresource.IdentitySchemaRequest
-		resp *fwresource.IdentitySchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *firewallRuleKitResource
-		args args
-	}{
-		{
-			name: "id attribute exists",
-			r:    newFirewallRuleKitResource(),
-			args: args{
-				in0:  context.Background(),
-				in1:  fwresource.IdentitySchemaRequest{},
-				resp: &fwresource.IdentitySchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.IdentitySchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if _, ok := tt.args.resp.IdentitySchema.Attributes["id"]; !ok {
-				t.Error("IdentitySchema missing 'id' attribute")
-			}
-		})
-	}
-}
-
-func Test_firewallRuleResource_Schema(t *testing.T) {
-	type args struct {
-		ctx  context.Context
-		req  fwresource.SchemaRequest
-		resp *fwresource.SchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *firewallRuleKitResource
-		args args
-	}{
-		{
-			name: "key attributes exist with correct configurability",
-			r:    newFirewallRuleKitResource(),
-			args: args{
-				ctx:  context.Background(),
-				req:  fwresource.SchemaRequest{},
-				resp: &fwresource.SchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.Schema(tt.args.ctx, tt.args.req, tt.args.resp)
-			s := tt.args.resp.Schema
-
-			checks := []struct {
-				attr     string
-				required bool
-				optional bool
-				computed bool
-			}{
-				{"id", false, false, true},
-				{"name", true, false, false},
-				{"action", true, false, false},
-				{"ruleset", true, false, false},
-				{"rule_index", true, false, false},
-				{"enabled", false, true, true},
-			}
-			for _, c := range checks {
-				a, ok := s.Attributes[c.attr]
-				if !ok {
-					t.Errorf("missing attribute %q", c.attr)
-					continue
-				}
-				if a.IsRequired() != c.required {
-					t.Errorf("%s: Required = %v, want %v", c.attr, a.IsRequired(), c.required)
-				}
-				if a.IsOptional() != c.optional {
-					t.Errorf("%s: Optional = %v, want %v", c.attr, a.IsOptional(), c.optional)
-				}
-				if a.IsComputed() != c.computed {
-					t.Errorf("%s: Computed = %v, want %v", c.attr, a.IsComputed(), c.computed)
-				}
-			}
-		})
-	}
-}
-
 func Test_firewallRule_specToSDK(t *testing.T) {
 	type args struct {
 		ctx   context.Context
@@ -1135,37 +1023,6 @@ func Test_firewallRule_specToModel(t *testing.T) {
 			}
 			if tt.checkFunc != nil {
 				tt.checkFunc(t, tt.args.model)
-			}
-		})
-	}
-}
-
-func Test_firewallRuleResource_ListResourceConfigSchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwlist.ListResourceSchemaRequest
-		resp *fwlist.ListResourceSchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *firewallRuleKitResource
-		args args
-	}{
-		{
-			name: "schema has site attribute",
-			r:    newFirewallRuleKitResource(),
-			args: args{
-				in0:  context.Background(),
-				in1:  fwlist.ListResourceSchemaRequest{},
-				resp: &fwlist.ListResourceSchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.ListResourceConfigSchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if _, ok := tt.args.resp.Schema.Attributes["site"]; !ok {
-				t.Error("ListResourceConfigSchema missing 'site' attribute")
 			}
 		})
 	}

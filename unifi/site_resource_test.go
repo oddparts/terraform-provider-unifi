@@ -5,8 +5,6 @@ import (
 	"reflect"
 	"testing"
 
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
@@ -40,38 +38,6 @@ resource "unifi_site" "test" {
 	description = "tfacc-test"
 }
 `
-}
-
-func TestNewSiteFrameworkResource(t *testing.T) {
-	r := NewSiteFrameworkResource()
-	if r == nil {
-		t.Fatal("returned nil")
-	}
-	if _, ok := r.(fwresource.ResourceWithImportState); !ok {
-		t.Error("expected ResourceWithImportState")
-	}
-	if _, ok := r.(fwresource.ResourceWithIdentity); !ok {
-		t.Error("expected ResourceWithIdentity")
-	}
-}
-
-func TestNewSiteListResource(t *testing.T) {
-	r := NewSiteListResource()
-	if r == nil {
-		t.Fatal("returned nil")
-	}
-	if _, ok := r.(fwlist.ListResourceWithConfigure); !ok {
-		t.Error("expected ListResourceWithConfigure")
-	}
-}
-
-func Test_siteFrameworkResource_IdentitySchema(t *testing.T) {
-	r := newSiteKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("expected identity schema to have 'id' attribute")
-	}
 }
 
 // TestSiteDescriptorRoundTripsTheSite pins the mapping in both directions:
@@ -110,15 +76,6 @@ func TestSiteDescriptorRoundTripsTheSite(t *testing.T) {
 	}
 	if back.Description.ValueString() != "Default site" {
 		t.Errorf("Description = %q, want Default site", back.Description.ValueString())
-	}
-}
-
-func Test_siteFrameworkResource_ListResourceConfigSchema(t *testing.T) {
-	r := newSiteKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if len(resp.Schema.Attributes) == 0 && len(resp.Schema.Blocks) == 0 {
-		t.Error("expected non-empty list resource schema")
 	}
 }
 

@@ -1,14 +1,11 @@
 package unifi
 
 import (
-	"context"
 	"fmt"
 	"reflect"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
@@ -598,29 +595,6 @@ resource "unifi_port_forward" "test_proto" {
 `, proto, proto)
 }
 
-func TestNewPortForwardResource(t *testing.T) {
-	got := NewPortForwardResource()
-	if got == nil {
-		t.Fatal("NewPortForwardResource() returned nil")
-	}
-	if _, ok := got.(fwresource.ResourceWithImportState); !ok {
-		t.Errorf("NewPortForwardResource() does not implement resource.ResourceWithImportState")
-	}
-	if _, ok := got.(fwresource.ResourceWithIdentity); !ok {
-		t.Errorf("NewPortForwardResource() does not implement resource.ResourceWithIdentity")
-	}
-}
-
-func TestNewPortForwardListResource(t *testing.T) {
-	got := NewPortForwardListResource()
-	if got == nil {
-		t.Fatal("NewPortForwardListResource() returned nil")
-	}
-	if _, ok := got.(fwlist.ListResourceWithConfigure); !ok {
-		t.Errorf("NewPortForwardListResource() does not implement list.ListResourceWithConfigure")
-	}
-}
-
 func Test_portForwardWanAttrTypes(t *testing.T) {
 	want := map[string]attr.Type{
 		"interface":  types.StringType,
@@ -661,74 +635,6 @@ func Test_portForwardDestinationIpsAttrTypes(t *testing.T) {
 	}
 	if !reflect.DeepEqual(portForwardDestinationIpsAttrTypes, want) {
 		t.Errorf("portForwardDestinationIpsAttrTypes = %v, want %v", portForwardDestinationIpsAttrTypes, want)
-	}
-}
-
-func Test_portForwardResource_IdentitySchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwresource.IdentitySchemaRequest
-		resp *fwresource.IdentitySchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *portForwardResource
-		args args
-	}{
-		{
-			name: "does not panic",
-			r:    newPortForwardKitResource(),
-			args: args{
-				in0:  context.Background(),
-				in1:  fwresource.IdentitySchemaRequest{},
-				resp: &fwresource.IdentitySchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.IdentitySchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if tt.args.resp.Diagnostics.HasError() {
-				t.Fatalf("IdentitySchema() diagnostics: %v", tt.args.resp.Diagnostics.Errors())
-			}
-			if len(tt.args.resp.IdentitySchema.Attributes) == 0 {
-				t.Fatal("IdentitySchema() returned no attributes")
-			}
-		})
-	}
-}
-
-func Test_portForwardResource_ListResourceConfigSchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwlist.ListResourceSchemaRequest
-		resp *fwlist.ListResourceSchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *portForwardResource
-		args args
-	}{
-		{
-			name: "does not panic",
-			r:    newPortForwardKitResource(),
-			args: args{
-				in0:  context.Background(),
-				in1:  fwlist.ListResourceSchemaRequest{},
-				resp: &fwlist.ListResourceSchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.ListResourceConfigSchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if tt.args.resp.Diagnostics.HasError() {
-				t.Fatalf("ListResourceConfigSchema() diagnostics: %v", tt.args.resp.Diagnostics.Errors())
-			}
-			if len(tt.args.resp.Schema.Attributes) == 0 {
-				t.Fatal("ListResourceConfigSchema() returned no attributes")
-			}
-		})
 	}
 }
 

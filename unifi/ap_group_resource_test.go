@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
-	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/querycheck"
@@ -189,45 +187,6 @@ resource "unifi_ap_group" "test" {
 	device_macs = [%q]
 }
 `, name, mac)
-}
-
-func TestNewAPGroupResource(t *testing.T) {
-	got := NewAPGroupResource()
-	if got == nil {
-		t.Fatal("NewAPGroupResource() returned nil")
-	}
-	if _, ok := got.(fwresource.ResourceWithImportState); !ok {
-		t.Errorf("does not implement fwresource.ResourceWithImportState")
-	}
-	if _, ok := got.(fwresource.ResourceWithIdentity); !ok {
-		t.Errorf("does not implement fwresource.ResourceWithIdentity")
-	}
-}
-
-func TestNewAPGroupListResource(t *testing.T) {
-	got := NewAPGroupListResource()
-	if got == nil {
-		t.Fatal("NewAPGroupListResource() returned nil")
-	}
-	_ = got
-}
-
-func Test_apGroupKitResource_IdentitySchema(t *testing.T) {
-	r := newAPGroupKitResource()
-	resp := &fwresource.IdentitySchemaResponse{}
-	r.IdentitySchema(context.Background(), fwresource.IdentitySchemaRequest{}, resp)
-	if _, ok := resp.IdentitySchema.Attributes["id"]; !ok {
-		t.Error("IdentitySchema missing 'id' attribute")
-	}
-}
-
-func Test_apGroupKitResource_ListResourceConfigSchema(t *testing.T) {
-	r := newAPGroupKitResource()
-	resp := &fwlist.ListResourceSchemaResponse{}
-	r.ListResourceConfigSchema(context.Background(), fwlist.ListResourceSchemaRequest{}, resp)
-	if _, ok := resp.Schema.Attributes["site"]; !ok {
-		t.Error("ListResourceConfigSchema missing 'site' attribute")
-	}
 }
 
 // macSet is the spelling a practitioner wrote, which is the thing several of

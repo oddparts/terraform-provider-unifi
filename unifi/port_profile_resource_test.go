@@ -11,7 +11,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	fwlist "github.com/hashicorp/terraform-plugin-framework/list"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	resourceschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -517,112 +516,6 @@ func TestPortProfileCreatedNetworkChecks(t *testing.T) {
 				t.Fatalf("check passed, want an error containing %q", tc.wantErr)
 			case tc.wantErr != "" && !strings.Contains(err.Error(), tc.wantErr):
 				t.Fatalf("check error = %v, want one containing %q", err, tc.wantErr)
-			}
-		})
-	}
-}
-
-func TestNewPortProfileFrameworkResource(t *testing.T) {
-	got := NewPortProfileFrameworkResource()
-	if got == nil {
-		t.Fatal("NewPortProfileFrameworkResource() returned nil")
-	}
-	if _, ok := got.(fwresource.ResourceWithImportState); !ok {
-		t.Errorf(
-			"NewPortProfileFrameworkResource() does not implement fwresource.ResourceWithImportState",
-		)
-	}
-	if _, ok := got.(fwresource.ResourceWithIdentity); !ok {
-		t.Errorf(
-			"NewPortProfileFrameworkResource() does not implement fwresource.ResourceWithIdentity",
-		)
-	}
-	if _, ok := got.(fwresource.ResourceWithUpgradeState); !ok {
-		t.Errorf(
-			"NewPortProfileFrameworkResource() does not implement fwresource.ResourceWithUpgradeState",
-		)
-	}
-	if _, ok := got.(fwresource.ResourceWithConfigValidators); !ok {
-		t.Errorf(
-			"NewPortProfileFrameworkResource() does not implement fwresource.ResourceWithConfigValidators",
-		)
-	}
-}
-
-func TestNewPortProfileListResource(t *testing.T) {
-	got := NewPortProfileListResource()
-	if got == nil {
-		t.Fatal("NewPortProfileListResource() returned nil")
-	}
-	if _, ok := got.(fwlist.ListResourceWithConfigure); !ok {
-		t.Errorf("NewPortProfileListResource() does not implement fwlist.ListResourceWithConfigure")
-	}
-}
-
-func Test_portProfileResource_IdentitySchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwresource.IdentitySchemaRequest
-		resp *fwresource.IdentitySchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *portProfileKitResource
-		args args
-	}{
-		{
-			name: "does not panic",
-			r:    newPortProfileKitResource(),
-			args: args{
-				in0:  context.Background(),
-				in1:  fwresource.IdentitySchemaRequest{},
-				resp: &fwresource.IdentitySchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.IdentitySchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if tt.args.resp.Diagnostics.HasError() {
-				t.Fatalf("IdentitySchema() diagnostics: %v", tt.args.resp.Diagnostics.Errors())
-			}
-			if len(tt.args.resp.IdentitySchema.Attributes) == 0 {
-				t.Fatal("IdentitySchema() returned no attributes")
-			}
-		})
-	}
-}
-
-func Test_portProfileResource_Schema(t *testing.T) {
-	type args struct {
-		ctx  context.Context
-		req  fwresource.SchemaRequest
-		resp *fwresource.SchemaResponse
-	}
-	tests := []struct {
-		name           string
-		r              *portProfileKitResource
-		args           args
-		wantAttributes []string
-	}{
-		{
-			name: "schema contains key attributes",
-			r:    newPortProfileKitResource(),
-			args: args{
-				ctx:  context.Background(),
-				req:  fwresource.SchemaRequest{},
-				resp: &fwresource.SchemaResponse{},
-			},
-			wantAttributes: []string{"id", "name", "op_mode", "autoneg", "site"},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.Schema(tt.args.ctx, tt.args.req, tt.args.resp)
-			for _, attr := range tt.wantAttributes {
-				if _, ok := tt.args.resp.Schema.Attributes[attr]; !ok {
-					t.Errorf("Schema() missing attribute %q", attr)
-				}
 			}
 		})
 	}
@@ -1255,40 +1148,6 @@ func TestSetPortProfileTaggedNetworkState(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("tagged_networkconf_ids = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_portProfileResource_ListResourceConfigSchema(t *testing.T) {
-	type args struct {
-		in0  context.Context
-		in1  fwlist.ListResourceSchemaRequest
-		resp *fwlist.ListResourceSchemaResponse
-	}
-	tests := []struct {
-		name string
-		r    *portProfileKitResource
-		args args
-	}{
-		{
-			name: "does not panic",
-			r:    newPortProfileKitResource(),
-			args: args{
-				in0:  context.Background(),
-				in1:  fwlist.ListResourceSchemaRequest{},
-				resp: &fwlist.ListResourceSchemaResponse{},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.r.ListResourceConfigSchema(tt.args.in0, tt.args.in1, tt.args.resp)
-			if tt.args.resp.Diagnostics.HasError() {
-				t.Fatalf("ListResourceConfigSchema() diagnostics: %v", tt.args.resp.Diagnostics.Errors())
-			}
-			if len(tt.args.resp.Schema.Attributes) == 0 {
-				t.Fatal("ListResourceConfigSchema() returned no attributes")
 			}
 		})
 	}
