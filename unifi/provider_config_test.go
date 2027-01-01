@@ -217,7 +217,10 @@ func TestWithClientFactory(t *testing.T) {
 	}))
 	var schemaResp fwprovider.SchemaResponse
 	p.Schema(t.Context(), fwprovider.SchemaRequest{}, &schemaResp)
-	typ := schemaResp.Schema.Type().TerraformType(t.Context()).(tftypes.Object)
+	typ, ok := schemaResp.Schema.Type().TerraformType(t.Context()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("schema terraform type = %T, want tftypes.Object", schemaResp.Schema.Type().TerraformType(t.Context()))
+	}
 	resp := &fwprovider.ConfigureResponse{}
 	p.Configure(t.Context(), fwprovider.ConfigureRequest{Config: tfsdk.Config{
 		Schema: schemaResp.Schema,
