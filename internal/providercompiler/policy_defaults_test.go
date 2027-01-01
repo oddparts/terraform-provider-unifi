@@ -46,7 +46,7 @@ func TestShortPolicyCompilesLikeTheFullOne(t *testing.T) {
 	keep := customEntry("stringplanmodifier.UseNonNullStateForUnknown()", modifiers)
 	replace := customEntry("stringplanmodifier.RequiresReplace()", modifiers)
 	full := map[string]any{
-		"generator_name": "widget", "description": "A widget.",
+		"description": "A widget.",
 		"fields": []map[string]any{
 			{"structural_name": "_id", "terraform_name": "id", "disposition": "managed", "attribute": map[string]any{
 				"computed_optional_required": "computed", "description": "The ID.", "plan_modifiers": []any{keep},

@@ -90,34 +90,20 @@ func elementPolicy(t *testing.T, field, terraformType, elementKind string, mutat
 }
 
 // oneOfAttributeValidators decodes the validators array (if any) of one
-// attribute out of a compiled provider code specification.
-func oneOfAttributeValidators(t *testing.T, spec []byte, terraformType, name string) []map[string]any {
+// attribute out of a compiled schema.
+func oneOfAttributeValidators(t *testing.T, result Result, terraformType, name string) []map[string]any {
 	t.Helper()
-	var document struct {
-		Resources []struct {
-			Schema struct {
-				Attributes []map[string]json.RawMessage `json:"attributes"`
-			} `json:"schema"`
-		} `json:"resources"`
-	}
-	if err := json.Unmarshal(spec, &document); err != nil {
-		t.Fatal(err)
-	}
-	if len(document.Resources) != 1 {
-		t.Fatalf("resources = %d, want 1", len(document.Resources))
-	}
-	for _, attribute := range document.Resources[0].Schema.Attributes {
-		var attributeName string
-		if err := json.Unmarshal(attribute["name"], &attributeName); err != nil {
-			t.Fatal(err)
-		}
-		if attributeName != name {
+	for _, attribute := range result.schema.Attributes {
+		if attribute.Name != name {
 			continue
+		}
+		if attribute.Type != terraformType {
+			t.Fatalf("attribute %q has type %q, want %q", name, attribute.Type, terraformType)
 		}
 		var body struct {
 			Validators []map[string]any `json:"validators"`
 		}
-		if err := json.Unmarshal(attribute[terraformType], &body); err != nil {
+		if err := json.Unmarshal(attribute.Definition, &body); err != nil {
 			t.Fatal(err)
 		}
 		return body.Validators
@@ -162,7 +148,7 @@ func TestCompileDerivesOneOfFromConstraint(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
-			validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, test.terraformType, test.field)
+			validators := oneOfAttributeValidators(t, result, test.terraformType, test.field)
 			if len(validators) != 1 {
 				t.Fatalf("validators = %v, want exactly 1 derived entry", validators)
 			}
@@ -228,12 +214,11 @@ func TestCompileSuppressesDerivationWhenValidatorsIsNone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "record_type"); len(validators) != 0 {
+	if validators := oneOfAttributeValidators(t, result, "string", "record_type"); len(validators) != 0 {
 		t.Fatalf("validators = %v, want none: derivation was suppressed", validators)
 	}
-	// The "none" marker itself must not leak into the specification.
-	if strings.Contains(string(result.ProviderCodeSpec), `"none"`) {
-		t.Fatalf("provider code specification still carries the suppression marker: %s", result.ProviderCodeSpec)
+	if def := string(collectionAttribute(t, result, "record_type")["string"]); strings.Contains(def, `"none"`) {
+		t.Fatalf("provider code specification still carries the suppression marker: %s", def)
 	}
 }
 
@@ -260,7 +245,7 @@ func TestCompileAppendsDerivedOneOfBesideAHandNonOneOfValidator(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "int64", "weight")
+	validators := oneOfAttributeValidators(t, result, "int64", "weight")
 	if len(validators) != 2 {
 		t.Fatalf("validators = %v, want the hand validator plus the derived one", validators)
 	}
@@ -293,7 +278,7 @@ func TestCompileDerivesRegexMatchesFromConstraint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "name")
+	validators := oneOfAttributeValidators(t, result, "string", "name")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly 1 derived entry", validators)
 	}
@@ -363,11 +348,11 @@ func TestCompileSuppressesRegexDerivationWhenValidatorsIsNone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "name"); len(validators) != 0 {
+	if validators := oneOfAttributeValidators(t, result, "string", "name"); len(validators) != 0 {
 		t.Fatalf("validators = %v, want none: derivation was suppressed", validators)
 	}
-	if strings.Contains(string(result.ProviderCodeSpec), `"none"`) {
-		t.Fatalf("provider code specification still carries the suppression marker: %s", result.ProviderCodeSpec)
+	if def := string(collectionAttribute(t, result, "name")["string"]); strings.Contains(def, `"none"`) {
+		t.Fatalf("provider code specification still carries the suppression marker: %s", def)
 	}
 }
 
@@ -437,7 +422,7 @@ func TestCompileSkipsAnUncompilablePatternAlreadyCoveredByAHandValidator(t *test
 	if err != nil {
 		t.Fatalf("Compile() error = %v, want the uncompilable pattern skipped, not refused", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "name")
+	validators := oneOfAttributeValidators(t, result, "string", "name")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly the untouched hand validator", validators)
 	}
@@ -475,7 +460,7 @@ func TestCompileAppendsDerivedRegexMatchesBesideAHandNonRegexValidator(t *testin
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "value")
+	validators := oneOfAttributeValidators(t, result, "string", "value")
 	if len(validators) != 2 {
 		t.Fatalf("validators = %v, want the hand validator plus the derived one", validators)
 	}
@@ -529,7 +514,7 @@ func TestCompileSkipsPatternDerivationForAGoDurationTypedAttribute(t *testing.T)
 	if err != nil {
 		t.Fatalf("Compile() error = %v, want the pattern derivation skipped, not an error", err)
 	}
-	if validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "value"); len(validators) != 0 {
+	if validators := oneOfAttributeValidators(t, result, "string", "value"); len(validators) != 0 {
 		t.Fatalf("validators = %v, want none: no hand validator was present and derivation was skipped", validators)
 	}
 	wantNotice := "skipped pattern derivation for unifi_dns_record.value: Go-duration custom type"
@@ -572,7 +557,7 @@ func TestCompileSkipsPatternDerivationForAGoDurationTypedAttributeWithAHandValid
 	if err != nil {
 		t.Fatalf("Compile() error = %v, want the pattern derivation skipped, not an error", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "value")
+	validators := oneOfAttributeValidators(t, result, "string", "value")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly the untouched hand GoDuration validator", validators)
 	}
@@ -602,7 +587,7 @@ func TestCompileEmitsAnAlreadyAnchoredPatternVerbatim(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "name")
+	validators := oneOfAttributeValidators(t, result, "string", "name")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly 1 derived entry", validators)
 	}
@@ -632,7 +617,7 @@ func TestCompileEmitsAPatternThatStillRejectsALeadingSpace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "name")
+	validators := oneOfAttributeValidators(t, result, "string", "name")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly 1 derived entry", validators)
 	}
@@ -675,7 +660,7 @@ func TestCompileEmitsAnUnparenthesizedTopLevelAlternationThatStillForcesAFullMat
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "name")
+	validators := oneOfAttributeValidators(t, result, "string", "name")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly 1 derived entry", validators)
 	}
@@ -717,7 +702,7 @@ func TestCompileLeavesSelfAnchoredTopLevelBranchesUnwrapped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "name")
+	validators := oneOfAttributeValidators(t, result, "string", "name")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly 1 derived entry", validators)
 	}
@@ -756,7 +741,7 @@ func TestCompileDerivesBetweenFromConstraint(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
-			validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "int64", "port")
+			validators := oneOfAttributeValidators(t, result, "int64", "port")
 			if len(validators) != 1 {
 				t.Fatalf("validators = %v, want exactly the derived Between", validators)
 			}
@@ -821,7 +806,7 @@ func TestCompileDoesNotDeriveBetweenForAStringTypedAttribute(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "value")
+	validators := oneOfAttributeValidators(t, result, "string", "value")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly the derived pattern", validators)
 	}
@@ -844,7 +829,7 @@ func TestCompileDerivesLengthBetweenFromConstraint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "string", "name")
+	validators := oneOfAttributeValidators(t, result, "string", "name")
 	if len(validators) != 1 {
 		t.Fatalf("validators = %v, want exactly the derived LengthBetween, no pattern beside it", validators)
 	}
@@ -966,7 +951,7 @@ func TestCompileDerivesElementValidatorsForCollections(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
-			validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, test.terraformType, test.field)
+			validators := oneOfAttributeValidators(t, result, test.terraformType, test.field)
 			if len(validators) != 1 {
 				t.Fatalf("validators = %v, want exactly the derived element validator", validators)
 			}
@@ -1045,7 +1030,7 @@ func TestCompileAppendsDerivedElementValidatorBesideAHandOpinionValidator(t *tes
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	validatorEntries := oneOfAttributeValidators(t, result.ProviderCodeSpec, "list", "tags")
+	validatorEntries := oneOfAttributeValidators(t, result, "list", "tags")
 	if len(validatorEntries) != 2 {
 		t.Fatalf("validators = %v, want the hand opinion plus the derived element pattern", validatorEntries)
 	}
@@ -1073,7 +1058,7 @@ func TestCompileSuppressesElementDerivationWhenValidatorsIsNone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if validators := oneOfAttributeValidators(t, result.ProviderCodeSpec, "set", "tags"); len(validators) != 0 {
+	if validators := oneOfAttributeValidators(t, result, "set", "tags"); len(validators) != 0 {
 		t.Fatalf("validators = %v, want none: derivation was suppressed", validators)
 	}
 }

@@ -27,7 +27,7 @@ func TestCompileDerivesALeadSettingFromItsSchemaResource(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if got := specAttributes(t, result.ProviderCodeSpec)["probe_field"]["computed_optional_required"]; got != "computed_optional" {
+	if got := specAttributes(t, result)["probe_field"]["computed_optional_required"]; got != "computed_optional" {
 		t.Errorf("probe_field = %v, want computed_optional", got)
 	}
 	var report mappingReport

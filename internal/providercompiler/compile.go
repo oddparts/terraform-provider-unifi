@@ -659,45 +659,18 @@ func Compile(input CompileInput) (Result, error) {
 	sort.Slice(attributes, func(i, j int) bool { return attributes[i].Name < attributes[j].Name })
 	sort.Slice(blocks, func(i, j int) bool { return blocks[i].Name < blocks[j].Name })
 
-	generatorName := rules.GeneratorName
+	generatorName := deriveGeneratorName(rules)
 	schema := codeSchema{
 		Attributes:          attributes,
 		Blocks:              blocks,
 		MarkdownDescription: rules.Description,
-	}
-	specification := codeSpecification{
-		Version:  "0.1",
-		Provider: codeProvider{Name: "unifi"},
-	}
-	// Emit under the member the generator reads for this surface kind. A
-	// kind with no emission path must fail here: the wrong member produces a
-	// specification the generator accepts and silently generates nothing
-	// from.
-	switch rules.SurfaceKind {
-	case ManagedResource:
-		specification.Resources = []codeResource{{Name: generatorName, Schema: schema}}
-	case DataSource:
-		specification.DataSources = []codeDataSource{{Name: generatorName, Schema: schema}}
-	case ListResource:
-		specification.ListResources = []codeListResource{{Name: generatorName, Schema: schema}}
-	case Action:
-		specification.Actions = []codeAction{{Name: generatorName, Schema: schema}}
-	default:
-		return Result{}, fmt.Errorf(
-			"no code specification member for surface kind %q: emitting it would generate no code",
-			rules.SurfaceKind,
-		)
-	}
-	providerCodeSpec, err := marshalCanonical(specification)
-	if err != nil {
-		return Result{}, fmt.Errorf("encode provider code specification: %w", err)
 	}
 	mappingBytes, err := marshalCanonical(mapping)
 	if err != nil {
 		return Result{}, fmt.Errorf("encode mapping report: %w", err)
 	}
 
-	result := Result{ProviderCodeSpec: providerCodeSpec, Notices: notices}
+	result := Result{Notices: notices, schema: schema}
 	if rules.Controller != nil && rules.SurfaceKind == ManagedResource {
 		if result.Surface, err = surfaceResources(rules, schema); err != nil {
 			return Result{}, err
@@ -1496,9 +1469,15 @@ func buildGroupingAttribute(
 	return codeAttribute{Name: grouping.TerraformName, Type: nesting, Definition: definition}, nil
 }
 
-// emittableSurfaceKind reports whether codeSpecification has a member for
-// this kind. A kind with no member must fail rather than be emitted under
-// whichever member happens to exist.
+func deriveGeneratorName(rules policy) string {
+	name := strings.TrimPrefix(rules.Resource, "unifi_")
+	if rules.SurfaceKind == DataSource {
+		name += "_ds"
+	}
+	return name
+}
+
+// emittableSurfaceKind reports whether the compiler supports this surface kind.
 func emittableSurfaceKind(kind SurfaceKind) bool {
 	switch kind {
 	case ManagedResource, DataSource,

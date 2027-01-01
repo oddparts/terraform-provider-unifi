@@ -249,7 +249,7 @@ func TestOneWriterResolvesASettingsTargetThroughItsSchemaResource(t *testing.T) 
 	if err != nil {
 		t.Fatalf("Compile(global) error = %v", err)
 	}
-	if got := specAttributes(t, result.ProviderCodeSpec)["default_security_posture"]["computed_optional_required"]; got != "computed" {
+	if got := specAttributes(t, result)["default_security_posture"]["computed_optional_required"]; got != "computed" {
 		t.Errorf("default_security_posture computed_optional_required = %v, want computed", got)
 	}
 	var report mappingReport
@@ -317,7 +317,7 @@ func TestOneWriterRecordsATargetGoUnifiDoesNotModel(t *testing.T) {
 			if got, want := unmodelledRows(report), []string{"mdns_enabled_for -> SettingMdns.enabled_for"}; !slices.Equal(got, want) {
 				t.Errorf("unmodelled_targets = %v, want %v", got, want)
 			}
-			if got := specAttributes(t, result.ProviderCodeSpec)["mdns_enabled_for"]["computed_optional_required"]; got != test.wantGlobal {
+			if got := specAttributes(t, result)["mdns_enabled_for"]["computed_optional_required"]; got != test.wantGlobal {
 				t.Errorf("mdns_enabled_for computed_optional_required = %v, want %s", got, test.wantGlobal)
 			}
 			row, listed := mdnsRow(report)

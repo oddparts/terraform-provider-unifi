@@ -25,16 +25,11 @@ func TestCompileResolvesCompletePolicy(t *testing.T) {
 		t.Fatalf("Compile() error = %v", err)
 	}
 
-	for name, output := range map[string][]byte{
-		"provider code specification": result.ProviderCodeSpec,
-		"mapping report":              result.MappingReport,
-	} {
-		if !json.Valid(output) {
-			t.Fatalf("%s is not valid JSON: %s", name, output)
-		}
-		if len(output) == 0 || output[len(output)-1] != '\n' {
-			t.Fatalf("%s does not end with a newline", name)
-		}
+	if !json.Valid(result.MappingReport) {
+		t.Fatalf("mapping report is not valid JSON: %s", result.MappingReport)
+	}
+	if len(result.MappingReport) == 0 || result.MappingReport[len(result.MappingReport)-1] != '\n' {
+		t.Fatalf("mapping report does not end with a newline")
 	}
 
 	var mapping struct {
@@ -226,28 +221,14 @@ func collectionInput(t *testing.T, mutate func(field map[string]any)) fixture {
 	}
 }
 
-func collectionAttribute(t *testing.T, spec []byte, name string) map[string]json.RawMessage {
+func collectionAttribute(t *testing.T, result Result, name string) map[string]json.RawMessage {
 	t.Helper()
-	var document struct {
-		Resources []struct {
-			Schema struct {
-				Attributes []map[string]json.RawMessage `json:"attributes"`
-			} `json:"schema"`
-		} `json:"resources"`
-	}
-	if err := json.Unmarshal(spec, &document); err != nil {
-		t.Fatal(err)
-	}
-	if len(document.Resources) != 1 {
-		t.Fatalf("resources = %d, want 1", len(document.Resources))
-	}
-	for _, attribute := range document.Resources[0].Schema.Attributes {
-		var attributeName string
-		if err := json.Unmarshal(attribute["name"], &attributeName); err != nil {
-			t.Fatal(err)
-		}
-		if attributeName == name {
-			return attribute
+	for _, attribute := range result.schema.Attributes {
+		if attribute.Name == name {
+			return map[string]json.RawMessage{
+				"name":         mustJSON(t, attribute.Name),
+				attribute.Type: attribute.Definition,
+			}
 		}
 	}
 	t.Fatalf("attribute %q is absent from the specification", name)
@@ -266,7 +247,7 @@ func TestCompileEmitsCollectionUnderThePolicyDeclaredMember(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
-			attribute := collectionAttribute(t, result.ProviderCodeSpec, "tags")
+			attribute := collectionAttribute(t, result, "tags")
 			body, present := attribute[declared]
 			if !present {
 				t.Fatalf("attribute has no %q member, got members %v", declared, attributeMembers(attribute))
@@ -413,7 +394,7 @@ func TestCompileDerivesNestedMembersFromTheCatalog(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
-			attribute := collectionAttribute(t, result.ProviderCodeSpec, "endpoint")
+			attribute := collectionAttribute(t, result, "endpoint")
 			body, present := attribute[member]
 			if !present {
 				t.Fatalf("attribute has no %q member, got %v", member, attributeMembers(attribute))
@@ -580,7 +561,7 @@ func TestCompileEmitsADeclaredGrouping(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	attribute := collectionAttribute(t, result.ProviderCodeSpec, "endpoint")
+	attribute := collectionAttribute(t, result, "endpoint")
 	body, present := attribute["single_nested"]
 	if !present {
 		t.Fatalf("grouping emitted as %v, want single_nested", attributeMembers(attribute))
@@ -713,7 +694,7 @@ func TestCompileAdmitsAnInventedMemberOnlyWhenDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() rejected a declared invented member: %v", err)
 	}
-	attribute := collectionAttribute(t, result.ProviderCodeSpec, "endpoint")
+	attribute := collectionAttribute(t, result, "endpoint")
 	var definition struct {
 		Attributes []map[string]json.RawMessage `json:"attributes"`
 	}
@@ -861,7 +842,7 @@ func TestCompileConstructsAClaimedMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() rejected a claimed member: %v", err)
 	}
-	attribute := collectionAttribute(t, result.ProviderCodeSpec, "endpoint")
+	attribute := collectionAttribute(t, result, "endpoint")
 	var definition struct {
 		Attributes []map[string]json.RawMessage `json:"attributes"`
 	}
@@ -887,7 +868,7 @@ func TestCompileConstructsTwoMembersOverOneField(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() rejected two members over one field: %v", err)
 	}
-	attribute := collectionAttribute(t, result.ProviderCodeSpec, "endpoint")
+	attribute := collectionAttribute(t, result, "endpoint")
 	var definition struct {
 		Attributes []map[string]json.RawMessage `json:"attributes"`
 	}
@@ -1323,7 +1304,7 @@ func TestCompileCollapsesAnObjectArrayToItsElementMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() rejected a collapsed element: %v", err)
 	}
-	attribute := collectionAttribute(t, result.ProviderCodeSpec, "endpoint")
+	attribute := collectionAttribute(t, result, "endpoint")
 	var definition struct {
 		Attributes []map[string]json.RawMessage `json:"attributes"`
 	}
@@ -1424,7 +1405,7 @@ func TestCompileConstructsClaimedTopLevelFields(t *testing.T) {
 		t.Fatalf("Compile() rejected a claim over top-level fields: %v", err)
 	}
 	for name, want := range map[string]string{"ttl": "string", "ttl_is_set": "bool"} {
-		attribute := collectionAttribute(t, result.ProviderCodeSpec, name)
+		attribute := collectionAttribute(t, result, name)
 		if _, ok := attribute[want]; !ok {
 			t.Fatalf("%s emitted as %v, want the declared %s", name, attributeMembers(attribute), want)
 		}
@@ -1608,27 +1589,13 @@ func TestCompileFlattensAnObservedStructOutward(t *testing.T) {
 		t.Fatalf("Compile() error = %v", err)
 	}
 	for _, name := range []string{"heartbeat_interval", "silence_threshold"} {
-		attribute := collectionAttribute(t, result.ProviderCodeSpec, name)
+		attribute := collectionAttribute(t, result, name)
 		if _, ok := attribute["int64"]; !ok {
 			t.Fatalf("%s is %v, want int64 taken from the promoted member", name, attributeMembers(attribute))
 		}
 	}
-	var document struct {
-		Resources []struct {
-			Schema struct {
-				Attributes []map[string]json.RawMessage `json:"attributes"`
-			} `json:"schema"`
-		} `json:"resources"`
-	}
-	if err := json.Unmarshal(result.ProviderCodeSpec, &document); err != nil {
-		t.Fatal(err)
-	}
-	for _, attribute := range document.Resources[0].Schema.Attributes {
-		var name string
-		if err := json.Unmarshal(attribute["name"], &name); err != nil {
-			t.Fatal(err)
-		}
-		if name == "settings" {
+	for _, attribute := range result.schema.Attributes {
+		if attribute.Name == "settings" {
 			t.Fatal("the spread struct is still emitted as an attribute of its own")
 		}
 	}
@@ -1709,22 +1676,8 @@ func TestCompileAcceptsAnOmittedFlattenedMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() rejected an omitted member: %v", err)
 	}
-	var document struct {
-		Resources []struct {
-			Schema struct {
-				Attributes []map[string]json.RawMessage `json:"attributes"`
-			} `json:"schema"`
-		} `json:"resources"`
-	}
-	if err := json.Unmarshal(result.ProviderCodeSpec, &document); err != nil {
-		t.Fatal(err)
-	}
-	for _, attribute := range document.Resources[0].Schema.Attributes {
-		var name string
-		if err := json.Unmarshal(attribute["name"], &name); err != nil {
-			t.Fatal(err)
-		}
-		if name == "silence_threshold" {
+	for _, attribute := range result.schema.Attributes {
+		if attribute.Name == "silence_threshold" {
 			t.Fatal("an omitted member was still emitted")
 		}
 	}
@@ -1749,7 +1702,6 @@ func surfaceKindInput(t *testing.T, kind SurfaceKind) fixture {
 	rules := testPolicyObject(dnsFieldNames())
 	rules["surface_kind"] = string(kind)
 	rules["resource"] = surfaceKindSubject(kind)
-	rules["generator_name"] = "dns_record"
 
 	var source map[string]any
 	if err := json.Unmarshal(testStructs(t, dnsFieldNames()), &source); err != nil {
@@ -1763,30 +1715,17 @@ func surfaceKindInput(t *testing.T, kind SurfaceKind) fixture {
 	}
 }
 
-// A data source must be emitted under the specification's "datasources"
-// member; under "resources" the generator accepts the file and silently
-// generates nothing.
+// A data source must be emitted under its datasource package and signature.
 func TestCompileEmitsDataSourceUnderDataSourcesMember(t *testing.T) {
 	result, err := compileFixture(t, surfaceKindInput(t, DataSource))
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	var specification struct {
-		Resources []struct {
-			Name string `json:"name"`
-		} `json:"resources"`
-		DataSources []struct {
-			Name string `json:"name"`
-		} `json:"datasources"`
+	if result.SchemaPackage != "datasource_dns_record" {
+		t.Fatalf("SchemaPackage = %q, want datasource_dns_record", result.SchemaPackage)
 	}
-	if err := json.Unmarshal(result.ProviderCodeSpec, &specification); err != nil {
-		t.Fatal(err)
-	}
-	if len(specification.DataSources) != 1 || specification.DataSources[0].Name != "dns_record" {
-		t.Fatalf("datasources = %+v, want one entry named dns_record", specification.DataSources)
-	}
-	if len(specification.Resources) != 0 {
-		t.Fatalf("resources = %+v, want none for a data source", specification.Resources)
+	if !bytes.Contains(result.Schema, []byte("func DnsRecordDsDataSourceSchema(")) {
+		t.Fatalf("Schema lacks DnsRecordDsDataSourceSchema:\n%s", result.Schema)
 	}
 }
 
@@ -1916,27 +1855,13 @@ func TestCompileEmitsBlocksUnderTheBlocksMember(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
-			var specification struct {
-				Resources []struct {
-					Schema struct {
-						Attributes []struct {
-							Name string `json:"name"`
-						} `json:"attributes"`
-						Blocks []map[string]json.RawMessage `json:"blocks"`
-					} `json:"schema"`
-				} `json:"resources"`
+			if len(result.schema.Blocks) != 1 {
+				t.Fatalf("blocks = %d, want 1", len(result.schema.Blocks))
 			}
-			if err := json.Unmarshal(result.ProviderCodeSpec, &specification); err != nil {
-				t.Fatal(err)
+			if result.schema.Blocks[0].Type != want {
+				t.Fatalf("block type = %q, want %q", result.schema.Blocks[0].Type, want)
 			}
-			schema := specification.Resources[0].Schema
-			if len(schema.Blocks) != 1 {
-				t.Fatalf("blocks = %d, want 1", len(schema.Blocks))
-			}
-			if _, ok := schema.Blocks[0][want]; !ok {
-				t.Fatalf("block does not use the %q member; got keys %v", want, keysOf(schema.Blocks[0]))
-			}
-			for _, attribute := range schema.Attributes {
+			for _, attribute := range result.schema.Attributes {
 				if attribute.Name == "settings" {
 					t.Fatal("the block was also emitted as an attribute; it must appear once, as a block")
 				}
@@ -1950,18 +1875,9 @@ func TestCompileEmitsBlocksUnderTheBlocksMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if strings.Contains(string(result.ProviderCodeSpec), `"blocks"`) {
-		t.Fatal("a nested attribute was emitted under blocks")
+	if len(result.schema.Blocks) != 0 {
+		t.Fatalf("a nested attribute was emitted under blocks: %+v", result.schema.Blocks)
 	}
-}
-
-func keysOf(m map[string]json.RawMessage) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
 }
 
 // blockInput reuses the flattening fixture's observed settings struct, since it
@@ -2075,7 +1991,7 @@ func TestCompileAdmitsAnInventedNestedMemberOnlyWhenDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a declared invented member was rejected: %v", err)
 	}
-	if !strings.Contains(string(result.ProviderCodeSpec), `"day_of_week"`) {
+	if _, ok := specAttributes(t, result)["settings.day_of_week"]; !ok {
 		t.Fatal("the invented member was not emitted")
 	}
 
@@ -2119,56 +2035,23 @@ func TestCompileAdmitsAnInventedNestedMemberOnlyWhenDeclared(t *testing.T) {
 	}
 }
 
-// A list resource and an action each emit under their own member. Emitting a
-// list surface under "resources" would generate a managed resource with the
-// wrong schema and nothing would say so — that is the case emittableSurfaceKind
-// was built to prevent, and it stays prevented by naming every kind.
-//
-// listresources and actions are ours rather than HashiCorp's: the specification
-// format has carried the same four members since September 2024 while the
-// framework grew list and action packages, and offers no extension point. They
-// are siblings of resources, not a new grammar, so the divergence is a key
-// rename away from being undone if the concept is ever defined upstream.
-func TestCompileEmitsEachSurfaceKindUnderItsOwnMember(t *testing.T) {
-	for kind, member := range map[SurfaceKind]string{
-		ManagedResource: "resources",
-		DataSource:      "datasources",
-		ListResource:    "listresources",
-		Action:          "actions",
+func TestCompileEmitsEachSurfaceKindUnderItsOwnPackage(t *testing.T) {
+	for kind, wantPkg := range map[SurfaceKind]string{
+		ManagedResource: "resource_dns_record",
+		DataSource:      "datasource_dns_record",
+		ListResource:    "",
+		Action:          "action_port",
 	} {
 		t.Run(string(kind), func(t *testing.T) {
 			result, err := compileFixture(t, surfaceKindInput(t, kind))
 			if err != nil {
 				t.Fatalf("Compile() error = %v", err)
 			}
-			var document map[string]json.RawMessage
-			if err := json.Unmarshal(result.ProviderCodeSpec, &document); err != nil {
-				t.Fatal(err)
-			}
-			if _, present := document[member]; !present {
-				t.Fatalf("a %s surface emitted no %q member; document has %v",
-					kind, member, sortedKeysOf(document))
-			}
-			for _, other := range []string{"resources", "datasources", "listresources", "actions"} {
-				if other == member {
-					continue
-				}
-				if _, present := document[other]; present {
-					t.Fatalf("a %s surface also emitted %q, so one document describes two kinds",
-						kind, other)
-				}
+			if result.SchemaPackage != wantPkg {
+				t.Fatalf("SchemaPackage = %q, want %q", result.SchemaPackage, wantPkg)
 			}
 		})
 	}
-}
-
-func sortedKeysOf(m map[string]json.RawMessage) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
 }
 
 // A grouping whose member consumes an observed array<object> rather than a
@@ -2203,7 +2086,7 @@ func TestCompileEmitsAGroupedMemberBackedByAnObject(t *testing.T) {
 		t.Fatalf("Compile() error = %v", err)
 	}
 
-	attribute := collectionAttribute(t, result.ProviderCodeSpec, "endpoint")
+	attribute := collectionAttribute(t, result, "endpoint")
 	var definition struct {
 		Attributes []map[string]json.RawMessage `json:"attributes"`
 	}
@@ -2342,7 +2225,7 @@ func TestCompileConsumesACompanionStructsFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() rejected a companion struct: %v", err)
 	}
-	attribute := collectionAttribute(t, result.ProviderCodeSpec, "sidecar_label")
+	attribute := collectionAttribute(t, result, "sidecar_label")
 	if _, ok := attribute["string"]; !ok {
 		t.Fatalf("sidecar_label emitted as %v, want its companion's observed string type",
 			attributeMembers(attribute))
@@ -2455,8 +2338,8 @@ func TestCompileEmitsNoMappingReportForAListResource(t *testing.T) {
 	if len(result.MappingReport) != 0 {
 		t.Fatalf("MappingReport = %s, want none for a list resource", result.MappingReport)
 	}
-	if len(result.ProviderCodeSpec) == 0 {
-		t.Fatal("ProviderCodeSpec is empty; suppressing the mapping report must have discarded the wrong artifact")
+	if len(result.schema.Attributes) == 0 {
+		t.Fatal("schema attributes are empty; suppressing the mapping report must have discarded the wrong artifact")
 	}
 }
 

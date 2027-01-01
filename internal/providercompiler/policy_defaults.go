@@ -15,12 +15,6 @@ import (
 // applyPolicyDefaults fills in what a policy leaves out because it is always
 // the same or follows from the rest, so everything after it reads one full form.
 func applyPolicyDefaults(rules *policy, source projection) error {
-	if rules.GeneratorName == "" {
-		rules.GeneratorName = strings.TrimPrefix(rules.Resource, "unifi_")
-		if rules.SurfaceKind == DataSource {
-			rules.GeneratorName += "_ds"
-		}
-	}
 	addStandardAttributes(rules)
 
 	owners := omissionOwners(source)

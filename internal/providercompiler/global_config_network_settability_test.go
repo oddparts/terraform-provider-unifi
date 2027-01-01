@@ -76,7 +76,7 @@ func compileGlobalConfigNetwork(t *testing.T, releases ...map[string]any) (map[s
 	for _, row := range report.ComputedOnly {
 		computedOnly = append(computedOnly, row.StructuralName)
 	}
-	return specAttributes(t, result.ProviderCodeSpec), computedOnly
+	return specAttributes(t, result), computedOnly
 }
 
 func TestGlobalConfigNetworkMdnsBecomesSettableWithEvidence(t *testing.T) {
@@ -232,7 +232,7 @@ func compileGlobalConfigNetworkWith(t *testing.T, reports map[string][]byte, rel
 	if err := json.Unmarshal(result.MappingReport, &report); err != nil {
 		t.Fatal(err)
 	}
-	return specAttributes(t, result.ProviderCodeSpec), report
+	return specAttributes(t, result), report
 }
 
 func mdnsRow(report mappingReport) (omittedMapping, bool) {

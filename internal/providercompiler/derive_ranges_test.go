@@ -160,7 +160,7 @@ func TestCompileDerivesRangeValidatorsFromEveryServingRelease(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	attributes := specAttributes(t, result.ProviderCodeSpec)
+	attributes := specAttributes(t, result)
 	want := map[string][]string{
 		"port":          {"int64validator.Between(1, 65535)"},
 		"endpoint.port": {"int64validator.Between(10, 20)"},
@@ -203,7 +203,7 @@ func TestCompileRangeIgnoresAReleaseThatDoesNotServeTheType(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	got := validatorDefinitions(specAttributes(t, result.ProviderCodeSpec)["port"])
+	got := validatorDefinitions(specAttributes(t, result)["port"])
 	if want := []string{"int64validator.Between(0, 65535)"}; !slices.Equal(got, want) {
 		t.Fatalf("port validators = %q, want %q", got, want)
 	}
@@ -226,7 +226,7 @@ func TestCompileRangeLeavesADataSourceAlone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if got := validatorDefinitions(specAttributes(t, result.ProviderCodeSpec)["port"]); len(got) > 0 {
+	if got := validatorDefinitions(specAttributes(t, result)["port"]); len(got) > 0 {
 		t.Fatalf("data source port validators = %q, want none", got)
 	}
 }
@@ -257,7 +257,7 @@ func TestCompileRangeNeverDuplicatesABetween(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Compile() error = %v", err)
 		}
-		got := validatorDefinitions(specAttributes(t, result.ProviderCodeSpec)["port"])
+		got := validatorDefinitions(specAttributes(t, result)["port"])
 		if want := []string{"int64validator.Between(0, 65535)"}; !slices.Equal(got, want) {
 			t.Fatalf("port validators = %q, want %q", got, want)
 		}
@@ -277,7 +277,7 @@ func TestCompileRangeNeverDuplicatesABetween(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Compile() error = %v", err)
 		}
-		if got := validatorDefinitions(specAttributes(t, result.ProviderCodeSpec)["port"]); len(got) > 0 {
+		if got := validatorDefinitions(specAttributes(t, result)["port"]); len(got) > 0 {
 			t.Fatalf("port validators = %q, want none", got)
 		}
 	})

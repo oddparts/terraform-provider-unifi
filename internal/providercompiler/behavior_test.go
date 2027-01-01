@@ -22,9 +22,9 @@ func dnsStructs(t *testing.T) []byte {
 
 // attributeRequiredness reads computed_optional_required off one emitted
 // top-level attribute.
-func attributeRequiredness(t *testing.T, spec []byte, name string) string {
+func attributeRequiredness(t *testing.T, result Result, name string) string {
 	t.Helper()
-	attribute := collectionAttribute(t, spec, name)
+	attribute := collectionAttribute(t, result, name)
 	for member, raw := range attribute {
 		if member == "name" {
 			continue
@@ -53,11 +53,11 @@ func TestCompileDerivesRequiredOnCreateFromTheBehaviourArtifact(t *testing.T) {
 	// "key" is served as "name"; the derivation must follow the wire name,
 	// not the Terraform one.
 	for _, required := range []string{"name", "priority"} {
-		if got := attributeRequiredness(t, result.ProviderCodeSpec, required); got != "required" {
+		if got := attributeRequiredness(t, result, required); got != "required" {
 			t.Errorf("attribute %q = %q, want required: the artifact measured its wire as required on create", required, got)
 		}
 	}
-	if got := attributeRequiredness(t, result.ProviderCodeSpec, "ttl"); got != "optional" {
+	if got := attributeRequiredness(t, result, "ttl"); got != "optional" {
 		t.Errorf("attribute ttl = %q, want the policy's own optional: its wire is not in required_on_create", got)
 	}
 }
@@ -74,7 +74,7 @@ func TestCompileIgnoresWritesForAStructTheSurfaceDoesNotProject(t *testing.T) {
 		t.Fatalf("Compile() error = %v", err)
 	}
 	for _, name := range []string{"name", "priority", "ttl"} {
-		if got := attributeRequiredness(t, result.ProviderCodeSpec, name); got != "optional" {
+		if got := attributeRequiredness(t, result, name); got != "optional" {
 			t.Errorf("attribute %q = %q, want optional untouched", name, got)
 		}
 	}
@@ -90,22 +90,8 @@ func TestCompileHonoursAnOmittedRequiredOnCreateWire(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() rejected an omitted required-on-create wire: %v", err)
 	}
-	var document struct {
-		Resources []struct {
-			Schema struct {
-				Attributes []map[string]json.RawMessage `json:"attributes"`
-			} `json:"schema"`
-		} `json:"resources"`
-	}
-	if err := json.Unmarshal(result.ProviderCodeSpec, &document); err != nil {
-		t.Fatal(err)
-	}
-	for _, attribute := range document.Resources[0].Schema.Attributes {
-		var name string
-		if err := json.Unmarshal(attribute["name"], &name); err != nil {
-			t.Fatal(err)
-		}
-		if name == "weight" {
+	for _, attribute := range result.schema.Attributes {
+		if attribute.Name == "weight" {
 			t.Fatal("weight is omitted by policy and must stay unemitted, required on create or not")
 		}
 	}
@@ -171,7 +157,7 @@ func TestCompileDerivesRequiredOnCreateForAGroupingMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	grouping := collectionAttribute(t, result.ProviderCodeSpec, "pair")
+	grouping := collectionAttribute(t, result, "pair")
 	var body struct {
 		Attributes []map[string]json.RawMessage `json:"attributes"`
 	}
@@ -213,39 +199,9 @@ func TestCompileLeavesADataSourceAloneUnderTheBehaviourArtifact(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	var document struct {
-		DataSources []struct {
-			Schema struct {
-				Attributes []map[string]json.RawMessage `json:"attributes"`
-			} `json:"schema"`
-		} `json:"datasources"`
+	if got := specAttributes(t, result)["name"]["computed_optional_required"]; got != "optional" {
+		t.Fatalf("data-source attribute name = %v, want optional: a data source never creates", got)
 	}
-	if err := json.Unmarshal(result.ProviderCodeSpec, &document); err != nil {
-		t.Fatal(err)
-	}
-	if len(document.DataSources) != 1 {
-		t.Fatalf("datasources = %d, want 1", len(document.DataSources))
-	}
-	for _, attribute := range document.DataSources[0].Schema.Attributes {
-		var name string
-		if err := json.Unmarshal(attribute["name"], &name); err != nil {
-			t.Fatal(err)
-		}
-		if name != "name" {
-			continue
-		}
-		var definition struct {
-			ComputedOptionalRequired string `json:"computed_optional_required"`
-		}
-		if err := json.Unmarshal(attribute["string"], &definition); err != nil {
-			t.Fatal(err)
-		}
-		if definition.ComputedOptionalRequired != "optional" {
-			t.Fatalf("data-source attribute name = %q, want optional: a data source never creates", definition.ComputedOptionalRequired)
-		}
-		return
-	}
-	t.Fatal("data source emitted no name attribute to check")
 }
 
 // A required wire behind a claim has no single attribute to mark; the
@@ -317,11 +273,11 @@ func TestCompileProviderFilledWireStaysOptionalWhileOthersAreForced(t *testing.T
 		t.Fatalf("Compile() error = %v", err)
 	}
 	// "key" is served as "name"; opted out, it keeps the policy's optional.
-	if got := attributeRequiredness(t, result.ProviderCodeSpec, "name"); got != "optional" {
+	if got := attributeRequiredness(t, result, "name"); got != "optional" {
 		t.Errorf("attribute name = %q, want optional: its wire is provider-filled and opted out", got)
 	}
 	// "priority" is not opted out, so the force still fires.
-	if got := attributeRequiredness(t, result.ProviderCodeSpec, "priority"); got != "required" {
+	if got := attributeRequiredness(t, result, "priority"); got != "required" {
 		t.Errorf("attribute priority = %q, want required: only the declared wire is lifted", got)
 	}
 	var mapping struct {
@@ -754,7 +710,7 @@ func TestCompileDerivesAListSizeValidatorFromMinItems(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	areas := collectionAttribute(t, result.ProviderCodeSpec, "areas")
+	areas := collectionAttribute(t, result, "areas")
 	var nested struct {
 		NestedObject struct {
 			Attributes []map[string]json.RawMessage `json:"attributes"`

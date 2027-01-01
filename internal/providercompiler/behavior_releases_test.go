@@ -28,11 +28,11 @@ func TestCompileRequiresAWireAnyReleaseRequires(t *testing.T) {
 		t.Fatalf("Compile() error = %v", err)
 	}
 	for _, required := range []string{"name", "priority"} {
-		if got := attributeRequiredness(t, result.ProviderCodeSpec, required); got != "required" {
+		if got := attributeRequiredness(t, result, required); got != "required" {
 			t.Errorf("attribute %q = %q, want required", required, got)
 		}
 	}
-	if got := attributeRequiredness(t, result.ProviderCodeSpec, "ttl"); got != "optional" {
+	if got := attributeRequiredness(t, result, "ttl"); got != "optional" {
 		t.Errorf("attribute ttl = %q, want optional: no release requires it", got)
 	}
 }

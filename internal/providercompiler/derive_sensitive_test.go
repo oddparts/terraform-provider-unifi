@@ -89,30 +89,14 @@ func sensitiveInput(t *testing.T, declared, handFlag bool) fixture {
 	return fixture{Structs: mustJSON(t, structs), Policy: mustJSON(t, policy)}
 }
 
-func specSensitive(t *testing.T, spec []byte, attribute string) bool {
+func specSensitive(t *testing.T, result Result, attribute string) bool {
 	t.Helper()
-	var document struct {
-		Resources []struct {
-			Schema struct {
-				Attributes []struct {
-					Name   string `json:"name"`
-					String struct {
-						Sensitive bool `json:"sensitive"`
-					} `json:"string"`
-				} `json:"attributes"`
-			} `json:"schema"`
-		} `json:"resources"`
+	body, ok := specAttributes(t, result)[attribute]
+	if !ok {
+		t.Fatalf("specification carries no attribute %q", attribute)
 	}
-	if err := json.Unmarshal(spec, &document); err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range document.Resources[0].Schema.Attributes {
-		if entry.Name == attribute {
-			return entry.String.Sensitive
-		}
-	}
-	t.Fatalf("specification carries no attribute %q", attribute)
-	return false
+	sensitive, _ := body["sensitive"].(bool)
+	return sensitive
 }
 
 // TestCompileMarksADeclaredSecretWithoutAHandFlag is the derivation working
@@ -124,7 +108,7 @@ func TestCompileMarksADeclaredSecretWithoutAHandFlag(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if !specSensitive(t, result.ProviderCodeSpec, "token") {
+	if !specSensitive(t, result, "token") {
 		t.Error("the declared secret was emitted without sensitive: true")
 	}
 }
@@ -152,7 +136,7 @@ func TestCompileKeepsAHandFlagTheControllerDoesNotDeclare(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if !specSensitive(t, result.ProviderCodeSpec, "token") {
+	if !specSensitive(t, result, "token") {
 		t.Error("the provider-opinion sensitive flag was dropped")
 	}
 }

@@ -34,7 +34,6 @@ type CompileInput struct {
 
 // Result contains the deterministic artifacts produced by one compiler run.
 type Result struct {
-	ProviderCodeSpec []byte
 	// Schema is the Go source of the surface's schema package SchemaPackage,
 	// file SchemaFile. All three are empty for a list resource.
 	SchemaPackage string
@@ -56,15 +55,14 @@ type Result struct {
 	// generate run, and CI logs, carry them without grepping the
 	// compiler's source.
 	Notices []string
+
+	schema codeSchema
 }
 
 type policy struct {
 	FormatVersion int         `json:"format_version"`
 	SurfaceKind   SurfaceKind `json:"surface_kind"`
 	Resource      string      `json:"resource"`
-	// GeneratorName names the generated package. Empty means Resource without
-	// its unifi_ prefix, and with _ds on a data source.
-	GeneratorName string `json:"generator_name,omitempty"`
 	// SDKStructs names the go-unifi structs the surface projects, the lead
 	// first, and SDKPackage their package when it is not "unifi".
 	SDKStructs  []string           `json:"sdk_structs"`
@@ -307,53 +305,10 @@ type providerOwnedPolicy struct {
 	ComplementOf string `json:"complement_of,omitempty"`
 }
 
-// codeSpecification is the compiler's intermediate form of one surface, laid
-// out like the Provider Code Specification; emitSchema renders it.
-type codeSpecification struct {
-	Version       string             `json:"version"`
-	Provider      codeProvider       `json:"provider"`
-	Resources     []codeResource     `json:"resources,omitempty"`
-	DataSources   []codeDataSource   `json:"datasources,omitempty"`
-	ListResources []codeListResource `json:"listresources,omitempty"`
-	Actions       []codeAction       `json:"actions,omitempty"`
-}
-
-type codeProvider struct {
-	Name string `json:"name"`
-}
-
-type codeResource struct {
-	Name   string     `json:"name"`
-	Schema codeSchema `json:"schema"`
-}
-
-type codeDataSource struct {
-	Name   string     `json:"name"`
-	Schema codeSchema `json:"schema"`
-}
-
-// codeListResource carries a list surface's config schema -- how a
-// practitioner asks for a list, not what comes back. None of it derives
-// from the SDK, so a list policy is entirely provider-owned.
-type codeListResource struct {
-	Name   string     `json:"name"`
-	Schema codeSchema `json:"schema"`
-}
-
-// codeAction carries an action's schema, which is shaped like a resource's
-// rather than like a list's.
-type codeAction struct {
-	Name   string     `json:"name"`
-	Schema codeSchema `json:"schema"`
-}
-
 type codeSchema struct {
-	Attributes []codeAttribute `json:"attributes"`
-	// Blocks are a separate member of the specification, not a kind of
-	// attribute; a surface that carries blocks must emit them here or lose
-	// them entirely.
-	Blocks              []codeAttribute `json:"blocks,omitempty"`
-	MarkdownDescription string          `json:"markdown_description,omitempty"`
+	Attributes          []codeAttribute
+	Blocks              []codeAttribute
+	MarkdownDescription string
 }
 
 type codeAttribute struct {

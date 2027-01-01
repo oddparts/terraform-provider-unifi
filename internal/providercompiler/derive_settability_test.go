@@ -138,55 +138,35 @@ func settabilityReleases() []map[string]any {
 	}
 }
 
-// specAttributes flattens a compiled specification's attributes to dotted
+// specAttributes flattens a compiled schema's attributes to dotted
 // paths, each with its type and decoded body.
-func specAttributes(t *testing.T, spec []byte) map[string]map[string]any {
+func specAttributes(t *testing.T, result Result) map[string]map[string]any {
 	t.Helper()
-	var document struct {
-		Resources []struct {
-			Schema struct {
-				Attributes []map[string]json.RawMessage `json:"attributes"`
-			} `json:"schema"`
-		} `json:"resources"`
-	}
-	if err := json.Unmarshal(spec, &document); err != nil {
-		t.Fatal(err)
-	}
 	out := map[string]map[string]any{}
-	var walk func(prefix string, attributes []map[string]json.RawMessage)
-	walk = func(prefix string, attributes []map[string]json.RawMessage) {
+	var walk func(prefix string, attributes []codeAttribute)
+	walk = func(prefix string, attributes []codeAttribute) {
 		for _, attribute := range attributes {
-			var name string
-			if err := json.Unmarshal(attribute["name"], &name); err != nil {
+			var body map[string]any
+			if err := json.Unmarshal(attribute.Definition, &body); err != nil {
 				t.Fatal(err)
 			}
-			for kind, raw := range attribute {
-				if kind == "name" {
-					continue
-				}
-				var body map[string]any
-				if err := json.Unmarshal(raw, &body); err != nil {
-					t.Fatal(err)
-				}
-				body["type"] = kind
-				out[prefix+name] = body
-				var nested struct {
-					Attributes   []map[string]json.RawMessage `json:"attributes"`
-					NestedObject struct {
-						Attributes []map[string]json.RawMessage `json:"attributes"`
-					} `json:"nested_object"`
-				}
-				if err := json.Unmarshal(raw, &nested); err != nil {
-					t.Fatal(err)
-				}
-				walk(prefix+name+".", nested.Attributes)
-				walk(prefix+name+".", nested.NestedObject.Attributes)
+			body["type"] = attribute.Type
+			out[prefix+attribute.Name] = body
+			var nested struct {
+				Attributes   []codeAttribute `json:"attributes"`
+				NestedObject struct {
+					Attributes []codeAttribute `json:"attributes"`
+				} `json:"nested_object"`
 			}
+			if err := json.Unmarshal(attribute.Definition, &nested); err != nil {
+				t.Fatal(err)
+			}
+			walk(prefix+attribute.Name+".", nested.Attributes)
+			walk(prefix+attribute.Name+".", nested.NestedObject.Attributes)
 		}
 	}
-	for _, resource := range document.Resources {
-		walk("", resource.Schema.Attributes)
-	}
+	walk("", result.schema.Attributes)
+	walk("", result.schema.Blocks)
 	return out
 }
 
@@ -208,7 +188,7 @@ func TestCompileDerivesSettabilityFromEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	attributes := specAttributes(t, result.ProviderCodeSpec)
+	attributes := specAttributes(t, result)
 	tests := map[string]struct {
 		disposition string
 		modifier    string
@@ -289,7 +269,7 @@ func TestCompileSettabilityIgnoresAReleaseThatDoesNotServeTheType(t *testing.T) 
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if got := specAttributes(t, result.ProviderCodeSpec)["port"]["computed_optional_required"]; got != "computed_optional" {
+	if got := specAttributes(t, result)["port"]["computed_optional_required"]; got != "computed_optional" {
 		t.Errorf("port = %v, want computed_optional from the one serving release", got)
 	}
 }
@@ -366,7 +346,7 @@ func TestCompileServesAReadOnlyFieldComputedOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	attributes := specAttributes(t, result.ProviderCodeSpec)
+	attributes := specAttributes(t, result)
 	for _, name := range []string{"mode", "hits"} {
 		body := attributes[name]
 		if body["computed_optional_required"] != "computed" {

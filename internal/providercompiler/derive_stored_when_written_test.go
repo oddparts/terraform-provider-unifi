@@ -105,7 +105,7 @@ func TestCompileServesARefusedSectionWriteComputed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	attributes := specAttributes(t, result.ProviderCodeSpec)
+	attributes := specAttributes(t, result)
 	for path, want := range map[string]string{
 		"global_network.posture":  "computed",
 		"global_network.mode":     "computed_optional",
@@ -152,7 +152,7 @@ func TestCompileSettlesASectionMemberOnEvidenceWithoutARefusal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile() error = %v", err)
 	}
-	if got := specAttributes(t, result.ProviderCodeSpec)["global_network.posture"]["computed_optional_required"]; got != "computed_optional" {
+	if got := specAttributes(t, result)["global_network.posture"]["computed_optional_required"]; got != "computed_optional" {
 		t.Errorf("posture = %v, want computed_optional", got)
 	}
 }
