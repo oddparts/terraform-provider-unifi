@@ -474,3 +474,23 @@ func TestReadUpdateDeleteRefuseASpecMissingTimeouts(t *testing.T) {
 		}
 	})
 }
+
+func TestResourceCachesScopedLookup(t *testing.T) {
+	calls := 0
+	r := kitResource(Backend[kitSDK]{})
+	r.SchemaSpec.Resource = func(ctx context.Context) schema.Schema {
+		calls++
+		return kitSchema(ctx)
+	}
+	ctx := context.Background()
+	for range 3 {
+		var idResp resource.IdentitySchemaResponse
+		r.IdentitySchema(ctx, resource.IdentitySchemaRequest{}, &idResp)
+		if _, ok := idResp.IdentitySchema.Attributes["site"]; !ok {
+			t.Fatal("IdentitySchema missing site")
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("SchemaSpec.Resource called %d times, want 1", calls)
+	}
+}

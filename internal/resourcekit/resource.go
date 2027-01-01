@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -168,6 +169,9 @@ type Resource[M any, S any] struct {
 	// ControllerVersion reports the connected controller's version, or ""
 	// before login. Nil means unknown, which keeps the pre-11 behaviour.
 	ControllerVersion func() string
+
+	siteOnce sync.Once
+	hasSite  bool
 }
 
 // nullTimeouts is the value a listed object carries for an attribute only a
@@ -629,8 +633,10 @@ func (r *Resource[M, S]) scoped(ctx context.Context) bool {
 	if r.SchemaSpec.Resource == nil {
 		return false
 	}
-	_, scoped := r.SchemaSpec.Resource(ctx).Attributes["site"]
-	return scoped
+	r.siteOnce.Do(func() {
+		_, r.hasSite = r.SchemaSpec.Resource(ctx).Attributes["site"]
+	})
+	return r.hasSite
 }
 
 type attributes interface {
