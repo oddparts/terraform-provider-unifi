@@ -158,6 +158,32 @@ func deviceWaitForState(
 	return nil, err
 }
 
+// deviceReconcileString/Bool/Int64 keep an unset (null) prior member null
+// so optional attributes not set in config do not pick up controller defaults.
+func deviceReconcileString(prior types.String, v string) types.String {
+	if prior.IsNull() || !prior.IsUnknown() && prior.ValueString() == v {
+		return prior
+	}
+	if v == "" {
+		return types.StringNull()
+	}
+	return types.StringValue(v)
+}
+
+func deviceReconcileBool(prior types.Bool, v bool) types.Bool {
+	if prior.IsNull() {
+		return prior
+	}
+	return types.BoolValue(v)
+}
+
+func deviceReconcileInt64(prior types.Int64, v *int64) types.Int64 {
+	if prior.IsNull() {
+		return prior
+	}
+	return types.Int64PointerValue(v)
+}
+
 // deviceReconcilePortOverrides rebuilds port_override state from the prior
 // set, not the controller's answer: it keeps a port unchanged unless the
 // practitioner declared it, and for a declared port reconciles every
@@ -186,37 +212,6 @@ func deviceReconcilePortOverrides(
 		return prior, diags
 	}
 
-	// One reconcile per Go type, each guarded by the prior being non-null: a
-	// member the practitioner never declared stays as it was, so an
-	// Optional-only attribute the config left null does not gain a value and
-	// diff forever. Reconciling every declared member (not just the six the
-	// legacy pass covered) is safe because the capture records nothing
-	// discarded on a port-override write (discarded.DevicePortOverrides = []),
-	// so the value read back is the value the controller kept and a declared
-	// member reading back changed is genuine drift. setting_preference owns no
-	// sibling members on a device (ownership.Device is empty), so no member
-	// needs a "controller derives this" carve-out.
-	reconcileString := func(prior types.String, v string) types.String {
-		if prior.IsNull() || !prior.IsUnknown() && prior.ValueString() == v {
-			return prior
-		}
-		if v == "" {
-			return types.StringNull()
-		}
-		return types.StringValue(v)
-	}
-	reconcileBool := func(prior types.Bool, v bool) types.Bool {
-		if prior.IsNull() {
-			return prior
-		}
-		return types.BoolValue(v)
-	}
-	reconcileInt64 := func(prior types.Int64, v *int64) types.Int64 {
-		if prior.IsNull() {
-			return prior
-		}
-		return types.Int64PointerValue(v)
-	}
 	// The collection helpers assume a non-null prior; the call site guards it.
 	// An empty API value yields an empty collection, not null, the way the
 	// legacy excluded_networkconf_ids reconcile did. String sets are sorted
@@ -253,7 +248,7 @@ func deviceReconcilePortOverrides(
 		if !found && devicePortSetsSomething(ctx, pm) {
 			continue
 		}
-		reconcileBool := reconcileBool
+		reconcileBool := deviceReconcileBool
 		if !found {
 			// None is set, and a false here would look like a declared one.
 			reconcileBool = func(types.Bool, bool) types.Bool { return types.BoolNull() }
@@ -261,17 +256,17 @@ func deviceReconcilePortOverrides(
 
 		updated := pm
 
-		updated.Name = reconcileString(pm.Name, util.OrZero(apiPO.Name))
-		updated.PortProfileID = reconcileString(pm.PortProfileID, util.OrZero(apiPO.PortProfileID))
-		updated.PoeMode = reconcileString(pm.PoeMode, util.OrZero(apiPO.PoeMode))
-		updated.Dot1xCtrl = reconcileString(pm.Dot1xCtrl, util.OrZero(apiPO.Dot1XCtrl))
-		updated.FecMode = reconcileString(pm.FecMode, util.OrZero(apiPO.FecMode))
-		updated.Forward = reconcileString(pm.Forward, util.OrZero(apiPO.Forward))
-		updated.NativeNetworkID = reconcileString(pm.NativeNetworkID, util.OrZero(apiPO.NATiveNetworkID))
-		updated.SettingPreference = reconcileString(pm.SettingPreference, util.OrZero(apiPO.SettingPreference))
-		updated.StormctrlType = reconcileString(pm.StormctrlType, util.OrZero(apiPO.StormctrlType))
-		updated.TaggedVLANMgmt = reconcileString(pm.TaggedVLANMgmt, util.OrZero(apiPO.TaggedVLANMgmt))
-		updated.VoiceNetworkID = reconcileString(pm.VoiceNetworkID, util.OrZero(apiPO.VoiceNetworkID))
+		updated.Name = deviceReconcileString(pm.Name, util.OrZero(apiPO.Name))
+		updated.PortProfileID = deviceReconcileString(pm.PortProfileID, util.OrZero(apiPO.PortProfileID))
+		updated.PoeMode = deviceReconcileString(pm.PoeMode, util.OrZero(apiPO.PoeMode))
+		updated.Dot1xCtrl = deviceReconcileString(pm.Dot1xCtrl, util.OrZero(apiPO.Dot1XCtrl))
+		updated.FecMode = deviceReconcileString(pm.FecMode, util.OrZero(apiPO.FecMode))
+		updated.Forward = deviceReconcileString(pm.Forward, util.OrZero(apiPO.Forward))
+		updated.NativeNetworkID = deviceReconcileString(pm.NativeNetworkID, util.OrZero(apiPO.NATiveNetworkID))
+		updated.SettingPreference = deviceReconcileString(pm.SettingPreference, util.OrZero(apiPO.SettingPreference))
+		updated.StormctrlType = deviceReconcileString(pm.StormctrlType, util.OrZero(apiPO.StormctrlType))
+		updated.TaggedVLANMgmt = deviceReconcileString(pm.TaggedVLANMgmt, util.OrZero(apiPO.TaggedVLANMgmt))
+		updated.VoiceNetworkID = deviceReconcileString(pm.VoiceNetworkID, util.OrZero(apiPO.VoiceNetworkID))
 
 		updated.Autoneg = reconcileBool(pm.Autoneg, util.OrZero(apiPO.Autoneg))
 		updated.EgressRateLimitKbpsEnabled = reconcileBool(pm.EgressRateLimitKbpsEnabled, util.OrZero(apiPO.EgressRateLimitKbpsEnabled))
@@ -287,19 +282,19 @@ func deviceReconcilePortOverrides(
 		updated.StormctrlUcastEnabled = reconcileBool(pm.StormctrlUcastEnabled, util.OrZero(apiPO.StormctrlUcastEnabled))
 		updated.StpPortMode = reconcileBool(pm.StpPortMode, util.OrZero(apiPO.StpPortMode))
 
-		updated.EgressRateLimitKbps = reconcileInt64(pm.EgressRateLimitKbps, apiPO.EgressRateLimitKbps)
-		updated.MirrorPortIDX = reconcileInt64(pm.MirrorPortIDX, apiPO.MirrorPortIDX)
-		updated.PriorityQueue1Level = reconcileInt64(pm.PriorityQueue1Level, apiPO.PriorityQueue1Level)
-		updated.PriorityQueue2Level = reconcileInt64(pm.PriorityQueue2Level, apiPO.PriorityQueue2Level)
-		updated.PriorityQueue3Level = reconcileInt64(pm.PriorityQueue3Level, apiPO.PriorityQueue3Level)
-		updated.PriorityQueue4Level = reconcileInt64(pm.PriorityQueue4Level, apiPO.PriorityQueue4Level)
-		updated.Speed = reconcileInt64(pm.Speed, apiPO.Speed)
-		updated.StormctrlBroadcastLevel = reconcileInt64(pm.StormctrlBroadcastLevel, apiPO.StormctrlBroadcastastLevel)
-		updated.StormctrlBroadcastRate = reconcileInt64(pm.StormctrlBroadcastRate, apiPO.StormctrlBroadcastastRate)
-		updated.StormctrlMcastLevel = reconcileInt64(pm.StormctrlMcastLevel, apiPO.StormctrlMcastLevel)
-		updated.StormctrlMcastRate = reconcileInt64(pm.StormctrlMcastRate, apiPO.StormctrlMcastRate)
-		updated.StormctrlUcastLevel = reconcileInt64(pm.StormctrlUcastLevel, apiPO.StormctrlUcastLevel)
-		updated.StormctrlUcastRate = reconcileInt64(pm.StormctrlUcastRate, apiPO.StormctrlUcastRate)
+		updated.EgressRateLimitKbps = deviceReconcileInt64(pm.EgressRateLimitKbps, apiPO.EgressRateLimitKbps)
+		updated.MirrorPortIDX = deviceReconcileInt64(pm.MirrorPortIDX, apiPO.MirrorPortIDX)
+		updated.PriorityQueue1Level = deviceReconcileInt64(pm.PriorityQueue1Level, apiPO.PriorityQueue1Level)
+		updated.PriorityQueue2Level = deviceReconcileInt64(pm.PriorityQueue2Level, apiPO.PriorityQueue2Level)
+		updated.PriorityQueue3Level = deviceReconcileInt64(pm.PriorityQueue3Level, apiPO.PriorityQueue3Level)
+		updated.PriorityQueue4Level = deviceReconcileInt64(pm.PriorityQueue4Level, apiPO.PriorityQueue4Level)
+		updated.Speed = deviceReconcileInt64(pm.Speed, apiPO.Speed)
+		updated.StormctrlBroadcastLevel = deviceReconcileInt64(pm.StormctrlBroadcastLevel, apiPO.StormctrlBroadcastastLevel)
+		updated.StormctrlBroadcastRate = deviceReconcileInt64(pm.StormctrlBroadcastRate, apiPO.StormctrlBroadcastastRate)
+		updated.StormctrlMcastLevel = deviceReconcileInt64(pm.StormctrlMcastLevel, apiPO.StormctrlMcastLevel)
+		updated.StormctrlMcastRate = deviceReconcileInt64(pm.StormctrlMcastRate, apiPO.StormctrlMcastRate)
+		updated.StormctrlUcastLevel = deviceReconcileInt64(pm.StormctrlUcastLevel, apiPO.StormctrlUcastLevel)
+		updated.StormctrlUcastRate = deviceReconcileInt64(pm.StormctrlUcastRate, apiPO.StormctrlUcastRate)
 
 		if !pm.Dot1XIDleTimeout.IsNull() {
 			updated.Dot1XIDleTimeout = util.DurationPtrValue(apiPO.Dot1XIDleTimeout, time.Second)
@@ -775,33 +770,6 @@ func deviceReconcileRadioTable(
 		return prior, diags
 	}
 
-	// A member the practitioner never declared stays as it was, so an
-	// Optional-only value the config left null does not gain one and diff
-	// forever. An Optional+Computed member left unset is Unknown rather than
-	// null, and reconcileX below reads the controller's value for it (Unknown
-	// is not null), which resolves the Computed without inventing drift.
-	reconcileString := func(prior types.String, v string) types.String {
-		if prior.IsNull() || !prior.IsUnknown() && prior.ValueString() == v {
-			return prior
-		}
-		if v == "" {
-			return types.StringNull()
-		}
-		return types.StringValue(v)
-	}
-	reconcileBool := func(prior types.Bool, v bool) types.Bool {
-		if prior.IsNull() {
-			return prior
-		}
-		return types.BoolValue(v)
-	}
-	reconcileInt64 := func(prior types.Int64, v *int64) types.Int64 {
-		if prior.IsNull() {
-			return prior
-		}
-		return types.Int64PointerValue(v)
-	}
-
 	elements := make([]attr.Value, 0, len(priorModels))
 	for _, pm := range priorModels {
 		name := pm.Name.ValueString()
@@ -816,28 +784,28 @@ func deviceReconcileRadioTable(
 
 		updated := pm
 
-		updated.Radio = reconcileString(pm.Radio, util.OrZero(apiR.Radio))
-		updated.Channel = reconcileString(pm.Channel, util.OrZero(apiR.Channel))
-		updated.TxPower = reconcileString(pm.TxPower, util.OrZero(apiR.TxPower))
-		updated.TxPowerMode = reconcileString(pm.TxPowerMode, util.OrZero(apiR.TxPowerMode))
-		updated.Name = reconcileString(pm.Name, util.OrZero(apiR.Name))
+		updated.Radio = deviceReconcileString(pm.Radio, util.OrZero(apiR.Radio))
+		updated.Channel = deviceReconcileString(pm.Channel, util.OrZero(apiR.Channel))
+		updated.TxPower = deviceReconcileString(pm.TxPower, util.OrZero(apiR.TxPower))
+		updated.TxPowerMode = deviceReconcileString(pm.TxPowerMode, util.OrZero(apiR.TxPowerMode))
+		updated.Name = deviceReconcileString(pm.Name, util.OrZero(apiR.Name))
 
-		updated.MinRssiEnabled = reconcileBool(pm.MinRssiEnabled, util.OrZero(apiR.MinRssiEnabled))
-		updated.HardNoiseFloorEnabled = reconcileBool(pm.HardNoiseFloorEnabled, util.OrZero(apiR.HardNoiseFloorEnabled))
-		updated.LoadbalanceEnabled = reconcileBool(pm.LoadbalanceEnabled, util.OrZero(apiR.LoadbalanceEnabled))
-		updated.SensLevelEnabled = reconcileBool(pm.SensLevelEnabled, util.OrZero(apiR.SensLevelEnabled))
-		updated.VwireEnabled = reconcileBool(pm.VwireEnabled, util.OrZero(apiR.VwireEnabled))
+		updated.MinRssiEnabled = deviceReconcileBool(pm.MinRssiEnabled, util.OrZero(apiR.MinRssiEnabled))
+		updated.HardNoiseFloorEnabled = deviceReconcileBool(pm.HardNoiseFloorEnabled, util.OrZero(apiR.HardNoiseFloorEnabled))
+		updated.LoadbalanceEnabled = deviceReconcileBool(pm.LoadbalanceEnabled, util.OrZero(apiR.LoadbalanceEnabled))
+		updated.SensLevelEnabled = deviceReconcileBool(pm.SensLevelEnabled, util.OrZero(apiR.SensLevelEnabled))
+		updated.VwireEnabled = deviceReconcileBool(pm.VwireEnabled, util.OrZero(apiR.VwireEnabled))
 
-		updated.Ht = reconcileInt64(pm.Ht, apiR.Ht)
+		updated.Ht = deviceReconcileInt64(pm.Ht, apiR.Ht)
 		// A floor whose switch is off was not sent, so it stands as configured.
 		if !switchedOff(pm.MinRssiEnabled) || !known(pm.MinRssi) {
-			updated.MinRssi = reconcileInt64(pm.MinRssi, apiR.MinRssi)
+			updated.MinRssi = deviceReconcileInt64(pm.MinRssi, apiR.MinRssi)
 		}
-		updated.AntennaGain = reconcileInt64(pm.AntennaGain, apiR.AntennaGain)
-		updated.AntennaID = reconcileInt64(pm.AntennaID, apiR.AntennaID)
-		updated.Maxsta = reconcileInt64(pm.Maxsta, apiR.Maxsta)
+		updated.AntennaGain = deviceReconcileInt64(pm.AntennaGain, apiR.AntennaGain)
+		updated.AntennaID = deviceReconcileInt64(pm.AntennaID, apiR.AntennaID)
+		updated.Maxsta = deviceReconcileInt64(pm.Maxsta, apiR.Maxsta)
 		if !switchedOff(pm.SensLevelEnabled) || !known(pm.SensLevel) {
-			updated.SensLevel = reconcileInt64(pm.SensLevel, apiR.SensLevel)
+			updated.SensLevel = deviceReconcileInt64(pm.SensLevel, apiR.SensLevel)
 		}
 
 		// dfs is discarded on write (behavior.json), so a value the practitioner

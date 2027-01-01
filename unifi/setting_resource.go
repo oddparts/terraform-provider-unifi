@@ -139,36 +139,20 @@ func (r *settingResource) UpgradeState(
 	}
 
 	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
-		0: {
-			StateUpgrader: func(
-				ctx context.Context,
-				req resource.UpgradeStateRequest,
-				resp *resource.UpgradeStateResponse,
-			) {
-				if req.RawState == nil {
-					return
+		0: resourcekit.RawStateUpgrader(
+			schemaType,
+			"Failed to upgrade settings state",
+			func(state map[string]any) {
+				if radius, ok := state["radius"].(map[string]any); ok {
+					util.SetDurationField(radius, "interim_update_interval", time.Second)
 				}
-				dv, err := util.UpgradeDurationRawState(
-					schemaType,
-					req.RawState.JSON,
-					func(state map[string]any) {
-						if radius, ok := state["radius"].(map[string]any); ok {
-							util.SetDurationField(radius, "interim_update_interval", time.Second)
-						}
-						if usg, ok := state["usg"].(map[string]any); ok {
-							for _, n := range conntrack {
-								util.SetDurationField(usg, n, time.Second)
-							}
-						}
-					},
-				)
-				if err != nil {
-					resp.Diagnostics.AddError("Failed to upgrade settings state", resourcekit.DiagErrorText(err))
-					return
+				if usg, ok := state["usg"].(map[string]any); ok {
+					for _, n := range conntrack {
+						util.SetDurationField(usg, n, time.Second)
+					}
 				}
-				resp.DynamicValue = dv
 			},
-		},
+		),
 	}, communitySetting)
 }
 

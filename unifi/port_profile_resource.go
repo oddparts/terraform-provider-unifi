@@ -462,28 +462,12 @@ func (r *portProfileKitResource) UpgradeState(
 	schemaType := schemaResp.Schema.Type().TerraformType(ctx)
 
 	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
-		0: {
-			StateUpgrader: func(
-				ctx context.Context,
-				req resource.UpgradeStateRequest,
-				resp *resource.UpgradeStateResponse,
-			) {
-				if req.RawState == nil {
-					return
-				}
-				dv, err := util.UpgradeDurationRawState(
-					schemaType,
-					req.RawState.JSON,
-					func(state map[string]any) {
-						util.SetDurationField(state, "dot1x_idle_timeout", time.Second)
-					},
-				)
-				if err != nil {
-					resp.Diagnostics.AddError("Failed to upgrade port profile state", resourcekit.DiagErrorText(err))
-					return
-				}
-				resp.DynamicValue = dv
+		0: resourcekit.RawStateUpgrader(
+			schemaType,
+			"Failed to upgrade port profile state",
+			func(state map[string]any) {
+				util.SetDurationField(state, "dot1x_idle_timeout", time.Second)
 			},
-		},
+		),
 	}, communityPortProfile)
 }

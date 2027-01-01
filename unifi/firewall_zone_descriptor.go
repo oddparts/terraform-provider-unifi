@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
 	resource_firewall_zone "oddparts.dev/terraform-provider-unifi/internal/generated/resource_firewall_zone"
@@ -35,21 +34,11 @@ func firewallZoneKitSpec() resourcekit.Spec[firewallZoneKitModel, ui.FirewallZon
 		Name: func(m *firewallZoneKitModel) *types.String { return &m.Name },
 		Fields: resourcekit.Override(firewallZoneGenFields(), []resourcekit.Field[firewallZoneKitModel, ui.FirewallZone]{
 			// Computed-only: go-unifi publishes no write evidence for it.
-			resourcekit.ReadOnly[firewallZoneKitModel, ui.FirewallZone](
-				resourcekit.ObjectField[firewallZoneKitModel, ui.FirewallZone, ui.FirewallZoneCloudTemplate]{
-					Wire:      "cloud_template",
-					Model:     func(m *firewallZoneKitModel) *types.Object { return &m.CloudTemplate },
-					SDK:       func(s *ui.FirewallZone) **ui.FirewallZoneCloudTemplate { return &s.CloudTemplate },
-					AttrTypes: firewallZoneCloudTemplateAttrTypes,
-					Encode: func(context.Context, types.Object) (*ui.FirewallZoneCloudTemplate, diag.Diagnostics) {
-						return nil, nil
-					},
-					Decode: func(ctx context.Context, e *ui.FirewallZoneCloudTemplate) (types.Object, diag.Diagnostics) {
-						return types.ObjectValueFrom(ctx, firewallZoneCloudTemplateAttrTypes,
-							firewallZoneCloudTemplateModel(cloudTemplateModelOf(cloudTemplateValues(*e))))
-					},
-					Elide: resourcekit.KeepZero,
-				}),
+			cloudTemplateField(
+				func(m *firewallZoneKitModel) *types.Object { return &m.CloudTemplate },
+				func(s *ui.FirewallZone) **ui.FirewallZoneCloudTemplate { return &s.CloudTemplate },
+				func(e ui.FirewallZoneCloudTemplate) cloudTemplateValues { return cloudTemplateValues(e) },
+			),
 			resourcekit.ReadOnly[firewallZoneKitModel, ui.FirewallZone](
 				resourcekit.StringField[firewallZoneKitModel, ui.FirewallZone]{
 					Wire:  "zone_key",

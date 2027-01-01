@@ -60,36 +60,18 @@ func networkKitSchema() resourcekit.SchemaSpec {
 		Upgraders: func(
 			ctx context.Context, built schema.Schema,
 		) map[int64]resource.StateUpgrader {
-			schemaType := built.Type().TerraformType(ctx)
 			return map[int64]resource.StateUpgrader{
-				0: {StateUpgrader: func(
-					_ context.Context,
-					req resource.UpgradeStateRequest,
-					resp *resource.UpgradeStateResponse,
-				) {
-					if req.RawState == nil {
-						return
-					}
-					dv, err := util.UpgradeDurationRawState(
-						schemaType,
-						req.RawState.JSON,
-						func(state map[string]any) {
-							util.SetDurationField(
-								state, "ipv6_ra_preferred_lifetime", time.Second)
-							util.SetDurationField(
-								state, "ipv6_ra_valid_lifetime", time.Second)
-							if dhcp, ok := state["dhcp_server"].(map[string]any); ok {
-								util.SetDurationField(dhcp, "leasetime", time.Second)
-							}
-						},
-					)
-					if err != nil {
-						resp.Diagnostics.AddError(
-							"Failed to upgrade network state", resourcekit.DiagErrorText(err))
-						return
-					}
-					resp.DynamicValue = dv
-				}},
+				0: resourcekit.RawStateUpgrader(
+					built.Type().TerraformType(ctx),
+					"Failed to upgrade network state",
+					func(state map[string]any) {
+						util.SetDurationField(state, "ipv6_ra_preferred_lifetime", time.Second)
+						util.SetDurationField(state, "ipv6_ra_valid_lifetime", time.Second)
+						if dhcp, ok := state["dhcp_server"].(map[string]any); ok {
+							util.SetDurationField(dhcp, "leasetime", time.Second)
+						}
+					},
+				),
 			}
 		},
 		IdentityVersion: 3,

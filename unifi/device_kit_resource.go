@@ -60,80 +60,23 @@ func deviceKitSchema() resourcekit.SchemaSpec {
 			ctx context.Context, built schema.Schema,
 		) map[int64]resource.StateUpgrader {
 			schemaType := built.Type().TerraformType(ctx)
+			const summary = "Failed to upgrade device state"
 			return map[int64]resource.StateUpgrader{
-				0: {StateUpgrader: func(
-					_ context.Context,
-					req resource.UpgradeStateRequest,
-					resp *resource.UpgradeStateResponse,
-				) {
-					if req.RawState == nil {
-						return
-					}
-					dv, err := util.UpgradeDurationRawState(
-						schemaType,
-						req.RawState.JSON,
-						func(state map[string]any) {
-							util.SetDurationField(state, "lcm_idle_timeout", time.Second)
-							if pos, ok := state["port_override"].([]any); ok {
-								for _, p := range pos {
-									if pm, ok := p.(map[string]any); ok {
-										util.SetDurationField(
-											pm, "dot1x_idle_timeout", time.Second,
-										)
-									}
-								}
+				0: resourcekit.RawStateUpgrader(schemaType, summary, func(state map[string]any) {
+					util.SetDurationField(state, "lcm_idle_timeout", time.Second)
+					if pos, ok := state["port_override"].([]any); ok {
+						for _, p := range pos {
+							if pm, ok := p.(map[string]any); ok {
+								util.SetDurationField(pm, "dot1x_idle_timeout", time.Second)
 							}
-							dropAssistedRoaming(state)
-						},
-					)
-					if err != nil {
-						resp.Diagnostics.AddError(
-							"Failed to upgrade device state", resourcekit.DiagErrorText(err))
-						return
+						}
 					}
-					resp.DynamicValue = dv
-				}},
-				1: {StateUpgrader: func(
-					_ context.Context,
-					req resource.UpgradeStateRequest,
-					resp *resource.UpgradeStateResponse,
-				) {
-					if req.RawState == nil {
-						return
-					}
-					dv, err := util.UpgradeDurationRawState(
-						schemaType, req.RawState.JSON, dropAssistedRoaming,
-					)
-					if err != nil {
-						resp.Diagnostics.AddError(
-							"Failed to upgrade device state", resourcekit.DiagErrorText(err))
-						return
-					}
-					resp.DynamicValue = dv
-				}},
-				// 2->3: port_override.{excluded,multicast_router,tagged}_networkconf_ids
-				// changed from List to Set. A JSON array decodes into either
-				// collection, so no field rewrite is needed -- reconcileType
-				// (inside UpgradeDurationRawState) reconciles the raw state against
-				// schemaType, which is already the current (Set) shape.
-				2: {StateUpgrader: func(
-					_ context.Context,
-					req resource.UpgradeStateRequest,
-					resp *resource.UpgradeStateResponse,
-				) {
-					if req.RawState == nil {
-						return
-					}
-					dv, err := util.UpgradeDurationRawState(
-						schemaType, req.RawState.JSON, func(map[string]any) {},
-					)
-					if err != nil {
-						resp.Diagnostics.AddError(
-							"Failed to upgrade device state", resourcekit.DiagErrorText(err))
-						return
-					}
-					resp.DynamicValue = dv
-				}},
+					dropAssistedRoaming(state)
+				}),
+				1: resourcekit.RawStateUpgrader(schemaType, summary, dropAssistedRoaming),
+				// 2->3: port_override.*_networkconf_ids changed from List to Set;
+				// fitting raw JSON against the v3 Set schema handles it without a rewrite.
+				2: resourcekit.RawStateUpgrader(schemaType, summary, nil),
 			}
 		},
 		IdentityVersion: 2,

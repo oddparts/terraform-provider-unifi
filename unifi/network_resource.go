@@ -4,18 +4,25 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_network "oddparts.dev/terraform-provider-unifi/internal/generated/resource_network"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
+
+var networkSchemaOnce = sync.OnceValue(func() rschema.Schema {
+	return resource_network.NetworkResourceSchema(context.Background())
+})
 
 // dhcpBootModel describes the DHCP boot configuration.
 type dhcpBootModel struct {
@@ -25,11 +32,7 @@ type dhcpBootModel struct {
 }
 
 func (m dhcpBootModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled":  types.BoolType,
-		"server":   types.StringType,
-		"filename": types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(networkSchemaOnce(), "dhcp_server", "boot")
 }
 
 // winsModel describes the WINS configuration.
@@ -39,10 +42,7 @@ type winsModel struct {
 }
 
 func (m winsModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled":   types.BoolType,
-		"addresses": types.ListType{ElemType: types.StringType},
-	}
+	return resourcekit.NestedAttrTypes(networkSchemaOnce(), "dhcp_server", "wins")
 }
 
 // dhcpServerModel describes the DHCP server configuration.
@@ -66,24 +66,7 @@ type dhcpServerModel struct {
 }
 
 func (m dhcpServerModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"boot":                types.ObjectType{AttrTypes: dhcpBootModel{}.AttributeTypes()},
-		"enabled":             types.BoolType,
-		"start":               types.StringType,
-		"stop":                types.StringType,
-		"gateway_enabled":     types.BoolType,
-		"conflict_checking":   types.BoolType,
-		"ntp_enabled":         types.BoolType,
-		"time_offset_enabled": types.BoolType,
-		"dns_enabled":         types.BoolType,
-		"leasetime":           timetypes.GoDurationType{},
-		"wins":                types.ObjectType{AttrTypes: winsModel{}.AttributeTypes()},
-		"wpad_url":            types.StringType,
-		"tftp_server":         types.StringType,
-		"unifi_controller":    types.StringType,
-		"dns_servers":         types.ListType{ElemType: types.StringType},
-		"ntp_servers":         types.ListType{ElemType: types.StringType},
-	}
+	return resourcekit.NestedAttrTypes(networkSchemaOnce(), "dhcp_server")
 }
 
 type natOutboundIPAddressesModel struct {
@@ -98,12 +81,7 @@ func (d natOutboundIPAddressesModel) AttributeTypes() map[string]attr.Type {
 }
 
 func natOutboundIPAddresses() map[string]attr.Type {
-	return map[string]attr.Type{
-		"ip_address":        types.StringType,
-		"ip_address_pool":   types.ListType{ElemType: types.StringType},
-		"mode":              types.StringType,
-		"wan_network_group": types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(networkSchemaOnce(), "nat_outbound_ip_addresses")
 }
 
 // dhcpGuardingModel describes the DHCP guarding configuration.
@@ -113,10 +91,7 @@ type dhcpGuardingModel struct {
 }
 
 func (m dhcpGuardingModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled": types.BoolType,
-		"servers": types.ListType{ElemType: types.StringType},
-	}
+	return resourcekit.NestedAttrTypes(networkSchemaOnce(), "dhcp_guarding")
 }
 
 // dhcpRelayModel describes the DHCP relay configuration.
@@ -126,10 +101,7 @@ type dhcpRelayModel struct {
 }
 
 func (d dhcpRelayModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled": types.BoolType,
-		"servers": types.ListType{ElemType: types.StringType},
-	}
+	return resourcekit.NestedAttrTypes(networkSchemaOnce(), "dhcp_relay")
 }
 
 // dhcpV6ServerModel describes the DHCPv6 server configuration.
@@ -143,14 +115,7 @@ type dhcpV6ServerModel struct {
 }
 
 func (m dhcpV6ServerModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled":     types.BoolType,
-		"dns_auto":    types.BoolType,
-		"dns_servers": types.ListType{ElemType: types.StringType},
-		"lease":       types.Int64Type,
-		"start":       types.StringType,
-		"stop":        types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(networkSchemaOnce(), "dhcp_v6_server")
 }
 
 // planBoolAt reads a bool from the plan, treating null and unknown as false.

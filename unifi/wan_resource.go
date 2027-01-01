@@ -4,16 +4,23 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_wan "oddparts.dev/terraform-provider-unifi/internal/generated/resource_wan"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
+
+var wanSchemaOnce = sync.OnceValue(func() rschema.Schema {
+	return resource_wan.WanResourceSchema(context.Background())
+})
 
 // The nested models below stay in this package: they are the schema's shape,
 // not the kit's -- the descriptor's Encode/Decode and tests read them directly.
@@ -25,10 +32,7 @@ type vlanModel struct {
 }
 
 func (m vlanModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled": types.BoolType,
-		"id":      types.Int64Type,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "vlan")
 }
 
 // egressQosModel describes the Egress QoS configuration.
@@ -38,10 +42,7 @@ type egressQosModel struct {
 }
 
 func (m egressQosModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled":  types.BoolType,
-		"priority": types.Int64Type,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "egress_qos")
 }
 
 // smartqModel describes the Smart Queue configuration.
@@ -52,11 +53,7 @@ type smartqModel struct {
 }
 
 func (m smartqModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled":   types.BoolType,
-		"up_rate":   types.Int64Type,
-		"down_rate": types.Int64Type,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "smartq")
 }
 
 // providerCapabilitiesModel describes the provider capabilities nested object.
@@ -66,10 +63,7 @@ type providerCapabilitiesModel struct {
 }
 
 func (m providerCapabilitiesModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"download_kilobits_per_second": types.Int64Type,
-		"upload_kilobits_per_second":   types.Int64Type,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "provider_capabilities")
 }
 
 // dhcpOptionModel describes one DHCP or DHCPv6 option.
@@ -79,10 +73,7 @@ type dhcpOptionModel struct {
 }
 
 func (m dhcpOptionModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"option_number": types.Int64Type,
-		"value":         types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "dhcp", "options")
 }
 
 // dnsModel describes the DNS configuration nested object.
@@ -96,14 +87,7 @@ type dnsModel struct {
 }
 
 func (m dnsModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"primary":         types.StringType,
-		"secondary":       types.StringType,
-		"ipv6_primary":    types.StringType,
-		"ipv6_secondary":  types.StringType,
-		"preference":      types.StringType,
-		"ipv6_preference": types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "dns")
 }
 
 // upnpModel describes the UPnP configuration nested object.
@@ -115,12 +99,7 @@ type upnpModel struct {
 }
 
 func (m upnpModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled":         types.BoolType,
-		"wan_interface":   types.StringType,
-		"nat_pmp_enabled": types.BoolType,
-		"secure_mode":     types.BoolType,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "upnp")
 }
 
 // loadBalanceModel describes the load balance configuration nested object.
@@ -131,11 +110,7 @@ type loadBalanceModel struct {
 }
 
 func (m loadBalanceModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"type":              types.StringType,
-		"weight":            types.Int64Type,
-		"failover_priority": types.Int64Type,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "load_balance")
 }
 
 // igmpProxyModel describes the IGMP proxy configuration nested object.
@@ -145,10 +120,7 @@ type igmpProxyModel struct {
 }
 
 func (m igmpProxyModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"downstream": types.StringType,
-		"upstream":   types.BoolType,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "igmp_proxy")
 }
 
 // dhcpv6WanModel describes the DHCPv6 WAN configuration nested object.
@@ -161,15 +133,7 @@ type dhcpv6WanModel struct {
 }
 
 func (m dhcpv6WanModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"cos":          types.Int64Type,
-		"pd_size":      types.Int64Type,
-		"pd_size_auto": types.BoolType,
-		"options": types.ListType{
-			ElemType: types.ObjectType{AttrTypes: dhcpOptionModel{}.AttributeTypes()},
-		},
-		"wan_delegation_type": types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "dhcpv6")
 }
 
 // dhcpWanModel describes the DHCP WAN configuration nested object.
@@ -179,12 +143,7 @@ type dhcpWanModel struct {
 }
 
 func (m dhcpWanModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"cos": types.Int64Type,
-		"options": types.ListType{
-			ElemType: types.ObjectType{AttrTypes: dhcpOptionModel{}.AttributeTypes()},
-		},
-	}
+	return resourcekit.NestedAttrTypes(wanSchemaOnce(), "dhcp")
 }
 
 type wanKitResource struct {

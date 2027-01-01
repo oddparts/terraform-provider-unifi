@@ -1,11 +1,16 @@
 package unifi
 
 import (
+	"context"
 	"strings"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	resource_device "oddparts.dev/terraform-provider-unifi/internal/generated/resource_device"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
 // portOverrideModel describes the port override data model.
@@ -124,100 +129,22 @@ func cleanMAC(mac string) string {
 	return mac
 }
 
-// portOverrideAttrTypes returns the attribute types for port override objects.
+var deviceSchemaOnce = sync.OnceValue(func() rschema.Schema {
+	return resource_device.DeviceResourceSchema(context.Background())
+})
+
 func portOverrideAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"index":                            types.Int64Type,
-		"name":                             types.StringType,
-		"port_profile_id":                  types.StringType,
-		"op_mode":                          types.StringType,
-		"poe_mode":                         types.StringType,
-		"aggregate_members":                types.ListType{ElemType: types.Int64Type},
-		"autoneg":                          types.BoolType,
-		"dot1x_ctrl":                       types.StringType,
-		"dot1x_idle_timeout":               timetypes.GoDurationType{},
-		"egress_rate_limit_kbps":           types.Int64Type,
-		"egress_rate_limit_kbps_enabled":   types.BoolType,
-		"excluded_networkconf_ids":         types.SetType{ElemType: types.StringType},
-		"fec_mode":                         types.StringType,
-		"flow_control_enabled":             types.BoolType,
-		"forward":                          types.StringType,
-		"full_duplex":                      types.BoolType,
-		"isolation":                        types.BoolType,
-		"lldpmed_enabled":                  types.BoolType,
-		"lldpmed_notify_enabled":           types.BoolType,
-		"mirror_port_idx":                  types.Int64Type,
-		"multicast_router_networkconf_ids": types.SetType{ElemType: types.StringType},
-		"native_networkconf_id":            types.StringType,
-		"port_keepalive_enabled":           types.BoolType,
-		"port_security_enabled":            types.BoolType,
-		"port_security_mac_address":        types.ListType{ElemType: types.StringType},
-		"priority_queue1_level":            types.Int64Type,
-		"priority_queue2_level":            types.Int64Type,
-		"priority_queue3_level":            types.Int64Type,
-		"priority_queue4_level":            types.Int64Type,
-		"setting_preference":               types.StringType,
-		"speed":                            types.Int64Type,
-		"stormctrl_bcast_enabled":          types.BoolType,
-		"stormctrl_bcast_level":            types.Int64Type,
-		"stormctrl_bcast_rate":             types.Int64Type,
-		"stormctrl_mcast_enabled":          types.BoolType,
-		"stormctrl_mcast_level":            types.Int64Type,
-		"stormctrl_mcast_rate":             types.Int64Type,
-		"stormctrl_type":                   types.StringType,
-		"stormctrl_ucast_enabled":          types.BoolType,
-		"stormctrl_ucast_level":            types.Int64Type,
-		"stormctrl_ucast_rate":             types.Int64Type,
-		"stp_port_mode":                    types.BoolType,
-		"tagged_networkconf_ids":           types.SetType{ElemType: types.StringType},
-		"tagged_vlan_mgmt":                 types.StringType,
-		"voice_networkconf_id":             types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(deviceSchemaOnce(), "port_override")
 }
 
-// configNetworkAttrTypes returns the attribute types for config network objects.
 func configNetworkAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"type":            types.StringType,
-		"ip":              types.StringType,
-		"netmask":         types.StringType,
-		"gateway":         types.StringType,
-		"dns1":            types.StringType,
-		"dns2":            types.StringType,
-		"dnssuffix":       types.StringType,
-		"bonding_enabled": types.BoolType,
-	}
+	return resourcekit.NestedAttrTypes(deviceSchemaOnce(), "config_network")
 }
 
-// radioTableAttrTypes returns the attribute types for radio table objects.
 func radioTableAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"radio":                    types.StringType,
-		"channel":                  types.StringType,
-		"ht":                       types.Int64Type,
-		"tx_power":                 types.StringType,
-		"tx_power_mode":            types.StringType,
-		"min_rssi_enabled":         types.BoolType,
-		"min_rssi":                 types.Int64Type,
-		"antenna_gain":             types.Int64Type,
-		"antenna_id":               types.Int64Type,
-		"dfs":                      types.BoolType,
-		"hard_noise_floor_enabled": types.BoolType,
-		"loadbalance_enabled":      types.BoolType,
-		"maxsta":                   types.Int64Type,
-		"name":                     types.StringType,
-		"sens_level":               types.Int64Type,
-		"sens_level_enabled":       types.BoolType,
-		"vwire_enabled":            types.BoolType,
-	}
+	return resourcekit.NestedAttrTypes(deviceSchemaOnce(), "radio_table")
 }
 
-// outletOverrideAttrTypes returns the attribute types for outlet override objects.
 func outletOverrideAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"index":         types.Int64Type,
-		"name":          types.StringType,
-		"relay_state":   types.BoolType,
-		"cycle_enabled": types.BoolType,
-	}
+	return resourcekit.NestedAttrTypes(deviceSchemaOnce(), "outlet_overrides")
 }

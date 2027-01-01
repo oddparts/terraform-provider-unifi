@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -12,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"oddparts.dev/go-unifi/unifi"
+	resource_client "oddparts.dev/terraform-provider-unifi/internal/generated/resource_client"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
@@ -29,13 +31,12 @@ type qosRateModel struct {
 	MaxDown types.Int64  `tfsdk:"max_down"`
 }
 
+var clientQoSRateAttrTypes = sync.OnceValue(func() map[string]attr.Type {
+	return resourcekit.NestedAttrTypes(resource_client.ClientResourceSchema(context.Background()), "qos_rate")
+})
+
 func (m qosRateModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"id":       types.StringType,
-		"name":     types.StringType,
-		"max_up":   types.Int64Type,
-		"max_down": types.Int64Type,
-	}
+	return clientQoSRateAttrTypes()
 }
 
 // clientListConfigModel describes the list configuration model.

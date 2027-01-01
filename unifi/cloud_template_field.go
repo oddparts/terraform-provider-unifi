@@ -1,9 +1,12 @@
 package unifi
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
@@ -88,4 +91,24 @@ func cloudTemplateObjectOrNull(v *cloudTemplateValues) (types.Object, diag.Diagn
 		return types.ObjectNull(cloudTemplateAttrTypes), nil
 	}
 	return cloudTemplateObject(*v)
+}
+
+// cloudTemplateField returns the read-only ObjectField for a resource's
+// cloud_template attribute.
+func cloudTemplateField[M, S, E any](
+	model func(*M) *types.Object,
+	sdk func(*S) **E,
+	toValues func(E) cloudTemplateValues,
+) resourcekit.Field[M, S] {
+	return resourcekit.ReadOnly[M, S](resourcekit.ObjectField[M, S, E]{
+		Wire:      "cloud_template",
+		Model:     model,
+		SDK:       sdk,
+		AttrTypes: cloudTemplateAttrTypes,
+		Encode:    func(context.Context, types.Object) (*E, diag.Diagnostics) { return nil, nil },
+		Decode: func(_ context.Context, e *E) (types.Object, diag.Diagnostics) {
+			return cloudTemplateObject(toValues(*e))
+		},
+		Elide: resourcekit.KeepZero,
+	})
 }

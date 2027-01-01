@@ -124,7 +124,7 @@ func dnsRecordModelFor(id string) dnsRecordKitModel {
 		Weight:     types.Int64Null(),
 		Timeouts:   timeouts.Value{Object: types.ObjectNull(dnsRecordTimeoutTypes)},
 
-		CloudTemplate: types.ObjectNull(dnsRecordCloudTemplateAttrTypes),
+		CloudTemplate: types.ObjectNull(cloudTemplateAttrTypes),
 	}
 }
 

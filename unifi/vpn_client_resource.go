@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -24,16 +25,19 @@ import (
 // The four nested models below stay in this package: they are the schema's
 // shape, not the kit's — the descriptor's Encode/Decode and tests read them directly.
 
+var vpnClientSchemaOnce = sync.OnceValue(func() schema.Schema {
+	var resp resource.SchemaResponse
+	(&vpnClientResource{}).Schema(context.Background(), resource.SchemaRequest{}, &resp)
+	return resp.Schema
+})
+
 type wireguardConfigurationModel struct {
 	Content  types.String `tfsdk:"content"`
 	Filename types.String `tfsdk:"filename"`
 }
 
 func (m wireguardConfigurationModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"content":  types.StringType,
-		"filename": types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(vpnClientSchemaOnce(), "wireguard", "configuration")
 }
 
 // wireguardPeerModel describes the WireGuard peer configuration for manual mode.
@@ -44,11 +48,7 @@ type wireguardPeerModel struct {
 }
 
 func (m wireguardPeerModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"ip":         types.StringType,
-		"port":       types.Int64Type,
-		"public_key": types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(vpnClientSchemaOnce(), "wireguard", "peer")
 }
 
 // wireguardModel describes the WireGuard VPN configuration.
@@ -68,19 +68,7 @@ type wireguardModel struct {
 }
 
 func (m wireguardModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"private_key":            types.StringType,
-		"private_key_wo":         types.StringType,
-		"private_key_wo_version": types.Int64Type,
-		"configuration": types.ObjectType{
-			AttrTypes: wireguardConfigurationModel{}.AttributeTypes(),
-		},
-		"peer":                  types.ObjectType{AttrTypes: wireguardPeerModel{}.AttributeTypes()},
-		"preshared_key_enabled": types.BoolType,
-		"preshared_key":         types.StringType,
-		"interface":             types.StringType,
-		"dns_servers":           types.ListType{ElemType: types.StringType},
-	}
+	return resourcekit.NestedAttrTypes(vpnClientSchemaOnce(), "wireguard")
 }
 
 type vpnClientResource struct {

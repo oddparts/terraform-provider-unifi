@@ -4,12 +4,13 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -18,30 +19,22 @@ import (
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
+var wlanSchemaOnce = sync.OnceValue(func() rschema.Schema {
+	return resource_wlan.WlanResourceSchema(context.Background())
+})
+
 // wlanPrefetched is what Prefetch fetches: AP groups, from which the surface
 // defaults ap_group_ids on create when the mode is "all".
 type wlanPrefetched struct {
 	apGroups []ui.APGroup
 }
 
-// AttributeTypes for the two element models that lacked one. ppsk already
-// declares its own in wlan_resource.go.
 func (m wlanMacFilterModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled": types.BoolType,
-		"list":    types.SetType{ElemType: types.StringType},
-		"policy":  types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(wlanSchemaOnce(), "mac_filter")
 }
 
 func (m wlanScheduleModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"day_of_week":  types.StringType,
-		"start_hour":   types.Int64Type,
-		"start_minute": types.Int64Type,
-		"duration":     timetypes.GoDurationType{},
-		"name":         types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(wlanSchemaOnce(), "schedule")
 }
 
 type wlanCustomField = resourcekit.CustomField[wlanKitModel, ui.WLAN, ui.WLANPatch]

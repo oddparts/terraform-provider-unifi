@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -11,10 +12,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"oddparts.dev/go-unifi/unifi"
+	resource_vpn_server "oddparts.dev/terraform-provider-unifi/internal/generated/resource_vpn_server"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
+
+var vpnServerSchemaOnce = sync.OnceValue(func() rschema.Schema {
+	return resource_vpn_server.VpnServerResourceSchema(context.Background())
+})
 
 // Ensure provider defined types fully satisfy framework interfaces.
 var (
@@ -63,10 +70,7 @@ type vpnServerDNSModel struct {
 }
 
 func (m vpnServerDNSModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"enabled": types.BoolType,
-		"servers": types.ListType{ElemType: types.StringType},
-	}
+	return resourcekit.NestedAttrTypes(vpnServerSchemaOnce(), "dns")
 }
 
 // vpnServerWANModel describes the WAN binding configuration shared across VPN types.
@@ -76,18 +80,11 @@ type vpnServerWANModel struct {
 }
 
 func (m vpnServerWANModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"ip":        types.StringType,
-		"interface": types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(vpnServerSchemaOnce(), "wan")
 }
 
 func (m vpnServerWireguardModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"private_key": types.StringType,
-		"public_key":  types.StringType,
-		"port":        types.Int64Type,
-	}
+	return resourcekit.NestedAttrTypes(vpnServerSchemaOnce(), "wireguard")
 }
 
 // vpnServerL2TPModel describes the L2TP-specific server configuration.
@@ -97,10 +94,7 @@ type vpnServerL2TPModel struct {
 }
 
 func (m vpnServerL2TPModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"allow_weak_ciphers": types.BoolType,
-		"pre_shared_key":     types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(vpnServerSchemaOnce(), "l2tp")
 }
 
 // vpnServerOpenVPNModel describes the Openvpn-specific server configuration.
@@ -119,19 +113,7 @@ type vpnServerOpenVPNModel struct {
 }
 
 func (m vpnServerOpenVPNModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"port":              types.Int64Type,
-		"mode":              types.StringType,
-		"encryption_cipher": types.StringType,
-		"server_crt":        types.StringType,
-		"server_key":        types.StringType,
-		"dh_key":            types.StringType,
-		"shared_client_key": types.StringType,
-		"shared_client_crt": types.StringType,
-		"auth_key":          types.StringType,
-		"ca_crt":            types.StringType,
-		"ca_key":            types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(vpnServerSchemaOnce(), "openvpn")
 }
 
 func (r *vpnServerResource) Configure(

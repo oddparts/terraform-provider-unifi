@@ -1,20 +1,14 @@
 package util
 
 import (
-	"bytes"
 	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 // This file bridges the UniFi API's integer duration fields (seconds, or
-// occasionally minutes) and the schema's timetypes.GoDuration string type, and
-// provides the state-migration machinery for resources whose duration
-// attribute changed from a number to a GoDuration string.
+// occasionally minutes) and the schema's timetypes.GoDuration string type.
 
 // DurationValue converts an integer count of unit into a GoDuration value
 // (e.g. DurationValue(86400, time.Second) -> "24h0m0s").
@@ -57,45 +51,6 @@ func DurationUnitsPtr(d timetypes.GoDuration, unit time.Duration) *int64 {
 	return &v
 }
 
-// UpgradeDurationRawState rewrites prior raw state during a schema-version
-// upgrade. It applies rewrite (which converts numeric duration fields to Go
-// duration strings in place), reconciles the result against schemaType (filling
-// attributes missing from older state with null and dropping unknown ones), then
-// encodes it as a DynamicValue conforming to the current schema.
-func UpgradeDurationRawState(
-	schemaType tftypes.Type,
-	rawJSON []byte,
-	rewrite func(state map[string]any),
-) (*tfprotov6.DynamicValue, error) {
-	dec := json.NewDecoder(bytes.NewReader(rawJSON))
-	dec.UseNumber()
-
-	var data map[string]any
-	if err := dec.Decode(&data); err != nil {
-		return nil, fmt.Errorf("decoding prior state: %w", err)
-	}
-
-	rewrite(data)
-
-	reconciled := reconcileType(data, schemaType)
-
-	newJSON, err := json.Marshal(reconciled)
-	if err != nil {
-		return nil, fmt.Errorf("encoding upgraded state: %w", err)
-	}
-
-	val, err := tftypes.ValueFromJSONWithOpts(newJSON, schemaType, tftypes.ValueFromJSONOpts{})
-	if err != nil {
-		return nil, fmt.Errorf("building upgraded value: %w", err)
-	}
-
-	dv, err := tfprotov6.NewDynamicValue(schemaType, val)
-	if err != nil {
-		return nil, fmt.Errorf("encoding dynamic value: %w", err)
-	}
-	return &dv, nil
-}
-
 // SetDurationField converts obj[key] from an integer count of unit into a Go
 // duration string. It is a no-op when the key is absent or null, so it is safe
 // to call against state written before the field existed.
@@ -126,64 +81,4 @@ func jsonToInt64(v any) (int64, bool) {
 		return x, true
 	}
 	return 0, false
-}
-
-// reconcileType walks a decoded JSON value against the target terraform type,
-// keeping only attributes the type declares (older state may carry extras) and
-// inserting null for attributes the type declares but the state lacks (older
-// state may be missing newer attributes). Scalars pass through unchanged so the
-// duration strings produced by rewrite survive.
-func reconcileType(v any, typ tftypes.Type) any {
-	switch t := typ.(type) {
-	case tftypes.Object:
-		m, ok := v.(map[string]any)
-		if !ok {
-			return nil
-		}
-		out := make(map[string]any, len(t.AttributeTypes))
-		for name, at := range t.AttributeTypes {
-			out[name] = reconcileType(m[name], at)
-		}
-		return out
-	case tftypes.List:
-		s, ok := v.([]any)
-		if !ok {
-			return v
-		}
-		for i := range s {
-			s[i] = reconcileType(s[i], t.ElementType)
-		}
-		return s
-	case tftypes.Set:
-		s, ok := v.([]any)
-		if !ok {
-			return v
-		}
-		for i := range s {
-			s[i] = reconcileType(s[i], t.ElementType)
-		}
-		return s
-	case tftypes.Tuple:
-		s, ok := v.([]any)
-		if !ok {
-			return v
-		}
-		for i := range s {
-			if i < len(t.ElementTypes) {
-				s[i] = reconcileType(s[i], t.ElementTypes[i])
-			}
-		}
-		return s
-	case tftypes.Map:
-		m, ok := v.(map[string]any)
-		if !ok {
-			return v
-		}
-		for k := range m {
-			m[k] = reconcileType(m[k], t.ElementType)
-		}
-		return m
-	default:
-		return v
-	}
 }

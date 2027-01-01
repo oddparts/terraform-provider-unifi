@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"strconv"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -61,60 +62,16 @@ type firewallPolicyEndpointValues struct {
 	WebMatchingType       string
 }
 
-// firewallPolicySourceAttrTypes and firewallPolicyDestinationAttrTypes type
-// each side's object: the endpoint union minus what go-unifi v1.117 removed
-// from that side's struct because the controller doesn't store it there --
-// web_domains on a source, client_macs and match_mac on a destination.
+var firewallPolicySchemaOnce = sync.OnceValue(func() schema.Schema {
+	return resource_firewall_policy.FirewallPolicyResourceSchema(context.Background())
+})
+
 func firewallPolicySourceAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"zone_id":                 types.StringType,
-		"matching_target":         types.StringType,
-		"network_ids":             types.ListType{ElemType: types.StringType},
-		"client_macs":             types.ListType{ElemType: types.StringType},
-		"ips":                     types.ListType{ElemType: types.StringType},
-		"port":                    types.StringType,
-		"port_group_id":           types.StringType,
-		"ip_group_id":             types.StringType,
-		"port_matching_type":      types.StringType,
-		"matching_target_type":    types.StringType,
-		"match_mac":               types.BoolType,
-		"match_opposite_ips":      types.BoolType,
-		"match_opposite_networks": types.BoolType,
-		"match_opposite_ports":    types.BoolType,
-		"mac":                     types.StringType,
-		"macs":                    types.ListType{ElemType: types.StringType},
-		"mac_group_id":            types.StringType,
-		"regions":                 types.ListType{ElemType: types.StringType},
-		"radius_user_ids":         types.ListType{ElemType: types.StringType},
-		"ulp_user_ids":            types.ListType{ElemType: types.StringType},
-		"ulp_user_group_ids":      types.ListType{ElemType: types.StringType},
-		"wireguard_user_ids":      types.ListType{ElemType: types.StringType},
-		"iid":                     types.StringType,
-		"match_opposite_iid":      types.BoolType,
-	}
+	return resourcekit.NestedAttrTypes(firewallPolicySchemaOnce(), "source")
 }
 
 func firewallPolicyDestinationAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"zone_id":                 types.StringType,
-		"matching_target":         types.StringType,
-		"network_ids":             types.ListType{ElemType: types.StringType},
-		"ips":                     types.ListType{ElemType: types.StringType},
-		"web_domains":             types.ListType{ElemType: types.StringType},
-		"port":                    types.StringType,
-		"port_group_id":           types.StringType,
-		"ip_group_id":             types.StringType,
-		"port_matching_type":      types.StringType,
-		"matching_target_type":    types.StringType,
-		"match_opposite_ips":      types.BoolType,
-		"match_opposite_networks": types.BoolType,
-		"match_opposite_ports":    types.BoolType,
-		"regions":                 types.ListType{ElemType: types.StringType},
-		"web_group_id":            types.StringType,
-		"web_matching_type":       types.StringType,
-		"iid":                     types.StringType,
-		"match_opposite_iid":      types.BoolType,
-	}
+	return resourcekit.NestedAttrTypes(firewallPolicySchemaOnce(), "destination")
 }
 
 // firewallPolicyEndpointUnion widens one side's object to the union model by
@@ -356,18 +313,8 @@ func firewallPolicyDestinationPatch(v ui.FirewallPolicyDestination) ui.FirewallP
 	}
 }
 
-// firewallPolicyScheduleAttrTypes types the schedule block in state.
 func firewallPolicyScheduleAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"mode":             types.StringType,
-		"date":             types.StringType,
-		"date_start":       types.StringType,
-		"date_end":         types.StringType,
-		"repeat_on_days":   types.ListType{ElemType: types.StringType},
-		"time_all_day":     types.BoolType,
-		"time_range_start": types.StringType,
-		"time_range_end":   types.StringType,
-	}
+	return resourcekit.NestedAttrTypes(firewallPolicySchemaOnce(), "schedule")
 }
 
 type firewallPolicyScheduleModel struct {
@@ -392,20 +339,11 @@ func firewallPolicyKitSpec() resourcekit.Spec[firewallPolicyKitModel, ui.Firewal
 
 		Fields: resourcekit.Override(firewallPolicyGenFields(), []resourcekit.Field[firewallPolicyKitModel, ui.FirewallPolicy]{
 			// Computed-only: go-unifi publishes no write evidence for it.
-			resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
-				resourcekit.ObjectField[firewallPolicyKitModel, ui.FirewallPolicy, ui.FirewallPolicyCloudTemplate]{
-					Wire:      "cloud_template",
-					Model:     func(m *firewallPolicyKitModel) *types.Object { return &m.CloudTemplate },
-					SDK:       func(s *ui.FirewallPolicy) **ui.FirewallPolicyCloudTemplate { return &s.CloudTemplate },
-					AttrTypes: cloudTemplateAttrTypes,
-					Encode: func(context.Context, types.Object) (*ui.FirewallPolicyCloudTemplate, diag.Diagnostics) {
-						return nil, nil
-					},
-					Decode: func(_ context.Context, e *ui.FirewallPolicyCloudTemplate) (types.Object, diag.Diagnostics) {
-						return cloudTemplateObject(cloudTemplateValues(*e))
-					},
-					Elide: resourcekit.KeepZero,
-				}),
+			cloudTemplateField(
+				func(m *firewallPolicyKitModel) *types.Object { return &m.CloudTemplate },
+				func(s *ui.FirewallPolicy) **ui.FirewallPolicyCloudTemplate { return &s.CloudTemplate },
+				func(e ui.FirewallPolicyCloudTemplate) cloudTemplateValues { return cloudTemplateValues(e) },
+			),
 			// Read-only, so it is never sent: index is
 			// controller-assigned, and UniFi ignores a client-supplied value.
 			resourcekit.ReadOnly[firewallPolicyKitModel, ui.FirewallPolicy](
@@ -611,29 +549,13 @@ func firewallPolicyKitSchema() resourcekit.SchemaSpec {
 		// source.web_domains removed; the controller doesn't store them.
 		Version:  2,
 		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-		Upgraders: func(_ context.Context, built schema.Schema) map[int64]resource.StateUpgrader {
-			// Upgrading against the current schema type is what drops the
-			// removed attributes: it keeps only attributes the type declares.
-			upgrade := func(rewrite func(map[string]any)) resource.StateUpgrader {
-				return resource.StateUpgrader{StateUpgrader: func(
-					ctx context.Context,
-					req resource.UpgradeStateRequest,
-					resp *resource.UpgradeStateResponse,
-				) {
-					if req.RawState == nil {
-						return
-					}
-					dv, err := util.UpgradeDurationRawState(built.Type().TerraformType(ctx), req.RawState.JSON, rewrite)
-					if err != nil {
-						resp.Diagnostics.AddError("Failed to upgrade firewall policy state", resourcekit.DiagErrorText(err))
-						return
-					}
-					resp.DynamicValue = dv
-				}}
-			}
+		Upgraders: func(ctx context.Context, built schema.Schema) map[int64]resource.StateUpgrader {
+			// Upgrading against the current schema type drops removed attributes.
+			typ := built.Type().TerraformType(ctx)
+			const summary = "Failed to upgrade firewall policy state"
 			return map[int64]resource.StateUpgrader{
-				0: upgrade(firewallPolicyUpgradePortV0),
-				1: upgrade(func(map[string]any) {}),
+				0: resourcekit.RawStateUpgrader(typ, summary, firewallPolicyUpgradePortV0),
+				1: resourcekit.RawStateUpgrader(typ, summary, nil),
 			}
 		},
 		IdentityVersion: 3,

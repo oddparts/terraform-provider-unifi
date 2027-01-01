@@ -163,6 +163,26 @@ func clientFlag(
 	}
 }
 
+func clientSwitchedStringField(
+	wire string,
+	model func(*clientModel) *types.String,
+	sdk func(*ui.Client) **string,
+	patchVal func(*ui.ClientPatch) *ui.Opt[string],
+	patchFlag func(*ui.ClientPatch) *ui.Opt[bool],
+	clearRead func(*ui.Client, *clientModel),
+) resourcekit.Field[clientModel, ui.Client] {
+	return resourcekit.Extend(
+		resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
+			Wire: wire, Model: model, SDK: sdk, Elide: resourcekit.KeepZero,
+		}, patchVal),
+		clientFlag(func(m *clientModel) clientText { return *model(m) }, patchVal, patchFlag),
+		func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+			clearRead(s, m)
+			return nil
+		},
+	)
+}
+
 // clientWriteQoSRate names the usergroup a qos_rate block stands for, which
 // it may have to create or re-rate first.
 func clientWriteQoSRate(
@@ -593,53 +613,35 @@ func clientKitSpec() resourcekit.Spec[clientModel, ui.Client] {
 					}
 					return nil
 				}),
-			resourcekit.Extend(
-				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
-					Wire:  "fixed_ip",
-					Model: func(m *clientModel) *types.String { return &m.FixedIP },
-					SDK:   func(s *ui.Client) **string { return &s.FixedIP },
-					Elide: resourcekit.KeepZero,
-				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedIP }),
-				clientFlag(func(m *clientModel) clientText { return m.FixedIP },
-					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedIP },
-					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.UseFixedIP }),
-				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+			clientSwitchedStringField("fixed_ip",
+				func(m *clientModel) *types.String { return &m.FixedIP },
+				func(s *ui.Client) **string { return &s.FixedIP },
+				func(p *ui.ClientPatch) *ui.Opt[string] { return &p.FixedIP },
+				func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.UseFixedIP },
+				func(s *ui.Client, m *clientModel) {
 					if !util.OrZero(s.UseFixedIP) {
 						m.FixedIP = types.StringValue("")
 					}
-					return nil
 				}),
-			resourcekit.Extend(
-				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
-					Wire:  "local_dns_record",
-					Model: func(m *clientModel) *types.String { return &m.LocalDNSRecord },
-					SDK:   func(s *ui.Client) **string { return &s.LocalDNSRecord },
-					Elide: resourcekit.KeepZero,
-				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.LocalDNSRecord }),
-				clientFlag(func(m *clientModel) clientText { return m.LocalDNSRecord },
-					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.LocalDNSRecord },
-					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.LocalDNSRecordEnabled }),
-				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+			clientSwitchedStringField("local_dns_record",
+				func(m *clientModel) *types.String { return &m.LocalDNSRecord },
+				func(s *ui.Client) **string { return &s.LocalDNSRecord },
+				func(p *ui.ClientPatch) *ui.Opt[string] { return &p.LocalDNSRecord },
+				func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.LocalDNSRecordEnabled },
+				func(s *ui.Client, m *clientModel) {
 					if !util.OrZero(s.LocalDNSRecordEnabled) {
 						m.LocalDNSRecord = types.StringValue("")
 					}
-					return nil
 				}),
-			resourcekit.Extend(
-				resourcekit.Patched(resourcekit.StringField[clientModel, ui.Client]{
-					Wire:  "virtual_network_override_id",
-					Model: func(m *clientModel) *types.String { return &m.NetworkID },
-					SDK:   func(s *ui.Client) **string { return &s.VirtualNetworkOverrideID },
-					Elide: resourcekit.KeepZero,
-				}, func(p *ui.ClientPatch) *ui.Opt[string] { return &p.VirtualNetworkOverrideID }),
-				clientFlag(func(m *clientModel) clientText { return m.NetworkID },
-					func(p *ui.ClientPatch) *ui.Opt[string] { return &p.VirtualNetworkOverrideID },
-					func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.VirtualNetworkOverrideEnabled }),
-				func(_ context.Context, s *ui.Client, _ resourcekit.Received[clientModel], m *clientModel) diag.Diagnostics {
+			clientSwitchedStringField("virtual_network_override_id",
+				func(m *clientModel) *types.String { return &m.NetworkID },
+				func(s *ui.Client) **string { return &s.VirtualNetworkOverrideID },
+				func(p *ui.ClientPatch) *ui.Opt[string] { return &p.VirtualNetworkOverrideID },
+				func(p *ui.ClientPatch) *ui.Opt[bool] { return &p.VirtualNetworkOverrideEnabled },
+				func(s *ui.Client, m *clientModel) {
 					if clientSwitchedOff(s.VirtualNetworkOverrideEnabled) && !m.NetworkID.IsNull() {
 						m.NetworkID = types.StringValue("")
 					}
-					return nil
 				}),
 			resourcekit.CustomField[clientModel, ui.Client, ui.ClientPatch]{
 				Wires: []string{"usergroup_id"}, Write: clientWriteQoSRate, Read: clientReadQoSRate,

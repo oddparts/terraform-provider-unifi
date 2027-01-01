@@ -112,21 +112,11 @@ func contentFilteringKitSpec() resourcekit.Spec[contentFilteringKitModel, ui.Con
 		Timeouts: func(m *contentFilteringKitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: resourcekit.Override(contentFilteringGenFields(), []resourcekit.Field[contentFilteringKitModel, ui.ContentFiltering]{
 			// Computed-only: go-unifi publishes no write evidence for it.
-			resourcekit.ReadOnly[contentFilteringKitModel, ui.ContentFiltering](
-				resourcekit.ObjectField[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringCloudTemplate]{
-					Wire:      "cloud_template",
-					Model:     func(m *contentFilteringKitModel) *types.Object { return &m.CloudTemplate },
-					SDK:       func(s *ui.ContentFiltering) **ui.ContentFilteringCloudTemplate { return &s.CloudTemplate },
-					AttrTypes: contentFilteringCloudTemplateAttrTypes,
-					Encode: func(context.Context, types.Object) (*ui.ContentFilteringCloudTemplate, diag.Diagnostics) {
-						return nil, nil
-					},
-					Decode: func(ctx context.Context, e *ui.ContentFilteringCloudTemplate) (types.Object, diag.Diagnostics) {
-						return types.ObjectValueFrom(ctx, contentFilteringCloudTemplateAttrTypes,
-							contentFilteringCloudTemplateModel(cloudTemplateModelOf(cloudTemplateValues(*e))))
-					},
-					Elide: resourcekit.KeepZero,
-				}),
+			cloudTemplateField(
+				func(m *contentFilteringKitModel) *types.Object { return &m.CloudTemplate },
+				func(s *ui.ContentFiltering) **ui.ContentFilteringCloudTemplate { return &s.CloudTemplate },
+				func(e ui.ContentFilteringCloudTemplate) cloudTemplateValues { return cloudTemplateValues(e) },
+			),
 			resourcekit.PatchedAs(resourcekit.ObjectField[contentFilteringKitModel, ui.ContentFiltering, ui.ContentFilteringSchedule]{
 				Wire:      "schedule",
 				Model:     func(m *contentFilteringKitModel) *types.Object { return &m.Schedule },

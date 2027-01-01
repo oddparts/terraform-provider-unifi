@@ -2,12 +2,14 @@ package unifi
 
 import (
 	"context"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	ui "oddparts.dev/go-unifi/unifi"
+	resource_nat "oddparts.dev/terraform-provider-unifi/internal/generated/resource_nat"
 	"oddparts.dev/terraform-provider-unifi/internal/resourcekit"
 )
 
@@ -52,17 +54,12 @@ type natFilterModel struct {
 	Port                types.String `tfsdk:"port"`
 }
 
+var natFilterAttrTypes = sync.OnceValue(func() map[string]attr.Type {
+	return resourcekit.NestedAttrTypes(resource_nat.NatResourceSchema(context.Background()), "source_filter")
+})
+
 func (m natFilterModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"address":               types.StringType,
-		"address_matching_type": types.StringType,
-		"filter_type":           types.StringType,
-		"firewall_group_ids":    types.ListType{ElemType: types.StringType},
-		"invert_address":        types.BoolType,
-		"invert_port":           types.BoolType,
-		"network_conf_id":       types.StringType,
-		"port":                  types.StringType,
-	}
+	return natFilterAttrTypes()
 }
 
 func (r *natKitResource) Configure(

@@ -187,31 +187,13 @@ func (r *siteToSiteVPNKitResource) UpgradeState(
 	schemaType := schemaResp.Schema.Type().TerraformType(ctx)
 
 	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
-		0: {
-			StateUpgrader: func(
-				ctx context.Context,
-				req resource.UpgradeStateRequest,
-				resp *resource.UpgradeStateResponse,
-			) {
-				if req.RawState == nil {
-					return
-				}
-				dv, err := util.UpgradeDurationRawState(
-					schemaType,
-					req.RawState.JSON,
-					func(state map[string]any) {
-						util.SetDurationField(state, "ike_lifetime", time.Second)
-						util.SetDurationField(state, "esp_lifetime", time.Second)
-					},
-				)
-				if err != nil {
-					resp.Diagnostics.AddError(
-						"Failed to upgrade site-to-site VPN state", resourcekit.DiagErrorText(err),
-					)
-					return
-				}
-				resp.DynamicValue = dv
+		0: resourcekit.RawStateUpgrader(
+			schemaType,
+			"Failed to upgrade site-to-site VPN state",
+			func(state map[string]any) {
+				util.SetDurationField(state, "ike_lifetime", time.Second)
+				util.SetDurationField(state, "esp_lifetime", time.Second)
 			},
-		},
+		),
 	}, liftGroups("esp", "ike"))
 }

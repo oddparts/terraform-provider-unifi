@@ -7,12 +7,14 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/iptypes"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	ui "oddparts.dev/go-unifi/unifi"
@@ -21,6 +23,10 @@ import (
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
+var trafficRouteSchemaOnce = sync.OnceValue(func() rschema.Schema {
+	return resource_traffic_route.TrafficRouteResourceSchema(context.Background())
+})
+
 // destinationIPModel describes a nested destination.ip entry.
 type destinationIPModel struct {
 	Address types.String `tfsdk:"address"`
@@ -28,10 +34,7 @@ type destinationIPModel struct {
 }
 
 func (m destinationIPModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"address": types.StringType,
-		"ports":   types.ListType{ElemType: types.StringType},
-	}
+	return resourcekit.NestedAttrTypes(trafficRouteSchemaOnce(), "destination", "ip")
 }
 
 // sourceNetworkModel describes a nested source.networks entry.
@@ -40,7 +43,7 @@ type sourceNetworkModel struct {
 }
 
 func (m sourceNetworkModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{"id": types.StringType}
+	return resourcekit.NestedAttrTypes(trafficRouteSchemaOnce(), "source", "networks")
 }
 
 // sourceClientModel describes a nested source.clients entry.
@@ -49,7 +52,7 @@ type sourceClientModel struct {
 }
 
 func (m sourceClientModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{"mac": types.StringType}
+	return resourcekit.NestedAttrTypes(trafficRouteSchemaOnce(), "source", "clients")
 }
 
 // sourceModel describes the nested source attribute.
@@ -59,14 +62,7 @@ type sourceModel struct {
 }
 
 func (m sourceModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"networks": types.ListType{
-			ElemType: types.ObjectType{AttrTypes: sourceNetworkModel{}.AttributeTypes()},
-		},
-		"clients": types.ListType{
-			ElemType: types.ObjectType{AttrTypes: sourceClientModel{}.AttributeTypes()},
-		},
-	}
+	return resourcekit.NestedAttrTypes(trafficRouteSchemaOnce(), "source")
 }
 
 // destinationModel describes the nested destination attribute.
@@ -77,13 +73,7 @@ type destinationModel struct {
 }
 
 func (m destinationModel) AttributeTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"domain": types.ListType{ElemType: types.StringType},
-		"ip": types.ListType{
-			ElemType: types.ObjectType{AttrTypes: destinationIPModel{}.AttributeTypes()},
-		},
-		"region": types.ListType{ElemType: types.StringType},
-	}
+	return resourcekit.NestedAttrTypes(trafficRouteSchemaOnce(), "destination")
 }
 
 func trafficRouteKitSpec() resourcekit.Spec[trafficRouteKitModel, ui.TrafficRoute] {
@@ -97,20 +87,11 @@ func trafficRouteKitSpec() resourcekit.Spec[trafficRouteKitModel, ui.TrafficRout
 		// Prefetch is bound in Configure, where the client exists.
 		Fields: resourcekit.Override(trafficRouteGenFields(), []resourcekit.Field[trafficRouteKitModel, ui.TrafficRoute]{
 			// Computed-only: go-unifi publishes no write evidence for it.
-			resourcekit.ReadOnly[trafficRouteKitModel, ui.TrafficRoute](
-				resourcekit.ObjectField[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRouteCloudTemplate]{
-					Wire:      "cloud_template",
-					Model:     func(m *trafficRouteKitModel) *types.Object { return &m.CloudTemplate },
-					SDK:       func(s *ui.TrafficRoute) **ui.TrafficRouteCloudTemplate { return &s.CloudTemplate },
-					AttrTypes: cloudTemplateAttrTypes,
-					Encode: func(context.Context, types.Object) (*ui.TrafficRouteCloudTemplate, diag.Diagnostics) {
-						return nil, nil
-					},
-					Decode: func(_ context.Context, e *ui.TrafficRouteCloudTemplate) (types.Object, diag.Diagnostics) {
-						return cloudTemplateObject(cloudTemplateValues(*e))
-					},
-					Elide: resourcekit.KeepZero,
-				}),
+			cloudTemplateField(
+				func(m *trafficRouteKitModel) *types.Object { return &m.CloudTemplate },
+				func(s *ui.TrafficRoute) **ui.TrafficRouteCloudTemplate { return &s.CloudTemplate },
+				func(e ui.TrafficRouteCloudTemplate) cloudTemplateValues { return cloudTemplateValues(e) },
+			),
 			resourcekit.CustomField[trafficRouteKitModel, ui.TrafficRoute, ui.TrafficRoutePatch]{
 				Wires: []string{"network_id"},
 				Write: trafficRouteWriteNetwork,

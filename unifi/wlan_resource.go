@@ -111,35 +111,19 @@ func (r *wlanFrameworkResource) UpgradeState(
 	schemaType := schemaResp.Schema.Type().TerraformType(ctx)
 
 	return resourcekit.StateUpgraders(ctx, schemaResp.Schema, map[int64]resource.StateUpgrader{
-		0: {
-			StateUpgrader: func(
-				ctx context.Context,
-				req resource.UpgradeStateRequest,
-				resp *resource.UpgradeStateResponse,
-			) {
-				if req.RawState == nil {
-					return
-				}
-				dv, err := util.UpgradeDurationRawState(
-					schemaType,
-					req.RawState.JSON,
-					func(state map[string]any) {
-						if scheds, ok := state["schedule"].([]any); ok {
-							for _, s := range scheds {
-								if sm, ok := s.(map[string]any); ok {
-									util.SetDurationField(sm, "duration", time.Minute)
-								}
-							}
+		0: resourcekit.RawStateUpgrader(
+			schemaType,
+			"Failed to upgrade WLAN state",
+			func(state map[string]any) {
+				if scheds, ok := state["schedule"].([]any); ok {
+					for _, s := range scheds {
+						if sm, ok := s.(map[string]any); ok {
+							util.SetDurationField(sm, "duration", time.Minute)
 						}
-					},
-				)
-				if err != nil {
-					resp.Diagnostics.AddError("Failed to upgrade WLAN state", resourcekit.DiagErrorText(err))
-					return
+					}
 				}
-				resp.DynamicValue = dv
 			},
-		},
+		),
 	}, communityWLAN)
 }
 

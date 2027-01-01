@@ -7,7 +7,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -29,21 +28,11 @@ func dnsRecordKitSpec() resourcekit.Spec[dnsRecordKitModel, ui.DNSRecord] {
 		Timeouts: func(m *dnsRecordKitModel) *timeouts.Value { return &m.Timeouts },
 		Fields: resourcekit.Override(dnsRecordGenFields(), []resourcekit.Field[dnsRecordKitModel, ui.DNSRecord]{
 			// Computed-only: go-unifi publishes no write evidence for it.
-			resourcekit.ReadOnly[dnsRecordKitModel, ui.DNSRecord](
-				resourcekit.ObjectField[dnsRecordKitModel, ui.DNSRecord, ui.DNSRecordCloudTemplate]{
-					Wire:      "cloud_template",
-					Model:     func(m *dnsRecordKitModel) *types.Object { return &m.CloudTemplate },
-					SDK:       func(s *ui.DNSRecord) **ui.DNSRecordCloudTemplate { return &s.CloudTemplate },
-					AttrTypes: dnsRecordCloudTemplateAttrTypes,
-					Encode: func(context.Context, types.Object) (*ui.DNSRecordCloudTemplate, diag.Diagnostics) {
-						return nil, nil
-					},
-					Decode: func(ctx context.Context, e *ui.DNSRecordCloudTemplate) (types.Object, diag.Diagnostics) {
-						return types.ObjectValueFrom(ctx, dnsRecordCloudTemplateAttrTypes,
-							dnsRecordCloudTemplateModel(cloudTemplateModelOf(cloudTemplateValues(*e))))
-					},
-					Elide: resourcekit.KeepZero,
-				}),
+			cloudTemplateField(
+				func(m *dnsRecordKitModel) *types.Object { return &m.CloudTemplate },
+				func(s *ui.DNSRecord) **ui.DNSRecordCloudTemplate { return &s.CloudTemplate },
+				func(e ui.DNSRecordCloudTemplate) cloudTemplateValues { return cloudTemplateValues(e) },
+			),
 			resourcekit.Patched(
 				resourcekit.DurationPtrField[dnsRecordKitModel, ui.DNSRecord]{
 					Wire:  "ttl",
@@ -65,29 +54,15 @@ func dnsRecordKitSchema() resourcekit.SchemaSpec {
 		// v1: ttl moved from Int64 seconds to a GoDuration string.
 		Version:  1,
 		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-		Upgraders: func(_ context.Context, built schema.Schema) map[int64]resource.StateUpgrader {
+		Upgraders: func(ctx context.Context, built schema.Schema) map[int64]resource.StateUpgrader {
 			return map[int64]resource.StateUpgrader{
-				0: {StateUpgrader: func(
-					ctx context.Context,
-					req resource.UpgradeStateRequest,
-					resp *resource.UpgradeStateResponse,
-				) {
-					if req.RawState == nil {
-						return
-					}
-					dv, err := util.UpgradeDurationRawState(
-						built.Type().TerraformType(ctx),
-						req.RawState.JSON,
-						func(state map[string]any) {
-							util.SetDurationField(state, "ttl", time.Second)
-						},
-					)
-					if err != nil {
-						resp.Diagnostics.AddError("Failed to upgrade DNS record state", resourcekit.DiagErrorText(err))
-						return
-					}
-					resp.DynamicValue = dv
-				}},
+				0: resourcekit.RawStateUpgrader(
+					built.Type().TerraformType(ctx),
+					"Failed to upgrade DNS record state",
+					func(state map[string]any) {
+						util.SetDurationField(state, "ttl", time.Second)
+					},
+				),
 			}
 		},
 		IdentityVersion: 3,

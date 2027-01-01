@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -15,16 +16,9 @@ import (
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
-// radiusServerAttrTypes types ONE server, not the list. The Terraform name is
-// `secret` and the controller's is `x_secret`; the SDK struct tag carries that,
-// so nothing here has to.
-func radiusServerAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"ip":     types.StringType,
-		"port":   types.Int64Type,
-		"secret": types.StringType,
-	}
-}
+var radiusServerAttrTypes = sync.OnceValue(func() map[string]attr.Type {
+	return resourcekit.NestedAttrTypes(resource_radius_profile.RadiusProfileResourceSchema(context.Background()), "auth_server")
+})
 
 func radiusServerObject(ip string, port *int64, secret string) (types.Object, diag.Diagnostics) {
 	portValue := types.Int64Null()

@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
@@ -19,15 +20,9 @@ import (
 	"oddparts.dev/terraform-provider-unifi/unifi/util"
 )
 
-// powerSourceAttrTypes is the object schema of a resolved upstream power source.
-func powerSourceAttrTypes() map[string]attr.Type {
-	return map[string]attr.Type{
-		"client_psu_index":   types.Int64Type,
-		"power_source_index": types.Int64Type,
-		"power_source_mac":   types.StringType,
-		"power_source_type":  types.StringType,
-	}
-}
+var powerSourceAttrTypes = sync.OnceValue(func() map[string]attr.Type {
+	return resourcekit.NestedAttrTypes(resource_power_supervisor.PowerSupervisorResourceSchema(context.Background()), "power_sources")
+})
 
 func powerSupervisorKitSpec() resourcekit.Spec[powerSupervisorKitModel, ui.PowerSupervisor] {
 	return resourcekit.Spec[powerSupervisorKitModel, ui.PowerSupervisor]{
@@ -124,32 +119,17 @@ func powerSupervisorKitSchema() resourcekit.SchemaSpec {
 		// GoDuration strings.
 		Version:  1,
 		Timeouts: timeouts.Opts{Create: true, Read: true, Update: true, Delete: true},
-		Upgraders: func(_ context.Context, built schema.Schema) map[int64]resource.StateUpgrader {
+		Upgraders: func(ctx context.Context, built schema.Schema) map[int64]resource.StateUpgrader {
 			return map[int64]resource.StateUpgrader{
-				0: {StateUpgrader: func(
-					ctx context.Context,
-					req resource.UpgradeStateRequest,
-					resp *resource.UpgradeStateResponse,
-				) {
-					if req.RawState == nil {
-						return
-					}
-					dv, err := util.UpgradeDurationRawState(
-						built.Type().TerraformType(ctx),
-						req.RawState.JSON,
-						func(state map[string]any) {
-							util.SetDurationField(state, "heartbeat_interval", time.Second)
-							util.SetDurationField(state, "silence_threshold", time.Second)
-							util.SetDurationField(state, "power_off_duration", time.Second)
-						},
-					)
-					if err != nil {
-						resp.Diagnostics.AddError(
-							"Failed to upgrade power supervisor state", resourcekit.DiagErrorText(err))
-						return
-					}
-					resp.DynamicValue = dv
-				}},
+				0: resourcekit.RawStateUpgrader(
+					built.Type().TerraformType(ctx),
+					"Failed to upgrade power supervisor state",
+					func(state map[string]any) {
+						util.SetDurationField(state, "heartbeat_interval", time.Second)
+						util.SetDurationField(state, "silence_threshold", time.Second)
+						util.SetDurationField(state, "power_off_duration", time.Second)
+					},
+				),
 			}
 		},
 		IdentityVersion: 3,
