@@ -30,21 +30,31 @@ func StateUpgraders(
 			all[version] = upgrader
 			continue
 		}
-		all[version] = resource.StateUpgrader{StateUpgrader: func(
-			_ context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse,
-		) {
-			if req.RawState == nil {
-				return
-			}
-			value, err := UpgradeRawState(typ, req.RawState.JSON, rewrite)
-			if err != nil {
-				resp.Diagnostics.AddError("Failed to upgrade state", DiagErrorText(err))
-				return
-			}
-			resp.DynamicValue = value
-		}}
+		all[version] = RawStateUpgrader(typ, "Failed to upgrade state", rewrite)
 	}
 	return all
+}
+
+// RawStateUpgrader returns a StateUpgrader that upgrades non-nil raw state
+// against typ using rewrite and reports any failure under summary.
+func RawStateUpgrader(
+	typ tftypes.Type,
+	summary string,
+	rewrite func(map[string]any),
+) resource.StateUpgrader {
+	return resource.StateUpgrader{StateUpgrader: func(
+		_ context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse,
+	) {
+		if req.RawState == nil {
+			return
+		}
+		value, err := UpgradeRawState(typ, req.RawState.JSON, rewrite)
+		if err != nil {
+			resp.Diagnostics.AddError(summary, DiagErrorText(err))
+			return
+		}
+		resp.DynamicValue = value
+	}}
 }
 
 // UpgradeRawState reads state JSON of any shape as typ: attributes and nested
