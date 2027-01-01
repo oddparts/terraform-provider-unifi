@@ -3,16 +3,20 @@ package unifi
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
 
+	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-log/tflogtest"
+	ui "oddparts.dev/go-unifi/unifi"
 )
 
 // configureProvider configures the provider and returns its errors as text.
@@ -21,9 +25,9 @@ func configureProvider(t *testing.T, set map[string]any) string {
 	return configureProviderIn(t.Context(), t, set)
 }
 
-func configureProviderIn(ctx context.Context, t *testing.T, set map[string]any) string {
+func configureProviderIn(ctx context.Context, t *testing.T, set map[string]any, opts ...ProviderOption) string {
 	t.Helper()
-	server, err := providerserver.NewProtocol6WithError(New())()
+	server, err := providerserver.NewProtocol6WithError(New(opts...))()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,6 +167,71 @@ func TestProviderLogsNoLogin(t *testing.T) {
 				t.Errorf("the log does not name the controller: %s", log.String())
 			}
 		})
+	}
+}
+
+func TestUnknownCloudConnectorIgnoresLocalFields(t *testing.T) {
+	got := configureProvider(t, map[string]any{
+		"cloud_connector": tftypes.UnknownValue,
+		"api_url":         tftypes.UnknownValue,
+		"allow_insecure":  tftypes.UnknownValue,
+		"username":        tftypes.UnknownValue,
+		"password":        tftypes.UnknownValue,
+	})
+	if !strings.Contains(got, "cloud_connector") {
+		t.Fatalf("got %q, want cloud_connector error", got)
+	}
+	for _, field := range []string{"api_url", "allow_insecure", "username", "password"} {
+		if strings.Contains(got, field) {
+			t.Errorf("unknown cloud_connector produced false-positive error for %s: %q", field, got)
+		}
+	}
+}
+
+func TestWithClientFactory(t *testing.T) {
+	var seen *ui.Config
+	var calls atomic.Int32
+	sentinel := errors.New("factory sentinel")
+	got := configureProviderIn(t.Context(), t, map[string]any{
+		"api_url":        "https://controller.invalid",
+		"api_key":        "test-key",
+		"allow_insecure": true,
+		"site":           "office",
+	}, WithClientFactory(func(_ context.Context, cfg *ui.Config) (*ui.ApiClient, error) {
+		calls.Add(1)
+		seen = cfg
+		return nil, sentinel
+	}))
+	if calls.Load() != 1 {
+		t.Fatalf("factory called %d times, want 1", calls.Load())
+	}
+	if seen == nil || seen.BaseURL != "https://controller.invalid" || seen.APIKey != "test-key" || !seen.AllowInsecure {
+		t.Fatalf("factory received unexpected config: %+v", seen)
+	}
+	if !strings.Contains(got, "factory sentinel") {
+		t.Fatalf("got %q, want sentinel error", got)
+	}
+
+	p := New(WithClientFactory(func(context.Context, *ui.Config) (*ui.ApiClient, error) {
+		return &ui.ApiClient{}, nil
+	}))
+	var schemaResp fwprovider.SchemaResponse
+	p.Schema(t.Context(), fwprovider.SchemaRequest{}, &schemaResp)
+	typ := schemaResp.Schema.Type().TerraformType(t.Context()).(tftypes.Object)
+	resp := &fwprovider.ConfigureResponse{}
+	p.Configure(t.Context(), fwprovider.ConfigureRequest{Config: tfsdk.Config{
+		Schema: schemaResp.Schema,
+		Raw: tfValue(t, typ, map[string]any{
+			"api_url": "https://controller.invalid",
+			"api_key": "test-key",
+		}),
+	}}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Configure errored: %v", resp.Diagnostics)
+	}
+	client, ok := resp.ResourceData.(*Client)
+	if !ok || client.ApiClient == nil || client.Site != "default" {
+		t.Fatalf("ResourceData = %#v, want configured *Client", resp.ResourceData)
 	}
 }
 

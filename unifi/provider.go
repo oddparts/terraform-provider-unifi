@@ -29,7 +29,19 @@ var (
 	_ provider.ProviderWithListResources      = &unifiProvider{}
 )
 
-type unifiProvider struct{}
+// ProviderOption configures a provider instance constructed by New.
+type ProviderOption func(*unifiProvider)
+
+// WithClientFactory overrides the UniFi API client constructor used during Configure.
+func WithClientFactory(fn func(context.Context, *ui.Config) (*ui.ApiClient, error)) ProviderOption {
+	return func(p *unifiProvider) {
+		p.clientFactory = fn
+	}
+}
+
+type unifiProvider struct {
+	clientFactory func(context.Context, *ui.Config) (*ui.ApiClient, error)
+}
 
 type unifiProviderModel struct {
 	ApiKey         types.String `tfsdk:"api_key"`
@@ -84,8 +96,14 @@ func (c *Client) GetSiteName() string {
 	return c.Site
 }
 
-func New() provider.Provider {
-	return &unifiProvider{}
+func New(opts ...ProviderOption) provider.Provider {
+	p := &unifiProvider{}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(p)
+		}
+	}
+	return p
 }
 
 //go:generate go run ../cmd/metadata-contract-gen -dir . -output ../internal/generated/metadatacontract/contract_gen.go
@@ -167,6 +185,17 @@ func boolOrEnv(value types.Bool, name string) bool {
 	return value.ValueBool()
 }
 
+func unknownConfigError(name string) diag.Diagnostic {
+	return diag.NewAttributeErrorDiagnostic(
+		path.Root(name),
+		"Unknown Provider Configuration",
+		"The value of "+name+" is not known yet, because it comes from something that has still to be "+
+			"applied. The provider sent nothing, as the controller to use is not certain. Apply what the "+
+			"value comes from first, with -target, and then everything. Or give a value that is known "+
+			"during the plan, such as an input variable.",
+	)
+}
+
 // refuseUnknown stops at a value that is known only after another apply. The
 // environment or a default in its place can name another controller.
 func refuseUnknown(config unifiProviderModel, cloudConnector, hasAPIKey bool) diag.Diagnostics {
@@ -187,11 +216,7 @@ func refuseUnknown(config unifiProviderModel, cloudConnector, hasAPIKey bool) di
 	var diags diag.Diagnostics
 	for _, a := range used {
 		if a.used && a.value.IsUnknown() {
-			diags.AddAttributeError(path.Root(a.name), "Unknown Provider Configuration",
-				"The value of "+a.name+" is not known yet, because it comes from something that has still to be "+
-					"applied. The provider sent nothing, as the controller to use is not certain. Apply what the "+
-					"value comes from first, with -target, and then everything. Or give a value that is known "+
-					"during the plan, such as an input variable.")
+			diags.Append(unknownConfigError(a.name))
 		}
 	}
 	return diags
@@ -244,6 +269,13 @@ func (p *unifiProvider) Configure(
 		if v := os.Getenv("UNIFI_API_KEY"); v != "" {
 			apiKey = v
 		}
+	}
+
+	// Check unknown cloud_connector before boolOrEnv/refuseUnknown so we don't
+	// misread it as false and blame local-controller fields.
+	if config.CloudConnector.IsUnknown() {
+		resp.Diagnostics.Append(unknownConfigError("cloud_connector"))
+		return
 	}
 
 	allowInsecure := boolOrEnv(config.AllowInsecure, "UNIFI_INSECURE")
@@ -309,7 +341,11 @@ func (p *unifiProvider) Configure(
 		return
 	}
 
-	client, err := ui.New(ctx, &ui.Config{
+	newClient := p.clientFactory
+	if newClient == nil {
+		newClient = ui.New
+	}
+	client, err := newClient(ctx, &ui.Config{
 		BaseURL:        apiUrl,
 		AllowInsecure:  allowInsecure,
 		Username:       username,
