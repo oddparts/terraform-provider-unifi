@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-nettypes/hwtypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -202,24 +203,34 @@ func TestAccDeviceFramework_portOverrideRemoval(t *testing.T) {
 
 	names := func(want map[int64]string) resource.TestCheckFunc {
 		return func(*terraform.State) error {
-			device, err := client.GetDeviceByMAC(ctx, site, mac)
-			if err != nil {
-				return err
-			}
-			stored := indexOverrides(device.PortOverrides)
-			for index := range int64(foreign + 1) {
-				if got := util.OrZero(stored[index].Name); got != want[index] {
-					return fmt.Errorf("port %d is named %q, want %q", index, got, want[index])
+			// PortOverrides updates on the controller immediately, while PortTable
+			// reflects the device's next inform cycle after the config push.
+			deadline := time.Now().Add(20 * time.Second)
+			for {
+				device, err := client.GetDeviceByMAC(ctx, site, mac)
+				if err != nil {
+					return err
 				}
-			}
-			for _, port := range device.PortTable {
-				if index := util.OrZero(port.PortIdx); want[index] == "" &&
-					(strings.HasPrefix(util.OrZero(port.Name), "tfacc-") || util.OrZero(port.PoeMode) == "off") {
-					return fmt.Errorf("port %d without an override still runs as %q with PoE %q",
-						index, util.OrZero(port.Name), util.OrZero(port.PoeMode))
+				stored := indexOverrides(device.PortOverrides)
+				for index := range int64(foreign + 1) {
+					if got := util.OrZero(stored[index].Name); got != want[index] {
+						return fmt.Errorf("port %d is named %q, want %q", index, got, want[index])
+					}
 				}
+				var portErr error
+				for _, port := range device.PortTable {
+					if index := util.OrZero(port.PortIdx); want[index] == "" &&
+						(strings.HasPrefix(util.OrZero(port.Name), "tfacc-") || util.OrZero(port.PoeMode) == "off") {
+						portErr = fmt.Errorf("port %d without an override still runs as %q with PoE %q",
+							index, util.OrZero(port.Name), util.OrZero(port.PoeMode))
+						break
+					}
+				}
+				if portErr == nil || time.Now().After(deadline) {
+					return portErr
+				}
+				time.Sleep(500 * time.Millisecond)
 			}
-			return nil
 		}
 	}
 	one := testPort{index: 1, name: "tfacc-one"}
