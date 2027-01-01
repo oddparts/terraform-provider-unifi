@@ -112,13 +112,12 @@ func deviceWaitForState(
 	pendingStates []ui.DeviceState,
 	timeout time.Duration,
 ) (*ui.Device, error) {
-	// Always consider unknown to be a pending state.
-	pendingStates = append(pendingStates, ui.DeviceStateUnknown)
-
-	var pending []string
+	pending := make([]string, 0, len(pendingStates)+1)
 	for _, state := range pendingStates {
 		pending = append(pending, state.String())
 	}
+	// Always consider unknown to be a pending state.
+	pending = append(pending, ui.DeviceStateUnknown.String())
 
 	wait := retry.StateChangeConf{
 		Pending: pending,

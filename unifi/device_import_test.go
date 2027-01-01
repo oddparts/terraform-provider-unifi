@@ -137,3 +137,13 @@ func TestDeviceImportNamesAnUnknownMAC(t *testing.T) {
 		t.Errorf("detail does not name the MAC: %s", detail)
 	}
 }
+
+func TestDeviceImportByMACRequiresConfiguredClient(t *testing.T) {
+	resp := importDevice(t, nil, "00:15:6d:00:00:03")
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("MAC import with nil client succeeded without error")
+	}
+	if detail := resp.Diagnostics.Errors()[0].Detail(); !strings.Contains(detail, "not configured") {
+		t.Errorf("detail = %q, want unconfigured message", detail)
+	}
+}

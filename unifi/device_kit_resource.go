@@ -173,6 +173,13 @@ func (r *deviceKitResource) ImportState(
 		}
 	}
 	if deviceMACPattern.MatchString(identifier) {
+		if r.api == nil {
+			resp.Diagnostics.AddError(
+				"Error Importing Device",
+				"The device resource is not configured, so it cannot look up a device by MAC.",
+			)
+			return
+		}
 		device, err := r.api.GetDeviceByMAC(ctx, site, identifier)
 		if err != nil {
 			resp.Diagnostics.AddError(
