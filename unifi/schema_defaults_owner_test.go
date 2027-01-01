@@ -3,7 +3,6 @@ package unifi
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -23,17 +22,17 @@ func Test_optionalComputedDefaultsAreProviderOwned(t *testing.T) {
 	if len(entries) == 0 {
 		t.Fatalf("%s lists nothing; this test would pass without checking anything", goldenOptionalComputedDefaults)
 	}
+	mappings := compiledMappings(t)
 	for _, entry := range entries {
 		resource, attribute, ok := strings.Cut(entry, ".")
 		if !ok || strings.Contains(attribute, ".") {
 			t.Errorf("%s: a nested attribute cannot be provider-owned; its default must be create-only", entry)
 			continue
 		}
-		mappingPath := filepath.Join("..", "provider-codegen", "generated",
-			strings.TrimPrefix(resource, "unifi_")+".mapping.json")
-		raw, err := os.ReadFile(mappingPath)
-		if err != nil {
-			t.Errorf("%s: reading %s: %v", entry, mappingPath, err)
+		mappingName := strings.TrimPrefix(resource, "unifi_") + ".mapping.json"
+		raw, ok := mappings[mappingName]
+		if !ok {
+			t.Errorf("%s: missing compiled mapping %s", entry, mappingName)
 			continue
 		}
 		var mapping struct {
@@ -42,7 +41,7 @@ func Test_optionalComputedDefaultsAreProviderOwned(t *testing.T) {
 			} `json:"provider_owned"`
 		}
 		if err := json.Unmarshal(raw, &mapping); err != nil {
-			t.Errorf("%s: decoding %s: %v", entry, mappingPath, err)
+			t.Errorf("%s: decoding %s: %v", entry, mappingName, err)
 			continue
 		}
 		owned := false

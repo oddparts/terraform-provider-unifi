@@ -63,17 +63,13 @@ type mapping struct {
 	} `json:"computed_only"`
 }
 
-func loadMapping(path string) (*mapping, error) {
-	body, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
+func decodeMapping(name string, body []byte) (*mapping, error) {
 	var doc mapping
 	if err := json.Unmarshal(body, &doc); err != nil {
-		return nil, fmt.Errorf("decoding %s: %w", path, err)
+		return nil, fmt.Errorf("decoding %s: %w", name, err)
 	}
 	if len(doc.Fields) == 0 {
-		return nil, fmt.Errorf("%s carries no fields", path)
+		return nil, fmt.Errorf("%s carries no fields", name)
 	}
 	return &doc, nil
 }
@@ -137,6 +133,13 @@ func scanHandDescriptor(path string) (handFacts, error) {
 			name := ""
 			if id, ok := call.Fun.(*ast.Ident); ok {
 				name = id.Name
+			} else if idx, ok := call.Fun.(*ast.IndexListExpr); ok {
+				if id, ok := idx.X.(*ast.Ident); ok {
+					name = id.Name
+				}
+			}
+			if name == "cloudTemplateField" {
+				facts.Claimed["cloud_template"] = true
 			}
 			if at, ok := helperWireArg[name]; ok && at < len(call.Args) {
 				if bl, ok := call.Args[at].(*ast.BasicLit); ok {
@@ -226,13 +229,6 @@ func helperWirePositions(file *ast.File) map[string]int {
 		if !ok || len(ret.Results) != 1 {
 			return
 		}
-		lit, ok := ret.Results[0].(*ast.CompositeLit)
-		if !ok {
-			return
-		}
-		if sel, ok := lit.Type.(*ast.IndexListExpr); ok {
-			_ = sel
-		}
 		index := map[string]int{}
 		position := 0
 		for _, group := range params.List {
@@ -241,20 +237,22 @@ func helperWirePositions(file *ast.File) map[string]int {
 				position++
 			}
 		}
-		for _, el := range lit.Elts {
-			kv, ok := el.(*ast.KeyValueExpr)
+		ast.Inspect(ret.Results[0], func(n ast.Node) bool {
+			kv, ok := n.(*ast.KeyValueExpr)
 			if !ok {
-				continue
+				return true
 			}
 			key, _ := kv.Key.(*ast.Ident)
 			value, _ := kv.Value.(*ast.Ident)
 			if key == nil || value == nil || key.Name != "Wire" {
-				continue
+				return true
 			}
 			if at, ok := index[value.Name]; ok {
 				out[name] = at
+				return false
 			}
-		}
+			return true
+		})
 	}
 	ast.Inspect(file, func(n ast.Node) bool {
 		switch decl := n.(type) {
@@ -540,12 +538,12 @@ func deriveOmitZero(
 // (syslog's struct is Rsyslogd), setting.mapping.json's own qualified
 // structural names carry the stem, and the unique stem the settings package
 // declares is the answer.
-func sectionStruct(section string) (string, error) {
+func sectionStruct(section string, settingMapping []byte) (string, error) {
 	name := camelNaive(section)
 	if _, ok := sdkMembers("unifi/settings", name); ok {
 		return name, nil
 	}
-	stems, err := settingMappingStems(section)
+	stems, err := settingMappingStems(section, settingMapping)
 	if err != nil {
 		return "", err
 	}
@@ -561,10 +559,10 @@ func sectionStruct(section string) (string, error) {
 	return declared[0], nil
 }
 
-// settingMappingStems reads the SDK struct stems setting.mapping.json's
-// qualified structural names carry for one section.
-func settingMappingStems(section string) ([]string, error) {
-	doc, err := loadMapping(settingMappingPath)
+// settingMappingStems reads the SDK struct stems setting's qualified
+// structural names carry for one section.
+func settingMappingStems(section string, settingMapping []byte) ([]string, error) {
+	doc, err := decodeMapping("setting", settingMapping)
 	if err != nil {
 		return nil, err
 	}

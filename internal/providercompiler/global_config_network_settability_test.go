@@ -151,9 +151,18 @@ func mdnsMeasuredWith(version, family, value string) map[string]any {
 // them, so the tests below keep exercising the incumbent they claim to.
 func realNetworkWriters(t *testing.T) (map[string][]byte, []string) {
 	t.Helper()
+	sdk, err := LoadSDK()
+	if err != nil {
+		t.Fatal(err)
+	}
 	reports := map[string][]byte{}
 	var writers []string
 	for _, prefix := range []string{"network", "wan"} {
+		policyBytes := readTestFile(t, "../../provider-codegen/policy/"+prefix+".json")
+		compiled, err := Compile(CompileInput{Policy: policyBytes, SDK: sdk})
+		if err != nil {
+			t.Fatal(err)
+		}
 		var report struct {
 			Resource  string `json:"resource"`
 			SDKStruct string `json:"sdk_struct"`
@@ -162,11 +171,11 @@ func realNetworkWriters(t *testing.T) (map[string][]byte, []string) {
 				TerraformName  string `json:"terraform_name"`
 			} `json:"fields"`
 		}
-		if err := json.Unmarshal(readTestFile(t, "../../provider-codegen/generated/"+prefix+".mapping.json"), &report); err != nil {
+		if err := json.Unmarshal(compiled.MappingReport, &report); err != nil {
 			t.Fatal(err)
 		}
 		var rules policy
-		if err := json.Unmarshal(readTestFile(t, "../../provider-codegen/policy/"+prefix+".json"), &rules); err != nil {
+		if err := json.Unmarshal(policyBytes, &rules); err != nil {
 			t.Fatal(err)
 		}
 		if err := applyPolicyDefaults(&rules, projection{}); err != nil {

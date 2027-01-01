@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"oddparts.dev/go-unifi/meta"
+	"oddparts.dev/terraform-provider-unifi/internal/providercompiler"
 )
 
 func TestDeriveKindCoversScalars(t *testing.T) {
@@ -65,6 +66,20 @@ func TestRenderBranchSetsEachWireFromThePolicy(t *testing.T) {
 
 // Every generated surface writes through a typed patch.
 func TestEmitWritesThePatch(t *testing.T) {
+	sdk, err := providercompiler.LoadSDK()
+	if err != nil {
+		t.Fatal(err)
+	}
+	compileOne := func(prefix string) providercompiler.Result {
+		t.Helper()
+		res, err := compile(policySurface{prefix: prefix, policyPath: policyFile(prefix)}, sdk, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	settingResult := compileOne("setting")
+
 	for name, want := range map[string][]string{
 		"dhcp_option": {
 			"func(p *ui.DHCPOptionPatch) *ui.Opt[string] { return &p.Code }),",
@@ -87,8 +102,14 @@ func TestEmitWritesThePatch(t *testing.T) {
 			at := slices.IndexFunc(surfaces, func(s surface) bool { return s.name == name })
 			s := surfaces[at]
 			s.replaces = s.section == ""
+			var mappingBytes []byte
+			if s.section != "" {
+				mappingBytes = settingResult.GroupingMappingReports[s.section]
+			} else {
+				mappingBytes = compileOne(name).MappingReport
+			}
 			dir := t.TempDir()
-			if err := emit(t.Context(), s, filepath.Join("..", "..", "provider-codegen", "generated"), dir); err != nil {
+			if err := emitDescriptor(t.Context(), s, mappingBytes, settingResult.MappingReport, dir); err != nil {
 				t.Fatal(err)
 			}
 			raw, err := os.ReadFile(filepath.Join(dir, name+"_descriptor_gen.go"))

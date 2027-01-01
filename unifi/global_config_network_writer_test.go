@@ -1,19 +1,23 @@
 package unifi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"oddparts.dev/go-unifi/meta"
+	"oddparts.dev/terraform-provider-unifi/internal/providercompiler"
 )
 
 // unifi_global_config_network's fields may store the same controller value
@@ -78,20 +82,78 @@ func globalConfigNetworkSideEffects(r meta.ResourceMeta) globalConfigNetworkFact
 	return facts
 }
 
-// otherWriters reads every committed mapping report's shared_writes but
+var compiledPolicyMappings = sync.OnceValues(func() (map[string][]byte, error) {
+	sdk, err := providercompiler.LoadSDK()
+	if err != nil {
+		return nil, err
+	}
+	paths, err := filepath.Glob(filepath.Join("..", "provider-codegen", "policy", "*.json"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(paths)
+	policies := make(map[string][]byte, len(paths))
+	var prefixes []string
+	for _, path := range paths {
+		if filepath.Base(path) == "resource-decisions.json" {
+			continue
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		prefix := strings.TrimSuffix(filepath.Base(path), ".json")
+		prefixes = append(prefixes, prefix)
+		policies[prefix] = raw
+	}
+	if len(prefixes) == 0 {
+		return nil, fmt.Errorf("no policy files found")
+	}
+	reports := map[string][]byte{}
+	for range 4 {
+		next := maps.Clone(reports)
+		for _, prefix := range prefixes {
+			res, err := providercompiler.Compile(providercompiler.CompileInput{
+				Policy:         policies[prefix],
+				SDK:            sdk,
+				MappingReports: next,
+			})
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", prefix, err)
+			}
+			if len(res.MappingReport) > 0 {
+				next[prefix+".mapping.json"] = res.MappingReport
+			}
+			if prefix == "setting" {
+				for section, data := range res.GroupingMappingReports {
+					next["setting_"+section+".mapping.json"] = data
+				}
+			}
+		}
+		if maps.EqualFunc(next, reports, bytes.Equal) {
+			return next, nil
+		}
+		reports = next
+	}
+	return nil, fmt.Errorf("mapping reports did not settle")
+})
+
+func compiledMappings(t *testing.T) map[string][]byte {
+	t.Helper()
+	reports, err := compiledPolicyMappings()
+	if err != nil {
+		t.Fatalf("compile policy mappings: %v", err)
+	}
+	return reports
+}
+
+// otherWriters reads every compiled mapping report's shared_writes but
 // unifi_global_config_network's own, keyed by the value written.
 func otherWriters(t *testing.T) map[string][]string {
 	t.Helper()
-	paths, err := filepath.Glob(filepath.Join("..", "provider-codegen", "generated", "*.mapping.json"))
-	if err != nil || len(paths) == 0 {
-		t.Fatalf("no mapping reports found (%v)", err)
-	}
+	reports := compiledMappings(t)
 	writers := map[string][]string{}
-	for _, path := range paths {
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
+	for name, raw := range reports {
 		var report struct {
 			Resource     string `json:"resource"`
 			SharedWrites []struct {
@@ -100,7 +162,7 @@ func otherWriters(t *testing.T) map[string][]string {
 			} `json:"shared_writes"`
 		}
 		if err := json.Unmarshal(raw, &report); err != nil {
-			t.Fatalf("%s: %v", path, err)
+			t.Fatalf("%s: %v", name, err)
 		}
 		if report.Resource == "unifi_global_config_network" {
 			continue
@@ -156,9 +218,9 @@ func TestGlobalConfigNetworkHasOneWriterPerValue(t *testing.T) {
 			TerraformName  string `json:"terraform_name"`
 		} `json:"fields"`
 	}
-	report, err := os.ReadFile(filepath.Join("..", "provider-codegen", "generated", "global_config_network.mapping.json"))
-	if err != nil {
-		t.Fatal(err)
+	report, ok := compiledMappings(t)["global_config_network.mapping.json"]
+	if !ok {
+		t.Fatal("missing compiled mapping report for global_config_network")
 	}
 	if err := json.Unmarshal(report, &mapping); err != nil {
 		t.Fatal(err)

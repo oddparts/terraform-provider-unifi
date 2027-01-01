@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -32,9 +33,10 @@ func run(args []string, stderr io.Writer) int {
 	policyPath := flags.String("policy", "", "path to the provider policy")
 	artifactPrefix := flags.String("artifact-prefix", "", "prefix for generated artifact names")
 	policyDir := flags.String("policy-dir", "", "compile every surface policy in this directory, instead of one -policy")
-	outputDir := flags.String("output-dir", "", "directory for generated compiler artifacts")
+	outputDir := flags.String("output-dir", "", "directory for generated compiler artifacts (optional with -policy-dir)")
 	schemaDir := flags.String("schema-dir", "", "directory to write the Go schema packages under (optional)")
 	surfaceFile := flags.String("surface-file", "", "with -policy-dir: file to write the surface package's table to (optional)")
+	descriptorsDir := flags.String("descriptors", "", "with -policy-dir: directory for generated kit descriptors (optional)")
 	// Off by default: a grouping is also how an ordinary nested attribute is
 	// declared, on surfaces with no Composite section at all, and
 	// <artifact-prefix>_<grouping>.mapping.json can then collide with an
@@ -52,10 +54,10 @@ func run(args []string, stderr io.Writer) int {
 		return 2
 	}
 
-	var surfaces []surface
+	var surfaces []policySurface
 	if *policyDir != "" {
-		if *outputDir == "" || *policyPath != "" || *artifactPrefix != "" {
-			fmt.Fprintln(stderr, "policy-dir needs output-dir, and takes no policy or artifact-prefix")
+		if (*outputDir == "" && *schemaDir == "" && *surfaceFile == "" && *descriptorsDir == "") || *policyPath != "" || *artifactPrefix != "" {
+			fmt.Fprintln(stderr, "policy-dir needs at least one output flag, and takes no policy or artifact-prefix")
 			return 2
 		}
 		var err error
@@ -72,7 +74,7 @@ func run(args []string, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "artifact-prefix must match [a-z0-9_]+")
 			return 2
 		}
-		surfaces = []surface{{*artifactPrefix, *policyPath, *emitGroupingMappings}}
+		surfaces = []policySurface{{*artifactPrefix, *policyPath, *emitGroupingMappings}}
 	}
 
 	sdk, err := providercompiler.LoadSDK()
@@ -81,12 +83,14 @@ func run(args []string, stderr io.Writer) int {
 		return 1
 	}
 
-	// The other surfaces' committed reports say which attributes already
-	// write a stored value; see providercompiler.CompileInput.MappingReports.
-	reports, err := readMappingReports(*outputDir)
-	if err != nil {
-		fmt.Fprintf(stderr, "read mapping reports: %v\n", err)
-		return 1
+	reports := map[string][]byte{}
+	if *outputDir != "" {
+		// The other surfaces' committed reports say which attributes already
+		// write a stored value; see providercompiler.CompileInput.MappingReports.
+		if reports, err = readMappingReports(*outputDir); err != nil {
+			fmt.Fprintf(stderr, "read mapping reports: %v\n", err)
+			return 1
+		}
 	}
 
 	// Surfaces read each other's reports, so recompile until none changes:
@@ -141,14 +145,16 @@ func run(args []string, stderr io.Writer) int {
 		for _, notice := range result.Notices {
 			fmt.Fprintln(stderr, notice)
 		}
-		if err := os.MkdirAll(*outputDir, 0o750); err != nil {
-			fmt.Fprintf(stderr, "create output directory: %v\n", err)
-			return 1
-		}
-		for _, artifact := range mappingArtifacts(s, result) {
-			if err := cmdio.WriteAtomic(filepath.Join(*outputDir, artifact.name), artifact.data, cmdio.NoParentDir(), cmdio.Mode(0o644)); err != nil {
-				fmt.Fprintf(stderr, "write %s: %v\n", artifact.name, err)
+		if *outputDir != "" {
+			if err := os.MkdirAll(*outputDir, 0o750); err != nil {
+				fmt.Fprintf(stderr, "create output directory: %v\n", err)
 				return 1
+			}
+			for _, artifact := range mappingArtifacts(s, result) {
+				if err := cmdio.WriteAtomic(filepath.Join(*outputDir, artifact.name), artifact.data, cmdio.NoParentDir(), cmdio.Mode(0o644)); err != nil {
+					fmt.Fprintf(stderr, "write %s: %v\n", artifact.name, err)
+					return 1
+				}
 			}
 		}
 		if *schemaDir != "" && len(result.Schema) > 0 {
@@ -159,21 +165,27 @@ func run(args []string, stderr io.Writer) int {
 			}
 		}
 	}
+	if *descriptorsDir != "" {
+		if err := emitDescriptors(context.Background(), *descriptorsDir, reports); err != nil {
+			fmt.Fprintf(stderr, "emit descriptors: %v\n", err)
+			return 1
+		}
+	}
 	return 0
 }
 
-type surface struct {
+type policySurface struct {
 	prefix, policyPath string
 	groupingMappings   bool
 }
 
 // surfacesIn lists the surface policies in dir, in name order.
-func surfacesIn(dir, groupingMappingsFor string) ([]surface, error) {
+func surfacesIn(dir, groupingMappingsFor string) ([]policySurface, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {
 		return nil, err
 	}
-	var surfaces []surface
+	var surfaces []policySurface
 	for _, path := range paths {
 		name := filepath.Base(path)
 		// The ledger that lives beside the policies.
@@ -181,7 +193,7 @@ func surfacesIn(dir, groupingMappingsFor string) ([]surface, error) {
 			continue
 		}
 		prefix := strings.TrimSuffix(name, ".json")
-		surfaces = append(surfaces, surface{
+		surfaces = append(surfaces, policySurface{
 			prefix:           prefix,
 			policyPath:       path,
 			groupingMappings: prefix == groupingMappingsFor,
@@ -194,7 +206,7 @@ func surfacesIn(dir, groupingMappingsFor string) ([]surface, error) {
 }
 
 // compile compiles one surface.
-func compile(s surface, sdk *providercompiler.SDK, reports map[string][]byte) (providercompiler.Result, error) {
+func compile(s policySurface, sdk *providercompiler.SDK, reports map[string][]byte) (providercompiler.Result, error) {
 	policy, err := os.ReadFile(s.policyPath)
 	if err != nil {
 		return providercompiler.Result{}, fmt.Errorf("read policy: %w", err)
@@ -207,7 +219,7 @@ func compile(s surface, sdk *providercompiler.SDK, reports map[string][]byte) (p
 }
 
 // mappingArtifacts lists the mapping reports a surface commits.
-func mappingArtifacts(s surface, result providercompiler.Result) []generatedArtifact {
+func mappingArtifacts(s policySurface, result providercompiler.Result) []generatedArtifact {
 	var artifacts []generatedArtifact
 	// A list resource's report is empty by design; see providercompiler.Compile.
 	if len(result.MappingReport) > 0 {

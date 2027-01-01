@@ -94,7 +94,6 @@ __debug_bin*
 # contents against cmd/ in both directions, so the next omission fails a test
 # instead of reading as a decision.
 # cmd binaries begin
-/descriptor-emitter
 /firewall-capability-gen
 /metadata-contract-gen
 /provider-spec-compiler
