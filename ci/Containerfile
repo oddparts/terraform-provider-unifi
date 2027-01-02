@@ -1,0 +1,43 @@
+FROM docker.io/library/golang:1.27.5-bookworm
+
+ENV GOMODCACHE=/opt/gomod GOPATH=/tmp/gopath GOCACHE=/tmp/gocache \
+    GOLANGCI_LINT_CACHE=/tmp/glc GOPROXY=off GOSUMDB=off
+
+# renovate: datasource=github-releases depName=opentofu/opentofu versioning=semver-coerced
+ARG OPENTOFU_VERSION=1.13.13
+# renovate: datasource=github-releases depName=hashicorp/terraform versioning=semver-coerced
+ARG TERRAFORM_VERSION=1.17.3
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 git bash curl ca-certificates unzip \
+    && archive="tofu_${OPENTOFU_VERSION}_linux_amd64.zip" \
+    && base="https://github.com/opentofu/opentofu/releases/download/v${OPENTOFU_VERSION}" \
+    && curl -fsSLo "/tmp/${archive}" "${base}/${archive}" \
+    && curl -fsSLo /tmp/tofu-shasums "${base}/tofu_${OPENTOFU_VERSION}_SHA256SUMS" \
+    && grep "  ${archive}$" /tmp/tofu-shasums >/tmp/tofu-shasum \
+    && (cd /tmp && sha256sum -c tofu-shasum) \
+    && unzip -q "/tmp/${archive}" tofu -d /usr/local/bin \
+    && chmod 0755 /usr/local/bin/tofu \
+    && rm -f "/tmp/${archive}" /tmp/tofu-shasum /tmp/tofu-shasums \
+    && tf_archive="terraform_${TERRAFORM_VERSION}_linux_amd64.zip" \
+    && tf_base="https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}" \
+    && curl -fsSLo "/tmp/${tf_archive}" "${tf_base}/${tf_archive}" \
+    && curl -fsSLo /tmp/tf-shasums "${tf_base}/terraform_${TERRAFORM_VERSION}_SHA256SUMS" \
+    && grep "  ${tf_archive}$" /tmp/tf-shasums >/tmp/tf-shasum \
+    && (cd /tmp && sha256sum -c tf-shasum) \
+    && unzip -q "/tmp/${tf_archive}" terraform -d /usr/local/bin \
+    && chmod 0755 /usr/local/bin/terraform \
+    && rm -f "/tmp/${tf_archive}" /tmp/tf-shasum /tmp/tf-shasums \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=docker.io/golangci/golangci-lint:v2.16.0 /usr/bin/golangci-lint /usr/local/bin/golangci-lint
+
+COPY go.mod go.sum /tmp/modsrc/
+RUN cd /tmp/modsrc \
+    && GOMODCACHE=/opt/gomod GOPROXY=https://proxy.golang.org,direct GOSUMDB=sum.golang.org go mod download all \
+    && chmod -R a+rX /opt/gomod \
+    && cd / \
+    && rm -rf /tmp/modsrc \
+    && tofu version \
+    && terraform version \
+    && golangci-lint version

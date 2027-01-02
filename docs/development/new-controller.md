@@ -100,7 +100,7 @@ separately pins the version of `unifi-emu-herder`, which drives the
 simulated devices the controller adopts. Both must move with a controller bump: build and publish
 an image for the new release, then, if the new release needs device
 behavior the emulator doesn't yet simulate, update the herder pin in
-`.github/workflows/acctest.yaml`.
+`.forgejo/workflows/acctest.yaml`.
 
 Each acceptance run boots its own controller and takes a few minutes:
 

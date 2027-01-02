@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export GOMODCACHE=/opt/gomod GOPATH=/tmp/gopath GOCACHE=/tmp/gocache
+export GOLANGCI_LINT_CACHE=/tmp/glc GOPROXY=off GOSUMDB=off
+export GOMAXPROCS="${CI_CPUS:-4}"
+mkdir -p "$GOPATH" "$GOCACHE" "$GOLANGCI_LINT_CACHE"
+
+if grep -Eq '^replace([[:space:]]|\()' go.mod; then
+  echo "go.mod must not contain replace directives" >&2
+  exit 1
+fi
+
+go build -v ./...
+go vet ./...
+go vet -tags acceptance ./...
+golangci-lint run --timeout=8m ./...
+go run ./cmd/validate-examples
+CGO_ENABLED=1 go test -race -count=1 -timeout 20m ./...
